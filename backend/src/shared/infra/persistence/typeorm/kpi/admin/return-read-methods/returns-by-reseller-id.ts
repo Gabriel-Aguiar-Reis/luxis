@@ -1,3 +1,4 @@
+import { moneyString } from '@/shared/common/utils/money.helper'
 import { UUID } from 'crypto'
 import { ParamsDto } from '@/shared/common/dtos/params.dto'
 import { Repository } from 'typeorm'
@@ -63,7 +64,8 @@ export async function returnsByResellerId(
       'product.id as "productId"',
       'productModel.id as "productModelId"',
       'productModel.name as "productModelName"',
-      'product.serial_number as "serialNumber"'
+      'product.serial_number as "serialNumber"',
+      'product.sale_price as "salePrice"'
     ])
     .getRawMany<ReturnProduct>()
 
@@ -74,6 +76,7 @@ export async function returnsByResellerId(
       productModelId: UUID
       productModelName: string
       serialNumber: string
+      salePrice: string
     }
   >()
   products.forEach((p) => productMap.set(p.productId, p))
@@ -85,7 +88,8 @@ export async function returnsByResellerId(
         productId: product.productId,
         productModelId: product.productModelId,
         productModelName: product.productModelName,
-        serialNumber: product.serialNumber
+        serialNumber: product.serialNumber,
+        salePrice: moneyString(product.salePrice) ?? '0.00'
       }
     })
     return {

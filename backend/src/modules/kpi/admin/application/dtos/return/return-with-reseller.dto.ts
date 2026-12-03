@@ -26,6 +26,12 @@ export class ReturnProduct {
     type: String
   })
   public serialNumber: string
+  @ApiProperty({
+    description: 'The sale price of the product (BRL, 2 decimals)',
+    example: '150.00',
+    type: String
+  })
+  public salePrice: string
 }
 
 export class ReturnWithResellerDto {
