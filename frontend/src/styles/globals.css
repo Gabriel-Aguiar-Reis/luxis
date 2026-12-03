@@ -124,16 +124,16 @@
   --font-sans: var(--font-inter);
   --font-serif: var(--font-inter);
   --font-heading: var(--font-inter);
-  /* KPI: superfície cinza clara com destaque coral (conceito do tema claro). */
-  --kpi: oklch(0.945 0.004 325);
-  --kpi-foreground: oklch(0.2 0.012 326);
-  --kpi-muted: oklch(0.62 0.012 325);
-  --kpi-border: oklch(0.9 0.006 325);
-  --kpi-accent: oklch(0.72 0.155 21);
-  --kpi-accent-foreground: oklch(0.27 0.07 21);
-  --kpi-accent-soft: oklch(0.72 0.155 21 / 14%);
+  /* KPI: cartão levemente tingido do magenta do tema; destaque = --primary. */
+  --kpi: oklch(0.965 0.012 323);
+  --kpi-foreground: var(--foreground);
+  --kpi-muted: var(--muted-foreground);
+  --kpi-border: oklch(0.915 0.02 323);
+  --kpi-accent: var(--primary);
+  --kpi-accent-foreground: var(--primary-foreground);
+  --kpi-accent-soft: oklch(0.518 0.253 323.949 / 14%);
   --kpi-positive: oklch(0.56 0.13 155);
-  --kpi-negative: oklch(0.62 0.18 21);
+  --kpi-negative: var(--destructive);
   --surface: oklch(0.985 0.002 325);
   --row-active: oklch(0.518 0.253 323.949 / 7%);
 }
@@ -184,17 +184,17 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.542 0.034 322.5);
-  /* KPI escuro: superfície elevada sobre o fundo, coral mais luminoso e
-     ícone com fundo translúcido para não "estourar" no escuro. */
-  --kpi: oklch(0.225 0.018 322);
+  /* KPI escuro: superfície elevada tingida do magenta; destaque luminoso do
+     mesmo matiz do tema e ícone com fundo translúcido. */
+  --kpi: oklch(0.235 0.032 323);
   --kpi-foreground: oklch(0.97 0.004 325);
-  --kpi-muted: oklch(0.6 0.022 322);
-  --kpi-border: oklch(1 0 0 / 7%);
-  --kpi-accent: oklch(0.76 0.135 21);
-  --kpi-accent-foreground: oklch(0.86 0.09 21);
-  --kpi-accent-soft: oklch(0.76 0.135 21 / 18%);
+  --kpi-muted: var(--muted-foreground);
+  --kpi-border: oklch(1 0 0 / 8%);
+  --kpi-accent: oklch(0.76 0.17 322);
+  --kpi-accent-foreground: oklch(0.86 0.1 322);
+  --kpi-accent-soft: oklch(0.76 0.17 322 / 18%);
   --kpi-positive: oklch(0.8 0.13 155);
-  --kpi-negative: oklch(0.76 0.135 21);
+  --kpi-negative: var(--destructive);
   --surface: oklch(0.18 0.012 324);
   --row-active: oklch(0.667 0.295 322.15 / 12%);
 }
