@@ -56,7 +56,9 @@ export async function uploadImageToCloudinary(
   formData.append('folder', signature.folder)
 
   return await fetch(
-    `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload`,
+    // Em dev aponta para o Cloudinary simulado (dev/mock-services)
+    process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_URL ||
+      `https://api.cloudinary.com/v1_1/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload`,
     {
       method: 'POST',
       body: formData

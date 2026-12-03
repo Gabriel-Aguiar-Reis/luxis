@@ -33,9 +33,13 @@ export function SalesChart({
   const salesData = data?.data || []
 
   const chartData = useMemo(() => {
+    // A API manda o dia como meia-noite UTC; ler só a data evita que no fuso
+    // do Brasil ele vire o dia anterior.
     return salesData.map((item) => ({
-      day: parseISO(item.date).getTime(),
-      date: format(parseISO(item.date), 'dd/MM/yyyy', { locale: ptBR }),
+      day: parseISO(item.date.slice(0, 10)).getTime(),
+      date: format(parseISO(item.date.slice(0, 10)), 'dd/MM/yyyy', {
+        locale: ptBR
+      }),
       sales: item.sales,
       totalAmount: parseFloat(item.totalAmount)
     }))

@@ -28,15 +28,17 @@ export function useApprovePasswordResetRequest() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      await apiFetch(
+      return await apiFetch<{ emailSent?: boolean } | undefined>(
         apiPaths.auth.passwordResetRequests.approve(id),
         {},
         true,
         'PATCH'
       )
     },
-    onSuccess: async () => {
-      toast.success(t('approveSuccess'))
+    onSuccess: async (data) => {
+      toast.success(
+        data?.emailSent ? t('approveSuccessEmail') : t('approveSuccess')
+      )
       await queryClient.invalidateQueries({
         queryKey: queryKeys.passwordResetRequests.all()
       })
@@ -53,15 +55,17 @@ export function useRejectPasswordResetRequest() {
 
   return useMutation({
     mutationFn: async (id: string) => {
-      await apiFetch(
+      return await apiFetch<{ emailSent?: boolean } | undefined>(
         apiPaths.auth.passwordResetRequests.reject(id),
         {},
         true,
         'PATCH'
       )
     },
-    onSuccess: async () => {
-      toast.success(t('rejectSuccess'))
+    onSuccess: async (data) => {
+      toast.success(
+        data?.emailSent ? t('rejectSuccessEmail') : t('rejectSuccess')
+      )
       await queryClient.invalidateQueries({
         queryKey: queryKeys.passwordResetRequests.all()
       })
