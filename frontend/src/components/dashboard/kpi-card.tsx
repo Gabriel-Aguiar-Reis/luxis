@@ -26,9 +26,9 @@ export function KpiCard({
   valueFormatter = (value) => value.toString()
 }: KpiCardProps) {
   return (
-    <Card className="h-32 sm:h-32 md:h-36">
-      <CardContent className="p-3 sm:p-4 md:p-5">
-        <div className="flex items-center justify-between gap-3 sm:gap-4">
+    <Card className="w-68">
+      <CardContent className="p-5">
+        <div className="flex items-center justify-between gap-3 sm:gap-4 max-w-full">
           <div className="flex min-w-0 flex-1 flex-col space-y-1">
             <span className="text-muted-foreground text-[11px] font-medium sm:text-xs">
               {title}
@@ -57,8 +57,8 @@ export function KpiCard({
               </span>
             </span>
           </div>
-          <div className="bg-primary/10 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10 md:h-11 md:w-11">
-            <Icon className="text-primary h-4 w-4 sm:h-5 sm:w-5 md:h-5.5 md:w-5.5" />
+          <div className="bg-muted flex h-9 w-9 shrink-0 items-center justify-center rounded-lg sm:h-10 sm:w-10 md:h-11 md:w-11">
+            <Icon className="text-primary-foreground h-4 w-4 sm:h-5 sm:w-5 md:h-5.5 md:w-5.5" />
           </div>
         </div>
       </CardContent>
