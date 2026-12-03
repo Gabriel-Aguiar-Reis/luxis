@@ -1,351 +1,434 @@
-import { Button } from '@/components/ui/button'
-import { ButtonGroup } from '@/components/ui/button-group'
+'use client'
+
+import { type ReactNode, useMemo } from 'react'
 import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent
-} from '@/components/ui/card'
-import {
-  Table,
-  TableHeader,
-  TableRow,
-  TableHead,
-  TableBody,
-  TableCell
-} from '@/components/ui/table'
-import { ReturnStatus } from '@/lib/api-types'
-import {
-  Pencil,
-  Trash2,
-  ChevronLeft,
-  ChevronRight,
-  Ellipsis,
+  CheckCircle2,
   FilePen,
-  Expand
+  ListChecks,
+  PackageCheck,
+  Trash2,
+  Undo2
 } from 'lucide-react'
-import { useState } from 'react'
-import {
-  ReturnFiltersType,
-  ReturnsFilters
-} from '@/components/returns/returns-filters'
-import { Filter } from 'lucide-react'
-import { format, parseISO } from 'date-fns'
-import { enUS, ptBR } from 'date-fns/locale'
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator
-} from '@/components/ui/dropdown-menu'
-import {
+import { useTranslations } from 'next-intl'
+import type {
   GetAllReturnsResponse,
   GetOneReturnResponse
 } from '@/hooks/use-returns'
-import { ReturnProductsList } from '@/components/returns/return-products-list'
-import { useLocale, useTranslations } from 'next-intl'
+import type { ReturnStatus } from '@/lib/api-types'
 import { isEditableStatus } from '@/lib/permissions'
+import { useFormatters } from '@/lib/use-formatters'
+import { cn } from '@/lib/utils'
+import {
+  type DataTableAction,
+  type DataTableView,
+  DataTable
+} from '@/components/data-table/data-table'
+import { createDataTableColumnHelper } from '@/components/data-table/features'
+import {
+  DetailActions,
+  DetailBody,
+  DetailDivider,
+  DetailFooter,
+  DetailHeader,
+  DetailList,
+  DetailListItem,
+  DetailPanel,
+  DetailRow,
+  DetailSection,
+  DetailStamp,
+  DetailStats,
+  DetailTotal,
+  IconAction
+} from '@/components/data-table/detail-panel'
+import { useRegisterCommandRecords } from '@/components/layout/command-menu'
+
+export type ReturnRow = GetOneReturnResponse & {
+  code: string
+  itemCount: number
+  modelCount: number
+  models: string
+  serials: string
+}
 
 type ReturnsTableProps = {
   returns: GetAllReturnsResponse
+  isLoading?: boolean
+  emptyState?: ReactNode
+  /** Área da revendedora: esconde a coluna de revendedora e usa outra chave. */
+  isReseller?: boolean
   onEdit?: (ret: GetOneReturnResponse) => void
   onEditStatus?: (ret: GetOneReturnResponse) => void
+  /** Atalho para o próximo status (passa pela confirmação de efeito). */
+  onChangeStatus?: (ret: GetOneReturnResponse, status: ReturnStatus) => void
   onDelete?: (ret: GetOneReturnResponse) => void
-  returnsPerPage?: number
+}
+
+const STATUSES: ReturnStatus[] = [
+  'PENDING',
+  'APPROVED',
+  'RETURNED',
+  'CANCELLED'
+]
+
+const returnStatusStyles: Record<
+  ReturnStatus,
+  {
+    badge: string
+    dot: string
+    tone: 'warning' | 'info' | 'success' | 'danger'
+  }
+> = {
+  PENDING: {
+    badge: 'bg-badge-5 text-badge-text-5',
+    dot: 'bg-badge-text-5',
+    tone: 'warning'
+  },
+  APPROVED: {
+    badge: 'bg-badge-3 text-badge-text-3',
+    dot: 'bg-badge-text-3',
+    tone: 'info'
+  },
+  RETURNED: {
+    badge: 'bg-badge-4 text-badge-text-4',
+    dot: 'bg-badge-text-4',
+    tone: 'success'
+  },
+  CANCELLED: {
+    badge: 'bg-badge-6 text-badge-text-6',
+    dot: 'bg-badge-text-6',
+    tone: 'danger'
+  }
+}
+
+/** Próximo passo natural de cada status (pendente → aprovada → devolvida). */
+const NEXT_STATUS: Partial<Record<ReturnStatus, ReturnStatus>> = {
+  PENDING: 'APPROVED',
+  APPROVED: 'RETURNED'
+}
+
+const helper = createDataTableColumnHelper<ReturnRow>()
+
+function ReturnStatusBadge({ status }: { status: ReturnStatus }) {
+  const t = useTranslations('ReturnsTable')
+  return (
+    <span
+      className={cn(
+        'rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap',
+        returnStatusStyles[status]?.badge
+      )}
+    >
+      {t(`statuses.${status}`)}
+    </span>
+  )
 }
 
 export function ReturnsTable({
   returns,
+  isLoading,
+  emptyState,
+  isReseller,
   onEdit,
   onEditStatus,
-  onDelete,
-  returnsPerPage = 10
+  onChangeStatus,
+  onDelete
 }: ReturnsTableProps) {
-  const locale = useLocale()
   const t = useTranslations('ReturnsTable')
-  const showActions = Boolean(onEdit || onEditStatus || onDelete)
-  const columnCount = showActions ? 5 : 4
-  const [filters, setFilters] = useState<ReturnFiltersType>({})
-  const [isFiltersVisible, setIsFiltersVisible] = useState(false)
-  const [currentPage, setCurrentPage] = useState(1)
-  const [_isProductDialogOpen, _setIsProductDialogOpen] = useState(false)
-  const [_selectedReturn, _setSelectedReturn] =
-    useState<GetOneReturnResponse | null>(null)
+  const f = useFormatters()
 
-  const filteredReturns = returns.filter((ret) => {
-    let match = true
-    if (filters.status) {
-      match = match && ret.status === filters.status
-    }
-    if (filters.reseller) {
-      match =
-        match &&
-        ret.resellerName?.toLowerCase().includes(filters.reseller.toLowerCase())
-    }
-    if (filters.createdAt) {
-      // Comparar apenas a data (yyyy-MM-dd)
-      const filterDate = format(parseISO(filters.createdAt), 'yyyy-MM-dd')
-      const createdAt = ret.createdAt
-        ? format(new Date(ret.createdAt), 'yyyy-MM-dd')
-        : ''
-      match = match && createdAt === filterDate
-    }
-    return match
-  })
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredReturns.length / returnsPerPage)
+  const rows = useMemo<ReturnRow[]>(
+    () =>
+      returns.map((ret) => ({
+        ...ret,
+        code: ret.id.slice(0, 8).toUpperCase(),
+        itemCount: ret.products.length,
+        modelCount: new Set(ret.products.map((p) => p.productModelName.value))
+          .size,
+        models: [
+          ...new Set(ret.products.map((p) => p.productModelName.value))
+        ].join(', '),
+        serials: ret.products.map((p) => p.serialNumber.value).join(' ')
+      })),
+    [returns]
   )
-  const paginatedReturns = filteredReturns.slice(
-    (currentPage - 1) * returnsPerPage,
-    currentPage * returnsPerPage
-  )
-  const emptyRows = returnsPerPage - paginatedReturns.length
 
-  const formatDate = (dateString: string) => {
-    try {
-      return format(parseISO(dateString), 'P', {
-        locale: locale === 'en' ? enUS : ptBR
+  useRegisterCommandRecords(
+    rows.length
+      ? {
+          label: t('records'),
+          icon: Undo2,
+          records: rows.map((row) => ({
+            id: row.id,
+            label: `${t('overline')} #${row.code} · ${row.resellerName}`,
+            description: `${f.date(row.createdAt)} · ${t('itemCount', { count: row.itemCount })}`
+          }))
+        }
+      : null
+  )
+
+  const columns = useMemo(
+    () =>
+      helper.columns([
+        helper.accessor('code', {
+          header: t('code'),
+          size: 120,
+          meta: { label: t('code') },
+          cell: ({ getValue }) => (
+            <span className="text-muted-foreground font-mono text-xs">
+              #{getValue()}
+            </span>
+          )
+        }),
+        helper.accessor('createdAt', {
+          header: t('returnDate'),
+          size: 150,
+          sortFn: 'datetime',
+          meta: {
+            label: t('returnDate'),
+            export: { format: 'date' },
+            filter: { variant: 'date' },
+            format: (v) => f.date(v as string)
+          },
+          cell: ({ getValue }) => (
+            <span className="tabular">{f.date(getValue())}</span>
+          )
+        }),
+        helper.accessor('resellerName', {
+          header: t('reseller'),
+          size: 220,
+          meta: { label: t('reseller'), filter: { variant: 'select' } },
+          cell: ({ getValue }) => (
+            <span className="flex items-center gap-2.5">
+              <span className="bg-primary/10 text-primary flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
+                {getValue().slice(0, 1).toUpperCase()}
+              </span>
+              <span className="truncate font-medium">{getValue()}</span>
+            </span>
+          )
+        }),
+        helper.accessor('status', {
+          header: t('status'),
+          size: 130,
+          meta: {
+            label: t('status'),
+            format: (v) => t(`statuses.${v as ReturnStatus}`),
+            export: {
+              value: (row: ReturnRow) => t(`statuses.${row.status}`)
+            },
+            filter: {
+              variant: 'select',
+              options: STATUSES.map((status) => ({
+                value: status,
+                label: t(`statuses.${status}`),
+                dotClassName: returnStatusStyles[status].dot
+              }))
+            }
+          },
+          cell: ({ getValue }) => <ReturnStatusBadge status={getValue()} />
+        }),
+        helper.accessor('models', {
+          header: t('models'),
+          size: 240,
+          meta: { label: t('models') },
+          cell: ({ getValue }) => (
+            <span className="text-muted-foreground truncate">{getValue()}</span>
+          )
+        }),
+        helper.accessor('serials', {
+          header: t('serials'),
+          size: 240,
+          meta: { label: t('serials') },
+          cell: ({ getValue }) => (
+            <span className="text-muted-foreground truncate font-mono text-xs">
+              {getValue()}
+            </span>
+          )
+        }),
+        helper.accessor('itemCount', {
+          header: t('items'),
+          size: 100,
+          meta: {
+            label: t('items'),
+            align: 'end',
+            export: { format: 'integer' },
+            filter: { variant: 'range' },
+            footerSum: true,
+            format: (v) => f.number(v)
+          },
+          cell: ({ getValue }) => (
+            <span className="tabular">{f.number(getValue())}</span>
+          )
+        })
+      ]),
+    [t, f]
+  )
+
+  const views = useMemo<DataTableView<ReturnRow>[]>(
+    () => [
+      { id: 'all', label: t('views.all') },
+      ...STATUSES.map((status) => ({
+        id: status.toLowerCase(),
+        label: t(`views.${status}`),
+        filter: (row: ReturnRow) => row.status === status
+      }))
+    ],
+    [t]
+  )
+
+  const rowActions = (row: ReturnRow): DataTableAction[] => {
+    const editable = isEditableStatus(row.status)
+    const next = NEXT_STATUS[row.status]
+    const actions: DataTableAction[] = []
+    if (onChangeStatus && next) {
+      actions.push({
+        id: 'next-status',
+        label: t(`nextAction.${next}`),
+        icon: next === 'APPROVED' ? CheckCircle2 : PackageCheck,
+        primary: true,
+        onSelect: () => onChangeStatus(row, next)
       })
-    } catch (_error) {
-      return t('invalidDate')
     }
-  }
-
-  const formatStatus = (status: ReturnStatus) => {
-    const statusMap: Record<
-      ReturnStatus,
-      { label: string; className: string }
-    > = {
-      APPROVED: {
-        label: t('statuses.APPROVED'),
-        className: 'bg-[var(--badge-3)] text-[var(--badge-text-3)]'
-      },
-      CANCELLED: {
-        label: t('statuses.CANCELLED'),
-        className: 'bg-[var(--badge-6)] text-[var(--badge-text-6)]'
-      },
-      RETURNED: {
-        label: t('statuses.RETURNED'),
-        className: 'bg-[var(--badge-4)] text-[var(--badge-text-4)]'
-      },
-      PENDING: {
-        label: t('statuses.PENDING'),
-        className: 'bg-[var(--badge-5)] text-[var(--badge-text-5)]'
-      }
+    if (onEdit) {
+      actions.push({
+        id: 'edit',
+        label: t('info'),
+        icon: FilePen,
+        disabled: !editable,
+        onSelect: () => onEdit(row)
+      })
     }
-
-    const { label, className } = statusMap[status] || {
-      label: status,
-      className: ''
+    if (onEditStatus) {
+      actions.push({
+        id: 'status',
+        label: t('statusAction'),
+        icon: ListChecks,
+        onSelect: () => onEditStatus(row)
+      })
     }
-    return (
-      <span
-        className={`rounded-full px-2 py-1 text-xs font-medium ${className}`}
-      >
-        {label}
-      </span>
-    )
+    if (onDelete) {
+      actions.push({
+        id: 'delete',
+        label: t('delete'),
+        icon: Trash2,
+        destructive: true,
+        separator: true,
+        disabled: !editable,
+        onSelect: () => onDelete(row)
+      })
+    }
+    return actions
   }
 
   return (
-    <>
-      <div className="flex flex-col gap-4">
-        <Card>
-          <CardHeader className="pb-3">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <CardTitle className="text-lg sm:text-xl">
-                {t('managementTitle')}
-              </CardTitle>
-              <Button
-                variant={isFiltersVisible ? 'secondary' : 'outline'}
-                size="sm"
-                onClick={() => setIsFiltersVisible(!isFiltersVisible)}
-                className="w-full sm:w-auto"
-              >
-                <Filter className="mr-2 h-4 w-4" />
-                {t('filters')}
-              </Button>
+    <DataTable
+      data={rows}
+      columns={columns}
+      getRowId={(row) => row.id}
+      storageKey={isReseller ? 'reseller-returns' : 'admin-returns'}
+      exportFileName={t('exportFileName')}
+      isLoading={isLoading}
+      emptyState={emptyState}
+      searchPlaceholder={t('search')}
+      initialSorting={[{ id: 'createdAt', desc: true }]}
+      initialColumnVisibility={{
+        code: false,
+        serials: false,
+        resellerName: !isReseller
+      }}
+      views={views}
+      rowActions={rowActions}
+      detailLabel={(row) => `${t('overline')} #${row.code}`}
+      renderMobileItem={(row) => (
+        <div className="flex items-center gap-3">
+          <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
+            {row.resellerName.slice(0, 1).toUpperCase()}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-medium">{row.resellerName}</div>
+            <div className="text-muted-foreground text-xs tabular">
+              {f.date(row.createdAt)}
             </div>
-            <CardDescription>{t('managementDescription')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isFiltersVisible && (
-              <ReturnsFilters
-                onFilterChange={(f) => {
-                  setFilters(f)
-                  setCurrentPage(1)
-                }}
-                initialFilters={filters}
-              />
-            )}
-            <div className="overflow-x-auto rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="min-w-32.5">
-                      {t('returnDate')}
-                    </TableHead>
-                    <TableHead className="min-w-37.5">
-                      {t('reseller')}
-                    </TableHead>
-                    <TableHead className="min-w-20">{t('products')}</TableHead>
-                    <TableHead className="min-w-25">{t('status')}</TableHead>
-                    {showActions && (
-                      <TableHead className="min-w-25 text-right">
-                        {t('actions')}
-                      </TableHead>
-                    )}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {paginatedReturns.length > 0 ? (
-                    <>
-                      {paginatedReturns.map((ret) => (
-                        <TableRow key={ret.id}>
-                          <TableCell>{formatDate(ret.createdAt)}</TableCell>
-                          <TableCell>{ret.resellerName}</TableCell>
-                          <TableCell>
-                            <ReturnProductsList
-                              products={ret.products}
-                              trigger={
-                                <Button className="h-8 w-8" variant="outline">
-                                  <Expand className="h-4 w-4" />
-                                </Button>
-                              }
-                            />
-                          </TableCell>
-                          <TableCell>{formatStatus(ret.status)}</TableCell>
-
-                          {showActions && (
-                            <TableCell className="text-right">
-                              <DropdownMenu modal={false}>
-                                <DropdownMenuTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="min-h-11 min-w-11"
-                                    aria-label={t('actions')}
-                                  >
-                                    <Ellipsis />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  <DropdownMenuLabel>
-                                    <div className="flex items-center">
-                                      <Pencil className="mr-2 h-4 w-4" />
-                                      {t('edit')}
-                                    </div>
-                                  </DropdownMenuLabel>
-                                  <DropdownMenuSeparator />
-                                  {onEdit && (
-                                    <DropdownMenuItem
-                                      onClick={() => onEdit(ret)}
-                                      disabled={!isEditableStatus(ret.status)}
-                                    >
-                                      <FilePen className="mr-2 h-4 w-4" />
-                                      {t('info')}
-                                    </DropdownMenuItem>
-                                  )}
-                                  {onEditStatus && (
-                                    <DropdownMenuItem
-                                      onClick={() => onEditStatus(ret)}
-                                    >
-                                      <FilePen className="mr-2 h-4 w-4" />
-                                      {t('statusAction')}
-                                    </DropdownMenuItem>
-                                  )}
-                                  {onDelete && (
-                                    <>
-                                      <DropdownMenuSeparator />
-                                      <DropdownMenuItem
-                                        className="text-text-destructive"
-                                        onClick={() => onDelete(ret)}
-                                        disabled={!isEditableStatus(ret.status)}
-                                      >
-                                        <Trash2 className="mr-2 h-4 w-4" />
-                                        {t('delete')}
-                                      </DropdownMenuItem>
-                                    </>
-                                  )}
-                                  {!isEditableStatus(ret.status) && (
-                                    <p className="text-muted-foreground max-w-52 px-2 py-1.5 text-xs">
-                                      {t('onlyPendingHint')}
-                                    </p>
-                                  )}
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </TableCell>
-                          )}
-                        </TableRow>
-                      ))}
-                      {Array.from({
-                        length: emptyRows > 0 ? emptyRows : 0
-                      }).map((_, idx) => (
-                        <TableRow key={`empty-${idx}`}>
-                          <TableCell
-                            colSpan={columnCount}
-                            style={{ height: 57 }}
-                          />
-                        </TableRow>
-                      ))}
-                    </>
-                  ) : (
-                    <TableRow>
-                      <TableCell
-                        colSpan={columnCount}
-                        className="h-24 text-center"
-                      >
-                        {t('noReturnsFound')}
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
+          </div>
+          <div className="flex flex-col items-end gap-1">
+            <div className="text-sm font-semibold tabular">
+              {t('itemCount', { count: row.itemCount })}
             </div>
-            {totalPages > 1 && (
-              <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row sm:justify-end">
-                <div className="text-sm">
-                  {t('page', { current: currentPage, total: totalPages })}
-                </div>
-                <ButtonGroup>
-                  <ButtonGroup>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        setCurrentPage((prev) => Math.max(prev - 1, 1))
+            <ReturnStatusBadge status={row.status} />
+          </div>
+        </div>
+      )}
+      renderDetail={(row, ctx) => (
+        <DetailPanel>
+          <DetailHeader
+            overline={`${t('overline')} #${row.code}`}
+            title={row.resellerName}
+            subtitle={f.dateTime(row.createdAt)}
+            onClose={ctx.close}
+            onNext={ctx.next}
+            onPrevious={ctx.previous}
+            actions={
+              onEdit &&
+              isEditableStatus(row.status) && (
+                <IconAction label={t('info')} onClick={() => onEdit(row)}>
+                  <FilePen />
+                </IconAction>
+              )
+            }
+          />
+          <DetailStats
+            items={[
+              { label: t('date'), value: f.dateShort(row.createdAt) },
+              { label: t('status'), value: t(`statuses.${row.status}`) },
+              { label: t('items'), value: f.number(row.itemCount) },
+              { label: t('models'), value: f.number(row.modelCount) }
+            ]}
+          />
+          <DetailDivider />
+          <DetailBody>
+            <DetailSection
+              title={t('products')}
+              aside={<span>{t('qty')}</span>}
+            >
+              {row.products.length === 0 ? (
+                <p className="text-muted-foreground py-6 text-center text-sm">
+                  {t('noItems')}
+                </p>
+              ) : (
+                <DetailList>
+                  {row.products.map((product) => (
+                    <DetailListItem
+                      key={product.productId}
+                      title={product.productModelName.value}
+                      subtitle={
+                        <span className="font-mono">
+                          {product.serialNumber.value}
+                        </span>
                       }
-                      disabled={currentPage === 1}
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                      <span className="sr-only">{t('previousPage')}</span>
-                    </Button>
-                  </ButtonGroup>
-                  <ButtonGroup>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                      }
-                      disabled={currentPage === totalPages}
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                      <span className="sr-only">{t('nextPage')}</span>
-                    </Button>
-                  </ButtonGroup>
-                </ButtonGroup>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-      {/* O dialog agora é controlado por trigger, não precisa de instância global */}
-    </>
+                      quantity={1}
+                    />
+                  ))}
+                </DetailList>
+              )}
+            </DetailSection>
+          </DetailBody>
+          <DetailDivider />
+          <DetailFooter>
+            <DetailRow
+              label={t('models')}
+              value={t('modelCount', { count: row.modelCount })}
+            />
+            <DetailTotal
+              label={t('totalItems')}
+              value={f.number(row.itemCount)}
+            />
+            <DetailStamp
+              tone={returnStatusStyles[row.status]?.tone}
+              label={t(`statuses.${row.status}`)}
+              description={t(`stampDescriptions.${row.status}`)}
+            />
+            <DetailActions actions={rowActions(row)} />
+          </DetailFooter>
+        </DetailPanel>
+      )}
+    />
   )
 }

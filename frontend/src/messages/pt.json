@@ -113,11 +113,6 @@
     "title": "Lotes",
     "description": "Cada lote é uma chegada de peças de um fornecedor"
   },
-  "Admin-Batch-Create": {
-    "title": "Registrar lote",
-    "batches": "Lotes",
-    "description": "Preencha os dados da chegada. Ao salvar, o sistema cria as peças em estoque."
-  },
   "Admin-Products": {
     "title": "Produtos",
     "description": "Cada peça, com número de série e status"
@@ -133,11 +128,6 @@
   "Admin-Sales": {
     "title": "Vendas",
     "description": "Vendas das revendedoras"
-  },
-  "Sale-Create": {
-    "title": "Criar Venda",
-    "sales": "Vendas",
-    "description": "Preencha os dados para criar uma nova venda."
   },
   "HomeLayout": {
     "authError": "Você precisa ser da administração ou do suporte para acessar esta área",
@@ -174,7 +164,15 @@
     "optimizeDatabase": "Otimizar Banco de Dados",
     "systemLogs": "Logs do Sistema",
     "viewLogs": "Visualizar Logs",
-    "clearLogs": "Limpar Logs"
+    "clearLogs": "Limpar Logs",
+    "tour": "Tour",
+    "sectionsLabel": "Seções das configurações",
+    "sections": {
+      "profile": "Seus dados pessoais e endereço",
+      "security": "Senha de acesso",
+      "appearance": "Tema da interface",
+      "tour": "Tour guiado pelo sistema"
+    }
   },
   "Returns": {
     "title": "Devoluções"
@@ -274,12 +272,6 @@
       "EXCHANGE": "Troca"
     }
   },
-  "SaleProductsDialog": {
-    "title": "Produtos da venda",
-    "product": "Produto",
-    "serialNumber": "N. série",
-    "price": "Preço"
-  },
   "AddCustomerDialog": {
     "title": "Novo cliente",
     "description": "Informe os dados básicos do cliente.",
@@ -364,26 +356,6 @@
       "validInterval": "Informe um intervalo válido (>=0)"
     }
   },
-  "ProductsFilters": {
-    "title": "Filtros",
-    "clearFilters": "Limpar filtros",
-    "serialNumber": "Número de série",
-    "serialNumberPlaceholder": "Digite o número de série",
-    "status": "Status",
-    "allStatuses": "Todos os status",
-    "category": "Categoria",
-    "allCategories": "Todas as categorias",
-    "model": "Modelo",
-    "allModels": "Todos os modelos",
-    "minPrice": "Preço mínimo (R$)",
-    "maxPrice": "Preço máximo (R$)",
-    "pricePlaceholder": "R$ 0,00",
-    "statuses": {
-      "IN_STOCK": "Em estoque",
-      "SOLD": "Vendido",
-      "ASSIGNED": "Com a revendedora"
-    }
-  },
   "ProductsTable": {
     "managementTitle": "Gerenciamento de produtos",
     "managementDescription": "Visualize e edite produtos do catálogo",
@@ -405,24 +377,32 @@
       "IN_STOCK": "Em estoque",
       "SOLD": "Vendido",
       "ASSIGNED": "Com a revendedora"
-    }
-  },
-  "ProductsPage": {
-    "emptyTitle": "Nenhum produto encontrado!",
-    "emptyDescription": "Não há produtos registrados no sistema."
-  },
-  "ModelsFilters": {
-    "title": "Filtros",
-    "clearFilters": "Limpar filtros",
-    "clear": "Limpar",
-    "id": "Id",
-    "idPlaceholder": "Digite o Id do modelo",
-    "modelName": "Nome do modelo",
-    "modelNamePlaceholder": "Digite o nome do modelo",
+    },
+    "records": "Produtos",
+    "search": "Buscar nº de série, modelo…",
+    "exportFileName": "produtos",
+    "exportFileNameReseller": "meu-estoque",
+    "overline": "Peça",
     "category": "Categoria",
-    "allCategories": "Todas as categorias",
-    "suggestedPrice": "Preço sugerido (R$)",
-    "pricePlaceholder": "R$ 0,00"
+    "margin": "Margem",
+    "supplier": "Fornecedor",
+    "arrivalDate": "Chegada do lote",
+    "holderLabel": "Com quem está",
+    "holderSince": "Desde",
+    "custody": "Posse",
+    "origin": "Origem (lote)",
+    "sell": "Registrar venda",
+    "viewBatch": "Ver lotes",
+    "holder": {
+      "stock": "Estoque central",
+      "reseller": "Revendedora",
+      "you": "Com você",
+      "sold": "Vendida",
+      "soldBy": "Vendida por {name}"
+    },
+    "views": {
+      "all": "Todos"
+    }
   },
   "ModelsTable": {
     "managementTitle": "Gerenciamento de modelos de produtos",
@@ -445,11 +425,34 @@
       "USED": "Usado",
       "ACTIVE": "Ativo",
       "ARCHIVED": "Arquivado"
-    }
+    },
+    "records": "Modelos",
+    "search": "Buscar modelo ou categoria…",
+    "exportFileName": "modelos",
+    "overline": "Modelo",
+    "products": "Peças",
+    "inStock": "Em estoque",
+    "assigned": "Com revendedoras",
+    "sold": "Vendidas",
+    "stockValue": "Custo em estoque",
+    "inStockCount": "{count, plural, =0 {Nenhuma em estoque} one {# em estoque} other {# em estoque}}",
+    "inStockHint": "No estoque central",
+    "assignedHint": "Enviadas em romaneios",
+    "details": "Detalhes",
+    "description": "Descrição",
+    "piecesByStatus": "Peças por situação",
+    "qty": "Qtd.",
+    "noProducts": "Nenhuma peça deste modelo ainda.",
+    "viewProducts": "Ver produtos",
+    "views": {
+      "all": "Todos"
+    },
+    "category": "Categoria"
   },
   "ModelsPage": {
     "emptyTitle": "Nenhum modelo encontrado!",
-    "emptyDescription": "Não há modelos registrados no sistema."
+    "emptyDescription": "Não há modelos registrados no sistema.",
+    "categories": "Categorias"
   },
   "BatchesPage": {
     "title": "Lotes",
@@ -642,22 +645,6 @@
     "cancel": "Cancelar",
     "saveChanges": "Salvar alterações"
   },
-  "ShipmentsFilters": {
-    "title": "Filtros",
-    "clearFilters": "Limpar filtros",
-    "clear": "Limpar",
-    "reseller": "Revendedora",
-    "resellerPlaceholder": "Nome da revendedora",
-    "status": "Status",
-    "shipmentDate": "Data do romaneio",
-    "selectDate": "Selecionar data",
-    "statuses": {
-      "PENDING": "Pendente",
-      "APPROVED": "Aprovado",
-      "DELIVERED": "Entregue",
-      "CANCELLED": "Cancelado"
-    }
-  },
   "ShipmentsTable": {
     "managementTitle": "Gerenciamento de romaneios",
     "managementDescription": "Visualize, crie, edite e exclua romaneios do catálogo",
@@ -682,7 +669,39 @@
       "DELIVERED": "Entregue",
       "CANCELLED": "Cancelado"
     },
-    "onlyPendingHint": "Só é possível editar ou excluir enquanto está Pendente."
+    "onlyPendingHint": "Só é possível editar ou excluir enquanto está Pendente.",
+    "records": "Romaneios",
+    "overline": "Romaneio",
+    "code": "Código",
+    "date": "Data",
+    "models": "Modelos",
+    "serials": "Números de série",
+    "items": "Peças",
+    "value": "Valor",
+    "qty": "Qtd",
+    "price": "Preço",
+    "noItems": "Nenhuma peça neste romaneio.",
+    "total": "Total do romaneio",
+    "itemCount": "{count, plural, =0 {Nenhuma peça} one {# peça} other {# peças}}",
+    "exportFileName": "romaneios",
+    "search": "Buscar revendedora, modelo ou nº de série…",
+    "views": {
+      "all": "Todos",
+      "PENDING": "Pendentes",
+      "APPROVED": "Aprovados",
+      "DELIVERED": "Entregues",
+      "CANCELLED": "Cancelados"
+    },
+    "nextAction": {
+      "APPROVED": "Aprovar romaneio",
+      "DELIVERED": "Marcar como entregue"
+    },
+    "stampDescriptions": {
+      "PENDING": "Aguardando aprovação",
+      "APPROVED": "Aprovado, aguardando entrega",
+      "DELIVERED": "Peças entregues à revendedora",
+      "CANCELLED": "Romaneio cancelado"
+    }
   },
   "ShipmentsPage": {
     "title": "Romaneios",
@@ -698,21 +717,6 @@
     "cancel": "Cancelar",
     "delete": "Excluir",
     "invalidDate": "Data inválida"
-  },
-  "ReturnsFilters": {
-    "title": "Filtros",
-    "clearFilters": "Limpar filtros",
-    "reseller": "Revendedora",
-    "resellerPlaceholder": "Nome da revendedora",
-    "status": "Status",
-    "returnDate": "Data da devolução",
-    "selectDate": "Selecionar data",
-    "statuses": {
-      "PENDING": "Pendente",
-      "APPROVED": "Aprovada",
-      "RETURNED": "Devolvida",
-      "CANCELLED": "Cancelada"
-    }
   },
   "ReturnsTable": {
     "managementTitle": "Gerenciamento de devoluções",
@@ -738,7 +742,38 @@
       "RETURNED": "Devolvida",
       "CANCELLED": "Cancelada"
     },
-    "onlyPendingHint": "Só é possível editar ou excluir enquanto está Pendente."
+    "onlyPendingHint": "Só é possível editar ou excluir enquanto está Pendente.",
+    "records": "Devoluções",
+    "overline": "Devolução",
+    "code": "Código",
+    "date": "Data",
+    "models": "Modelos",
+    "serials": "Números de série",
+    "items": "Peças",
+    "qty": "Qtd",
+    "noItems": "Nenhuma peça nesta devolução.",
+    "totalItems": "Total de peças",
+    "itemCount": "{count, plural, =0 {Nenhuma peça} one {# peça} other {# peças}}",
+    "modelCount": "{count, plural, =0 {Nenhum modelo} one {# modelo} other {# modelos}}",
+    "exportFileName": "devolucoes",
+    "search": "Buscar revendedora, modelo ou nº de série…",
+    "views": {
+      "all": "Todas",
+      "PENDING": "Pendentes",
+      "APPROVED": "Aprovadas",
+      "RETURNED": "Devolvidas",
+      "CANCELLED": "Canceladas"
+    },
+    "nextAction": {
+      "APPROVED": "Aprovar devolução",
+      "RETURNED": "Marcar como devolvida"
+    },
+    "stampDescriptions": {
+      "PENDING": "Aguardando aprovação",
+      "APPROVED": "Aprovada, aguardando recebimento",
+      "RETURNED": "Peças de volta à loja",
+      "CANCELLED": "Devolução cancelada"
+    }
   },
   "ReturnsPage": {
     "title": "Devoluções",
@@ -787,20 +822,50 @@
     "page": "Página {current} de {total}",
     "previousPage": "Página anterior",
     "nextPage": "Próxima página",
-    "invalidDate": "Data inválida"
-  },
-  "SalesFilters": {
-    "title": "Filtros",
-    "clearFilters": "Limpar filtros",
-    "reseller": "Revendedora",
-    "resellerPlaceholder": "Nome da revendedora",
-    "status": "Status",
-    "saleDate": "Data da venda",
-    "selectDate": "Selecionar data",
-    "paymentMethod": "Método de pagamento",
-    "minAmount": "Valor mínimo (R$)",
-    "maxAmount": "Valor máximo (R$)",
-    "amountPlaceholder": "R$ 0,00"
+    "invalidDate": "Data inválida",
+    "records": "Vendas",
+    "exportFileName": "vendas",
+    "search": "Buscar cliente, revendedora ou telefone…",
+    "customerPhone": "Telefone do cliente",
+    "overline": "Venda",
+    "editInfo": "Editar informações",
+    "editStatus": "Alterar status",
+    "date": "Data",
+    "payment": "Pagamento",
+    "installmentsShort": "Parcelas",
+    "items": "Itens",
+    "qty": "Qtd.",
+    "price": "Preço",
+    "noProducts": "Nenhum produto nesta venda.",
+    "subtotal": "Subtotal",
+    "adjustment": "Ajuste",
+    "installmentsPlan": "{count}x de {value} · a cada {days} dias",
+    "outstanding": "Em aberto",
+    "total": "Total",
+    "views": {
+      "all": "Todas",
+      "pending": "Pendentes",
+      "openInstallments": "Parceladas em aberto",
+      "overdue": "Atrasadas",
+      "settled": "Quitadas/Confirmadas",
+      "cancelled": "Canceladas"
+    },
+    "stamps": {
+      "PENDING": "Pendente",
+      "CANCELLED": "Cancelada",
+      "INSTALLMENTS_OVERDUE": "Atrasada",
+      "INSTALLMENTS_PAID": "Quitada",
+      "CONFIRMED": "Confirmada",
+      "INSTALLMENTS_PENDING": "Em aberto"
+    },
+    "stampDescriptions": {
+      "PENDING": "Aguardando confirmação da venda",
+      "CANCELLED": "Venda cancelada",
+      "INSTALLMENTS_OVERDUE": "{count, plural, =0 {Parcelas em atraso} one {# parcela em atraso} other {# parcelas em atraso}}",
+      "INSTALLMENTS_PAID": "Todas as parcelas pagas",
+      "CONFIRMED": "Pagamento confirmado",
+      "INSTALLMENTS_PENDING": "{paid} de {total} parcelas pagas"
+    }
   },
   "SaleDialogs": {
     "invalidDate": "Data inválida",
@@ -1139,46 +1204,9 @@
     "server": "Não foi possível falar com o servidor. Tente de novo.",
     "timeout": "O servidor demorou para responder. Tente de novo."
   },
-  "MobileList": {
-    "callAria": "Ligar para {name}",
-    "whatsappAria": "Chamar {name} no WhatsApp",
-    "editAria": "Editar {name}",
-    "installmentsPaidOfTotal": "{paid}/{total} parcelas pagas"
-  },
   "MobileUx": {
     "installmentsUnit": "parcelas",
     "daysUnit": "dias"
-  },
-  "ResellerDashboard": {
-    "title": "Painel",
-    "week": "Semana",
-    "month": "Mês",
-    "year": "Ano",
-    "salesInPeriod": "Vendas no Período",
-    "salesInPeriodDesc": "Total de vendas realizadas",
-    "averageTicket": "Ticket Médio",
-    "averageTicketDesc": "Valor médio por venda",
-    "stockProducts": "Produtos em Estoque",
-    "stockProductsDesc": "Total em seu estoque",
-    "returnsInPeriod": "Devoluções no Período",
-    "returnsInPeriodDesc": "Total de devoluções",
-    "salesEvolution": "Evolução de Vendas",
-    "salesEvolutionDesc": "Vendas realizadas no período selecionado",
-    "topProducts": "Produtos Mais Vendidos",
-    "topProductsDesc": "Top produtos por vendas",
-    "stockTitle": "Produtos em Estoque",
-    "stockDesc": "Produtos há mais tempo no estoque",
-    "insightsTitle": "Insights e Recomendações",
-    "insightsDesc": "Ações para melhorar seu desempenho",
-    "insight1Title": "Analise seus produtos",
-    "insight1Desc": "Identifique produtos parados há muito tempo e considere promoções ou devoluções",
-    "insight2Title": "Foque nos mais vendidos",
-    "insight2Desc": "Mantenha estoque dos produtos que mais vendem para maximizar suas vendas",
-    "insight3Title": "Gerencie seu estoque",
-    "insight3Desc": "Mantenha um equilíbrio entre produtos em estoque e velocidade de vendas",
-    "noSales": "Nenhuma venda encontrada no período selecionado",
-    "chartSales": "Vendas",
-    "chartQuantity": "Quantidade"
   },
   "Help": {
     "title": "Ajuda",
@@ -2058,7 +2086,10 @@
     "statusDialogActivateTitle": "Ativar usuária",
     "statusDialogDisableTitle": "Desativar usuária",
     "statusDialogActivate": "Tem certeza que deseja ativar {name}? Ela poderá entrar no sistema.",
-    "statusDialogDisable": "Tem certeza que deseja desativar {name}? Ela não conseguirá mais entrar no sistema."
+    "statusDialogDisable": "Tem certeza que deseja desativar {name}? Ela não conseguirá mais entrar no sistema.",
+    "modeUsers": "Usuárias",
+    "modePasswords": "Pedidos de senha",
+    "modeLabel": "Mostrar"
   },
   "HelpMenu": {
     "link": "Ajuda"
@@ -2117,6 +2148,640 @@
     "deleteWarning": "A transferência será excluída permanentemente.",
     "deleteQuestion": "Tem certeza que deseja excluir a transferência da peça {serial} de {from} para {to}?",
     "delete2": "Excluir",
-    "onlyPendingHint": "Só é possível editar ou excluir enquanto está Pendente."
+    "onlyPendingHint": "Só é possível editar ou excluir enquanto está Pendente.",
+    "records": "Transferências",
+    "overline": "Transferência",
+    "code": "Código",
+    "dateShort": "Data",
+    "since": "Há",
+    "items": "Peças",
+    "qty": "Qtd",
+    "pieceSubtitle": "De {from} para {to}",
+    "totalItems": "Total de peças",
+    "exportFileName": "transferencias",
+    "search": "Buscar revendedora ou nº de série…",
+    "views": {
+      "all": "Todas",
+      "PENDING": "Pendentes",
+      "APPROVED": "Aprovadas",
+      "FINISHED": "Finalizadas",
+      "CANCELLED": "Canceladas"
+    },
+    "nextAction": {
+      "APPROVED": "Aprovar transferência",
+      "FINISHED": "Finalizar transferência"
+    },
+    "stampDescriptions": {
+      "PENDING": "Aguardando aprovação",
+      "APPROVED": "Aprovada, aguardando conclusão",
+      "FINISHED": "Peça já está com a nova revendedora",
+      "CANCELLED": "Transferência cancelada"
+    }
+  },
+  "DataTable": {
+    "search": "Buscar…",
+    "searchOptions": "Buscar {name}…",
+    "noOptions": "Nenhuma opção.",
+    "selectedFilters": "{count} selecionados",
+    "clear": "Limpar",
+    "apply": "Aplicar",
+    "clearFilters": "Limpar filtros",
+    "filters": "Filtros",
+    "rangeMin": "Mín.",
+    "rangeMax": "Máx.",
+    "noResults": "Nenhum resultado encontrado",
+    "noResultsHint": "Ajuste a busca ou os filtros aplicados.",
+    "rowsSelected": "{count} de {total} selecionado(s)",
+    "rowsTotal": "{count, plural, =0 {Nenhum registro} one {# registro} other {# registros}}",
+    "rowsPerPage": "Linhas por página",
+    "pageOf": "Página {current} de {total}",
+    "firstPage": "Primeira página",
+    "previousPage": "Página anterior",
+    "nextPage": "Próxima página",
+    "lastPage": "Última página",
+    "export": "Exportar",
+    "exportHint": "Planilha Excel (.xlsx) com as colunas visíveis",
+    "exportAll": "Tudo o que está filtrado ({count})",
+    "exportSelection": "Somente a seleção ({count})",
+    "exportPage": "Somente a página atual",
+    "exportRow": "Somente esta linha",
+    "exporting": "Gerando planilha…",
+    "exportSuccess": "Planilha gerada com {count, plural, one {# linha} other {# linhas}}",
+    "exportError": "Não foi possível gerar a planilha",
+    "view": "Exibir",
+    "columns": "Colunas",
+    "density": "Densidade",
+    "densityCompact": "Compacta",
+    "densityComfortable": "Confortável",
+    "layoutTable": "Ver como tabela",
+    "layoutGrid": "Ver como cards",
+    "resetLayout": "Restaurar layout padrão",
+    "sortHint": "Clique para ordenar · Shift+clique para ordenar por várias colunas",
+    "sortAsc": "Ordem crescente",
+    "sortDesc": "Ordem decrescente",
+    "clearSort": "Remover ordenação",
+    "pinStart": "Fixar à esquerda",
+    "pinEnd": "Fixar à direita",
+    "unpin": "Desafixar coluna",
+    "groupBy": "Agrupar por esta coluna",
+    "ungroup": "Desagrupar",
+    "groupedBy": "Agrupado por {column}",
+    "moveLeft": "Mover para a esquerda",
+    "moveRight": "Mover para a direita",
+    "resetSize": "Redefinir largura",
+    "hideColumn": "Ocultar coluna",
+    "columnMenu": "Coluna “{name}”",
+    "openDetails": "Abrir detalhes",
+    "details": "Detalhes",
+    "copy": "Copiar",
+    "copyCell": "Copiar célula",
+    "copyRow": "Copiar linha",
+    "copyCells": "Copiar {count} células",
+    "copied": "Copiado para a área de transferência",
+    "copyError": "Não foi possível copiar",
+    "filterByValue": "Filtrar por “{value}”",
+    "selectRow": "Selecionar linha",
+    "deselectRow": "Desmarcar linha",
+    "selectAll": "Selecionar tudo",
+    "clearSelection": "Limpar seleção",
+    "selectedCount": "{count, plural, one {# selecionado} other {# selecionados}}",
+    "pinRowTop": "Fixar linha no topo",
+    "pinRowBottom": "Fixar linha no rodapé",
+    "unpinRow": "Desafixar linha",
+    "actions": "Ações",
+    "total": "Total",
+    "totalSelection": "Total da seleção",
+    "close": "Fechar",
+    "previousRecord": "Registro anterior",
+    "nextRecord": "Próximo registro"
+  },
+  "PageIndex": {
+    "admin": {
+      "dashboard": {
+        "title": "Painel",
+        "description": "Indicadores de vendas, estoque, devoluções e transferências",
+        "keywords": "painel dashboard indicadores kpi resumo faturamento visão geral início"
+      },
+      "suppliers": {
+        "title": "Fornecedores",
+        "description": "Visualize, crie, edite e exclua fornecedores do catálogo",
+        "keywords": "Gerenciamento de Fornecedores cadastro fornecedor telefone",
+        "createLabel": "Novo fornecedor"
+      },
+      "models": {
+        "title": "Modelos e categorias",
+        "description": "Visualize, edite e exclua modelos do catálogo",
+        "keywords": "Gerenciamento de modelos de produtos categorias preço catálogo",
+        "createLabel": "Novo modelo"
+      },
+      "batches": {
+        "title": "Lotes",
+        "description": "Visualize, crie, edite e exclua lotes do catálogo",
+        "keywords": "Gerenciamento de Lotes chegada entrada fornecedor compra",
+        "createLabel": "Registrar lote"
+      },
+      "products": {
+        "title": "Produtos",
+        "description": "Visualize e edite produtos do catálogo",
+        "keywords": "Gerenciamento de produtos peças número de série estoque"
+      },
+      "shipments": {
+        "title": "Romaneios",
+        "description": "Visualize, crie, edite e exclua romaneios do catálogo",
+        "keywords": "Gerenciamento de romaneios envio remessa revendedora",
+        "createLabel": "Novo romaneio"
+      },
+      "sales": {
+        "title": "Vendas",
+        "description": "Visualize, crie, edite e exclua vendas",
+        "keywords": "Gerenciamento de vendas parcelas pagamento cliente comprovante",
+        "createLabel": "Nova venda"
+      },
+      "returns": {
+        "title": "Devoluções",
+        "description": "Visualize, crie, edite e exclua devoluções do catálogo",
+        "keywords": "Gerenciamento de devoluções retorno peças",
+        "createLabel": "Nova devolução"
+      },
+      "transfers": {
+        "title": "Transferências",
+        "description": "Acompanhe as peças passadas entre revendedoras",
+        "keywords": "Gerenciamento de transferências troca passagem revendedora",
+        "createLabel": "Nova transferência"
+      },
+      "users": {
+        "title": "Usuárias",
+        "description": "Visualize, edite e gerencie usuários do sistema",
+        "keywords": "Gerenciamento de Usuários aprovações pendentes revendedoras redefinição de senha"
+      },
+      "help": {
+        "title": "Ajuda",
+        "description": "Guias, regras de negócio e tour do sistema",
+        "keywords": "ajuda suporte dúvidas como funciona tour"
+      },
+      "settings": {
+        "title": "Configurações",
+        "description": "Perfil, segurança e aparência",
+        "keywords": "configurações perfil senha tema aparência conta"
+      },
+      "batchCreate": {
+        "title": "Registrar lote",
+        "description": "Preencha os dados da chegada. Ao salvar, o sistema cria as peças em estoque.",
+        "keywords": "novo lote criar lote cadastrar chegada"
+      },
+      "saleCreate": {
+        "title": "Criar venda",
+        "description": "Preencha os dados para criar uma nova venda.",
+        "keywords": "nova venda criar venda vender"
+      },
+      "saleConfirmation": {
+        "title": "Venda registrada",
+        "description": "Resumo e comprovante da venda",
+        "keywords": "confirmação venda comprovante resumo"
+      },
+      "receiptPreview": {
+        "title": "Prévia do comprovante",
+        "description": "Visualize o PDF do comprovante",
+        "keywords": "comprovante pdf recibo prévia"
+      }
+    },
+    "reseller": {
+      "dashboard": {
+        "title": "Painel",
+        "description": "Suas vendas, estoque e produtos mais vendidos",
+        "keywords": "painel dashboard indicadores resumo início"
+      },
+      "inventory": {
+        "title": "Meu estoque",
+        "description": "Peças que estão com você",
+        "keywords": "estoque inventário peças produtos"
+      },
+      "customers": {
+        "title": "Clientes",
+        "description": "Visualize, crie e edite seus clientes",
+        "keywords": "Gerenciamento de Clientes contato telefone",
+        "createLabel": "Novo cliente"
+      },
+      "sales": {
+        "title": "Minhas vendas",
+        "description": "Visualize, crie e acompanhe suas vendas",
+        "keywords": "Gerenciamento de vendas parcelas pagamento comprovante",
+        "createLabel": "Nova venda"
+      },
+      "returns": {
+        "title": "Devoluções",
+        "description": "Peças que você devolveu ou vai devolver",
+        "keywords": "Gerenciamento de devoluções retorno",
+        "createLabel": "Nova devolução"
+      },
+      "transfers": {
+        "title": "Transferências",
+        "description": "Peças passadas entre revendedoras",
+        "keywords": "Gerenciamento de transferências troca",
+        "createLabel": "Nova transferência"
+      },
+      "shipments": {
+        "title": "Romaneios",
+        "description": "Peças enviadas para você",
+        "keywords": "Gerenciamento de romaneios recebimento envio"
+      },
+      "help": {
+        "title": "Ajuda",
+        "description": "Guias e regras do sistema",
+        "keywords": "ajuda suporte dúvidas tour"
+      },
+      "settings": {
+        "title": "Configurações",
+        "description": "Perfil, segurança e aparência",
+        "keywords": "configurações perfil senha tema"
+      },
+      "saleCreate": {
+        "title": "Criar venda",
+        "description": "Preencha os dados para criar uma nova venda.",
+        "keywords": "nova venda criar venda vender"
+      },
+      "saleConfirmation": {
+        "title": "Venda registrada",
+        "description": "Resumo e comprovante da venda",
+        "keywords": "confirmação venda comprovante resumo"
+      },
+      "receiptPreview": {
+        "title": "Prévia do comprovante",
+        "description": "Visualize o PDF do comprovante",
+        "keywords": "comprovante pdf recibo prévia"
+      }
+    }
+  },
+  "CommandMenu": {
+    "title": "Busca",
+    "description": "Busque páginas, registros e ações",
+    "placeholder": "Busque páginas, registros e ações…",
+    "empty": "Nada encontrado.",
+    "pages": "Páginas",
+    "create": "Criar",
+    "createKeyword": "novo nova criar cadastrar adicionar",
+    "preferences": "Preferências",
+    "themeLight": "Tema claro",
+    "themeDark": "Tema escuro",
+    "themeSystem": "Tema do sistema",
+    "current": "atual",
+    "searchButton": "Buscar…",
+    "toggleTheme": "Alternar tema claro/escuro"
+  },
+  "Kpi": {
+    "moreInfo": "Mais informações",
+    "seeMore": "Ver mais",
+    "noData": "Sem dados no período"
+  },
+  "SuppliersTable": {
+    "records": "Fornecedores",
+    "name": "Nome",
+    "phone": "Telefone",
+    "batches": "Lotes",
+    "items": "Peças",
+    "totalCost": "Total comprado",
+    "lastArrival": "Última chegada",
+    "since": "Há",
+    "cost": "Custo",
+    "registerBatch": "Registrar lote",
+    "call": "Ligar",
+    "edit": "Editar",
+    "delete": "Excluir",
+    "exportFileName": "fornecedores",
+    "search": "Buscar fornecedor ou telefone…",
+    "batchCount": "{count, plural, =0 {Nenhum lote} one {# lote} other {# lotes}}",
+    "overline": "Fornecedor",
+    "recentBatches": "Lotes recebidos",
+    "noBatches": "Nenhum lote registrado para este fornecedor.",
+    "modelsInBatch": "{count, plural, one {# modelo} other {# modelos}}",
+    "totalInvested": "Total investido"
+  },
+  "UsersTable": {
+    "records": "Usuárias",
+    "overline": "Usuária",
+    "name": "Nome",
+    "email": "E-mail",
+    "phone": "Telefone",
+    "role": "Função",
+    "status": "Status",
+    "city": "Cidade",
+    "search": "Buscar por nome, e-mail ou telefone…",
+    "exportFileName": "usuarias",
+    "viewAll": "Todas",
+    "viewPending": "Pendentes de aprovação",
+    "viewActive": "Ativas",
+    "viewInactive": "Inativas",
+    "roles": {
+      "ADMIN": "Administradora",
+      "RESELLER": "Revendedora",
+      "ASSISTANT": "Suporte",
+      "UNASSIGNED": "Não atribuída"
+    },
+    "statuses": {
+      "ACTIVE": "Ativa",
+      "DISABLED": "Inativa",
+      "PENDING": "Pendente"
+    },
+    "statusDescriptions": {
+      "ACTIVE": "Pode entrar no sistema",
+      "DISABLED": "Acesso bloqueado",
+      "PENDING": "Aguardando aprovação"
+    },
+    "approveAs": "Aprovar como {role}",
+    "reject": "Rejeitar cadastro",
+    "editRole": "Editar função",
+    "activate": "Ativar",
+    "deactivate": "Desativar",
+    "viewProducts": "Ver produtos",
+    "sendEmail": "Enviar e-mail",
+    "whatsapp": "WhatsApp",
+    "contact": "Contato",
+    "address": "Endereço",
+    "noAddress": "Endereço não informado",
+    "street": "Rua",
+    "complement": "Complemento",
+    "neighborhood": "Bairro",
+    "cityState": "Cidade",
+    "postalCode": "CEP",
+    "products": "Produtos",
+    "productsWith": "Peças com ela",
+    "inStock": "Em estoque",
+    "sold": "Vendidas",
+    "value": "Valor",
+    "noProducts": "Nenhuma peça com esta revendedora.",
+    "productsError": "Não foi possível carregar os produtos.",
+    "stockValue": "Valor em estoque",
+    "productStatuses": {
+      "IN_STOCK": "Em estoque",
+      "ASSIGNED": "Atribuído",
+      "SOLD": "Vendido"
+    },
+    "rejectTitle": "Rejeitar cadastro?",
+    "rejectDescription": "O cadastro de {name} será excluído e esta ação não pode ser desfeita.",
+    "rejectConfirm": "Excluir cadastro",
+    "emptyTitle": "Nenhuma usuária ainda",
+    "emptyDescription": "Quando alguém se cadastrar, aparece aqui para você aprovar."
+  },
+  "PasswordResetTable": {
+    "records": "Pedidos de senha",
+    "overline": "Pedido de senha",
+    "name": "Usuária",
+    "email": "E-mail",
+    "phone": "Telefone",
+    "status": "Status",
+    "createdAt": "Pedido em",
+    "approvedAt": "Aprovado em",
+    "rejectedAt": "Negado em",
+    "completedAt": "Concluído em",
+    "search": "Buscar por nome, e-mail ou telefone…",
+    "exportFileName": "pedidos-de-senha",
+    "viewOpen": "Em aberto",
+    "viewPending": "Pendentes",
+    "viewApproved": "Aprovados",
+    "viewAll": "Todos",
+    "statuses": {
+      "PENDING": "Pendente",
+      "APPROVED": "Aprovado",
+      "REJECTED": "Negado",
+      "COMPLETED": "Concluído"
+    },
+    "statusDescriptions": {
+      "PENDING": "Aguardando sua decisão",
+      "APPROVED": "Link enviado, aguardando nova senha",
+      "REJECTED": "Pedido encerrado sem link",
+      "COMPLETED": "Nova senha criada"
+    },
+    "contact": "Contato",
+    "timeline": "Histórico",
+    "howItWorks": "Como funciona"
+  },
+  "CustomersTable": {
+    "records": "Clientes",
+    "exportFileName": "clientes",
+    "search": "Buscar cliente ou telefone…",
+    "name": "Nome",
+    "phone": "Telefone",
+    "purchases": "Compras",
+    "totalSpent": "Total gasto",
+    "lastPurchase": "Última compra",
+    "averageTicket": "Ticket médio",
+    "since": "Há",
+    "overline": "Cliente",
+    "contact": "Contato",
+    "purchaseHistory": "Compras",
+    "items": "Peças",
+    "value": "Valor",
+    "noPurchases": "Nenhuma compra registrada para esta cliente.",
+    "purchaseCount": "{count, plural, =0 {Nenhuma compra} one {# compra} other {# compras}}",
+    "newSale": "Nova venda",
+    "call": "Ligar",
+    "whatsapp": "WhatsApp",
+    "edit": "Editar"
+  },
+  "CategoriesDialog": {
+    "title": "Categorias",
+    "description": "Organize os modelos do catálogo por categoria.",
+    "newPlaceholder": "Nome da nova categoria",
+    "create": "Criar",
+    "rename": "Renomear",
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "empty": "Nenhuma categoria cadastrada.",
+    "modelCount": "{count, plural, =0 {Nenhum modelo} one {# modelo} other {# modelos}}",
+    "nameTooShort": "O nome precisa de pelo menos 2 caracteres.",
+    "createError": "Não foi possível criar a categoria.",
+    "updateSuccess": "Categoria renomeada.",
+    "updateError": "Não foi possível renomear a categoria.",
+    "statuses": {
+      "ACTIVE": "Ativa",
+      "INACTIVE": "Inativa"
+    }
+  },
+  "BatchesTable": {
+    "records": "Lotes",
+    "search": "Buscar fornecedor…",
+    "exportFileName": "lotes",
+    "overline": "Lote recebido",
+    "arrivalDate": "Data da chegada",
+    "arrival": "Chegada",
+    "arrivedOn": "Chegou em {date}",
+    "supplier": "Fornecedor",
+    "models": "Modelos",
+    "items": "Peças",
+    "itemCount": "{count, plural, =0 {Nenhuma peça} one {# peça} other {# peças}}",
+    "averageCost": "Custo médio",
+    "saleValue": "Valor de venda",
+    "totalCost": "Custo total",
+    "unitCost": "Custo un.",
+    "qty": "Qtd.",
+    "since": "Há",
+    "receivedItems": "Itens recebidos",
+    "noItems": "Nenhum item neste lote.",
+    "noModel": "Sem modelo",
+    "viewProducts": "Produtos",
+    "viewSupplier": "Fornecedores",
+    "delete": "Excluir"
+  },
+  "Dashboard": {
+    "period": {
+      "label": "Período",
+      "week": "Semana",
+      "month": "Mês",
+      "year": "Ano",
+      "short": {
+        "week": "Sem",
+        "month": "Mês",
+        "year": "Ano"
+      }
+    },
+    "current": {
+      "week": "Nesta semana",
+      "month": "Neste mês",
+      "year": "Neste ano"
+    },
+    "vsPrevious": {
+      "week": "{pct} vs semana anterior",
+      "month": "{pct} vs mês anterior",
+      "year": "{pct} vs ano anterior"
+    },
+    "newVsPrevious": {
+      "week": "Sem registros na semana anterior",
+      "month": "Sem registros no mês anterior",
+      "year": "Sem registros no ano anterior"
+    },
+    "units": {
+      "pieces": "{count, plural, one {# peça} other {# peças}}",
+      "sales": "{count, plural, one {# venda} other {# vendas}}",
+      "days": "{count, plural, one {# dia} other {# dias}}"
+    },
+    "admin": {
+      "stats": {
+        "inStock": {
+          "hint": "Em estoque",
+          "info": "Peças disponíveis no estoque da empresa agora."
+        },
+        "withResellers": {
+          "hint": "Nas revendas",
+          "info": "Peças que estão com as revendedoras agora."
+        },
+        "stalled": {
+          "hint": "Paradas há +{days} dias",
+          "info": "Peças no estoque da empresa há mais de {days} dias."
+        },
+        "averageTicket": {
+          "hint": "Ticket médio",
+          "info": "Faturamento dividido pelo número de vendas no período. A variação compara com o mesmo trecho do período anterior."
+        },
+        "returns": {
+          "hint": "Devoluções",
+          "info": "Devoluções registradas no período selecionado."
+        },
+        "transfers": {
+          "hint": "Transferências",
+          "info": "Transferências de posse entre revendedoras no período selecionado."
+        }
+      },
+      "billing": {
+        "title": "Faturamento",
+        "description": {
+          "week": "Valor vendido por dia",
+          "month": "Valor vendido por dia",
+          "year": "Valor vendido por mês"
+        },
+        "info": "Total faturado no período. A variação compara com o mesmo trecho do período anterior (ex.: do dia 1 até hoje no mês passado)."
+      },
+      "sales": {
+        "title": "Vendas",
+        "description": {
+          "week": "Quantidade por dia",
+          "month": "Quantidade por dia",
+          "year": "Quantidade por mês"
+        },
+        "info": "Número de vendas no período. A variação compara com o mesmo trecho do período anterior."
+      },
+      "recentSales": {
+        "title": "Vendas recentes",
+        "description": "Últimas vendas do período",
+        "info": "As vendas mais recentes do período selecionado, de todas as revendedoras (exceto canceladas)."
+      },
+      "byReseller": {
+        "title": "Vendas por revendedora",
+        "description": "Ranking por valor vendido",
+        "info": "Soma do valor vendido por revendedora no período. Vendas pendentes e canceladas não contam."
+      },
+      "stalled": {
+        "title": "Estoque parado",
+        "description": "Modelos há +{days} dias no estoque",
+        "info": "Modelos com peças no estoque da empresa há mais de {days} dias, com o valor de venda somado. Considere enviá-los às revendedoras.",
+        "descriptionCount": "{count, plural, one {# peça} other {# peças}} há +{days} dias"
+      },
+      "returns": {
+        "title": "Devoluções",
+        "description": "Peças devolvidas por revendedora",
+        "info": "Peças devolvidas por cada revendedora no período selecionado, com os modelos."
+      }
+    },
+    "reseller": {
+      "stats": {
+        "sales": {
+          "hint": "Vendas",
+          "info": "Vendas realizadas no período. A variação compara com o mesmo trecho do período anterior."
+        },
+        "averageTicket": {
+          "hint": "Ticket médio",
+          "info": "Valor médio por venda no período. A variação compara com o mesmo trecho do período anterior."
+        },
+        "pieces": {
+          "hint": "Peças comigo",
+          "info": "Peças que estão com você agora."
+        },
+        "models": {
+          "hint": "Modelos",
+          "info": "Quantidade de modelos diferentes no seu estoque."
+        },
+        "returns": {
+          "hint": "Devoluções",
+          "info": "Devoluções que você fez no período selecionado."
+        }
+      },
+      "revenue": {
+        "title": "Meu faturamento",
+        "description": {
+          "week": "Valor vendido por dia",
+          "month": "Valor vendido por dia",
+          "year": "Valor vendido por mês"
+        },
+        "info": "Soma das suas vendas confirmadas no período. A variação compara com o mesmo trecho do período anterior."
+      },
+      "pieces": {
+        "title": "Peças vendidas",
+        "description": {
+          "week": "Quantidade por dia",
+          "month": "Quantidade por dia",
+          "year": "Quantidade por mês"
+        },
+        "info": "Peças vendidas em vendas confirmadas no período. A variação compara com o mesmo trecho do período anterior."
+      },
+      "recentSales": {
+        "title": "Vendas recentes",
+        "description": "Suas últimas vendas",
+        "info": "Suas vendas mais recentes do período selecionado (exceto canceladas)."
+      },
+      "topProducts": {
+        "title": "Mais vendidos",
+        "description": "Modelos por valor vendido",
+        "info": "Os modelos que mais renderam no período. Mantenha estoque deles."
+      },
+      "longest": {
+        "title": "Há mais tempo comigo",
+        "description": "Peças paradas no seu estoque",
+        "info": "Peças há mais tempo no seu estoque, com os dias parados (ou o preço de venda, quando a data de chegada não vier). Considere promovê-las ou devolvê-las."
+      },
+      "stock": {
+        "title": "Meu estoque",
+        "description": "Peças por modelo",
+        "info": "Quantidade de peças por modelo no seu estoque, com o valor de venda somado."
+      }
+    }
   }
 }

@@ -2,27 +2,29 @@
 
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
-import { Supplier } from '@/lib/api-types'
+import { useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import type { Supplier } from '@/lib/api-types'
 import {
   useCreateSupplier,
   useDeleteSupplier,
   useGetSuppliers,
   useUpdateSupplier
 } from '@/hooks/use-suppliers'
+import { useGetBatches } from '@/hooks/use-batches'
 import { SuppliersTable } from '@/components/suppliers/suppliers-table'
 import { SupplierDialog } from '@/components/suppliers/supplier-dialog'
-import { useQueryClient } from '@tanstack/react-query'
 import { SupplierDeleteDialog } from '@/components/suppliers/supplier-delete-dialog'
 import { SupplierCreateDialog } from '@/components/suppliers/supplier-create-dialog'
 import { Button } from '@/components/ui/button'
-import { ListSkeleton } from '@/components/ui/list-skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
-import { PhoneNumberUtil } from 'google-libphonenumber'
-import { useTranslations } from 'next-intl'
+import { HeaderActions } from '@/components/layout/page-shell'
+import { useCreateIntent } from '@/components/layout/command-menu'
 import { can } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
-import { BusinessRulesHelp } from '@/components/business-rules/business-rules-help'
+
+const EMPTY: never[] = []
 
 export function SuppliersPage() {
   const t = useTranslations('SuppliersPage')
@@ -36,56 +38,42 @@ export function SuppliersPage() {
     null
   )
 
-  const phoneUtil = PhoneNumberUtil.getInstance()
-
+  const queryClient = useQueryClient()
   const { data: suppliers, isLoading, isError, refetch } = useGetSuppliers()
-  const { mutate: updateSupplier } = useUpdateSupplier(useQueryClient())
-  const { mutate: deleteSupplier } = useDeleteSupplier(useQueryClient())
-  const { mutate: createSupplier } = useCreateSupplier(useQueryClient())
+  const { data: batches } = useGetBatches()
+  const { mutate: updateSupplier } = useUpdateSupplier(queryClient)
+  const { mutate: deleteSupplier } = useDeleteSupplier(queryClient)
+  const { mutate: createSupplier } = useCreateSupplier(queryClient)
+
+  useCreateIntent(canManage ? () => setIsCreateDialogOpen(true) : undefined)
+
+  const createButton = canManage ? (
+    <Button size="sm" onClick={() => setIsCreateDialogOpen(true)}>
+      <Plus />
+      <span className="hidden sm:inline">{t('newSupplier')}</span>
+    </Button>
+  ) : null
 
   return (
-    <div className="flex-1 space-y-4 p-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          {t('title')}
-        </h2>
-        <div className="flex flex-wrap items-center gap-2">
-          <BusinessRulesHelp topic="suppliers" />
-          {canManage && (
-            <Button
-              className="min-h-11"
-              onClick={() => setIsCreateDialogOpen(true)}
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              {t('newSupplier')}
-            </Button>
-          )}
-        </div>
-      </div>
+    <>
+      <HeaderActions>{createButton}</HeaderActions>
 
-      {isLoading ? (
-        <ListSkeleton />
-      ) : isError ? (
-        <ErrorState onRetry={() => refetch()} />
-      ) : !suppliers || suppliers.length === 0 ? (
-        <EmptyState
-          title={tEmpty('suppliers.title')}
-          description={tEmpty('suppliers.description')}
-          action={
-            canManage ? (
-              <Button
-                className="min-h-11"
-                onClick={() => setIsCreateDialogOpen(true)}
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                {t('newSupplier')}
-              </Button>
-            ) : undefined
-          }
-        />
+      {isError ? (
+        <div className="p-4">
+          <ErrorState onRetry={() => refetch()} />
+        </div>
       ) : (
         <SuppliersTable
-          suppliers={suppliers}
+          suppliers={suppliers ?? EMPTY}
+          batches={batches ?? EMPTY}
+          isLoading={isLoading}
+          emptyState={
+            <EmptyState
+              title={tEmpty('suppliers.title')}
+              description={tEmpty('suppliers.description')}
+              action={createButton}
+            />
+          }
           onEdit={
             canManage
               ? (supplier) => {
@@ -102,34 +90,26 @@ export function SuppliersPage() {
                 }
               : undefined
           }
-          onCreate={canManage ? () => setIsCreateDialogOpen(true) : undefined}
-          phoneUtil={phoneUtil}
         />
       )}
 
       <SupplierDialog
         isOpen={isDialogOpen}
         onClose={() => setIsDialogOpen(false)}
-        onSave={(id, dto) => {
-          updateSupplier({ id, dto })
-        }}
+        onSave={(id, dto) => updateSupplier({ id, dto })}
         supplier={selectedSupplier}
       />
       <SupplierDeleteDialog
         isOpen={isDeleteDialogOpen}
         onClose={() => setIsDeleteDialogOpen(false)}
-        onDelete={(id) => {
-          deleteSupplier(id)
-        }}
+        onDelete={(id) => deleteSupplier(id)}
         supplier={selectedSupplier}
       />
       <SupplierCreateDialog
         isOpen={isCreateDialogOpen}
         onClose={() => setIsCreateDialogOpen(false)}
-        onCreate={(dto) => {
-          createSupplier(dto)
-        }}
+        onCreate={(dto) => createSupplier(dto)}
       />
-    </div>
+    </>
   )
 }

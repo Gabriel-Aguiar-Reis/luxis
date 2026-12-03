@@ -1,14 +1,10 @@
-import { PageBreadcrumbHeader } from '@/components/layout/page-breadcrumb-header'
 import { ReturnsPage } from '@/components/returns/returns-page'
-import { getTranslations } from 'next-intl/server'
+import { PageShell } from '@/components/layout/page-shell'
 
-export default async function AdminUsersReturnsPage() {
-  const t = await getTranslations('Admin-Returns')
-
+export default function AdminUsersReturnsPage() {
   return (
-    <>
-      <PageBreadcrumbHeader homeHref="/home" title={t('title')} />
+    <PageShell area="admin" pageId="returns" helpTopic="returns">
       <ReturnsPage />
-    </>
+    </PageShell>
   )
 }

@@ -15,7 +15,7 @@ import {
   FormMessage
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { Card, CardContent, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/use-auth-store'
 import { apiFetch } from '@/lib/api-client'
@@ -213,14 +213,11 @@ export function ProfileForm() {
 
   return (
     <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(handleSubmit)}
-        className="mx-4 space-y-6"
-      >
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
         <Card>
-          <CardTitle className="mx-4 text-lg font-medium">
-            Dados Pessoais
-          </CardTitle>
+          <CardHeader>
+            <CardTitle>Dados Pessoais</CardTitle>
+          </CardHeader>
           <CardContent>
             <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
               <FormField
@@ -327,7 +324,9 @@ export function ProfileForm() {
           </CardContent>
         </Card>
         <Card>
-          <CardTitle className="mx-4 text-lg font-medium">Endereço</CardTitle>
+          <CardHeader>
+            <CardTitle>Endereço</CardTitle>
+          </CardHeader>
           <CardContent>
             <div className="space-y-4">
               <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

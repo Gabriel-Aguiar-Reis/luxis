@@ -1,14 +1,10 @@
-import { PageBreadcrumbHeader } from '@/components/layout/page-breadcrumb-header'
 import { TransfersPage } from '@/components/transfers/transfers-page'
-import { getTranslations } from 'next-intl/server'
+import { PageShell } from '@/components/layout/page-shell'
 
-export default async function AdminUsersTransfersPage() {
-  const t = await getTranslations('Admin-Transfers')
-
+export default function AdminUsersTransfersPage() {
   return (
-    <>
-      <PageBreadcrumbHeader homeHref="/home" title={t('title')} />
+    <PageShell area="admin" pageId="transfers" helpTopic="transfers">
       <TransfersPage />
-    </>
+    </PageShell>
   )
 }

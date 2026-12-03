@@ -5,20 +5,23 @@ import { Plus } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { ListSkeleton } from '@/components/ui/list-skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import {
   useGetCustomers,
   useCreateCustomer,
   useUpdateCustomer,
-  CreateCustomerDto,
-  UpdateCustomerDto
+  type CreateCustomerDto,
+  type UpdateCustomerDto
 } from '@/hooks/use-customers'
 import { CustomersTable } from '@/components/customers/customers-table'
 import { CustomerDialog } from '@/components/customers/customer-edit-dialog'
-import { GetAllCustomersResponse } from '@/hooks/use-customers'
-import { BusinessRulesHelp } from '@/components/business-rules/business-rules-help'
+import type { GetAllCustomersResponse } from '@/hooks/use-customers'
+import { useGetSales } from '@/hooks/use-sales'
+import { HeaderActions } from '@/components/layout/page-shell'
+import { useCreateIntent } from '@/components/layout/command-menu'
+
+const EMPTY: never[] = []
 
 export function CustomersPage() {
   const t = useTranslations('CustomersPage')
@@ -31,6 +34,7 @@ export function CustomersPage() {
   const queryClient = useQueryClient()
 
   const { data: customers, isLoading, isError, refetch } = useGetCustomers()
+  const { data: sales } = useGetSales()
   const { mutate: createCustomer } = useCreateCustomer(queryClient)
   const { mutate: updateCustomer } = useUpdateCustomer(queryClient)
 
@@ -55,38 +59,40 @@ export function CustomersPage() {
     }
   }
 
-  return (
-    <div className="flex-1 space-y-4 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
-          {t('title')}
-        </h2>
-        <div className="flex items-center gap-2">
-          <BusinessRulesHelp topic="customers" />
-          <Button onClick={handleNewCustomer}>
-            <Plus className="mr-2 h-4 w-4" />
-            {t('newCustomer')}
-          </Button>
-        </div>
-      </div>
+  useCreateIntent(handleNewCustomer)
 
-      {isLoading ? (
-        <ListSkeleton />
-      ) : isError ? (
-        <ErrorState onRetry={() => refetch()} />
-      ) : !customers || customers.length === 0 ? (
-        <EmptyState
-          title={tEmpty('customers.title')}
-          description={tEmpty('customers.description')}
-          action={
-            <Button onClick={handleNewCustomer}>
-              <Plus className="mr-2 h-4 w-4" />
-              {tEmpty('customers.action')}
-            </Button>
-          }
-        />
+  return (
+    <>
+      <HeaderActions>
+        <Button size="sm" onClick={handleNewCustomer}>
+          <Plus />
+          <span className="hidden sm:inline">{t('newCustomer')}</span>
+        </Button>
+      </HeaderActions>
+
+      {isError ? (
+        <div className="p-4">
+          <ErrorState onRetry={() => refetch()} />
+        </div>
       ) : (
-        <CustomersTable customers={customers} onEdit={handleEditCustomer} />
+        <CustomersTable
+          customers={customers ?? EMPTY}
+          sales={sales ?? EMPTY}
+          isLoading={isLoading}
+          emptyState={
+            <EmptyState
+              title={tEmpty('customers.title')}
+              description={tEmpty('customers.description')}
+              action={
+                <Button size="sm" onClick={handleNewCustomer}>
+                  <Plus />
+                  {tEmpty('customers.action')}
+                </Button>
+              }
+            />
+          }
+          onEdit={handleEditCustomer}
+        />
       )}
 
       <CustomerDialog
@@ -95,6 +101,6 @@ export function CustomersPage() {
         onClose={() => setIsDialogOpen(false)}
         onSave={handleSaveCustomer}
       />
-    </div>
+    </>
   )
 }

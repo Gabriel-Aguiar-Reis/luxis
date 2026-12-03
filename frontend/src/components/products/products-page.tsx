@@ -1,34 +1,90 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import type { Category, Product, ProductModel } from '@/lib/api-types'
 import { ProductDialog } from '@/components/products/product-dialog'
-import { Product } from '@/lib/api-types'
-import { ProductsTable } from '@/components/products/products-table'
 import {
-  UpdateProductDto,
+  type ProductHolder,
+  ProductsTable
+} from '@/components/products/products-table'
+import {
+  type UpdateProductDto,
   useChangeProduct,
   useGetProducts
 } from '@/hooks/use-products'
 import { useGetCategories } from '@/hooks/use-categories'
 import { useGetModels } from '@/hooks/use-product-models'
-import { useQueryClient } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
-import { ListSkeleton } from '@/components/ui/list-skeleton'
+import { useGetBatches } from '@/hooks/use-batches'
+import { useGetShipments } from '@/hooks/use-shipments'
+import { useGetTransfers } from '@/hooks/use-transfers'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import { Button } from '@/components/ui/button'
 import { useRouter } from '@/lib/i18n/navigation'
 import { can } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
-import { BusinessRulesHelp } from '@/components/business-rules/business-rules-help'
+
+const EMPTY: never[] = []
+
+type SharedProps = {
+  products: Product[]
+  productModels: ProductModel[]
+  categories: Category[]
+  isLoading: boolean
+  emptyState: React.ReactNode
+}
+
+/** Lista do admin/assistente: cruza lotes, romaneios e transferências. */
+function AdminProducts({
+  onEdit,
+  ...props
+}: SharedProps & { onEdit?: (product: Product) => void }) {
+  const { data: batches, isLoading: isLoadingBatches } = useGetBatches()
+  const { data: shipments } = useGetShipments()
+  const { data: transfers } = useGetTransfers()
+
+  const holders = useMemo(() => {
+    const map = new Map<string, ProductHolder>()
+    const register = (productId: string, name: string, since: string) => {
+      const current = map.get(productId)
+      if (!current || since > current.since) map.set(productId, { name, since })
+    }
+    for (const shipment of shipments ?? []) {
+      if (shipment.status === 'CANCELLED') continue
+      for (const product of shipment.products) {
+        register(product.id, shipment.resellerName, shipment.createdAt)
+      }
+    }
+    for (const transfer of transfers ?? []) {
+      if (transfer.status !== 'FINISHED') continue
+      register(
+        transfer.productId,
+        transfer.toResellerName,
+        transfer.transferDate
+      )
+    }
+    return map
+  }, [shipments, transfers])
+
+  return (
+    <ProductsTable
+      variant="admin"
+      {...props}
+      isLoading={props.isLoading || isLoadingBatches}
+      batches={batches ?? EMPTY}
+      holders={holders}
+      onEdit={onEdit}
+    />
+  )
+}
 
 export function ProductsPage() {
-  const t = useTranslations('ProductsPage')
   const tEmpty = useTranslations('EmptyStates')
-  const tInventory = useTranslations('Inventory')
-  const tAdminProducts = useTranslations('Admin-Products')
   const router = useRouter()
   const role = useAuthStore((state) => state.user?.role)
+  const isReseller = role === 'RESELLER'
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
 
@@ -52,97 +108,96 @@ export function ProductsPage() {
   } = useGetModels()
   const { mutate: changeProduct } = useChangeProduct(useQueryClient())
 
-  const handleEditProduct = (product: Product) => {
-    setSelectedProduct(product)
-    setIsDialogOpen(true)
-  }
-
-  const handleSaveProduct = async (id: string, dto: UpdateProductDto) => {
-    changeProduct({ id, dto })
-  }
-
   const isLoading = isLoadingProducts || isLoadingCategories || isLoadingModels
   const isError = isErrorProducts || isErrorCategories || isErrorModels
 
-  if (isLoading) {
-    return <ListSkeleton />
-  }
-
   if (isError) {
     return (
-      <ErrorState
-        onRetry={() => {
-          refetchProducts()
-          refetchCategories()
-          refetchModels()
-        }}
+      <div className="p-4">
+        <ErrorState
+          onRetry={() => {
+            refetchProducts()
+            refetchCategories()
+            refetchModels()
+          }}
+        />
+      </div>
+    )
+  }
+
+  const shared: SharedProps = {
+    products: products ?? EMPTY,
+    productModels: models ?? EMPTY,
+    categories: categories ?? EMPTY,
+    isLoading,
+    emptyState: isReseller ? (
+      <EmptyState
+        title={tEmpty('inventoryReseller.title')}
+        description={tEmpty('inventoryReseller.description')}
+        action={
+          <Button
+            className="min-h-11"
+            onClick={() => router.push('/my-space/shipments')}
+          >
+            {tEmpty('inventoryReseller.action')}
+          </Button>
+        }
+      />
+    ) : (
+      <EmptyState
+        title={tEmpty('products.title')}
+        description={tEmpty('products.description')}
+        action={
+          can(role, 'create', 'batch') ? (
+            <Button
+              className="min-h-11"
+              onClick={() => router.push('/home/batches')}
+            >
+              {tEmpty('products.action')}
+            </Button>
+          ) : undefined
+        }
       />
     )
   }
 
-  if (!products || !categories || !models) {
-    return (
-      <EmptyState title={t('emptyTitle')} description={t('emptyDescription')} />
-    )
-  }
-
-  const isReseller = role === 'RESELLER'
-  const pageTitle = isReseller ? tInventory('title') : tAdminProducts('title')
-
   return (
-    <div className="flex-1 space-y-4 p-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          {pageTitle}
-        </h2>
-        <BusinessRulesHelp topic="products" />
-      </div>
-      {products.length === 0 ? (
-        isReseller ? (
-          <EmptyState
-            title={tEmpty('inventoryReseller.title')}
-            description={tEmpty('inventoryReseller.description')}
-            action={
-              <Button
-                className="min-h-11"
-                onClick={() => router.push('/my-space/shipments')}
-              >
-                {tEmpty('inventoryReseller.action')}
-              </Button>
-            }
-          />
-        ) : (
-          <EmptyState
-            title={tEmpty('products.title')}
-            description={tEmpty('products.description')}
-            action={
-              can(role, 'create', 'batch') ? (
-                <Button
-                  className="min-h-11"
-                  onClick={() => router.push('/home/batches')}
-                >
-                  {tEmpty('products.action')}
-                </Button>
-              ) : undefined
-            }
-          />
-        )
-      ) : (
+    <>
+      {isReseller ? (
         <ProductsTable
-          productModels={models}
-          categories={categories}
-          products={products}
-          handleEditProduct={handleEditProduct}
+          variant="reseller"
+          {...shared}
+          onSell={
+            can(role, 'create', 'sale')
+              ? () => router.push('/my-space/sales/create')
+              : undefined
+          }
+        />
+      ) : (
+        <AdminProducts
+          {...shared}
+          onEdit={
+            can(role, 'update', 'product')
+              ? (product) => {
+                  setSelectedProduct(product)
+                  setIsDialogOpen(true)
+                }
+              : undefined
+          }
         />
       )}
 
-      <ProductDialog
-        product={selectedProduct}
-        models={models}
-        isOpen={isDialogOpen}
-        onClose={() => setIsDialogOpen(false)}
-        onSave={handleSaveProduct}
-      />
-    </div>
+      {!isReseller && (
+        <ProductDialog
+          product={selectedProduct}
+          models={models ?? EMPTY}
+          isOpen={isDialogOpen}
+          onClose={() => setIsDialogOpen(false)}
+          onSave={async (id: string, dto: UpdateProductDto) => {
+            changeProduct({ id, dto })
+          }}
+        />
+      )}
+    </>
   )
 }

@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import {
@@ -23,9 +22,12 @@ import { ShipmentDeleteDialog } from '@/components/shipments/shipment-delete-dia
 import { ShipmentCreateDialog } from '@/components/shipments/shipment-create-dialog'
 import { StatusChangeConfirmDialog } from '@/components/common/status-change-confirm-dialog'
 import { useTranslations } from 'next-intl'
-import { BusinessRulesHelp } from '@/components/business-rules/business-rules-help'
+import { HeaderActions } from '@/components/layout/page-shell'
+import { useCreateIntent } from '@/components/layout/command-menu'
 import { can } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
+
+const EMPTY: never[] = []
 
 export function ShipmentsPage() {
   const t = useTranslations('ShipmentsPage')
@@ -68,61 +70,43 @@ export function ShipmentsPage() {
       ? pendingStatus
       : null
 
-  return (
-    <div className="flex-1 space-y-4 p-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            {t('title')}
-          </h2>
-          <p className="text-muted-foreground text-sm">{t('description')}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <BusinessRulesHelp topic="shipments" />
-          {canCreate && (
-            <Button
-              className="min-h-11"
-              onClick={() => setIsCreateDialogOpen(true)}
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              {t('newShipment')}
-            </Button>
-          )}
-        </div>
-      </div>
+  useCreateIntent(canCreate ? () => setIsCreateDialogOpen(true) : undefined)
 
-      {isLoading ? (
-        <Skeleton className="h-50 w-full" />
-      ) : isError ? (
-        <ErrorState onRetry={() => refetch()} />
-      ) : !shipments || shipments.length === 0 ? (
-        <EmptyState
-          title={
-            isReseller
-              ? tEmpty('shipmentsReseller.title')
-              : tEmpty('shipments.title')
-          }
-          description={
-            isReseller
-              ? tEmpty('shipmentsReseller.description')
-              : tEmpty('shipments.description')
-          }
-          action={
-            canCreate ? (
-              <Button
-                className="min-h-11"
-                onClick={() => setIsCreateDialogOpen(true)}
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                {t('newShipment')}
-              </Button>
-            ) : undefined
-          }
-        />
+  const createButton = canCreate ? (
+    <Button size="sm" onClick={() => setIsCreateDialogOpen(true)}>
+      <Plus />
+      <span className="hidden sm:inline">{t('newShipment')}</span>
+    </Button>
+  ) : null
+
+  return (
+    <>
+      <HeaderActions>{createButton}</HeaderActions>
+
+      {isError ? (
+        <div className="p-4">
+          <ErrorState onRetry={() => refetch()} />
+        </div>
       ) : (
         <ShipmentsTable
-          shipments={shipments}
-          showActions={canEdit || canDelete}
+          shipments={shipments ?? EMPTY}
+          isLoading={isLoading}
+          isReseller={isReseller}
+          emptyState={
+            <EmptyState
+              title={
+                isReseller
+                  ? tEmpty('shipmentsReseller.title')
+                  : tEmpty('shipments.title')
+              }
+              description={
+                isReseller
+                  ? tEmpty('shipmentsReseller.description')
+                  : tEmpty('shipments.description')
+              }
+              action={createButton}
+            />
+          }
           onEdit={
             canEdit
               ? (shipment) => {
@@ -136,6 +120,14 @@ export function ShipmentsPage() {
               ? (shipment) => {
                   setSelectedShipment(shipment)
                   setIsEditStatusDialogOpen(true)
+                }
+              : undefined
+          }
+          onChangeStatus={
+            canEdit
+              ? (shipment, status) => {
+                  setSelectedShipment(shipment)
+                  setPendingStatusChange({ id: shipment.id, dto: { status } })
                 }
               : undefined
           }
@@ -196,6 +188,6 @@ export function ShipmentsPage() {
           createShipment(dto)
         }}
       />
-    </div>
+    </>
   )
 }
