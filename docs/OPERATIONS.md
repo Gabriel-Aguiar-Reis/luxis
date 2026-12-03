@@ -28,8 +28,10 @@ Segredos preenchidos manualmente no Render:
 - `CORS_ORIGINS`;
 - credenciais Cloudinary;
 - credenciais do superusuario inicial;
-- MailerSend e `EMAIL_FROM`;
-- `EMAIL_RESET_PASSWORD_URL`.
+- MailerSend (`MAILERSEND_API_KEY`) e `EMAIL_FROM`;
+- `EMAIL_RESET_PASSWORD_URL` = endereço do frontend + `/reset-password` (ex.: `https://luxis.vercel.app/reset-password`). O e-mail leva `<essa URL>/<token>`.
+
+Sem `MAILERSEND_API_KEY` o backend sobe normalmente e só não envia e-mail: a administradora copia o link na tela e envia pelo WhatsApp.
 
 Nunca armazene esses valores no Git.
 

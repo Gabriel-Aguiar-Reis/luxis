@@ -28,7 +28,11 @@ export class CloudinaryService {
     cloudinary.config({
       cloud_name: this.configService.getCloudinaryCloudName(),
       api_key: this.configService.getCloudinaryApiKey(),
-      api_secret: this.configService.getCloudinaryApiSecret()
+      api_secret: this.configService.getCloudinaryApiSecret(),
+      // Dev/mocks: redireciona uploads/destroy para um servidor simulado
+      ...(this.configService.getCloudinaryUploadPrefix()
+        ? { upload_prefix: this.configService.getCloudinaryUploadPrefix() }
+        : {})
     })
   }
 

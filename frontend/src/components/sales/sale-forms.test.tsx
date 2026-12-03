@@ -20,21 +20,21 @@ const {
     data: [
       {
         categoryId: 'cat-1',
-        categoryName: { value: 'Categoria A' },
+        categoryName: 'Categoria A',
         models: [
           {
             modelId: 'model-1',
-            modelName: { value: 'Modelo X' },
+            modelName: 'Modelo X',
             products: [
               {
                 id: '11111111-1111-4111-8111-111111111111',
-                serialNumber: { value: 'SER-001' },
-                salePrice: { value: '100.00' }
+                serialNumber: 'SER-001',
+                salePrice: '100.00'
               },
               {
                 id: '22222222-2222-4222-8222-222222222222',
-                serialNumber: { value: 'SER-002' },
-                salePrice: { value: '150.00' }
+                serialNumber: 'SER-002',
+                salePrice: '150.00'
               }
             ]
           }
@@ -290,8 +290,8 @@ describe('sales forms', () => {
             products: [
               {
                 id: '11111111-1111-4111-8111-111111111111',
-                serialNumber: { value: 'SER-001' },
-                salePrice: { value: '100.00' }
+                serialNumber: 'SER-001',
+                salePrice: '100.00'
               }
             ]
           } as any

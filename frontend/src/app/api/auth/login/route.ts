@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { applyDevLatency } from '@/lib/dev-latency'
 import { AUTH_TOKEN_COOKIE } from '@/lib/auth-cookie'
 
 const API_URL = (
@@ -16,6 +17,7 @@ export async function POST(request: NextRequest) {
 
   let backendResponse: Response
   try {
+    await applyDevLatency()
     backendResponse = await fetch(`${API_URL}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

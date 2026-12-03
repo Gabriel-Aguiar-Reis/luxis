@@ -1,7 +1,13 @@
 import { ModelName } from '@/modules/product-model/domain/value-objects/model-name.vo'
 import { BadRequestException } from '@nestjs/common'
+import { ApiProperty } from '@nestjs/swagger'
 
 export class SerialNumber {
+  @ApiProperty({
+    description: 'Serial number (MMYYL-CC-MOD-NNN)',
+    example: '1226A-AN-SOL-001',
+    type: String
+  })
   private value: string
   constructor(value: string) {
     if (!SerialNumber.isValid(value)) {

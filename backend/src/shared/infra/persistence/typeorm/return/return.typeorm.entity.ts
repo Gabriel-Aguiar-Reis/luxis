@@ -1,7 +1,9 @@
 import { ReturnStatus } from '@/modules/return/domain/enums/return-status.enum'
 import { UUID } from 'crypto'
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm'
+import { Column, Entity, PrimaryGeneratedColumn, Index } from 'typeorm'
 @Entity('returns')
+@Index('IDX_returns_reseller_id', ['resellerId'])
+@Index('IDX_returns_status', ['status'])
 export class ReturnTypeOrmEntity {
   @PrimaryGeneratedColumn('uuid')
   id: UUID

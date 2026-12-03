@@ -176,6 +176,10 @@ class InMemoryPasswordResetRequestRepository
 }
 
 describe('Password reset flow (integration)', () => {
+  const emailService = {
+    sendPasswordResetApproved: jest.fn().mockResolvedValue(true),
+    sendPasswordResetRejected: jest.fn().mockResolvedValue(true)
+  }
   let app: NestFastifyApplication
   let userRepository: InMemoryUserRepository
   let passwordResetRepository: InMemoryPasswordResetRequestRepository
@@ -231,7 +235,7 @@ describe('Password reset flow (integration)', () => {
         },
         {
           provide: 'EmailService',
-          useValue: { sendResetPasswordLink: jest.fn() }
+          useValue: emailService
         }
       ]
     }).compile()
@@ -344,13 +348,23 @@ describe('Password reset flow (integration)', () => {
       email: 'reseller.user@luxis.com'
     })
 
-    expect(response.status).toBe(201)
-    expect(response.body.status).toBe('PENDING')
-    expect(response.body.token).toEqual(expect.any(String))
+    expect(response.status).toBe(202)
+    // Nunca devolve token nem dados da usuária
+    expect(response.body.token).toBeUndefined()
+    expect(response.body.email).toBeUndefined()
 
     const storedRequests = await passwordResetRepository.findAll()
     expect(storedRequests).toHaveLength(1)
     expect(storedRequests[0].status).toBe(PasswordResetRequestStatus.PENDING)
+  })
+
+  it('answers the same for an unknown email (no account enumeration)', async () => {
+    const response = await apiRequest('POST', '/auth/forgot-password', {
+      email: 'nobody@luxis.com'
+    })
+
+    expect(response.status).toBe(202)
+    expect(await passwordResetRepository.findAll()).toHaveLength(0)
   })
 
   it('allows an admin to list, approve and complete a password reset request', async () => {
@@ -375,9 +389,10 @@ describe('Password reset flow (integration)', () => {
       email: 'reseller.user@luxis.com'
     })
 
-    expect(requestResponse.status).toBe(201)
-    const resetRequestId = requestResponse.body.id as string
-    const resetToken = requestResponse.body.token as string
+    expect(requestResponse.status).toBe(202)
+    const [createdRequest] = await passwordResetRepository.findAll()
+    const resetRequestId = createdRequest.id as string
+    const resetToken = createdRequest.token as string
 
     const adminCookie = await loginAndGetCookie(
       'admin.user@luxis.com',
@@ -405,7 +420,22 @@ describe('Password reset flow (integration)', () => {
       adminCookie
     )
 
-    expect(approveResponse.status).toBe(204)
+    expect(approveResponse.status).toBe(200)
+    expect(approveResponse.body).toEqual({ emailSent: true })
+    expect(emailService.sendPasswordResetApproved).toHaveBeenCalledWith({
+      email: 'reseller.user@luxis.com',
+      name: 'Reseller User',
+      token: resetToken
+    })
+
+    // Pedido já aprovado não pode ser aprovado nem negado de novo
+    const secondApprove = await apiRequest(
+      'PATCH',
+      `/auth/password-reset-requests/${resetRequestId}/reject`,
+      undefined,
+      adminCookie
+    )
+    expect(secondApprove.status).toBe(400)
 
     const resetResponse = await apiRequest('POST', '/auth/reset-password', {
       token: resetToken,
@@ -454,8 +484,10 @@ describe('Password reset flow (integration)', () => {
       email: 'reseller.user@luxis.com'
     })
 
-    const resetRequestId = requestResponse.body.id as string
-    const resetToken = requestResponse.body.token as string
+    expect(requestResponse.status).toBe(202)
+    const [createdRequest] = await passwordResetRepository.findAll()
+    const resetRequestId = createdRequest.id as string
+    const resetToken = createdRequest.token as string
     const adminCookie = await loginAndGetCookie(
       'admin.user@luxis.com',
       'Password123!'
@@ -468,7 +500,12 @@ describe('Password reset flow (integration)', () => {
       adminCookie
     )
 
-    expect(rejectResponse.status).toBe(204)
+    expect(rejectResponse.status).toBe(200)
+    expect(rejectResponse.body).toEqual({ emailSent: true })
+    expect(emailService.sendPasswordResetRejected).toHaveBeenCalledWith({
+      email: 'reseller.user@luxis.com',
+      name: 'Reseller User'
+    })
 
     const resetResponse = await apiRequest('POST', '/auth/reset-password', {
       token: resetToken,

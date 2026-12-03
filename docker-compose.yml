@@ -1,3 +1,31 @@
+# Ambiente de desenvolvimento do Luxis.
+#
+#   npm run dev:setup    primeira vez: sobe tudo e cria o cenário de teste
+#   npm run dev:up       sobe tudo (dados preservados)
+#   npm run dev:reset    apaga os dados e recria o cenário de teste
+#   npm run dev:infra    só Postgres + serviços simulados (apps rodando no host)
+#
+# Tudo aqui é só para desenvolvimento: senhas e segredos são de teste.
+# Detalhes em docs/DEVELOPMENT.md.
+
+name: luxis
+
+x-node-app: &node-app
+  image: node:26-bookworm-slim
+  working_dir: /app
+  init: true
+  profiles: ['app']
+  volumes:
+    - .:/app
+    # node_modules do container (Linux) separados dos do Mac
+    - node_modules:/app/node_modules
+    - backend_node_modules:/app/backend/node_modules
+    - frontend_node_modules:/app/frontend/node_modules
+    - frontend_next:/app/frontend/.next
+  environment:
+    NPM_CONFIG_UPDATE_NOTIFIER: 'false'
+    NPM_CONFIG_FUND: 'false'
+
 services:
   postgres:
     image: postgres:16-alpine
@@ -13,12 +41,136 @@ services:
     healthcheck:
       test:
         ['CMD-SHELL', 'pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-luxis}']
-      interval: 10s
+      interval: 5s
       timeout: 5s
-      retries: 5
+      retries: 10
+
+  # Caixa de entrada de teste: todo e-mail enviado pelo backend aparece aqui
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - '8025:8025'
+
+  # Cloudinary e MailerSend simulados (dev/mock-services/server.mjs)
+  mocks:
+    image: node:26-bookworm-slim
+    restart: unless-stopped
+    init: true
+    command: node /srv/server.mjs
+    volumes:
+      - ./dev/mock-services:/srv:ro
+      - mock_data:/data
+    environment:
+      PORT: 4010
+      DATA_DIR: /data
+      MOCKS_PUBLIC_URL: http://${LUXIS_DEV_HOST:-localhost}:4010
+      MAILPIT_URL: http://mailpit:8025
+      MAILPIT_PUBLIC_URL: http://${LUXIS_DEV_HOST:-localhost}:8025
+    ports:
+      - '4010:4010'
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:4010/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    depends_on:
+      - mailpit
+
+  # Instala as dependências (Linux) uma vez; backend e frontend esperam por ele
+  deps:
+    <<: *node-app
+    command: npm ci --no-audit
+
+  backend:
+    <<: *node-app
+    working_dir: /app/backend
+    command: sh -c "npm run migration:run && npm run start:dev"
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    environment:
+      NPM_CONFIG_UPDATE_NOTIFIER: 'false'
+      NODE_ENV: development
+      PORT: 3000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_NAME: ${DB_NAME:-luxis}
+      DB_SYNCHRONIZE: 'false'
+      JWT_SECRET: dev-only-not-a-secret
+      JWT_EXPIRATION_TIME: 7d
+      AUTH_COOKIE_NAME: luxis_auth_token
+      CORS_ORIGINS: http://localhost:3001,http://${LUXIS_DEV_HOST:-localhost}:3001
+      LOG_LEVEL: info
+      # Login rápido do painel de dev troca de perfil várias vezes por minuto
+      AUTH_THROTTLE_LIMIT: 100
+      CLOUDINARY_CLOUD_NAME: demo
+      CLOUDINARY_API_KEY: dev
+      CLOUDINARY_API_SECRET: dev
+      CLOUDINARY_UPLOAD_PREFIX: http://mocks:4010/cloudinary
+      # O SDK escolhe http/https ao ser carregado, lendo esta variável
+      CLOUDINARY_URL: cloudinary://dev:dev@demo?upload_prefix=http://mocks:4010/cloudinary
+      MAILERSEND_API_KEY: dev
+      MAILERSEND_API_URL: http://mocks:4010/mailersend/v1
+      EMAIL_FROM: nao-responda@luxis.dev
+      EMAIL_RESET_PASSWORD_URL: http://${LUXIS_DEV_HOST:-localhost}:3001/reset-password
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:3000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 30s
+    depends_on:
+      deps:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      mocks:
+        condition: service_healthy
+
+  frontend:
+    <<: *node-app
+    working_dir: /app/frontend
+    command: npx next dev --turbopack -p 3001 -H 0.0.0.0
+    restart: unless-stopped
+    ports:
+      - '3001:3001'
+    environment:
+      NPM_CONFIG_UPDATE_NOTIFIER: 'false'
+      NEXT_TELEMETRY_DISABLED: '1'
+      # O proxy do Next fala com o backend pela rede do Docker
+      NEXT_PUBLIC_API_URL: http://backend:3000
+      NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: demo
+      NEXT_PUBLIC_CLOUDINARY_API_KEY: dev
+      NEXT_PUBLIC_CLOUDINARY_UPLOAD_URL: http://${LUXIS_DEV_HOST:-localhost}:4010/cloudinary/v1_1/demo/image/upload
+      NEXT_PUBLIC_MOCKS_URL: http://${LUXIS_DEV_HOST:-localhost}:4010
+      NEXT_PUBLIC_MAILPIT_URL: http://${LUXIS_DEV_HOST:-localhost}:8025
+      # Senha das contas do seed de desenvolvimento (login rápido do painel de dev)
+      NEXT_PUBLIC_DEV_PASSWORD: Luxis@2026dev
+      LUXIS_DEV_HOST: ${LUXIS_DEV_HOST:-}
+      # Atraso fixo em toda chamada ao backend (ex.: 800 para imitar 4G ruim)
+      DEV_API_LATENCY_MS: ${DEV_API_LATENCY_MS:-0}
+    depends_on:
+      deps:
+        condition: service_completed_successfully
 
   pgadmin:
     image: dpage/pgadmin4:latest
+    profiles: ['tools']
     restart: unless-stopped
     environment:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@admin.com}
@@ -31,3 +183,8 @@ services:
 
 volumes:
   postgres_data:
+  mock_data:
+  node_modules:
+  backend_node_modules:
+  frontend_node_modules:
+  frontend_next:

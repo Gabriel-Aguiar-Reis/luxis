@@ -122,7 +122,7 @@ export function ProductDialog({
               </div>
               <div className="space-y-2">
                 <FieldLabel htmlFor="status">{t('status')}</FieldLabel>
-                <Select value={formData.status || 'IN_STOCK'} disabled>
+                <Select value={product.status || 'IN_STOCK'} disabled>
                   <SelectTrigger id="status">
                     <SelectValue />
                   </SelectTrigger>

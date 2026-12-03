@@ -1,4 +1,10 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common'
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException
+} from '@nestjs/common'
+import { EmailService } from '@/modules/auth/application/services/email.service'
 import { PasswordResetRequestRepository } from '@/modules/auth/domain/repositories/password-reset-request.repository'
 import { PasswordResetRequestStatus } from '@/modules/auth/domain/enums/password-reset-request-status.enum'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
@@ -8,14 +14,23 @@ export class RejectPasswordResetRequestUseCase {
   constructor(
     @Inject('PasswordResetRequestRepository')
     private readonly passwordResetRequestRepository: PasswordResetRequestRepository,
+    @Inject('EmailService')
+    private readonly emailService: EmailService,
     private readonly logger: CustomLogger
   ) {}
 
-  async execute(id: string): Promise<void> {
+  /** Devolve se a pessoa foi avisada por e-mail. */
+  async execute(id: string): Promise<{ emailSent: boolean }> {
     const request = await this.passwordResetRequestRepository.findById(id)
 
     if (!request) {
       throw new NotFoundException('Password reset request not found')
+    }
+
+    if (request.status !== PasswordResetRequestStatus.PENDING) {
+      throw new BadRequestException(
+        'Only pending password reset requests can be changed'
+      )
     }
 
     request.status = PasswordResetRequestStatus.REJECTED
@@ -23,9 +38,16 @@ export class RejectPasswordResetRequestUseCase {
 
     await this.passwordResetRequestRepository.update(request)
 
+    const emailSent = await this.emailService.sendPasswordResetRejected({
+      email: request.email.getValue(),
+      name: request.username
+    })
+
     this.logger.log(
-      `Password reset request ${id} rejected`,
+      `Password reset request ${id} rejected (email: ${emailSent})`,
       'RejectPasswordResetRequestUseCase'
     )
+
+    return { emailSent }
   }
 }
