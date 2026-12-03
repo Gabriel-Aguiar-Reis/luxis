@@ -40,6 +40,7 @@ import {
   DetailTotal,
   IconAction
 } from '@/components/data-table/detail-panel'
+import { transferProductLabel } from '@/components/transfers/product-label'
 import { useRegisterCommandRecords } from '@/components/layout/command-menu'
 
 type Transfer = GetAllOwnershipTransferReturn[number]
@@ -160,7 +161,7 @@ export function TransfersTable({
           records: rows.map((row) => ({
             id: row.id,
             label: `${row.fromResellerName} → ${row.toResellerName}`,
-            description: `${row.serialNumber} · ${f.date(row.transferDate)}`
+            description: `${transferProductLabel(row, t('pieceRemoved'))} · ${f.date(row.transferDate)}`
           }))
         }
       : null
@@ -193,7 +194,7 @@ export function TransfersTable({
             <span className="tabular">{f.date(getValue())}</span>
           )
         }),
-        helper.accessor((row) => row.modelName ?? row.serialNumber, {
+        helper.accessor((row) => transferProductLabel(row, t('pieceRemoved')), {
           id: 'product',
           header: t('product'),
           size: 220,
@@ -201,7 +202,7 @@ export function TransfersTable({
           cell: ({ row }) => (
             <span className="flex min-w-0 flex-col leading-tight">
               <span className="truncate font-medium">
-                {row.original.modelName ?? row.original.serialNumber}
+                {transferProductLabel(row.original, t('pieceRemoved'))}
               </span>
               {row.original.modelName && (
                 <span className="text-muted-foreground font-mono text-xs">
@@ -344,7 +345,8 @@ export function TransfersTable({
               {row.fromResellerName} → {row.toResellerName}
             </div>
             <div className="text-muted-foreground text-xs tabular">
-              {f.date(row.transferDate)} · {row.modelName ?? row.serialNumber}
+              {f.date(row.transferDate)} ·{' '}
+              {transferProductLabel(row, t('pieceRemoved'))}
               {row.salePrice !== null && ` · ${f.currency(row.salePrice)}`}
             </div>
           </div>
@@ -388,7 +390,7 @@ export function TransfersTable({
             <DetailSection title={t('product')} aside={<span>{t('qty')}</span>}>
               <DetailList>
                 <DetailListItem
-                  title={row.modelName ?? row.serialNumber}
+                  title={transferProductLabel(row, t('pieceRemoved'))}
                   subtitle={`${row.modelName ? `${row.serialNumber} · ` : ''}${t(
                     'pieceSubtitle',
                     {

@@ -14,7 +14,12 @@ export async function totalReturnsInPeriod(
   const qb = returnRepo
     .createQueryBuilder('return')
     .select(['return.product_ids as "productIds"'])
-  const rows = await baseWhere(qb, qParams, 'return.created_at').getRawMany<{
+  // Agregado do período todo: limit/page não valem aqui.
+  const rows = await baseWhere(
+    qb,
+    { start: qParams.start, end: qParams.end },
+    'return.created_at'
+  ).getRawMany<{
     productIds: string[] | null
   }>()
 

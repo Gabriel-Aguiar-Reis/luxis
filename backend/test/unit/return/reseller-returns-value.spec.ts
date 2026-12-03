@@ -50,4 +50,21 @@ describe('KPI de devoluções da revendedora: valor', () => {
     )
     expect(productRepo.createQueryBuilder).not.toHaveBeenCalled()
   })
+
+  it('ignora limit/page: o valor cobre o período todo', async () => {
+    const returnQb = fluent([{ productIds: ['a'] }])
+    const repo = new ReturnReadTypeormRepository(
+      { createQueryBuilder: jest.fn(() => returnQb) } as never,
+      {
+        createQueryBuilder: jest.fn(() => fluent([{ salePrice: '10.00' }]))
+      } as never
+    )
+    await repo.returnsValueMadeByResellerId(resellerId, {
+      ...params,
+      limit: 10,
+      page: 2
+    } as never)
+    expect(returnQb.take).not.toHaveBeenCalled()
+    expect(returnQb.skip).not.toHaveBeenCalled()
+  })
 })

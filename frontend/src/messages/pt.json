@@ -2177,7 +2177,8 @@
       "FINISHED": "Peça já está com a nova revendedora",
       "CANCELLED": "Transferência cancelada"
     },
-    "price": "Preço"
+    "price": "Preço",
+    "pieceRemoved": "Peça removida"
   },
   "DataTable": {
     "search": "Buscar…",

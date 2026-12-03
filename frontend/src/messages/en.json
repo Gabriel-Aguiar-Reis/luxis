@@ -2172,7 +2172,8 @@
       "FINISHED": "Item now belongs to the new reseller",
       "CANCELLED": "Transfer cancelled"
     },
-    "price": "Price"
+    "price": "Price",
+    "pieceRemoved": "Removed piece"
   },
   "DataTable": {
     "search": "Search…",
