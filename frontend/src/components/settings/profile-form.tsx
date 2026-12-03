@@ -219,7 +219,7 @@ export function ProfileForm() {
             <CardTitle>Dados Pessoais</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
               <FormField
                 control={form.control}
                 name="name"
@@ -269,7 +269,7 @@ export function ProfileForm() {
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <FormField
                 control={form.control}
                 name="email"
@@ -329,8 +329,8 @@ export function ProfileForm() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                <div className="md:col-span-2">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+                <div className="lg:col-span-2">
                   <FormField
                     control={form.control}
                     name="street"
@@ -390,7 +390,7 @@ export function ProfileForm() {
                 )}
               />
 
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
                 <FormField
                   control={form.control}
                   name="zipCode"

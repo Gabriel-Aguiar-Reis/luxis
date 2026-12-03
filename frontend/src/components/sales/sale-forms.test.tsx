@@ -253,8 +253,7 @@ describe('sales forms', () => {
   })
 
   it('pré-seleciona o cliente vindo de ?customerId', async () => {
-    searchParamsState.value =
-      'customerId=33333333-3333-4333-8333-333333333333'
+    searchParamsState.value = 'customerId=33333333-3333-4333-8333-333333333333'
     renderWithQueryClient(<SaleCreateForm />)
     await waitFor(() =>
       expect(screen.getByRole('combobox').textContent).toContain(
@@ -264,8 +263,7 @@ describe('sales forms', () => {
   })
 
   it('ignora ?customerId desconhecido e abre o formulário vazio', () => {
-    searchParamsState.value =
-      'customerId=99999999-9999-4999-8999-999999999999'
+    searchParamsState.value = 'customerId=99999999-9999-4999-8999-999999999999'
     renderWithQueryClient(<SaleCreateForm />)
     expect(screen.getByRole('combobox').textContent).toContain('selectCustomer')
   })

@@ -201,7 +201,7 @@ export function TransferDialog({
           </DialogHeader>
 
           <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4">
               {/* Doador */}
               <div className="space-y-2">
                 <FieldLabel>De qual revendedora</FieldLabel>
@@ -352,7 +352,7 @@ export function TransferDialog({
                 )}
               </div>
               {/* Produto */}
-              <div className="space-y-2 sm:col-span-2">
+              <div className="space-y-2">
                 <FieldLabel>Peça</FieldLabel>
                 <Popover open={openProduct} onOpenChange={setOpenProduct}>
                   <PopoverTrigger asChild>

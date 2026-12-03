@@ -19,14 +19,16 @@ export class OwnershipTransferWithSerialDto {
   serialNumber: string
 
   @ApiProperty({
-    description: 'The name of the product model (null if the model was removed)',
+    description:
+      'The name of the product model (null if the model was removed)',
     type: String,
     nullable: true
   })
   modelName: string | null
 
   @ApiProperty({
-    description: 'The sale price of the product (null if the product was removed)',
+    description:
+      'The sale price of the product (null if the product was removed)',
     example: '150.00',
     type: String,
     nullable: true

@@ -344,8 +344,7 @@ export function TransfersTable({
               {row.fromResellerName} → {row.toResellerName}
             </div>
             <div className="text-muted-foreground text-xs tabular">
-              {f.date(row.transferDate)} ·{' '}
-              {row.modelName ?? row.serialNumber}
+              {f.date(row.transferDate)} · {row.modelName ?? row.serialNumber}
               {row.salePrice !== null && ` · ${f.currency(row.salePrice)}`}
             </div>
           </div>
@@ -390,10 +389,13 @@ export function TransfersTable({
               <DetailList>
                 <DetailListItem
                   title={row.modelName ?? row.serialNumber}
-                  subtitle={`${row.modelName ? `${row.serialNumber} · ` : ''}${t('pieceSubtitle', {
-                    from: row.fromResellerName,
-                    to: row.toResellerName
-                  })}`}
+                  subtitle={`${row.modelName ? `${row.serialNumber} · ` : ''}${t(
+                    'pieceSubtitle',
+                    {
+                      from: row.fromResellerName,
+                      to: row.toResellerName
+                    }
+                  )}`}
                   quantity={1}
                 />
               </DetailList>

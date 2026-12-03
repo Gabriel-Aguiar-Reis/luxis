@@ -103,7 +103,7 @@ export function ModelAddFields({
           <CardHeader>
             <CardTitle>{dto.name}</CardTitle>
           </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-3">
+          <CardContent className="grid gap-4 lg:grid-cols-3">
             <div className="space-y-2">
               <FieldLabel>Quantidade (un)</FieldLabel>
               <InputGroup>

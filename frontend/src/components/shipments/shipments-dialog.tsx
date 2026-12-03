@@ -169,9 +169,9 @@ export function ShipmentDialog({
           </DialogHeader>
 
           <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               {/* Revendedor */}
-              <div className="col-span-2 space-y-2">
+              <div className="space-y-2">
                 <FieldLabel>{t('reseller')}</FieldLabel>
                 <Popover open={openReseller} onOpenChange={setOpenReseller}>
                   <PopoverTrigger asChild>
@@ -244,7 +244,7 @@ export function ShipmentDialog({
                 )}
               </div>
               {/* Produtos */}
-              <div className="col-span-2 space-y-2">
+              <div className="space-y-2">
                 <FieldLabel>{t('products')}</FieldLabel>
                 <Popover open={openProducts} onOpenChange={setOpenProducts}>
                   <PopoverTrigger asChild>

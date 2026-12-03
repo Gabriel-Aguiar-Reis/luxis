@@ -99,7 +99,7 @@ export function SupplierDialog({
           </DialogHeader>
 
           <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4">
               <div className="space-y-2">
                 <FieldLabel htmlFor="name">Nome</FieldLabel>
                 <InputGroup>

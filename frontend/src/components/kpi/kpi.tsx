@@ -86,7 +86,7 @@ function KpiInfo({ text }: { text?: ReactNode }) {
         <button
           type="button"
           aria-label={t('moreInfo')}
-          className="text-kpi-muted hover:text-kpi-foreground -m-1 flex size-6 shrink-0 items-center justify-center rounded-full transition-colors"
+          className="text-kpi-muted hover:text-kpi-foreground -m-2.5 flex size-11 shrink-0 items-center justify-center rounded-full transition-colors md:-m-1 md:size-6"
         >
           <Info className="size-4" />
         </button>
@@ -376,7 +376,7 @@ export function KpiList({
     <button
       type="button"
       onClick={onSeeMore}
-      className="bg-kpi-accent text-kpi-accent-foreground dark:bg-kpi-accent-soft dark:text-kpi-accent mx-auto inline-flex h-7 items-center gap-1.5 rounded-md px-3 text-xs font-semibold transition-opacity hover:opacity-85 @md:mx-0"
+      className="bg-kpi-accent text-kpi-accent-foreground dark:bg-kpi-accent-soft dark:text-kpi-accent mx-auto inline-flex h-11 items-center gap-1.5 rounded-md px-4 text-xs font-semibold transition-opacity hover:opacity-85 md:h-7 md:px-3 @md:mx-0"
     >
       <CornerDownLeft className="size-3.5" />
       {seeMoreLabel ?? t('seeMore')}

@@ -261,6 +261,7 @@ export function AdminDashboard() {
               info={t('admin.stats.transfers.info')}
               value={f.number(transfers.data)}
               isLoading={transfers.isLoading}
+              className="col-span-2 sm:col-span-1"
             />
           </>
         }

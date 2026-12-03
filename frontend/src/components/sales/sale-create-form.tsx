@@ -598,7 +598,7 @@ export function SaleCreateForm() {
               {((paymentMethod === 'CASH' && !isCashPayment) ||
                 (paymentMethod === 'PIX' && !isCashPayment)) && (
                 <>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                     <FormField
                       control={form.control}
                       disabled={isCashPayment}

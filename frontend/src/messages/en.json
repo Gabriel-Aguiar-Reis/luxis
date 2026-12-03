@@ -1674,12 +1674,7 @@
         "title": "How products work",
         "description": "A product is each physical piece, with a serial number. See how it is born and where it goes.",
         "anchor": "status-piece",
-        "flow": [
-          "Batch registered",
-          "In stock",
-          "With the reseller",
-          "Sold"
-        ],
+        "flow": ["Batch registered", "In stock", "With the reseller", "Sold"],
         "rules": [
           {
             "label": "Creation",
@@ -1761,11 +1756,7 @@
         "title": "How returns work",
         "description": "A return is the reseller sending pieces back to the store.",
         "anchor": "status-return",
-        "flow": [
-          "Pending",
-          "Approved",
-          "Returned"
-        ],
+        "flow": ["Pending", "Approved", "Returned"],
         "rules": [
           {
             "label": "Who does what",
@@ -1789,11 +1780,7 @@
         "title": "How transfers work",
         "description": "A transfer passes a piece from one reseller to another.",
         "anchor": "status-transfer",
-        "flow": [
-          "Pending",
-          "Approved",
-          "Finished"
-        ],
+        "flow": ["Pending", "Approved", "Finished"],
         "rules": [
           {
             "label": "Who does what",
@@ -1846,11 +1833,7 @@
         "title": "How shipments work",
         "description": "A shipment (romaneio) sends pieces to the reseller.",
         "anchor": "status-shipment",
-        "flow": [
-          "Pending",
-          "Approved",
-          "Delivered"
-        ],
+        "flow": ["Pending", "Approved", "Delivered"],
         "rules": [
           {
             "label": "Create",
@@ -1874,11 +1857,7 @@
         "title": "How users work",
         "description": "Whoever signs up stays pending until the administrator approves.",
         "anchor": "how-to",
-        "flow": [
-          "Sign-up",
-          "Pending",
-          "Approved with a role"
-        ],
+        "flow": ["Sign-up", "Pending", "Approved with a role"],
         "rules": [
           {
             "label": "Approval",
@@ -1898,11 +1877,7 @@
         "title": "How customers work",
         "description": "A customer is who buys from the reseller.",
         "anchor": "how-to",
-        "flow": [
-          "Registration",
-          "Chosen in a sale",
-          "Purchase history"
-        ],
+        "flow": ["Registration", "Chosen in a sale", "Purchase history"],
         "rules": [
           {
             "label": "Registration",
@@ -1918,11 +1893,7 @@
         "title": "How suppliers work",
         "description": "A supplier is who sells the pieces to the store.",
         "anchor": "how-it-works",
-        "flow": [
-          "Supplier",
-          "Batch",
-          "Pieces in stock"
-        ],
+        "flow": ["Supplier", "Batch", "Pieces in stock"],
         "rules": [
           {
             "label": "Registration",
@@ -2698,7 +2669,7 @@
           "info": "Billing divided by the number of sales in the period. The change compares with the same stretch of the previous period."
         },
         "returns": {
-          "hint": "Returned value",
+          "hint": "Returned",
           "info": "Value of the pieces returned in the selected period (each piece's sale price)."
         },
         "transfers": {
@@ -2765,7 +2736,7 @@
           "info": "Number of different models in your stock."
         },
         "returns": {
-          "hint": "Returned value",
+          "hint": "Returned",
           "info": "Value of the pieces you returned in the selected period."
         }
       },

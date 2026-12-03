@@ -1761,11 +1761,7 @@
         "title": "Como funcionam as devoluções",
         "description": "Devolução é a revendedora devolvendo peças para a loja.",
         "anchor": "status-return",
-        "flow": [
-          "Pendente",
-          "Aprovada",
-          "Devolvida"
-        ],
+        "flow": ["Pendente", "Aprovada", "Devolvida"],
         "rules": [
           {
             "label": "Quem faz o quê",
@@ -1789,11 +1785,7 @@
         "title": "Como funcionam as transferências",
         "description": "Transferência é passar uma peça de uma revendedora para outra.",
         "anchor": "status-transfer",
-        "flow": [
-          "Pendente",
-          "Aprovada",
-          "Finalizada"
-        ],
+        "flow": ["Pendente", "Aprovada", "Finalizada"],
         "rules": [
           {
             "label": "Quem faz o quê",
@@ -1846,11 +1838,7 @@
         "title": "Como funcionam os romaneios",
         "description": "Romaneio é o envio de peças para a revendedora.",
         "anchor": "status-shipment",
-        "flow": [
-          "Pendente",
-          "Aprovado",
-          "Entregue"
-        ],
+        "flow": ["Pendente", "Aprovado", "Entregue"],
         "rules": [
           {
             "label": "Criar",
@@ -1874,11 +1862,7 @@
         "title": "Como funcionam as usuárias",
         "description": "Quem se cadastra fica pendente até a administradora aprovar.",
         "anchor": "how-to",
-        "flow": [
-          "Cadastro",
-          "Pendente",
-          "Aprovada com um papel"
-        ],
+        "flow": ["Cadastro", "Pendente", "Aprovada com um papel"],
         "rules": [
           {
             "label": "Aprovação",
@@ -1898,11 +1882,7 @@
         "title": "Como funcionam as clientes",
         "description": "Cliente é quem compra da revendedora.",
         "anchor": "how-to",
-        "flow": [
-          "Cadastro",
-          "Escolhida na venda",
-          "Histórico de compras"
-        ],
+        "flow": ["Cadastro", "Escolhida na venda", "Histórico de compras"],
         "rules": [
           {
             "label": "Cadastro",
@@ -1918,11 +1898,7 @@
         "title": "Como funcionam os fornecedores",
         "description": "Fornecedor é quem vende as peças para a loja.",
         "anchor": "how-it-works",
-        "flow": [
-          "Fornecedor",
-          "Lote",
-          "Peças em estoque"
-        ],
+        "flow": ["Fornecedor", "Lote", "Peças em estoque"],
         "rules": [
           {
             "label": "Cadastro",
@@ -2698,7 +2674,7 @@
           "info": "Faturamento dividido pelo número de vendas no período. A variação compara com o mesmo trecho do período anterior."
         },
         "returns": {
-          "hint": "Valor devolvido",
+          "hint": "Devolvido",
           "info": "Valor das peças devolvidas no período selecionado (preço de venda de cada peça)."
         },
         "transfers": {
@@ -2765,7 +2741,7 @@
           "info": "Quantidade de modelos diferentes no seu estoque."
         },
         "returns": {
-          "hint": "Valor devolvido",
+          "hint": "Devolvido",
           "info": "Valor das peças que você devolveu no período selecionado."
         }
       },
