@@ -37,7 +37,7 @@ import {
 import { useTranslations } from 'next-intl'
 
 const shipmentSchema = z.object({
-  resellerId: z.string().trim().min(1, 'Selecione um revendedor'),
+  resellerId: z.string().trim().min(1, 'Selecione uma revendedora'),
   productIds: z
     .array(z.string().trim().min(1))
     .min(1, 'Selecione ao menos um produto')

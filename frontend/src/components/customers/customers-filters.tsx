@@ -69,7 +69,9 @@ export function CustomersFilters({
           <FieldLabel htmlFor="phone-filter">Telefone</FieldLabel>
           <Input
             id="phone-filter"
-            type="text"
+            type="tel"
+            inputMode="tel"
+            autoComplete="off"
             placeholder="Telefone"
             value={filters.phone || ''}
             onChange={(e) => updateFilter('phone', e.target.value)}

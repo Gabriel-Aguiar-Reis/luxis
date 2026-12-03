@@ -83,7 +83,7 @@ export function RecentSalesTable({
           {sale.customerName || sale.customerId}
         </p>
         <p className="text-muted-foreground text-sm">
-          Revendedor: {sale.resellerName || sale.resellerId}
+          Revendedora: {sale.resellerName || sale.resellerId}
         </p>
       </div>
       <div className="ml-auto text-right">
@@ -115,7 +115,7 @@ export function RecentSalesTable({
               <ChevronRight className="h-4 w-4" />
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-h-[80vh] max-w-2xl">
+          <DialogContent className="max-h-[80dvh] max-w-2xl">
             <DialogHeader>
               <DialogTitle>Vendas do Período</DialogTitle>
               <DialogDescription>

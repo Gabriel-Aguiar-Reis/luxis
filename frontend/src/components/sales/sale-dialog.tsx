@@ -146,7 +146,7 @@ export function SaleDialog({ isOpen, onClose, onSave, sale }: SaleDialogProps) {
   return (
     <>
       <Dialog open={isOpen} onOpenChange={handleClose}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-175">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-175">
           <form onSubmit={handleSubmit(onSubmit)}>
             <DialogHeader>
               <DialogTitle>{t('title')}</DialogTitle>
@@ -263,7 +263,7 @@ export function SaleDialog({ isOpen, onClose, onSave, sale }: SaleDialogProps) {
       </Dialog>
 
       <Dialog open={showProductsDialog} onOpenChange={setShowProductsDialog}>
-        <DialogContent className="max-h-[85vh] sm:max-w-175">
+        <DialogContent className="max-h-[85dvh] sm:max-w-175">
           <DialogHeader>
             <DialogTitle>{t('productPickerTitle')}</DialogTitle>
             <DialogDescription>
@@ -277,7 +277,7 @@ export function SaleDialog({ isOpen, onClose, onSave, sale }: SaleDialogProps) {
               value={searchProduct}
               onValueChange={setSearchProduct}
             />
-            <CommandList className="max-h-[50vh] overflow-auto">
+            <CommandList className="max-h-[50dvh] overflow-auto">
               <CommandEmpty>{t('noProductsFound')}</CommandEmpty>
               {categories
                 .filter((cat) => {

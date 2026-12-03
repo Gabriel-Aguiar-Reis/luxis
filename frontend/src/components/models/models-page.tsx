@@ -13,13 +13,21 @@ import {
 import { ModelDeleteDialog } from '@/components/models/model-delete-dialog'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Skeleton } from '@/components/ui/skeleton'
+import { ListSkeleton } from '@/components/ui/list-skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
+import { Button } from '@/components/ui/button'
+import { useRouter } from '@/lib/i18n/navigation'
+import { can } from '@/lib/permissions'
+import { useAuthStore } from '@/stores/use-auth-store'
 import { BusinessRulesHelp } from '@/components/business-rules/business-rules-help'
 
 export function ModelsPage() {
   const t = useTranslations('ModelsPage')
+  const tTitle = useTranslations('Admin-Models')
+  const tEmpty = useTranslations('EmptyStates')
+  const router = useRouter()
+  const role = useAuthStore((state) => state.user?.role)
   const queryClient = useQueryClient()
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
@@ -59,7 +67,7 @@ export function ModelsPage() {
   const isError = isErrorCategories || isErrorModels
 
   if (isLoading) {
-    return <Skeleton className="h-50 w-full" />
+    return <ListSkeleton />
   }
 
   if (isError) {
@@ -81,16 +89,39 @@ export function ModelsPage() {
 
   return (
     <div className="flex-1 space-y-4 p-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-3xl font-bold tracking-tight">Modelos</h2>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          {tTitle('title')}
+        </h2>
         <BusinessRulesHelp topic="models" />
       </div>
-      <ModelsTable
-        models={models}
-        categories={categories}
-        handleEditModel={handleOpenDialog}
-        handleDeleteProductModel={handleDeleteProductModel}
-      />
+      {models.length === 0 ? (
+        <EmptyState
+          title={tEmpty('models.title')}
+          description={tEmpty('models.description')}
+          action={
+            can(role, 'create', 'batch') ? (
+              <Button
+                className="min-h-11"
+                onClick={() => router.push('/home/batches/create')}
+              >
+                {tEmpty('models.action')}
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <ModelsTable
+          models={models}
+          categories={categories}
+          handleEditModel={
+            can(role, 'update', 'model') ? handleOpenDialog : () => undefined
+          }
+          handleDeleteProductModel={
+            can(role, 'delete', 'model') ? handleDeleteProductModel : undefined
+          }
+        />
+      )}
 
       <ModelDialog
         model={selectedModel}

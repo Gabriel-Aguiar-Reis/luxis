@@ -9,7 +9,7 @@ export const fieldHints = {
   name: 'Use entre 2 e 80 caracteres.',
   personName:
     'Comece com letra maiúscula; acentos, cedilha, hífen e espaços são aceitos.',
-  currency: 'Use ponto para centavos, como 99.90.',
+  currency: 'Use vírgula ou ponto para centavos, como 99,90.',
   quantity: 'Informe pelo menos 1 unidade.',
   installments: 'Informe um número inteiro a partir de 1.',
   installmentInterval:
@@ -21,4 +21,19 @@ export const fieldHints = {
 
 export function onlyPhoneChars(value: string) {
   return value.replace(/[^\d()+\-\s]/g, '')
+}
+
+/** Aceita vírgula ou ponto; devolve só dígitos com um ponto e até 2 casas. */
+export function sanitizeDecimalInput(value: string) {
+  const dotted = value.replace(',', '.').replace(/[^\d.]/g, '')
+  const [integer, ...rest] = dotted.split('.')
+  if (rest.length === 0) return integer
+  return `${integer}.${rest.join('').slice(0, 2)}`
+}
+
+/** "99,9" -> "99.90" (formato que a API e currencyPattern esperam). */
+export function toCurrencyString(value: string | undefined | null) {
+  const normalized = sanitizeDecimalInput(String(value ?? ''))
+  const parsed = Number(normalized)
+  return normalized === '' || Number.isNaN(parsed) ? '' : parsed.toFixed(2)
 }

@@ -15,15 +15,20 @@ import { useQueryClient } from '@tanstack/react-query'
 import { SupplierDeleteDialog } from '@/components/suppliers/supplier-delete-dialog'
 import { SupplierCreateDialog } from '@/components/suppliers/supplier-create-dialog'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { ListSkeleton } from '@/components/ui/list-skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import { PhoneNumberUtil } from 'google-libphonenumber'
 import { useTranslations } from 'next-intl'
+import { can } from '@/lib/permissions'
+import { useAuthStore } from '@/stores/use-auth-store'
 import { BusinessRulesHelp } from '@/components/business-rules/business-rules-help'
 
 export function SuppliersPage() {
   const t = useTranslations('SuppliersPage')
+  const tEmpty = useTranslations('EmptyStates')
+  const role = useAuthStore((state) => state.user?.role)
+  const canManage = can(role, 'create', 'supplier')
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
@@ -40,40 +45,64 @@ export function SuppliersPage() {
 
   return (
     <div className="flex-1 space-y-4 p-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-3xl font-bold tracking-tight">{t('title')}</h2>
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          {t('title')}
+        </h2>
+        <div className="flex flex-wrap items-center gap-2">
           <BusinessRulesHelp topic="suppliers" />
-          <Button onClick={() => setIsCreateDialogOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
-            {t('newSupplier')}
-          </Button>
+          {canManage && (
+            <Button
+              className="min-h-11"
+              onClick={() => setIsCreateDialogOpen(true)}
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              {t('newSupplier')}
+            </Button>
+          )}
         </div>
       </div>
 
       {isLoading ? (
-        <Skeleton className="h-50 w-full" />
+        <ListSkeleton />
       ) : isError ? (
         <ErrorState onRetry={() => refetch()} />
       ) : !suppliers || suppliers.length === 0 ? (
         <EmptyState
-          title={t('emptyTitle')}
-          description={t('emptyDescription')}
+          title={tEmpty('suppliers.title')}
+          description={tEmpty('suppliers.description')}
+          action={
+            canManage ? (
+              <Button
+                className="min-h-11"
+                onClick={() => setIsCreateDialogOpen(true)}
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                {t('newSupplier')}
+              </Button>
+            ) : undefined
+          }
         />
       ) : (
         <SuppliersTable
           suppliers={suppliers}
-          onEdit={(supplier) => {
-            setSelectedSupplier(supplier)
-            setIsDialogOpen(true)
-          }}
-          onDelete={(supplier) => {
-            setSelectedSupplier(supplier)
-            setIsDeleteDialogOpen(true)
-          }}
-          onCreate={() => {
-            setIsCreateDialogOpen(true)
-          }}
+          onEdit={
+            canManage
+              ? (supplier) => {
+                  setSelectedSupplier(supplier)
+                  setIsDialogOpen(true)
+                }
+              : undefined
+          }
+          onDelete={
+            canManage
+              ? (supplier) => {
+                  setSelectedSupplier(supplier)
+                  setIsDeleteDialogOpen(true)
+                }
+              : undefined
+          }
+          onCreate={canManage ? () => setIsCreateDialogOpen(true) : undefined}
           phoneUtil={phoneUtil}
         />
       )}

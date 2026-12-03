@@ -5,7 +5,7 @@ import { Plus } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
+import { ListSkeleton } from '@/components/ui/list-skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import {
@@ -19,7 +19,6 @@ import {
 } from '@/hooks/use-sales'
 import { useRouter } from '@/lib/i18n/navigation'
 import { SalesTable } from '@/components/sales/sales-table'
-import { PhoneNumberUtil } from 'google-libphonenumber'
 import { SaleDeleteDialog } from '@/components/sales/sale-delete-dialog'
 import { SaleEditStatusDialog } from '@/components/sales/sale-edit-status-dialog'
 import { SaleMarkInstallmentPaidDialog } from '@/components/sales/sale-mark-installment-paid-dialog'
@@ -33,6 +32,7 @@ type SalesPageProps = {
 
 export function SalesPage({ role = 'ADMIN' }: SalesPageProps) {
   const t = useTranslations('SalesPage')
+  const tEmpty = useTranslations('EmptyStates')
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [isEditStatusDialogOpen, setIsEditStatusDialogOpen] = useState(false)
@@ -50,12 +50,10 @@ export function SalesPage({ role = 'ADMIN' }: SalesPageProps) {
 
   const { mutate: updateSale } = useUpdateSale(queryClient)
   const { mutate: updateSaleStatus } = useUpdateSaleStatus(queryClient)
-  const { mutate: markInstallmentPaid } =
+  const { mutateAsync: markInstallmentPaid } =
     useUpdateMarkInstallmentPaid(queryClient)
   const { mutate: deleteSale } = useDeleteSale(queryClient)
   const { mutate: confirmSale } = useConfirmSale(queryClient)
-
-  const phoneUtil = PhoneNumberUtil.getInstance()
 
   // Permissões baseadas no role
   const canEdit = role === 'ADMIN'
@@ -63,8 +61,10 @@ export function SalesPage({ role = 'ADMIN' }: SalesPageProps) {
 
   return (
     <div className="flex-1 space-y-4 p-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-3xl font-bold tracking-tight">{t('title')}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
+          {t('title')}
+        </h2>
 
         <div className="flex items-center gap-2">
           <BusinessRulesHelp topic="sales" />
@@ -82,18 +82,36 @@ export function SalesPage({ role = 'ADMIN' }: SalesPageProps) {
       </div>
 
       {isLoading ? (
-        <Skeleton className="h-50 w-full" />
+        <ListSkeleton />
       ) : isError ? (
         <ErrorState onRetry={() => refetch()} />
       ) : !sales || sales.length === 0 ? (
         <EmptyState
-          title={t('emptyTitle')}
-          description={t('emptyDescription')}
+          title={tEmpty(
+            role === 'RESELLER' ? 'salesReseller.title' : 'sales.title'
+          )}
+          description={tEmpty(
+            role === 'RESELLER'
+              ? 'salesReseller.description'
+              : 'sales.description'
+          )}
+          action={
+            <Button
+              onClick={() =>
+                router.push(
+                  `/${role === 'ADMIN' ? 'home' : 'my-space'}/sales/create`
+                )
+              }
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              {tEmpty('sales.action')}
+            </Button>
+          }
         />
       ) : (
         <SalesTable
           sales={sales}
-          phoneUtil={phoneUtil}
+          showReseller={role !== 'RESELLER'}
           onEdit={
             canEdit
               ? (sale) => {
@@ -141,9 +159,7 @@ export function SalesPage({ role = 'ADMIN' }: SalesPageProps) {
       <SaleMarkInstallmentPaidDialog
         isOpen={isMarkInstallmentPaidDialogOpen}
         onClose={() => setIsMarkInstallmentPaidDialogOpen(false)}
-        onSave={(id, dto) => {
-          markInstallmentPaid({ id, dto })
-        }}
+        onSave={(id, dto) => markInstallmentPaid({ id, dto })}
         sale={selectedSale}
       />
 

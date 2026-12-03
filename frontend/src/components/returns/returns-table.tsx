@@ -47,12 +47,13 @@ import {
 } from '@/hooks/use-returns'
 import { ReturnProductsList } from '@/components/returns/return-products-list'
 import { useLocale, useTranslations } from 'next-intl'
+import { isEditableStatus } from '@/lib/permissions'
 
 type ReturnsTableProps = {
   returns: GetAllReturnsResponse
-  onEdit: (ret: GetOneReturnResponse) => void
-  onEditStatus: (ret: GetOneReturnResponse) => void
-  onDelete: (ret: GetOneReturnResponse) => void
+  onEdit?: (ret: GetOneReturnResponse) => void
+  onEditStatus?: (ret: GetOneReturnResponse) => void
+  onDelete?: (ret: GetOneReturnResponse) => void
   returnsPerPage?: number
 }
 
@@ -65,6 +66,8 @@ export function ReturnsTable({
 }: ReturnsTableProps) {
   const locale = useLocale()
   const t = useTranslations('ReturnsTable')
+  const showActions = Boolean(onEdit || onEditStatus || onDelete)
+  const columnCount = showActions ? 5 : 4
   const [filters, setFilters] = useState<ReturnFiltersType>({})
   const [isFiltersVisible, setIsFiltersVisible] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
@@ -192,9 +195,11 @@ export function ReturnsTable({
                     </TableHead>
                     <TableHead className="min-w-20">{t('products')}</TableHead>
                     <TableHead className="min-w-25">{t('status')}</TableHead>
-                    <TableHead className="min-w-25 text-right">
-                      {t('actions')}
-                    </TableHead>
+                    {showActions && (
+                      <TableHead className="min-w-25 text-right">
+                        {t('actions')}
+                      </TableHead>
+                    )}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -216,58 +221,85 @@ export function ReturnsTable({
                           </TableCell>
                           <TableCell>{formatStatus(ret.status)}</TableCell>
 
-                          <TableCell className="text-right">
-                            <DropdownMenu modal={false}>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="sm">
-                                  <Ellipsis />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuLabel>
-                                  <div className="flex items-center">
-                                    <Pencil className="mr-2 h-4 w-4" />
-                                    {t('edit')}
-                                  </div>
-                                </DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                  onClick={() => onEdit(ret)}
-                                  disabled={ret.status !== 'PENDING'}
-                                >
-                                  <FilePen className="mr-2 h-4 w-4" />
-                                  {t('info')}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onClick={() => onEditStatus(ret)}
-                                >
-                                  <FilePen className="mr-2 h-4 w-4" />
-                                  {t('statusAction')}
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                  className="text-text-destructive"
-                                  onClick={() => onDelete(ret)}
-                                >
-                                  <Trash2 className="mr-2 h-4 w-4" />
-                                  {t('delete')}
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
+                          {showActions && (
+                            <TableCell className="text-right">
+                              <DropdownMenu modal={false}>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="min-h-11 min-w-11"
+                                    aria-label={t('actions')}
+                                  >
+                                    <Ellipsis />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuLabel>
+                                    <div className="flex items-center">
+                                      <Pencil className="mr-2 h-4 w-4" />
+                                      {t('edit')}
+                                    </div>
+                                  </DropdownMenuLabel>
+                                  <DropdownMenuSeparator />
+                                  {onEdit && (
+                                    <DropdownMenuItem
+                                      onClick={() => onEdit(ret)}
+                                      disabled={!isEditableStatus(ret.status)}
+                                    >
+                                      <FilePen className="mr-2 h-4 w-4" />
+                                      {t('info')}
+                                    </DropdownMenuItem>
+                                  )}
+                                  {onEditStatus && (
+                                    <DropdownMenuItem
+                                      onClick={() => onEditStatus(ret)}
+                                    >
+                                      <FilePen className="mr-2 h-4 w-4" />
+                                      {t('statusAction')}
+                                    </DropdownMenuItem>
+                                  )}
+                                  {onDelete && (
+                                    <>
+                                      <DropdownMenuSeparator />
+                                      <DropdownMenuItem
+                                        className="text-text-destructive"
+                                        onClick={() => onDelete(ret)}
+                                        disabled={!isEditableStatus(ret.status)}
+                                      >
+                                        <Trash2 className="mr-2 h-4 w-4" />
+                                        {t('delete')}
+                                      </DropdownMenuItem>
+                                    </>
+                                  )}
+                                  {!isEditableStatus(ret.status) && (
+                                    <p className="text-muted-foreground max-w-52 px-2 py-1.5 text-xs">
+                                      {t('onlyPendingHint')}
+                                    </p>
+                                  )}
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          )}
                         </TableRow>
                       ))}
                       {Array.from({
                         length: emptyRows > 0 ? emptyRows : 0
                       }).map((_, idx) => (
                         <TableRow key={`empty-${idx}`}>
-                          <TableCell colSpan={6} style={{ height: 57 }} />
+                          <TableCell
+                            colSpan={columnCount}
+                            style={{ height: 57 }}
+                          />
                         </TableRow>
                       ))}
                     </>
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={6} className="h-24 text-center">
+                      <TableCell
+                        colSpan={columnCount}
+                        className="h-24 text-center"
+                      >
                         {t('noReturnsFound')}
                       </TableCell>
                     </TableRow>

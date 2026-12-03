@@ -41,9 +41,10 @@ import {
   TableRow
 } from '@/components/ui/table'
 import { useTranslations } from 'next-intl'
+import { useAuthStore } from '@/stores/use-auth-store'
 
 const returnSchema = z.object({
-  resellerId: z.string().trim().min(1, 'Selecione um revendedor'),
+  resellerId: z.string().trim().min(1, 'Selecione uma revendedora'),
   items: z
     .array(z.string().trim().min(1))
     .min(1, 'Selecione ao menos um produto')
@@ -83,6 +84,15 @@ export function ReturnCreateDialog({
 
   const resellerId = useWatch({ control, name: 'resellerId' })
   const items = useWatch({ control, name: 'items' }) ?? []
+
+  // A revendedora devolve do próprio estoque: não precisa escolher quem é.
+  const currentUser = useAuthStore((state) => state.user)
+  const isReseller = currentUser?.role === 'RESELLER'
+  React.useEffect(() => {
+    if (isOpen && isReseller && currentUser?.id) {
+      setValue('resellerId', currentUser.id, { shouldValidate: false })
+    }
+  }, [isOpen, isReseller, currentUser?.id, setValue])
 
   const { data: users } = useGetUsers()
   const resellers = React.useMemo(
@@ -155,78 +165,80 @@ export function ReturnCreateDialog({
 
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {/* Revendedor */}
-              <div className="space-y-2">
-                <FieldLabel>{t('reseller')}</FieldLabel>
-                <Popover open={openFrom} onOpenChange={setOpenFrom}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={openFrom}
-                      className="w-full justify-between"
-                    >
-                      {resellerId
-                        ? selectedInventory?.resellerName
-                        : t('selectReseller')}
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-full p-0">
-                    <Command shouldFilter={false}>
-                      <CommandInput
-                        placeholder={t('searchReseller')}
-                        value={searchFromValue}
-                        onValueChange={setSearchFromValue}
-                      />
-                      <CommandList>
-                        <CommandEmpty>{t('noResellersFound')}</CommandEmpty>
-                        <CommandGroup>
-                          {resellers
-                            .filter((reseller) => {
-                              if (!searchFromValue) return true
-                              const name =
-                                `${reseller.name?.value || ''} ${reseller.surname?.value || ''}`.toLowerCase()
-                              return name.includes(
-                                searchFromValue.toLowerCase()
-                              )
-                            })
-                            .map((reseller) => (
-                              <CommandItem
-                                className="flex justify-between"
-                                key={reseller.id}
-                                value={reseller.id}
-                                onSelect={(value) => {
-                                  setValue('resellerId', value, {
-                                    shouldValidate: true
-                                  })
-                                  setValue('items', [], {
-                                    shouldValidate: true
-                                  })
-                                  setOpenFrom(false)
-                                  setSearchFromValue('')
-                                }}
-                              >
-                                {`${reseller.name?.value} ${reseller.surname?.value}` ||
-                                  reseller.id}
-                                {resellerId === reseller.id ? (
-                                  <SquareCheck className={'h-4 w-4'} />
-                                ) : (
-                                  <Square className={'h-4 w-4'} />
-                                )}
-                              </CommandItem>
-                            ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-                {errors.resellerId && (
-                  <p className="text-destructive text-sm">
-                    {errors.resellerId.message}
-                  </p>
-                )}
-              </div>
+              {/* Revendedora (só a administradora escolhe) */}
+              {!isReseller && (
+                <div className="space-y-2">
+                  <FieldLabel>{t('reseller')}</FieldLabel>
+                  <Popover open={openFrom} onOpenChange={setOpenFrom}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={openFrom}
+                        className="w-full justify-between"
+                      >
+                        {resellerId
+                          ? selectedInventory?.resellerName
+                          : t('selectReseller')}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0">
+                      <Command shouldFilter={false}>
+                        <CommandInput
+                          placeholder={t('searchReseller')}
+                          value={searchFromValue}
+                          onValueChange={setSearchFromValue}
+                        />
+                        <CommandList>
+                          <CommandEmpty>{t('noResellersFound')}</CommandEmpty>
+                          <CommandGroup>
+                            {resellers
+                              .filter((reseller) => {
+                                if (!searchFromValue) return true
+                                const name =
+                                  `${reseller.name?.value || ''} ${reseller.surname?.value || ''}`.toLowerCase()
+                                return name.includes(
+                                  searchFromValue.toLowerCase()
+                                )
+                              })
+                              .map((reseller) => (
+                                <CommandItem
+                                  className="flex justify-between"
+                                  key={reseller.id}
+                                  value={reseller.id}
+                                  onSelect={(value) => {
+                                    setValue('resellerId', value, {
+                                      shouldValidate: true
+                                    })
+                                    setValue('items', [], {
+                                      shouldValidate: true
+                                    })
+                                    setOpenFrom(false)
+                                    setSearchFromValue('')
+                                  }}
+                                >
+                                  {`${reseller.name?.value} ${reseller.surname?.value}` ||
+                                    reseller.id}
+                                  {resellerId === reseller.id ? (
+                                    <SquareCheck className={'h-4 w-4'} />
+                                  ) : (
+                                    <Square className={'h-4 w-4'} />
+                                  )}
+                                </CommandItem>
+                              ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                  {errors.resellerId && (
+                    <p className="text-destructive text-sm">
+                      {errors.resellerId.message}
+                    </p>
+                  )}
+                </div>
+              )}
               {/* Produtos */}
               <div className="space-y-2 sm:col-span-2">
                 <FieldLabel>{t('products')}</FieldLabel>

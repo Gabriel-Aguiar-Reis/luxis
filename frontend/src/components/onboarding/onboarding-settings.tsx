@@ -14,12 +14,14 @@ import { Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
 
 export function OnboardingSettings() {
-  const { startOnboarding, isOnboardingComplete } = useOnboarding()
-  const _t = useTranslations('Settings')
+  const { startOnboarding, isOnboardingComplete, role } = useOnboarding()
+  const t = useTranslations('Onboarding')
+
+  if (!role) return null
 
   const handleStartOnboarding = () => {
     startOnboarding()
-    toast.success('Tour de boas-vindas reiniciado!')
+    toast.success(t('restarted'))
   }
 
   return (
@@ -27,28 +29,22 @@ export function OnboardingSettings() {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Sparkles className="h-5 w-5" />
-          Tour de Boas-Vindas
+          {t('settingsTitle')}
         </CardTitle>
-        <CardDescription>
-          Reveja as principais funcionalidades do sistema
-        </CardDescription>
+        <CardDescription>{t('settingsDescription')}</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="flex items-center justify-between">
-          <div className="flex-1">
-            <p className="text-muted-foreground text-sm">
-              {isOnboardingComplete
-                ? 'Você já completou o tour de boas-vindas. Clique no botão ao lado para vê-lo novamente.'
-                : 'O tour de boas-vindas está ativo. Complete-o ou pule para não vê-lo novamente.'}
-            </p>
-          </div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-muted-foreground text-sm">
+            {isOnboardingComplete ? t('settingsDone') : t('settingsActive')}
+          </p>
           <Button
             onClick={handleStartOnboarding}
             variant="outline"
-            className="ml-4"
+            className="min-h-11 w-full sm:w-auto"
           >
             <Sparkles className="mr-2 h-4 w-4" />
-            {isOnboardingComplete ? 'Iniciar Novamente' : 'Ver Tour'}
+            {isOnboardingComplete ? t('settingsRestart') : t('settingsStart')}
           </Button>
         </div>
       </CardContent>

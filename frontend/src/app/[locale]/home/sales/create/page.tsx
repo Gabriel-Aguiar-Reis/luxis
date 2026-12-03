@@ -22,8 +22,8 @@ export default function AdminSaleCreatePage() {
   const t = useTranslations('Sale-Create')
   return (
     <>
-      <header className="flex h-16 shrink-0 items-center gap-2">
-        <div className="flex items-center gap-2 px-4">
+      <header className="flex min-h-16 shrink-0 items-center gap-2 py-2">
+        <div className="flex flex-wrap items-center gap-2 px-4">
           <SidebarTrigger className="-ml-1" />
           <Button
             variant="ghost"
@@ -46,7 +46,7 @@ export default function AdminSaleCreatePage() {
                     router.push('/home')
                   }}
                 >
-                  Dashboard
+                  Painel
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />

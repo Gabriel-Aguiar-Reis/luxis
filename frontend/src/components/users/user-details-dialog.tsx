@@ -32,15 +32,15 @@ export function UserDetailsDialog({
   const formatRole = (role: UserRole) => {
     const roleMap: Record<UserRole, { label: string; className: string }> = {
       ADMIN: {
-        label: 'Administrador',
+        label: 'Administradora',
         className: 'bg-[var(--badge-1)] text-[var(--badge-text-1)]'
       },
       RESELLER: {
-        label: 'Revendedor',
+        label: 'Revendedora',
         className: 'bg-[var(--badge-2)] text-[var(--badge-text-2)]'
       },
       ASSISTANT: {
-        label: 'Assistente',
+        label: 'Suporte',
         className: 'bg-[var(--badge-3)] text-[var(--badge-text-3)]'
       },
       UNASSIGNED: {
@@ -89,7 +89,7 @@ export function UserDetailsDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[700px]">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[700px]">
         <DialogHeader>
           <DialogTitle className="text-base sm:text-lg">
             Detalhes do Usuário

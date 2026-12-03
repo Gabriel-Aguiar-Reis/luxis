@@ -36,7 +36,7 @@ import { AddShipmentProductDialog } from '@/components/shipments/add-shipment-pr
 import { useTranslations } from 'next-intl'
 
 const shipmentSchema = z.object({
-  resellerId: z.string().trim().min(1, 'Selecione um revendedor'),
+  resellerId: z.string().trim().min(1, 'Selecione uma revendedora'),
   productIds: z
     .array(z.string().trim().min(1))
     .min(1, 'Selecione ao menos um produto')
@@ -146,7 +146,7 @@ export function ShipmentCreateDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-150">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-150">
         <form onSubmit={handleSubmit(onSubmit)}>
           <DialogHeader>
             <DialogTitle className="text-base sm:text-lg">
@@ -190,7 +190,7 @@ export function ShipmentCreateDialog({
                         placeholder={t('searchReseller')}
                         value={searchFromValue}
                         onValueChange={setSearchFromValue}
-                        className="text-xs sm:text-sm"
+                        className="text-base md:text-sm"
                       />
                       <CommandList>
                         <CommandEmpty className="text-xs sm:text-sm">

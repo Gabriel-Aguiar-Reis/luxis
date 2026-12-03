@@ -13,13 +13,22 @@ import { useGetCategories } from '@/hooks/use-categories'
 import { useGetModels } from '@/hooks/use-product-models'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { Skeleton } from '@/components/ui/skeleton'
+import { ListSkeleton } from '@/components/ui/list-skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
+import { Button } from '@/components/ui/button'
+import { useRouter } from '@/lib/i18n/navigation'
+import { can } from '@/lib/permissions'
+import { useAuthStore } from '@/stores/use-auth-store'
 import { BusinessRulesHelp } from '@/components/business-rules/business-rules-help'
 
 export function ProductsPage() {
   const t = useTranslations('ProductsPage')
+  const tEmpty = useTranslations('EmptyStates')
+  const tInventory = useTranslations('Inventory')
+  const tAdminProducts = useTranslations('Admin-Products')
+  const router = useRouter()
+  const role = useAuthStore((state) => state.user?.role)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
 
@@ -56,7 +65,7 @@ export function ProductsPage() {
   const isError = isErrorProducts || isErrorCategories || isErrorModels
 
   if (isLoading) {
-    return <Skeleton className="h-50 w-full" />
+    return <ListSkeleton />
   }
 
   if (isError) {
@@ -77,18 +86,55 @@ export function ProductsPage() {
     )
   }
 
+  const isReseller = role === 'RESELLER'
+  const pageTitle = isReseller ? tInventory('title') : tAdminProducts('title')
+
   return (
     <div className="flex-1 space-y-4 p-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-3xl font-bold tracking-tight">Produtos</h2>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          {pageTitle}
+        </h2>
         <BusinessRulesHelp topic="products" />
       </div>
-      <ProductsTable
-        productModels={models}
-        categories={categories}
-        products={products}
-        handleEditProduct={handleEditProduct}
-      />
+      {products.length === 0 ? (
+        isReseller ? (
+          <EmptyState
+            title={tEmpty('inventoryReseller.title')}
+            description={tEmpty('inventoryReseller.description')}
+            action={
+              <Button
+                className="min-h-11"
+                onClick={() => router.push('/my-space/shipments')}
+              >
+                {tEmpty('inventoryReseller.action')}
+              </Button>
+            }
+          />
+        ) : (
+          <EmptyState
+            title={tEmpty('products.title')}
+            description={tEmpty('products.description')}
+            action={
+              can(role, 'create', 'batch') ? (
+                <Button
+                  className="min-h-11"
+                  onClick={() => router.push('/home/batches')}
+                >
+                  {tEmpty('products.action')}
+                </Button>
+              ) : undefined
+            }
+          />
+        )
+      ) : (
+        <ProductsTable
+          productModels={models}
+          categories={categories}
+          products={products}
+          handleEditProduct={handleEditProduct}
+        />
+      )}
 
       <ProductDialog
         product={selectedProduct}

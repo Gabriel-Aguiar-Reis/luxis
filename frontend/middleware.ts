@@ -88,6 +88,14 @@ function isMockApiEnabled() {
   )
 }
 
+// Papéis que entram na área administrativa (/home). ASSISTANT é o "Suporte":
+// entra, mas só vê o que o backend permite (veja lib/permissions.ts).
+const ADMIN_AREA_ROLES = ['ADMIN', 'ASSISTANT']
+
+function isAdminAreaRole(role: string | undefined) {
+  return role !== undefined && ADMIN_AREA_ROLES.includes(role)
+}
+
 interface MiddlewareContext {
   request: NextRequest
   pathname: string
@@ -104,7 +112,9 @@ interface RouteStrategy {
 class AdminAreaStrategy implements RouteStrategy {
   matches({ pathname, isAuthenticated, isActive, role }: MiddlewareContext) {
     const isAdminArea = pathname === '/home' || pathname.startsWith('/home/')
-    return isAdminArea && (!isAuthenticated || !isActive || role !== 'ADMIN')
+    return (
+      isAdminArea && (!isAuthenticated || !isActive || !isAdminAreaRole(role))
+    )
   }
 
   handle({ request }: MiddlewareContext) {
@@ -132,7 +142,7 @@ class AdminLoginRedirectStrategy implements RouteStrategy {
       isAuthenticated &&
       isActive &&
       pathname === '/admin-login' &&
-      role === 'ADMIN'
+      isAdminAreaRole(role)
     )
   }
 
@@ -163,12 +173,12 @@ class RootRedirectStrategy implements RouteStrategy {
       isAuthenticated &&
       isActive &&
       isRootPath &&
-      (role === 'ADMIN' || role === 'RESELLER')
+      (isAdminAreaRole(role) || role === 'RESELLER')
     )
   }
 
   handle({ request, role }: MiddlewareContext) {
-    if (role === 'ADMIN') {
+    if (isAdminAreaRole(role)) {
       return Response.redirect(withLocalePrefix(request, '/home'))
     }
     return Response.redirect(withLocalePrefix(request, '/my-space'))

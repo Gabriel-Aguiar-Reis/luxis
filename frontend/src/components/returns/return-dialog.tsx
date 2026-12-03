@@ -35,7 +35,7 @@ import { GetOneReturnResponse, UpdateReturnDto } from '@/hooks/use-returns'
 import { useTranslations } from 'next-intl'
 
 const returnSchema = z.object({
-  resellerId: z.string().trim().min(1, 'Selecione um revendedor'),
+  resellerId: z.string().trim().min(1, 'Selecione uma revendedora'),
   items: z
     .array(z.string().trim().min(1))
     .min(1, 'Selecione ao menos um produto')

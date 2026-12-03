@@ -5,6 +5,7 @@ import {
   ArrowLeftRight,
   BarChart3,
   Box,
+  CircleHelp,
   Cog,
   FileBox,
   LogOut,
@@ -21,14 +22,15 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-  SidebarMenuSub,
-  SidebarMenuSubButton,
-  SidebarMenuSubItem,
-  SidebarSeparator
+  SidebarSeparator,
+  useSidebar
 } from '@/components/ui/sidebar'
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
@@ -40,53 +42,22 @@ import { useGetTransfers } from '@/hooks/use-transfers'
 import { useGetReturns } from '@/hooks/use-returns'
 import { useGetShipments } from '@/hooks/use-shipments'
 import { useGetSales } from '@/hooks/use-sales'
+import { useGetPasswordResetRequests } from '@/hooks/use-password-reset-requests'
+import { can } from '@/lib/permissions'
 
-// Hook para gerenciar badges visitados
-function useVisitedBadges() {
-  const [visitedSections, setVisitedSections] = React.useState<Set<string>>(
-    new Set()
-  )
+type NavItem = {
+  title: string
+  url: string
+  icon: React.ComponentType<{ className?: string }>
+  isActive: boolean
+  /** Quantidade de pendências; o selo fica visível enquanto for maior que 0. */
+  pendingCount?: number
+}
 
-  React.useEffect(() => {
-    // Carregar do localStorage ao montar
-    const stored = localStorage.getItem('luxis-visited-badges')
-    if (stored) {
-      try {
-        const parsed = JSON.parse(stored)
-        setVisitedSections(new Set(parsed))
-      } catch (e) {
-        console.error('Error parsing visited badges:', e)
-      }
-    }
-  }, [])
-
-  const markAsVisited = React.useCallback((routeKey: string) => {
-    setVisitedSections((prev) => {
-      const newSet = new Set(prev)
-      newSet.add(routeKey)
-      // Salvar no localStorage
-      localStorage.setItem(
-        'luxis-visited-badges',
-        JSON.stringify(Array.from(newSet))
-      )
-      return newSet
-    })
-  }, [])
-
-  const clearVisited = React.useCallback((routeKey: string) => {
-    setVisitedSections((prev) => {
-      const newSet = new Set(prev)
-      newSet.delete(routeKey)
-      // Salvar no localStorage
-      localStorage.setItem(
-        'luxis-visited-badges',
-        JSON.stringify(Array.from(newSet))
-      )
-      return newSet
-    })
-  }, [])
-
-  return { visitedSections, markAsVisited, clearVisited }
+type NavGroup = {
+  key: string
+  label?: string
+  items: NavItem[]
 }
 
 export function AdminSidebar({
@@ -95,6 +66,7 @@ export function AdminSidebar({
   const router = useRouter()
   const pathname = usePathname()
   const t = useTranslations('Common')
+  const tSidebar = useTranslations('AdminSidebar')
 
   const tProducts = useTranslations('Admin-Products')
   const tUsers = useTranslations('Admin-Users')
@@ -106,98 +78,32 @@ export function AdminSidebar({
   const tTransfers = useTranslations('Admin-Transfers')
   const tModels = useTranslations('Admin-Models')
 
-  const { logout } = useAuthStore()
+  const { logout, user } = useAuthStore()
+  const { setOpenMobile } = useSidebar()
+  const role = user?.role
+  const canApprove = can(role, 'update', 'user')
+  const canSeePasswordResets = can(role, 'read', 'passwordReset')
 
   const { data: users } = useGetUsers()
   const { data: transfers } = useGetTransfers()
   const { data: returns } = useGetReturns()
   const { data: shipments } = useGetShipments()
   const { data: sales } = useGetSales()
+  const { data: passwordRequests } = useGetPasswordResetRequests({
+    enabled: canSeePasswordResets
+  })
 
-  const { visitedSections, markAsVisited, clearVisited } = useVisitedBadges()
+  const countPending = <T extends { status?: string }>(list?: T[] | null) =>
+    list?.filter((item) => item.status === 'PENDING').length ?? 0
 
-  // Marcar como visitado quando a rota ativa mudar
-  React.useEffect(() => {
-    if (pathname.includes('/home/users') && !visitedSections.has('users')) {
-      markAsVisited('users')
-    }
-    if (pathname.includes('/home/returns') && !visitedSections.has('returns')) {
-      markAsVisited('returns')
-    }
-    if (
-      pathname.includes('/home/transfers') &&
-      !visitedSections.has('transfers')
-    ) {
-      markAsVisited('transfers')
-    }
-    if (
-      pathname.includes('/home/shipments') &&
-      !visitedSections.has('shipments')
-    ) {
-      markAsVisited('shipments')
-    }
-    if (pathname.includes('/home/sales') && !visitedSections.has('sales')) {
-      markAsVisited('sales')
-    }
-  }, [pathname, visitedSections, markAsVisited])
-
-  // Contar pendentes
-  const pendingUsersCount = React.useMemo(
-    () => users?.filter((user) => user.status === 'PENDING').length || 0,
-    [users]
-  )
-
-  const pendingReturnsCount = React.useMemo(
-    () =>
-      returns?.filter((returnItem) => returnItem.status === 'PENDING').length ||
-      0,
-    [returns]
-  )
-
-  const pendingTransfersCount = React.useMemo(
-    () =>
-      transfers?.filter((transfer) => transfer.status === 'PENDING').length ||
-      0,
-    [transfers]
-  )
-
-  const pendingShipmentsCount = React.useMemo(
-    () =>
-      shipments?.filter((shipment) => shipment.status === 'PENDING').length ||
-      0,
-    [shipments]
-  )
-
-  const pendingSalesCount = React.useMemo(
-    () => sales?.filter((sale) => sale.status === 'PENDING').length || 0,
-    [sales]
-  )
-
-  // Limpar "visitado" quando não houver mais pendentes
-  React.useEffect(() => {
-    if (pendingUsersCount === 0) {
-      clearVisited('users')
-    }
-    if (pendingReturnsCount === 0) {
-      clearVisited('returns')
-    }
-    if (pendingTransfersCount === 0) {
-      clearVisited('transfers')
-    }
-    if (pendingShipmentsCount === 0) {
-      clearVisited('shipments')
-    }
-    if (pendingSalesCount === 0) {
-      clearVisited('sales')
-    }
-  }, [
-    pendingUsersCount,
-    pendingReturnsCount,
-    pendingTransfersCount,
-    pendingShipmentsCount,
-    pendingSalesCount,
-    clearVisited
-  ])
+  // Só quem pode agir (administradora) vê pendência de aprovação de usuárias.
+  const pendingUsersCount = canApprove
+    ? countPending(users) + countPending(passwordRequests)
+    : 0
+  const pendingReturnsCount = countPending(returns)
+  const pendingTransfersCount = countPending(transfers)
+  const pendingShipmentsCount = countPending(shipments)
+  const pendingSalesCount = countPending(sales)
 
   const handleLogout = () => {
     logout()
@@ -205,104 +111,98 @@ export function AdminSidebar({
     router.push('/admin-login')
   }
 
-  type subitemsProp = {
-    title: string
-    url: string
-    icon: React.ComponentType<{ className?: string }>
-    isActive: boolean
-    hasBadge?: boolean
-  }
-  type navItemsProp = {
-    title: string
-    routeKey: string
-    url: string
-    icon: React.ComponentType<{ className?: string }>
-    isActive: boolean
-    hasBadge?: boolean
-    items?: subitemsProp[]
-  }
-  const navItems: navItemsProp[] = [
+  const groups: NavGroup[] = [
     {
-      title: t('Dashboard'),
-      routeKey: 'home',
-      url: '/home',
-      icon: BarChart3,
-      isActive: pathname === '/home' || pathname.endsWith('/home'),
-      hasBadge: false
+      key: 'main',
+      items: [
+        {
+          title: t('Dashboard'),
+          url: '/home',
+          icon: BarChart3,
+          isActive: pathname === '/home' || pathname.endsWith('/home')
+        }
+      ]
     },
     {
-      title: tProducts('title'),
-      routeKey: 'products',
-      url: '/home/products',
-      icon: Box,
-      isActive: pathname.includes('/home/products'),
-      hasBadge: false
+      key: 'registers',
+      label: tSidebar('groupRegisters'),
+      items: [
+        {
+          title: tSuppliers('title'),
+          url: '/home/suppliers',
+          icon: Store,
+          isActive: pathname.includes('/home/suppliers')
+        },
+        {
+          title: tModels('title'),
+          url: '/home/models',
+          icon: FileBox,
+          isActive: pathname.includes('/home/models')
+        },
+        {
+          title: tBatches('title'),
+          url: '/home/batches',
+          icon: PackageOpen,
+          isActive: pathname.includes('/home/batches')
+        },
+        {
+          title: tProducts('title'),
+          url: '/home/products',
+          icon: Box,
+          isActive: pathname.includes('/home/products')
+        }
+      ]
     },
     {
-      title: tModels('title'),
-      routeKey: 'models',
-      url: '/home/models',
-      icon: FileBox,
-      isActive: pathname.includes('/home/models'),
-      hasBadge: false
+      key: 'resellers',
+      label: tSidebar('groupResellers'),
+      items: [
+        {
+          title: tShipments('title'),
+          url: '/home/shipments',
+          icon: Truck,
+          isActive: pathname.includes('/home/shipments'),
+          pendingCount: pendingShipmentsCount
+        },
+        {
+          title: tSales('title'),
+          url: '/home/sales',
+          icon: ShoppingBag,
+          isActive: pathname.includes('/home/sales'),
+          pendingCount: pendingSalesCount
+        },
+        {
+          title: tReturns('title'),
+          url: '/home/returns',
+          icon: Undo2,
+          isActive: pathname.includes('/home/returns'),
+          pendingCount: pendingReturnsCount
+        },
+        {
+          title: tTransfers('title'),
+          url: '/home/transfers',
+          icon: ArrowLeftRight,
+          isActive: pathname.includes('/home/transfers'),
+          pendingCount: pendingTransfersCount
+        }
+      ]
     },
     {
-      title: tUsers('title'),
-      routeKey: 'users',
-      url: '/home/users',
-      icon: Users,
-      isActive: pathname.includes('/home/users'),
-      hasBadge: pendingUsersCount > 0 && !visitedSections.has('users')
-    },
-    {
-      title: tReturns('title'),
-      routeKey: 'returns',
-      url: '/home/returns',
-      icon: Undo2,
-      isActive: pathname.includes('/home/returns'),
-      hasBadge: pendingReturnsCount > 0 && !visitedSections.has('returns')
-    },
-    {
-      title: tTransfers('title'),
-      routeKey: 'transfers',
-      url: '/home/transfers',
-      icon: ArrowLeftRight,
-      isActive: pathname.includes('/home/transfers'),
-      hasBadge: pendingTransfersCount > 0 && !visitedSections.has('transfers')
-    },
-    {
-      title: tSales('title'),
-      routeKey: 'sales',
-      url: '/home/sales',
-      icon: ShoppingBag,
-      isActive: pathname.includes('/home/sales'),
-      hasBadge: pendingSalesCount > 0 && !visitedSections.has('sales')
-    },
-    {
-      title: tBatches('title'),
-      routeKey: 'batches',
-      url: '/home/batches',
-      icon: PackageOpen,
-      isActive: pathname.includes('/home/batches'),
-      hasBadge: false
-    },
-    {
-      title: tSuppliers('title'),
-      routeKey: 'suppliers',
-      url: '/home/suppliers',
-      icon: Store,
-      isActive: pathname.includes('/home/suppliers'),
-      hasBadge: false
-    },
-    {
-      title: tShipments('title'),
-      routeKey: 'shipments',
-      url: '/home/shipments',
-      icon: Truck,
-      isActive: pathname.includes('/home/shipments'),
-      hasBadge: pendingShipmentsCount > 0 && !visitedSections.has('shipments')
+      key: 'people',
+      label: tSidebar('groupPeople'),
+      items: [
+        {
+          title: tUsers('title'),
+          url: '/home/users',
+          icon: Users,
+          isActive: pathname.includes('/home/users'),
+          pendingCount: pendingUsersCount
+        }
+      ]
     }
   ]
+
+  const closeMobileMenu = () => setOpenMobile(false)
 
   return (
     <Sidebar variant="inset" {...props}>
@@ -310,7 +210,7 @@ export function AdminSidebar({
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
-              <Link href="/home">
+              <Link href="/home" onClick={closeMobileMenu}>
                 <div className="flex aspect-square border size-8 items-center justify-center rounded-lg">
                   <Sparkle
                     className="fill-primary dark:fill-foreground size-4 stroke-primary dark:stroke-foreground"
@@ -328,56 +228,68 @@ export function AdminSidebar({
       </SidebarHeader>
       <SidebarSeparator />
       <SidebarContent className="mt-2">
-        <SidebarMenu>
-          {navItems.map((item) => (
-            <SidebarMenuItem key={item.url}>
-              <SidebarMenuButton asChild isActive={item.isActive}>
-                <Link href={item.url} className="flex justify-between">
-                  <div className="flex items-center gap-2">
-                    <item.icon className="size-4" />
-                    <span>{item.title}</span>
-                  </div>
-                  {item.hasBadge && (
-                    <Badge className="bg-badge-6 text-badge-text-6 ml-2">
-                      !
-                    </Badge>
-                  )}
-                </Link>
-              </SidebarMenuButton>
-              {item.items?.length ? (
-                <SidebarMenuSub>
-                  {item.items.map((subItem) => (
-                    <SidebarMenuSubItem key={subItem.title}>
-                      <SidebarMenuSubButton asChild isActive={subItem.isActive}>
-                        <Link
-                          href={subItem.url}
-                          className="flex justify-between"
-                        >
-                          <div className="flex items-center gap-2">
-                            <subItem.icon className="size-4" />
-                            <span>{subItem.title}</span>
-                          </div>
-                          {subItem.hasBadge && (
-                            <Badge className="bg-badge-6 text-badge-text-6 ml-2">
-                              !
-                            </Badge>
-                          )}
-                        </Link>
-                      </SidebarMenuSubButton>
-                    </SidebarMenuSubItem>
-                  ))}
-                </SidebarMenuSub>
-              ) : null}
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
+        {groups.map((group) => (
+          <SidebarGroup key={group.key} className="py-1">
+            {group.label && (
+              <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+            )}
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {group.items.map((item) => (
+                  <SidebarMenuItem key={item.url}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={item.isActive}
+                      className="min-h-11 md:min-h-8"
+                    >
+                      <Link
+                        href={item.url as '/home'}
+                        className="flex justify-between"
+                        onClick={closeMobileMenu}
+                      >
+                        <div className="flex items-center gap-2">
+                          <item.icon className="size-4" />
+                          <span>{item.title}</span>
+                        </div>
+                        {(item.pendingCount ?? 0) > 0 && (
+                          <Badge
+                            className="bg-badge-6 text-badge-text-6 ml-2"
+                            aria-label={`${tSidebar('pending')}: ${item.pendingCount}`}
+                          >
+                            {item.pendingCount}
+                          </Badge>
+                        )}
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
       <SidebarSeparator />
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton asChild>
-              <Link href="/home/settings">
+            <SidebarMenuButton
+              asChild
+              isActive={pathname.includes('/home/help')}
+              className="min-h-11 md:min-h-8"
+            >
+              <Link href="/home/help" onClick={closeMobileMenu}>
+                <CircleHelp className="size-4" />
+                <span>{tSidebar('help')}</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              asChild
+              isActive={pathname.includes('/home/settings')}
+              className="min-h-11 md:min-h-8"
+            >
+              <Link href="/home/settings" onClick={closeMobileMenu}>
                 <Cog className="size-4" />
                 <span>{t('Settings')}</span>
               </Link>
@@ -386,7 +298,7 @@ export function AdminSidebar({
           <SidebarMenuItem>
             <Button
               variant="ghost"
-              className="w-full justify-start"
+              className="min-h-11 w-full justify-start md:min-h-9"
               onClick={handleLogout}
             >
               <LogOut className="mr-2 size-4" />

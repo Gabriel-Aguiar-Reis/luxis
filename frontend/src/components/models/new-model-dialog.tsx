@@ -43,7 +43,11 @@ import {
   InputGroupInput,
   InputGroupText
 } from '@/components/ui/input-group'
-import { fieldHints } from '@/lib/form-guidance'
+import {
+  fieldHints,
+  sanitizeDecimalInput,
+  toCurrencyString
+} from '@/lib/form-guidance'
 
 export type NewModelDialogProps = {
   open: boolean
@@ -111,8 +115,8 @@ export function NewModelDialog({
       modelName,
       categoryId,
       quantity: 1,
-      unitCost: suggestedPrice,
-      salePrice: suggestedPrice,
+      unitCost: toCurrencyString(suggestedPrice),
+      salePrice: toCurrencyString(suggestedPrice),
       photoUrl:
         photoUrl !== ''
           ? photoUrl
@@ -223,15 +227,14 @@ export function NewModelDialog({
                 <InputGroupText>R$</InputGroupText>
               </InputGroupAddon>
               <InputGroupInput
-                type="number"
+                type="text"
                 inputMode="decimal"
                 value={suggestedPrice}
                 onChange={(e) => {
-                  setSuggestedPrice(e.target.value)
+                  setSuggestedPrice(sanitizeDecimalInput(e.target.value))
                 }}
-                placeholder="149.90"
+                placeholder="149,90"
                 maxLength={10}
-                step={0.01}
                 aria-describedby="new-model-price-hint"
               />
             </InputGroup>

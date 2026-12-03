@@ -7,6 +7,7 @@ import {
   DialogTitle
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { ListSkeleton } from '@/components/ui/list-skeleton'
 import { Button } from '@/components/ui/button'
 import { UseFormReturn, useWatch } from 'react-hook-form'
 import { SaleFormValues } from '@/components/sales/sale-create-form'
@@ -20,6 +21,7 @@ type AddProductDialogProps = {
   showProductsDialog: boolean
   setShowProductsDialog: (show: boolean) => void
   categories: GetAvailableCategoriesDto
+  isLoading?: boolean
   searchProduct: string
   setSearchProduct: (search: string) => void
   form: UseFormReturn<SaleFormValues>
@@ -31,6 +33,7 @@ export function AddProductDialog({
   showProductsDialog,
   setShowProductsDialog,
   categories,
+  isLoading = false,
   searchProduct,
   setSearchProduct,
   form,
@@ -68,7 +71,7 @@ export function AddProductDialog({
   return (
     <Dialog open={showProductsDialog} onOpenChange={setShowProductsDialog}>
       <DialogContent className="w-[95vw] min-w-0 p-0 sm:min-w-130 sm:max-w-230!">
-        <div className="flex h-[70vh] flex-col">
+        <div className="flex h-[70dvh] flex-col">
           <DialogHeader className="px-6 pt-6">
             <DialogTitle>{t('title')}</DialogTitle>
             <DialogDescription>{t('description')}</DialogDescription>
@@ -78,11 +81,13 @@ export function AddProductDialog({
               placeholder={t('searchPlaceholder')}
               value={searchProduct}
               onChange={(event) => setSearchProduct(event.target.value)}
-              className="mb-4 h-9 text-sm"
+              className="mb-4 h-11 text-base md:h-9 md:text-sm"
             />
           </div>
           <div className="scrollbar-thin scrollbar-track-transparent scrollbar-thumb-muted min-h-0 max-h-none flex-1 overflow-y-auto px-6 pb-4">
-            {categories.length === 0 ? (
+            {isLoading ? (
+              <ListSkeleton rows={4} />
+            ) : categories.length === 0 ? (
               <p className="text-muted-foreground py-4 text-center text-sm">
                 {t('noProductsAvailable')}
               </p>

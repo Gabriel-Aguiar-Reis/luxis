@@ -27,6 +27,7 @@ import {
   InputGroupInput
 } from '@/components/ui/input-group'
 import { fieldHints } from '@/lib/form-guidance'
+import { isAdminAreaRole } from '@/lib/permissions'
 
 export function AdminLoginForm({
   className,
@@ -58,7 +59,7 @@ export function AdminLoginForm({
     setIsLoading(true)
     try {
       const user = await login(values)
-      if (user.role !== 'ADMIN') {
+      if (!isAdminAreaRole(user.role)) {
         logout()
         toast.error(t('authError'))
         setIsLoading(false)

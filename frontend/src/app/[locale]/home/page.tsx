@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server'
-import { AdminDashboard } from '@/components/dashboard/admin-dashboard'
+import { AdminHome } from '@/components/dashboard/admin-home'
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -30,7 +30,7 @@ export default async function AdminDashboardPage() {
           </Breadcrumb>
         </div>
       </header>
-      <AdminDashboard />
+      <AdminHome />
     </>
   )
 }

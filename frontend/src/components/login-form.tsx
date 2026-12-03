@@ -3,9 +3,10 @@ import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
-import { useRouter } from '@/lib/i18n/navigation'
+import { useEffect, useState } from 'react'
+import { Link, useRouter } from '@/lib/i18n/navigation'
 import { toast } from 'sonner'
+import { isAdminAreaRole } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
 import { useForm } from 'react-hook-form'
 import {
@@ -38,6 +39,11 @@ export function LoginForm({
   const [showPassword, setShowPassword] = useState(false)
   const { login, logout } = useAuthStore()
 
+  // Acorda o backend (Render free dorme) enquanto a usuária digita.
+  useEffect(() => {
+    fetch('/api/backend/health', { cache: 'no-store' }).catch(() => undefined)
+  }, [])
+
   const loginSchema = z.object({
     email: z.string().email(t('emailInvalid')),
     password: z.string().min(10, t('passwordMinLength'))
@@ -57,18 +63,24 @@ export function LoginForm({
     try {
       const user = await login(values)
 
-      // Verifica se é revendedor
-      if (user.role !== 'RESELLER') {
-        logout()
-        toast.error('Acesso negado. Este login é exclusivo para revendedores.')
-        setIsLoading(false)
-        return
-      }
-
       // Verifica se a conta está ativa
       if (user.status !== 'ACTIVE') {
         logout()
         toast.error(t('inactiveAccount'))
+        setIsLoading(false)
+        return
+      }
+
+      // Administradora/suporte que entrou por aqui vai direto para a área dela
+      if (isAdminAreaRole(user.role)) {
+        toast.success(t('successMessage'))
+        router.push('/home')
+        return
+      }
+
+      if (user.role !== 'RESELLER') {
+        logout()
+        toast.error(t('resellerOnly'))
         setIsLoading(false)
         return
       }
@@ -123,8 +135,11 @@ export function LoginForm({
                             {...field}
                             type="email"
                             placeholder="email@luxis.com"
-                            autoComplete="email"
-                            autoFocus
+                            inputMode="email"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
+                            autoComplete="username"
                             aria-label={t('email')}
                             aria-required="true"
                             disabled={isLoading}
@@ -155,12 +170,12 @@ export function LoginForm({
                       <div className="relative space-y-2">
                         <div className="flex items-center">
                           <FormLabel>{t('password')}</FormLabel>
-                          <a
+                          <Link
                             href="/forgot-password"
-                            className="ml-auto text-sm underline-offset-2 hover:underline"
+                            className="ml-auto inline-flex min-h-11 items-center text-sm underline-offset-2 hover:underline md:min-h-0"
                           >
                             {t('forgotPassword')}
-                          </a>
+                          </Link>
                         </div>
                         <FormControl>
                           <InputGroup>
@@ -168,6 +183,8 @@ export function LoginForm({
                               {...field}
                               type={showPassword ? 'text' : 'password'}
                               placeholder={t('passwordPlaceholder')}
+                              autoCapitalize="none"
+                              autoCorrect="off"
                               autoComplete="current-password"
                               aria-label={t('password')}
                               aria-required="true"
@@ -216,6 +233,8 @@ export function LoginForm({
               <img
                 src="/luxis-light.png"
                 alt={t('title')}
+                loading="lazy"
+                decoding="async"
                 className="absolute inset-0 h-full w-full object-cover dark:brightness-[0.9]"
               />
             </div>

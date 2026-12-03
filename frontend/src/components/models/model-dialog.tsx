@@ -28,6 +28,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 import { useCloudinaryUpload } from '@/hooks/use-cloudinary-upload'
 import { useTranslations } from 'next-intl'
+import { sanitizeDecimalInput, toCurrencyString } from '@/lib/form-guidance'
 
 type ModelDialogProps = {
   model?: ProductModel
@@ -125,7 +126,7 @@ export function ModelDialog({
     } else {
       setFormData({
         ...formData,
-        [name]: value,
+        [name]: name === 'suggestedPrice' ? sanitizeDecimalInput(value) : value,
         ...(name === 'photoUrl' && value
           ? { photo: undefined, photoFile: undefined }
           : {})
@@ -176,7 +177,7 @@ export function ModelDialog({
       const dto: UpdateModelDto = {
         name: formData.name,
         categoryId: formData.categoryId,
-        suggestedPrice: formData.suggestedPrice,
+        suggestedPrice: toCurrencyString(formData.suggestedPrice),
         description: formData.description,
         ...(photoUrl ? { photoUrl } : {})
       }
@@ -195,7 +196,7 @@ export function ModelDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-150">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-150">
         <form onSubmit={onSubmit}>
           <DialogHeader>
             <DialogTitle className="text-base sm:text-lg">
@@ -231,9 +232,9 @@ export function ModelDialog({
                 <Input
                   id="suggestedPrice"
                   name="suggestedPrice"
-                  type="number"
-                  step="0.01"
-                  min="0"
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="99,90"
                   className="w-full text-xs sm:text-sm"
                   value={formData.suggestedPrice}
                   onChange={handleChange}

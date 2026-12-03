@@ -83,7 +83,7 @@ export function ShipmentFilters({
             placeholder={t('resellerPlaceholder')}
             value={filters.reseller || ''}
             onChange={(e) => updateFilter('reseller', e.target.value)}
-            className="h-9 text-xs sm:h-10 sm:text-sm"
+            className="h-11 text-base md:h-10 md:text-sm"
           />
         </div>
         <div className="space-y-2">

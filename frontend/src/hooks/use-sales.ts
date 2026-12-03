@@ -60,6 +60,11 @@ export function useConfirmSale(queryClient: QueryClient) {
         toast.success(t('confirmSuccess'))
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: queryKeys.sales.all() }),
+          // confirmar/cancelar/excluir venda mexe no estoque da revendedora
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.inventory.all()
+          }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.products.all() }),
           queryClient.invalidateQueries({
             queryKey: queryKeys.sales.detail(variables.id)
           })
@@ -114,6 +119,11 @@ export function useCreateSale(queryClient: QueryClient) {
         toast.success(t('createSuccess'))
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: queryKeys.sales.all() }),
+          // confirmar/cancelar/excluir venda mexe no estoque da revendedora
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.inventory.all()
+          }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.products.all() }),
           queryClient.invalidateQueries({
             queryKey: queryKeys.sales.availableProducts()
           })
@@ -151,6 +161,11 @@ export function useDeleteSale(queryClient: QueryClient) {
         toast.success(t('deleteSuccess'))
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: queryKeys.sales.all() }),
+          // confirmar/cancelar/excluir venda mexe no estoque da revendedora
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.inventory.all()
+          }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.products.all() }),
           queryClient.invalidateQueries({
             queryKey: queryKeys.sales.availableProducts()
           })
@@ -183,6 +198,11 @@ export function useUpdateSale(queryClient: QueryClient) {
         toast.success(t('updateSuccess'))
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: queryKeys.sales.all() }),
+          // confirmar/cancelar/excluir venda mexe no estoque da revendedora
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.inventory.all()
+          }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.products.all() }),
           queryClient.invalidateQueries({
             queryKey: queryKeys.sales.detail(variables.id)
           }),
@@ -217,6 +237,11 @@ export function useUpdateMarkInstallmentPaid(queryClient: QueryClient) {
         toast.success(t('markInstallmentPaidSuccess'))
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: queryKeys.sales.all() }),
+          // confirmar/cancelar/excluir venda mexe no estoque da revendedora
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.inventory.all()
+          }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.products.all() }),
           queryClient.invalidateQueries({
             queryKey: queryKeys.sales.detail(variables.id)
           })
@@ -250,6 +275,11 @@ export function useUpdateSaleStatus(queryClient: QueryClient) {
         toast.success(t('updateStatusSuccess'))
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: queryKeys.sales.all() }),
+          // confirmar/cancelar/excluir venda mexe no estoque da revendedora
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.inventory.all()
+          }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.products.all() }),
           queryClient.invalidateQueries({
             queryKey: queryKeys.sales.detail(variables.id)
           })
