@@ -471,7 +471,7 @@ export function SaleCreateForm() {
                                   .flatMap((c) => c.models)
                                   .find((m) =>
                                     m.products.some((prod) => prod.id === p.id)
-                                  )?.modelName.value || t('modelFallback')
+                                  )?.modelName || t('modelFallback')
                               if (!acc[modelName]) acc[modelName] = []
                               acc[modelName].push(p)
                               return acc
@@ -501,8 +501,7 @@ export function SaleCreateForm() {
                                           className="hover:bg-muted flex items-center gap-4 rounded px-2 py-1"
                                         >
                                           <span className="font-mono tracking-tight">
-                                            {p.serialNumber?.value ||
-                                              t('noSerial')}
+                                            {p.serialNumber || t('noSerial')}
                                           </span>
                                           <span className="text-muted-foreground mx-2 flex flex-1 items-center">
                                             <span className="border-border w-full border-t border-dashed" />

@@ -55,15 +55,15 @@ export function SaleProductsList({
             {products.map((product) => (
               <TableRow key={product.id}>
                 <TableCell className="flex gap-2">
-                  {product.modelName.value}
+                  {product.modelName}
                 </TableCell>
                 <TableCell>
                   <div className="text-muted-foreground font-mono">
-                    {product.serialNumber.value}
+                    {product.serialNumber}
                   </div>
                 </TableCell>
                 <TableCell>
-                  {currencyFormatter.format(Number(product.salePrice.value))}
+                  {currencyFormatter.format(Number(product.salePrice))}
                 </TableCell>
               </TableRow>
             ))}

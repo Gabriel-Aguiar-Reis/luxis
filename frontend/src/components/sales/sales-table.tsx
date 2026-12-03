@@ -187,13 +187,11 @@ export function SalesTable({
     }
 
     if (filters.totalAmountMin !== undefined) {
-      match =
-        match && parseFloat(sale.totalAmount.value) >= filters.totalAmountMin
+      match = match && parseFloat(sale.totalAmount) >= filters.totalAmountMin
     }
 
     if (filters.totalAmountMax !== undefined) {
-      match =
-        match && parseFloat(sale.totalAmount.value) <= filters.totalAmountMax
+      match = match && parseFloat(sale.totalAmount) <= filters.totalAmountMax
     }
     return match
   })
@@ -420,7 +418,7 @@ export function SalesTable({
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="truncate font-medium">
-                          {sale.customerName.value}
+                          {sale.customerName}
                         </div>
                         <div className="text-muted-foreground text-xs">
                           {formatDate(sale.saleDate)}
@@ -433,21 +431,19 @@ export function SalesTable({
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-base font-semibold">
-                        {currencyFormatter.format(
-                          Number(sale.totalAmount.value)
-                        )}
+                        {currencyFormatter.format(Number(sale.totalAmount))}
                       </span>
                       {formatStatus(sale.status)}
                     </div>
                     <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs">
                       {formatPaymentMethod(sale.paymentMethod)}
                       <span>
-                        {sale.installmentsInterval.value === 0 &&
-                        sale.numberInstallments.value === 1
+                        {sale.installmentsInterval === 0 &&
+                        sale.numberInstallments === 1
                           ? t('cashSale')
                           : tList('installmentsPaidOfTotal', {
-                              paid: sale.installmentsPaid.value,
-                              total: sale.numberInstallments.value
+                              paid: sale.installmentsPaid,
+                              total: sale.numberInstallments
                             })}
                       </span>
                     </div>
@@ -498,9 +494,9 @@ export function SalesTable({
                             <TableCell>{sale.resellerName}</TableCell>
                           )}
                           <TableCell>
-                            <div>{sale.customerName.value}</div>
+                            <div>{sale.customerName}</div>
                             <div className="text-muted-foreground text-xs font-light">
-                              {formatBrPhone(sale.customerPhone.value)}
+                              {formatBrPhone(sale.customerPhone)}
                             </div>
                           </TableCell>
                           <TableCell>
@@ -518,15 +514,13 @@ export function SalesTable({
                           </TableCell>
                           <TableCell>{formatStatus(sale.status)}</TableCell>
                           <TableCell>
-                            {sale.installmentsInterval.value === 0 &&
-                            sale.numberInstallments.value === 1
+                            {sale.installmentsInterval === 0 &&
+                            sale.numberInstallments === 1
                               ? t('cashSale')
-                              : `${sale.installmentsPaid.value} / ${sale.numberInstallments.value}`}
+                              : `${sale.installmentsPaid} / ${sale.numberInstallments}`}
                           </TableCell>
                           <TableCell>
-                            {currencyFormatter.format(
-                              Number(sale.totalAmount.value)
-                            )}
+                            {currencyFormatter.format(Number(sale.totalAmount))}
                           </TableCell>
 
                           <TableCell className="text-right">

@@ -13,7 +13,7 @@
     "lint": "biome lint src *.ts *.mts *.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "generate:types": "openapi-typescript http://localhost:3000/api/docs-json -o src/types/openapi.d.ts",
+    "generate:types": "openapi-typescript ../backend/openapi.json -o src/types/openapi.d.ts",
     "generate:api": "orval --config orval.config.ts"
   },
   "dependencies": {
