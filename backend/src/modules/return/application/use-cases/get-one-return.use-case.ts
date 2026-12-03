@@ -40,7 +40,7 @@ export class GetOneReturnUseCase {
       returnEntity.productIds
     )
     // Buscar todos os modelos de uma vez
-    const modelIds = products.map((p) => p.modelId)
+    const modelIds = [...new Set(products.map((p) => p.modelId))]
     const models = await this.productModelRepository.findManyByIds(modelIds)
     const modelMap = new Map(models.map((m) => [m.id, m]))
 

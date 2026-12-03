@@ -18,20 +18,21 @@ export class GetOneOwnershipTransferUseCase {
   ) {}
 
   async execute(id: UUID, user: UserPayload): Promise<OwnershipTransfer> {
-    let ownershipTransfer = await this.ownershipTransferRepository.findById(id)
+    const ownershipTransfer =
+      await this.ownershipTransferRepository.findById(id)
     if (!ownershipTransfer) {
-      throw new NotFoundException('Ownership transfer not found')
+      throw new NotFoundException('Transferência não encontrada.')
     }
 
-    if (user.role === Role.RESELLER) {
-      if (
-        ownershipTransfer.fromResellerId !== user.id ||
-        ownershipTransfer.toResellerId !== user.id
-      ) {
-        throw new ForbiddenException(
-          'You are not allowed to access this resource'
-        )
-      }
+    // Revendedora só enxerga transferências em que é origem OU destino.
+    if (
+      user.role === Role.RESELLER &&
+      ownershipTransfer.fromResellerId !== user.id &&
+      ownershipTransfer.toResellerId !== user.id
+    ) {
+      throw new ForbiddenException(
+        'Você não tem permissão para acessar esta transferência.'
+      )
     }
     return ownershipTransfer
   }

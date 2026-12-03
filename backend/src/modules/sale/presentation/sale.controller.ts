@@ -236,7 +236,7 @@ export class SaleController {
       `Marking installment ${dto.installmentNumber} as paid for sale ${id} - Requested by user ${user.email}`,
       'SaleController'
     )
-    const sale = await this.markInstallmentPaidUseCase.execute(id, dto)
+    const sale = await this.markInstallmentPaidUseCase.execute(id, dto, user)
     return SaleResponseMapper.toResponseDto(sale)
   }
 
@@ -265,7 +265,7 @@ export class SaleController {
       `Updating status for sale ${id} to ${dto.status} - Requested by user ${user.email}`,
       'SaleController'
     )
-    const sale = await this.updateSaleStatusUseCase.execute(id, dto)
+    const sale = await this.updateSaleStatusUseCase.execute(id, dto, user)
     return SaleResponseMapper.toResponseDto(sale)
   }
 }

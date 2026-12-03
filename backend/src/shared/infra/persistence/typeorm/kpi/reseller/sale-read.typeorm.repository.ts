@@ -5,6 +5,10 @@ import { SaleReadRepository } from '@/modules/kpi/reseller/domain/repositories/s
 import { MonthlySalesDto } from '@/modules/kpi/reseller/application/dtos/sale/monthly-sales.dto'
 import { SaleTypeOrmEntity } from '@/shared/infra/persistence/typeorm/sale/sale.typeorm.entity'
 import { Repository } from 'typeorm'
+import {
+  onlyBillableSales,
+  yearAndMonthOf
+} from '@/shared/common/utils/sale-kpi.helper'
 import { baseWhere } from '@/shared/common/utils/query-builder.helper'
 import { InjectRepository } from '@nestjs/typeorm'
 
@@ -22,6 +26,7 @@ export class SaleReadTypeormRepository implements SaleReadRepository {
     const qb = this.saleRepo
       .createQueryBuilder('sale')
       .where('sale.reseller_id = :resellerId', { resellerId })
+    onlyBillableSales(qb)
 
     const filteredSales = baseWhere(qb, qParams, 'sale.sale_date')
 
@@ -33,9 +38,7 @@ export class SaleReadTypeormRepository implements SaleReadRepository {
 
     const monthlySales = sales.reduce(
       (acc, sale) => {
-        const saleDate = new Date(sale.saleDate)
-        const month = saleDate.getMonth()
-        const year = saleDate.getFullYear()
+        const { year, month } = yearAndMonthOf(sale.saleDate)
         const key = `${year}-${String(month + 1).padStart(2, '0')}`
 
         if (!acc[key]) {
@@ -62,6 +65,7 @@ export class SaleReadTypeormRepository implements SaleReadRepository {
     const qb = this.saleRepo
       .createQueryBuilder('sale')
       .where('sale.reseller_id = :resellerId', { resellerId })
+    onlyBillableSales(qb)
 
     const filteredSales = baseWhere(qb, qParams, 'sale.sale_date')
 

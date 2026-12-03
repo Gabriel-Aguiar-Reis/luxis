@@ -7,7 +7,6 @@ import {
   Param,
   Patch,
   UseGuards,
-  UseInterceptors,
   HttpCode
 } from '@nestjs/common'
 import { CreateSupplierDto } from '@/modules/supplier/application/dtos/create-supplier.dto'
@@ -37,13 +36,11 @@ import {
   ApiTags,
   ApiBearerAuth
 } from '@nestjs/swagger'
-import { CacheInterceptor, CacheKey, CacheTTL } from '@nestjs/cache-manager'
 
 @ApiTags('Suppliers')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PoliciesGuard)
 @Controller('suppliers')
-@UseInterceptors(CacheInterceptor)
 export class SupplierController {
   constructor(
     private readonly createSupplierUseCase: CreateSupplierUseCase,
@@ -92,8 +89,6 @@ export class SupplierController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
   @CheckPolicies(new ReadSupplierPolicy())
-  @CacheKey('all-suppliers')
-  @CacheTTL(300)
   @HttpCode(200)
   @Get()
   async getAll(@CurrentUser() user: UserPayload): Promise<Supplier[]> {

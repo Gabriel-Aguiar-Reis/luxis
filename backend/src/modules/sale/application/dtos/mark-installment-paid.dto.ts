@@ -1,4 +1,4 @@
-import { IsNumber, IsPositive, Min } from 'class-validator'
+import { IsInt, IsNumber, IsPositive, Max, Min } from 'class-validator'
 import { ApiProperty } from '@nestjs/swagger'
 
 export class MarkInstallmentPaidDto {
@@ -9,7 +9,9 @@ export class MarkInstallmentPaidDto {
     required: true
   })
   @IsNumber()
+  @IsInt({ message: 'A quantidade de parcelas deve ser um número inteiro.' })
   @IsPositive()
   @Min(1)
+  @Max(24)
   installmentNumber: number
 }

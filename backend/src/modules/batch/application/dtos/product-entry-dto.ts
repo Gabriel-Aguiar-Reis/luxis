@@ -4,9 +4,13 @@ import {
   IsOptional,
   IsPositive,
   IsCurrency,
+  IsInt,
   IsNotEmpty,
-  IsString
+  IsString,
+  Max,
+  Min
 } from 'class-validator'
+import { Type } from 'class-transformer'
 import { UUID } from 'crypto'
 
 export class ProductEntryDto {
@@ -27,6 +31,7 @@ export class ProductEntryDto {
     required: false
   })
   @IsOptional()
+  @IsString()
   modelName?: string
 
   @ApiProperty({
@@ -45,7 +50,11 @@ export class ProductEntryDto {
     type: Number,
     required: true
   })
+  @Type(() => Number)
+  @IsInt({ message: 'A quantidade deve ser um número inteiro.' })
   @IsPositive()
+  @Min(1)
+  @Max(1000, { message: 'A quantidade máxima por item é 1000.' })
   quantity: number
 
   @ApiProperty({
@@ -65,12 +74,17 @@ export class ProductEntryDto {
     type: String,
     required: true
   })
+  @IsString()
+  @IsNotEmpty()
   salePrice: string
+
   @ApiProperty({
     description: 'The URL of the product image',
     example: 'https://example.com/image.jpg',
     type: String,
     required: false
   })
+  @IsOptional()
+  @IsString()
   photoUrl?: string
 }

@@ -15,7 +15,6 @@ import {
   Param,
   Delete,
   Get,
-  UseInterceptors,
   HttpCode
 } from '@nestjs/common'
 import { UUID } from 'crypto'
@@ -37,13 +36,11 @@ import {
 } from '@nestjs/swagger'
 import { ProductModel } from '@/modules/product-model/domain/entities/product-model.entity'
 import { GetAllProductModelUseCase } from '@/modules/product-model/application/use-cases/get-all/get-all-product-model.use-case'
-import { CacheInterceptor, CacheKey, CacheTTL } from '@nestjs/cache-manager'
 
 @ApiTags('Product Models')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PoliciesGuard)
 @Controller('product-models')
-@UseInterceptors(CacheInterceptor)
 export class ProductModelController {
   constructor(
     private readonly createProductModelUseCase: CreateProductModelUseCase,
@@ -82,8 +79,6 @@ export class ProductModelController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
   @CheckPolicies(new ReadProductModelPolicy())
-  @CacheKey('all-product-models')
-  @CacheTTL(300)
   @HttpCode(200)
   @Get()
   async getAll(@CurrentUser() user: UserPayload) {

@@ -51,7 +51,7 @@ export class GetOneShipmentUseCase {
     const products = await this.productRepository.findManyByIds(
       shipment.productIds
     )
-    const allModelIds = products.map((p) => p.modelId)
+    const allModelIds = [...new Set(products.map((p) => p.modelId))]
     const models = await this.productModelRepository.findManyByIds(allModelIds)
     const modelMap = new Map(models.map((m) => [m.id, m]))
 

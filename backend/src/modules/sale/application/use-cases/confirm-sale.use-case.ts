@@ -17,6 +17,8 @@ import { SaleTypeOrmEntity } from '@/shared/infra/persistence/typeorm/sale/sale.
 import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product/product.typeorm.entity'
 import { SaleMapper } from '@/shared/infra/persistence/typeorm/sale/mappers/sale.mapper'
 import { SaleProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/sale/sale-product.typeorm.entity'
+import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.typeorm.entity'
+import { InventoryStock } from '@/shared/infra/persistence/typeorm/inventory/inventory-stock.helper'
 
 @Injectable()
 export class ConfirmSaleUseCase {
@@ -27,15 +29,13 @@ export class ConfirmSaleUseCase {
 
   async execute(id: UUID, user: UserPayload): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
-      const saleEntity = await manager
-        .getRepository(SaleTypeOrmEntity)
-        .findOne({
-          where: { id },
-          lock: { mode: 'pessimistic_write' }
-        })
+      const saleEntity = await manager.findOne(SaleTypeOrmEntity, {
+        where: { id },
+        lock: { mode: 'pessimistic_write' }
+      })
 
       if (!saleEntity) {
-        throw new NotFoundException('Sale not found')
+        throw new NotFoundException('Venda não encontrada.')
       }
 
       const saleProductEntities = await manager.find(SaleProductTypeOrmEntity, {
@@ -49,33 +49,13 @@ export class ConfirmSaleUseCase {
 
       if (user.role === Role.RESELLER && sale.resellerId !== user.id) {
         throw new ForbiddenException(
-          'You are not authorized to confirm this sale'
+          'Você não tem permissão para confirmar esta venda.'
         )
       }
 
       if (sale.status !== SaleStatus.PENDING) {
-        throw new BadRequestException('Sale is not pending')
-      }
-
-      const productRepository = manager.getRepository(ProductTypeOrmEntity)
-      const productEntities = await productRepository.find({
-        where: { id: In(sale.productIds) },
-        lock: { mode: 'pessimistic_write' }
-      })
-
-      const allAvailable = productEntities.every(
-        (product) => product.status !== ProductStatus.SOLD
-      )
-
-      if (!allAvailable) {
         throw new BadRequestException(
-          'Some products are already sold and cannot be confirmed in this sale'
-        )
-      }
-
-      if (productEntities.length !== sale.productIds.length) {
-        throw new BadRequestException(
-          'Some products were not found or are not available'
+          'Apenas vendas pendentes podem ser confirmadas.'
         )
       }
 
@@ -85,10 +65,49 @@ export class ConfirmSaleUseCase {
           : SaleStatus.INSTALLMENTS_PENDING
 
       if (!SaleStatusManager.canTransition(sale.status, nextStatus)) {
-        throw new BadRequestException('Transição de status inválida')
+        throw new BadRequestException('Transição de status inválida.')
       }
 
-      await productRepository.update(
+      // Vendas de admin saem do estoque central (IN_STOCK); vendas de
+      // revendedora saem do inventário dela (ASSIGNED).
+      const seller = await manager.findOne(UserTypeOrmEntity, {
+        where: { id: sale.resellerId }
+      })
+      const fromCentralStock = seller?.role === Role.ADMIN
+
+      if (fromCentralStock) {
+        InventoryStock.assertNoDuplicates(sale.productIds)
+        const products = await InventoryStock.lockProducts(
+          manager,
+          sale.productIds
+        )
+        InventoryStock.assertAllExist(sale.productIds, products)
+        InventoryStock.assertStatus(
+          sale.productIds,
+          products,
+          ProductStatus.IN_STOCK,
+          (serial) =>
+            `A peça ${serial} não está mais no estoque central e não pode ser vendida.`
+        )
+      } else {
+        const products = await InventoryStock.assertOwnedAndAssigned(
+          manager,
+          sale.resellerId,
+          sale.productIds,
+          { lock: true }
+        )
+        await InventoryStock.removeFromInventory(
+          manager,
+          sale.resellerId,
+          sale.productIds,
+          new Map(
+            [...products.values()].map((product) => [product.id, product])
+          )
+        )
+      }
+
+      await manager.update(
+        ProductTypeOrmEntity,
         { id: In(sale.productIds) },
         { status: ProductStatus.SOLD }
       )
@@ -101,15 +120,6 @@ export class ConfirmSaleUseCase {
       }
 
       await manager.save(SaleTypeOrmEntity, SaleMapper.toTypeOrm(sale))
-      await manager.delete(SaleProductTypeOrmEntity, { saleId: sale.id })
-      await manager.save(
-        SaleProductTypeOrmEntity,
-        sale.productIds.map((productId, index) => ({
-          saleId: sale.id,
-          productId,
-          position: index
-        }))
-      )
     })
   }
 }

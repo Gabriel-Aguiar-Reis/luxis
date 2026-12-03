@@ -1,4 +1,10 @@
-import { IsArray, IsOptional, IsUUID } from 'class-validator'
+import {
+  ArrayNotEmpty,
+  ArrayUnique,
+  IsArray,
+  IsOptional,
+  IsUUID
+} from 'class-validator'
 import { UUID } from 'crypto'
 import { ApiProperty } from '@nestjs/swagger'
 
@@ -23,6 +29,12 @@ export class UpdateShipmentDto {
     required: false
   })
   @IsArray()
+  @ArrayNotEmpty({ message: 'Selecione pelo menos uma peça.' })
+  @IsUUID('all', {
+    each: true,
+    message: 'Identificador de peça inválido.'
+  })
+  @ArrayUnique({ message: 'Há peças repetidas na lista.' })
   @IsOptional()
   productIds?: UUID[]
 }

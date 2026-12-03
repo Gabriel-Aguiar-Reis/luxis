@@ -1,4 +1,5 @@
 import {
+  ForbiddenException,
   Inject,
   Injectable,
   NotFoundException,
@@ -9,6 +10,15 @@ import { SaleRepository } from '@/modules/sale/domain/repositories/sale.reposito
 import { MarkInstallmentPaidDto } from '@/modules/sale/application/dtos/mark-installment-paid.dto'
 import { Unit } from '@/shared/common/value-object/unit.vo'
 import { Sale } from '@/modules/sale/domain/entities/sale.entity'
+import { SaleStatus } from '@/modules/sale/domain/enums/sale-status.enum'
+import { Role } from '@/modules/user/domain/enums/user-role.enum'
+import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
+
+const PAYABLE_STATUS = [
+  SaleStatus.CONFIRMED,
+  SaleStatus.INSTALLMENTS_PENDING,
+  SaleStatus.INSTALLMENTS_OVERDUE
+]
 
 @Injectable()
 export class MarkInstallmentPaidUseCase {
@@ -17,10 +27,28 @@ export class MarkInstallmentPaidUseCase {
     private readonly saleRepository: SaleRepository
   ) {}
 
-  async execute(saleId: UUID, dto: MarkInstallmentPaidDto): Promise<Sale> {
+  async execute(
+    saleId: UUID,
+    dto: MarkInstallmentPaidDto,
+    user: UserPayload
+  ): Promise<Sale> {
     const sale = await this.saleRepository.findById(saleId)
     if (!sale) {
-      throw new NotFoundException('Sale not found')
+      throw new NotFoundException('Venda não encontrada.')
+    }
+
+    if (user.role === Role.RESELLER && sale.resellerId !== user.id) {
+      throw new ForbiddenException(
+        'Você não tem permissão para alterar esta venda.'
+      )
+    }
+
+    if (!PAYABLE_STATUS.includes(sale.status)) {
+      throw new BadRequestException(
+        sale.status === SaleStatus.PENDING
+          ? 'A venda ainda não foi confirmada. Confirme a venda antes de registrar pagamentos.'
+          : 'Esta venda não aceita registro de pagamento.'
+      )
     }
 
     const currentPaid = sale.installmentsPaid.getValue()
@@ -31,7 +59,7 @@ export class MarkInstallmentPaidUseCase {
     const remainingInstallments = totalInstallments - currentPaid
     if (requestedToPay > remainingInstallments) {
       throw new BadRequestException(
-        `Cannot pay ${requestedToPay} installments. Only ${remainingInstallments} remaining.`
+        `Não é possível pagar ${requestedToPay} parcela(s). Restam apenas ${remainingInstallments}.`
       )
     }
 

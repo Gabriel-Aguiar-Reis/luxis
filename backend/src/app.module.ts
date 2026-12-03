@@ -37,7 +37,6 @@ import { AuthModule } from '@/modules/auth/auth.module'
 import { AppConfigService } from '@/shared/config/app-config.service'
 import { InventoryModule } from '@/modules/inventory/inventory.module'
 import { SeedsModule } from '@/shared/infra/database/seeds/seeds.module'
-import { CacheModule } from '@nestjs/cache-manager'
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
 import { APP_GUARD } from '@nestjs/core'
 import { AdminKpiModule } from '@/modules/kpi/admin/admin-kpi.module'
@@ -59,15 +58,6 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
             limit: config.getThrottleLimit()
           }
         ]
-      })
-    }),
-    CacheModule.registerAsync({
-      imports: [ConfigModule],
-      inject: [AppConfigService],
-      isGlobal: true,
-      useFactory: (config: AppConfigService) => ({
-        ttl: config.getCacheTtl(),
-        max: config.getCacheMax()
       })
     }),
     LoggerModule.forRootAsync({

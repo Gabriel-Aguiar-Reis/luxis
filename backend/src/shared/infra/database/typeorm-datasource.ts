@@ -26,6 +26,7 @@ import { FixMissingColumnsAndTables1774483200000 } from '@/shared/infra/database
 import { PersistSaleInstallments1789078500000 } from '@/shared/infra/database/migrations/1789078500000-PersistSaleInstallments'
 import { CreateSaleProducts1789078600000 } from '@/shared/infra/database/migrations/1789078600000-CreateSaleProducts'
 import { CreateInventoryAndPortfolioRelations1789078700000 } from '@/shared/infra/database/migrations/1789078700000-CreateInventoryAndPortfolioRelations'
+import { AddRelationalIndexes1789078800000 } from '@/shared/infra/database/migrations/1789078800000-AddRelationalIndexes'
 dotenv.config({ path: '.env.development' })
 
 const commonConfig = {
@@ -54,7 +55,8 @@ const commonConfig = {
     FixMissingColumnsAndTables1774483200000,
     PersistSaleInstallments1789078500000,
     CreateSaleProducts1789078600000,
-    CreateInventoryAndPortfolioRelations1789078700000
+    CreateInventoryAndPortfolioRelations1789078700000,
+    AddRelationalIndexes1789078800000
   ],
   synchronize: false
 }

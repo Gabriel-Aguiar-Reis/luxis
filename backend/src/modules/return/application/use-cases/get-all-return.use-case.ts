@@ -38,7 +38,7 @@ export class GetAllReturnUseCase {
       const allProductIds = returns.flatMap((ret) => ret.productIds)
       const products = await this.productRepository.findManyByIds(allProductIds)
       const productMap = new Map(products.map((p) => [p.id, p]))
-      const allModelIds = products.map((p) => p.modelId)
+      const allModelIds = [...new Set(products.map((p) => p.modelId))]
       const models =
         await this.productModelRepository.findManyByIds(allModelIds)
       const modelMap = new Map(models.map((m) => [m.id, m]))
@@ -65,7 +65,7 @@ export class GetAllReturnUseCase {
     const allProductIds = returns.flatMap((ret) => ret.productIds)
     const resellers = await this.userRepository.findManyByIds(resellerIds)
     const products = await this.productRepository.findManyByIds(allProductIds)
-    const allModelIds = products.map((p) => p.modelId)
+    const allModelIds = [...new Set(products.map((p) => p.modelId))]
     const models = await this.productModelRepository.findManyByIds(allModelIds)
     const resellerMap = new Map(resellers.map((r) => [r.id, r]))
     const productMap = new Map(products.map((p) => [p.id, p]))

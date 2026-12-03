@@ -1,4 +1,9 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common'
+import {
+  ForbiddenException,
+  Inject,
+  Injectable,
+  NotFoundException
+} from '@nestjs/common'
 import { UUID } from 'crypto'
 import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
 import { UserRepository } from '@/modules/user/domain/repositories/user.repository'
@@ -22,6 +27,13 @@ export class GetUserProductsUseCase {
   ) {}
 
   async execute(userId: UUID, user: UserPayload): Promise<UserProductDto[]> {
+    // Revendedora só pode consultar o próprio estoque.
+    if (user.role === Role.RESELLER && userId !== user.id) {
+      throw new ForbiddenException(
+        'Você só pode consultar o seu próprio estoque.'
+      )
+    }
+
     // Verificar se o usuário existe
     const targetUser = await this.userRepository.findById(userId)
     if (!targetUser) {

@@ -37,15 +37,17 @@ export class GetAvailableProductsToSellUseCase {
       if (!inventory) {
         return { data: [] }
       }
-      const resellerProducts = await this.productRepository.findManyByIds(
-        inventory.products
-      )
-      products = resellerProducts.filter(
-        (p) => p.status === ProductStatus.ASSIGNED
+      if (inventory.products.length === 0) {
+        return { data: [] }
+      }
+      products = await this.productRepository.findManyByIds(
+        inventory.products,
+        [ProductStatus.ASSIGNED]
       )
     } else {
-      const allProducts = await this.productRepository.findAll()
-      products = allProducts.filter((p) => p.status === ProductStatus.IN_STOCK)
+      products = await this.productRepository.findByStatus(
+        ProductStatus.IN_STOCK
+      )
     }
 
     if (products.length === 0) {

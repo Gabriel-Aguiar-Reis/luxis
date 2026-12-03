@@ -56,7 +56,7 @@ export async function returnsByResellerId(
       'productModel',
       'productModel.id = product.model_id'
     )
-    .where('CAST(product.id AS text) IN (:...productIds)', {
+    .where('product.id IN (:...productIds)', {
       productIds: allProductIds
     })
     .select([

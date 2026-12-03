@@ -1,7 +1,6 @@
 import { DeleteProductUseCase } from '@/modules/product/application/use-cases/delete-product.use-case'
 import { GetAllProductUseCase } from '@/modules/product/application/use-cases/get-all-product.use-case'
 import { GetOneProductUseCase } from '@/modules/product/application/use-cases/get-one-product.use-case'
-import { SellProductUseCase } from '@/modules/product/application/use-cases/sell-product.use-case'
 import { UpdateProductUseCase } from '@/modules/product/application/use-cases/update-product.use-case'
 import { GetAvailableProductsUseCase } from '@/modules/product/application/use-cases/get-available-products.use-case'
 import { UpdateProductDto } from '@/modules/product/application/dtos/update-product.dto'
@@ -46,7 +45,6 @@ export class ProductController {
     private readonly getAllProductUseCase: GetAllProductUseCase,
     private readonly getOneProductUseCase: GetOneProductUseCase,
     private readonly deleteProductUseCase: DeleteProductUseCase,
-    private readonly sellProductUseCase: SellProductUseCase,
     private readonly getAvailableProductsUseCase: GetAvailableProductsUseCase,
     private readonly logger: CustomLogger
   ) {}
@@ -143,22 +141,6 @@ export class ProductController {
     )
     const product = await this.updateProductUseCase.execute(id, dto)
     return ProductResponseMapper.toDto(product)
-  }
-
-  @ApiOperation({ summary: 'Sell a product', operationId: 'sellProduct' })
-  @ApiParam({ name: 'id', description: 'Product ID' })
-  @ApiResponse({ status: 204, description: 'Product sold successfully' })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Access denied' })
-  @CheckPolicies(new UpdateProductPolicy())
-  @HttpCode(204)
-  @Patch(':id/sell')
-  async sell(@Param('id') id: UUID, @CurrentUser() user: UserPayload) {
-    this.logger.warn(
-      `Selling product ${id} - Requested by user ${user.email}`,
-      'ProductController'
-    )
-    return await this.sellProductUseCase.execute(id)
   }
 
   @ApiOperation({ summary: 'Delete a product', operationId: 'deleteProduct' })
