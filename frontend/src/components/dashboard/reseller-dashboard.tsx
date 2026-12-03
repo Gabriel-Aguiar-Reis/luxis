@@ -32,7 +32,7 @@ import {
   useCurrentInventory,
   useLongestTimeInInventory,
   useMonthlySales,
-  useReturnCount,
+  useReturnsValue,
   useTopSellingProducts
 } from '@/hooks/use-kpis'
 import type { GetSaleDto } from '@/api/model'
@@ -61,7 +61,7 @@ export function ResellerDashboard() {
   const ticket = useAverageTicket(range)
   const ticketPrevious = useAverageTicket(previous)
   const inventory = useCurrentInventory()
-  const returns = useReturnCount(range)
+  const returns = useReturnsValue(range)
   const topProducts = useTopSellingProducts(range)
   const longest = useLongestTimeInInventory()
   const sales = useGetSales()
@@ -254,7 +254,7 @@ export function ResellerDashboard() {
               icon={Undo2}
               hint={t('reseller.stats.returns.hint')}
               info={t('reseller.stats.returns.info')}
-              value={f.number(returns.data)}
+              value={f.currency(returns.data?.totalValue)}
               isLoading={returns.isLoading}
               className="col-span-2 sm:col-span-1"
             />

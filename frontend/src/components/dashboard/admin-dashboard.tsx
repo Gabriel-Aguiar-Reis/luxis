@@ -190,29 +190,31 @@ export function AdminDashboard() {
   const returnsByReseller = useMemo(() => {
     const groups = new Map<
       string,
-      { name: string; pieces: number; models: Set<string> }
+      { name: string; pieces: number; value: number; models: Set<string> }
     >()
     for (const item of returns.data?.returns ?? []) {
       const group = groups.get(item.resellerId) ?? {
         name: item.resellerName,
         pieces: 0,
+        value: 0,
         models: new Set<string>()
       }
       group.pieces += item.products?.length ?? 0
       for (const product of item.products ?? []) {
         group.models.add(product.productModelName)
+        group.value += Number(product.salePrice) || 0
       }
       groups.set(item.resellerId, group)
     }
     return [...groups.entries()]
-      .sort(([, a], [, b]) => b.pieces - a.pieces)
+      .sort(([, a], [, b]) => b.value - a.value || b.pieces - a.pieces)
       .map(([id, group]) => ({
         id,
         label: group.name,
-        hint: [...group.models].join(', '),
-        value: t('units.pieces', { count: group.pieces })
+        hint: `${t('units.pieces', { count: group.pieces })} · ${[...group.models].join(', ')}`,
+        value: f.currency(group.value)
       }))
-  }, [returns.data, t])
+  }, [returns.data, t, f])
 
   return (
     <>
@@ -250,7 +252,7 @@ export function AdminDashboard() {
               icon={Undo2}
               hint={t('admin.stats.returns.hint')}
               info={t('admin.stats.returns.info')}
-              value={f.number(returnsTotal.data?.totalReturns)}
+              value={f.currency(returnsTotal.data?.totalValue)}
               isLoading={returnsTotal.isLoading}
             />
             <KpiStat
