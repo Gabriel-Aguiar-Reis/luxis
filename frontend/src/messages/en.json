@@ -21,7 +21,7 @@
     "dontHaveAccount": "Don't have an account?",
     "signUp": "Sign Up",
     "emailRequired": "Email is required",
-    "passwordRequired": "Password is required",
+    "passwordRequired": "Enter your password",
     "emailInvalid": "Invalid email",
     "passwordPlaceholder": "",
     "passwordMinLength": "Password must be at least 10 characters",

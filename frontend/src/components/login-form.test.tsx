@@ -65,12 +65,12 @@ vi.mock('sonner', () => ({
   }
 }))
 
-function fillAndSubmit() {
+function fillAndSubmit(password = 'Password@123') {
   fireEvent.change(screen.getAllByLabelText('Email')[0], {
     target: { value: 'user@luxis.com' }
   })
   fireEvent.change(screen.getByLabelText('Senha'), {
-    target: { value: 'Password@123' }
+    target: { value: password }
   })
   fireEvent.click(screen.getByRole('button', { name: 'Acessar' }))
 }
@@ -99,6 +99,20 @@ describe('LoginForm', () => {
 
     expect(toastSuccessMock).toHaveBeenCalledWith('Login realizado com sucesso')
     expect(logoutMock).not.toHaveBeenCalled()
+  })
+
+  it('não aplica regra de força da senha no login (senha antiga curta entra)', async () => {
+    loginMock.mockResolvedValueOnce({ role: 'RESELLER', status: 'ACTIVE' })
+
+    render(<LoginForm />)
+    fillAndSubmit('abc123')
+
+    await waitFor(() => {
+      expect(loginMock).toHaveBeenCalledWith({
+        email: 'user@luxis.com',
+        password: 'abc123'
+      })
+    })
   })
 
   it('leva administradora que entrou pelo login de revendedora para a área dela', async () => {
