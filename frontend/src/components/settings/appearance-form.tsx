@@ -15,7 +15,7 @@ import {
   FormLabel,
   FormMessage
 } from '@/components/ui/form'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { toast } from 'sonner'
 import { Palette, Sun, Moon, Monitor } from 'lucide-react'
@@ -48,17 +48,15 @@ export function AppearanceForm() {
 
   return (
     <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(handleSubmit)}
-        className="mx-4 space-y-6"
-      >
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
         <Card>
-          <CardContent className="pt-6">
-            <div className="mb-6 flex items-center gap-2">
-              <Palette className="text-primary h-5 w-5" />
-              <h3 className="text-lg font-medium">Tema</h3>
-            </div>
-
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Palette className="text-primary size-4" />
+              Tema
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
             <FormField
               control={form.control}
               name="theme"

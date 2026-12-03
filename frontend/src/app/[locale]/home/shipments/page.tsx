@@ -1,14 +1,10 @@
 import { ShipmentsPage } from '@/components/shipments/shipments-page'
-import { PageBreadcrumbHeader } from '@/components/layout/page-breadcrumb-header'
-import { getTranslations } from 'next-intl/server'
+import { PageShell } from '@/components/layout/page-shell'
 
-export default async function AdminShipmentsPage() {
-  const t = await getTranslations('Admin-Shipments')
-
+export default function AdminShipmentsPage() {
   return (
-    <>
-      <PageBreadcrumbHeader homeHref="/home" title={t('title')} />
+    <PageShell area="admin" pageId="shipments" helpTopic="shipments">
       <ShipmentsPage />
-    </>
+    </PageShell>
   )
 }

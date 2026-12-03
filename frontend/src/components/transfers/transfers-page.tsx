@@ -16,7 +16,6 @@ import {
 } from '@/hooks/use-transfers'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import { TransferCreateDialog } from '@/components/transfers/transfer-create-dialog'
@@ -25,9 +24,12 @@ import { TransferDialog } from '@/components/transfers/transfer-dialog'
 import { TransferEditStatusDialog } from '@/components/transfers/transfer-edit-status-dialog'
 import { TransfersTable } from '@/components/transfers/transfers-table'
 import { StatusChangeConfirmDialog } from '@/components/common/status-change-confirm-dialog'
-import { BusinessRulesHelp } from '@/components/business-rules/business-rules-help'
+import { HeaderActions } from '@/components/layout/page-shell'
+import { useCreateIntent } from '@/components/layout/command-menu'
 import { can } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
+
+const EMPTY: never[] = []
 
 export function TransfersPage() {
   const t = useTranslations('TransfersPage')
@@ -65,60 +67,43 @@ export function TransfersPage() {
   const canDelete = can(role, 'delete', 'transfer')
   const isReseller = role === 'RESELLER'
 
-  return (
-    <div className="flex-1 space-y-4 p-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-            {t('title')}
-          </h2>
-          <p className="text-muted-foreground text-sm">{t('description')}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <BusinessRulesHelp topic="transfers" />
-          {canCreate && (
-            <Button
-              onClick={() => setIsCreateDialogOpen(true)}
-              className="min-h-11"
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              {t('newTransfer')}
-            </Button>
-          )}
-        </div>
-      </div>
+  useCreateIntent(canCreate ? () => setIsCreateDialogOpen(true) : undefined)
 
-      {isLoading ? (
-        <Skeleton className="h-50 w-full" />
-      ) : isError ? (
-        <ErrorState onRetry={() => refetch()} />
-      ) : !transfers || transfers.length === 0 ? (
-        <EmptyState
-          title={
-            isReseller
-              ? tEmpty('transfersReseller.title')
-              : tEmpty('transfers.title')
-          }
-          description={
-            isReseller
-              ? tEmpty('transfersReseller.description')
-              : tEmpty('transfers.description')
-          }
-          action={
-            canCreate ? (
-              <Button
-                className="min-h-11"
-                onClick={() => setIsCreateDialogOpen(true)}
-              >
-                <Plus className="mr-2 h-4 w-4" />
-                {t('newTransfer')}
-              </Button>
-            ) : undefined
-          }
-        />
+  const createButton = canCreate ? (
+    <Button size="sm" onClick={() => setIsCreateDialogOpen(true)}>
+      <Plus />
+      <span className="hidden sm:inline">{t('newTransfer')}</span>
+    </Button>
+  ) : null
+
+  return (
+    <>
+      <HeaderActions>{createButton}</HeaderActions>
+
+      {isError ? (
+        <div className="p-4">
+          <ErrorState onRetry={() => refetch()} />
+        </div>
       ) : (
         <TransfersTable
-          transfers={transfers}
+          transfers={transfers ?? EMPTY}
+          isLoading={isLoading}
+          isReseller={isReseller}
+          emptyState={
+            <EmptyState
+              title={
+                isReseller
+                  ? tEmpty('transfersReseller.title')
+                  : tEmpty('transfers.title')
+              }
+              description={
+                isReseller
+                  ? tEmpty('transfersReseller.description')
+                  : tEmpty('transfers.description')
+              }
+              action={createButton}
+            />
+          }
           onEdit={
             canEdit
               ? (transfer) => {
@@ -132,6 +117,19 @@ export function TransfersPage() {
               ? (transfer) => {
                   setSelectedTransfer(transfer)
                   setIsEditStatusDialogOpen(true)
+                }
+              : undefined
+          }
+          onChangeStatus={
+            canEdit
+              ? (transfer, status) => {
+                  setSelectedTransfer(transfer)
+                  setPendingStatusChange({
+                    id: transfer.id,
+                    status,
+                    from: transfer.fromResellerName,
+                    to: transfer.toResellerName
+                  })
                 }
               : undefined
           }
@@ -209,6 +207,6 @@ export function TransfersPage() {
           createTransfer(dto)
         }}
       />
-    </div>
+    </>
   )
 }

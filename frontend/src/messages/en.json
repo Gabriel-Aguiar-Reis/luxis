@@ -113,11 +113,6 @@
     "title": "Batches",
     "description": "Manage your batches"
   },
-  "Admin-Batch-Create": {
-    "title": "Register batch",
-    "batches": "Batches",
-    "description": "Fill in the details to create a new batch."
-  },
   "Admin-Products": {
     "title": "Products",
     "description": "Manage your products"
@@ -133,11 +128,6 @@
   "Admin-Sales": {
     "title": "Sales",
     "description": "Manage your sales"
-  },
-  "Sale-Create": {
-    "title": "Create Sale",
-    "sales": "Sales",
-    "description": "Fill in the details to create a new sale."
   },
   "HomeLayout": {
     "authError": "You need to be authenticated as an admin to access this area",
@@ -174,7 +164,15 @@
     "optimizeDatabase": "Optimize Database",
     "systemLogs": "System Logs",
     "viewLogs": "View Logs",
-    "clearLogs": "Clear Logs"
+    "clearLogs": "Clear Logs",
+    "tour": "Tour",
+    "sectionsLabel": "Settings sections",
+    "sections": {
+      "profile": "Your personal data and address",
+      "security": "Sign-in password",
+      "appearance": "Interface theme",
+      "tour": "Guided tour of the system"
+    }
   },
   "Returns": {
     "title": "Returns"
@@ -274,12 +272,6 @@
       "EXCHANGE": "Exchange"
     }
   },
-  "SaleProductsDialog": {
-    "title": "Sale products",
-    "product": "Product",
-    "serialNumber": "Serial number",
-    "price": "Price"
-  },
   "AddCustomerDialog": {
     "title": "New customer",
     "description": "Enter the customer's basic information.",
@@ -364,26 +356,6 @@
       "validInterval": "Enter a valid interval (>=0)"
     }
   },
-  "ProductsFilters": {
-    "title": "Filters",
-    "clearFilters": "Clear filters",
-    "serialNumber": "Serial number",
-    "serialNumberPlaceholder": "Enter the serial number",
-    "status": "Status",
-    "allStatuses": "All statuses",
-    "category": "Category",
-    "allCategories": "All categories",
-    "model": "Model",
-    "allModels": "All models",
-    "minPrice": "Minimum price (R$)",
-    "maxPrice": "Maximum price (R$)",
-    "pricePlaceholder": "R$ 0.00",
-    "statuses": {
-      "IN_STOCK": "In stock",
-      "SOLD": "Sold",
-      "ASSIGNED": "Assigned"
-    }
-  },
   "ProductsTable": {
     "managementTitle": "Product management",
     "managementDescription": "View and edit catalog products",
@@ -405,24 +377,32 @@
       "IN_STOCK": "In stock",
       "SOLD": "Sold",
       "ASSIGNED": "Assigned"
-    }
-  },
-  "ProductsPage": {
-    "emptyTitle": "No products found!",
-    "emptyDescription": "There are no products registered in the system."
-  },
-  "ModelsFilters": {
-    "title": "Filters",
-    "clearFilters": "Clear filters",
-    "clear": "Clear",
-    "id": "Id",
-    "idPlaceholder": "Enter the model Id",
-    "modelName": "Model name",
-    "modelNamePlaceholder": "Enter the model name",
+    },
+    "records": "Products",
+    "search": "Search serial number, model…",
+    "exportFileName": "products",
+    "exportFileNameReseller": "my-inventory",
+    "overline": "Piece",
     "category": "Category",
-    "allCategories": "All categories",
-    "suggestedPrice": "Suggested price (R$)",
-    "pricePlaceholder": "R$ 0.00"
+    "margin": "Margin",
+    "supplier": "Supplier",
+    "arrivalDate": "Batch arrival",
+    "holderLabel": "Held by",
+    "holderSince": "Since",
+    "custody": "Custody",
+    "origin": "Origin (batch)",
+    "sell": "Register sale",
+    "viewBatch": "View batches",
+    "holder": {
+      "stock": "Central stock",
+      "reseller": "Reseller",
+      "you": "With you",
+      "sold": "Sold",
+      "soldBy": "Sold by {name}"
+    },
+    "views": {
+      "all": "All"
+    }
   },
   "ModelsTable": {
     "managementTitle": "Product model management",
@@ -445,11 +425,34 @@
       "USED": "Used",
       "ACTIVE": "Active",
       "ARCHIVED": "Archived"
-    }
+    },
+    "records": "Models",
+    "search": "Search model or category…",
+    "exportFileName": "models",
+    "overline": "Model",
+    "products": "Pieces",
+    "inStock": "In stock",
+    "assigned": "With resellers",
+    "sold": "Sold",
+    "stockValue": "Stock cost",
+    "inStockCount": "{count, plural, =0 {None in stock} one {# in stock} other {# in stock}}",
+    "inStockHint": "In the central stock",
+    "assignedHint": "Sent in shipments",
+    "details": "Details",
+    "description": "Description",
+    "piecesByStatus": "Pieces by status",
+    "qty": "Qty",
+    "noProducts": "No pieces of this model yet.",
+    "viewProducts": "View products",
+    "views": {
+      "all": "All"
+    },
+    "category": "Category"
   },
   "ModelsPage": {
     "emptyTitle": "No models found!",
-    "emptyDescription": "There are no models registered in the system."
+    "emptyDescription": "There are no models registered in the system.",
+    "categories": "Categories"
   },
   "BatchesPage": {
     "title": "Supply batches",
@@ -642,22 +645,6 @@
     "cancel": "Cancel",
     "saveChanges": "Save changes"
   },
-  "ShipmentsFilters": {
-    "title": "Filters",
-    "clearFilters": "Clear filters",
-    "clear": "Clear",
-    "reseller": "Reseller",
-    "resellerPlaceholder": "Reseller name",
-    "status": "Status",
-    "shipmentDate": "Shipment date",
-    "selectDate": "Select date",
-    "statuses": {
-      "PENDING": "Pending",
-      "APPROVED": "Approved",
-      "DELIVERED": "Delivered",
-      "CANCELLED": "Cancelled"
-    }
-  },
   "ShipmentsTable": {
     "managementTitle": "Shipment management",
     "managementDescription": "View, create, edit, and delete catalog shipments",
@@ -682,7 +669,39 @@
       "DELIVERED": "Delivered",
       "CANCELLED": "Cancelled"
     },
-    "onlyPendingHint": "You can only edit or delete while it is Pending."
+    "onlyPendingHint": "You can only edit or delete while it is Pending.",
+    "records": "Shipments",
+    "overline": "Shipment",
+    "code": "Code",
+    "date": "Date",
+    "models": "Models",
+    "serials": "Serial numbers",
+    "items": "Items",
+    "value": "Value",
+    "qty": "Qty",
+    "price": "Price",
+    "noItems": "No items in this shipment.",
+    "total": "Shipment total",
+    "itemCount": "{count, plural, =0 {No items} one {# item} other {# items}}",
+    "exportFileName": "shipments",
+    "search": "Search reseller, model or serial number…",
+    "views": {
+      "all": "All",
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "DELIVERED": "Delivered",
+      "CANCELLED": "Cancelled"
+    },
+    "nextAction": {
+      "APPROVED": "Approve shipment",
+      "DELIVERED": "Mark as delivered"
+    },
+    "stampDescriptions": {
+      "PENDING": "Awaiting approval",
+      "APPROVED": "Approved, awaiting delivery",
+      "DELIVERED": "Items delivered to the reseller",
+      "CANCELLED": "Shipment cancelled"
+    }
   },
   "ShipmentsPage": {
     "title": "Shipments",
@@ -698,21 +717,6 @@
     "cancel": "Cancel",
     "delete": "Delete",
     "invalidDate": "Invalid date"
-  },
-  "ReturnsFilters": {
-    "title": "Filters",
-    "clearFilters": "Clear filters",
-    "reseller": "Reseller",
-    "resellerPlaceholder": "Reseller name",
-    "status": "Status",
-    "returnDate": "Return date",
-    "selectDate": "Select date",
-    "statuses": {
-      "PENDING": "Pending",
-      "APPROVED": "Approved",
-      "RETURNED": "Returned",
-      "CANCELLED": "Cancelled"
-    }
   },
   "ReturnsTable": {
     "managementTitle": "Returns management",
@@ -738,7 +742,38 @@
       "RETURNED": "Returned",
       "CANCELLED": "Cancelled"
     },
-    "onlyPendingHint": "You can only edit or delete while it is Pending."
+    "onlyPendingHint": "You can only edit or delete while it is Pending.",
+    "records": "Returns",
+    "overline": "Return",
+    "code": "Code",
+    "date": "Date",
+    "models": "Models",
+    "serials": "Serial numbers",
+    "items": "Items",
+    "qty": "Qty",
+    "noItems": "No items in this return.",
+    "totalItems": "Total items",
+    "itemCount": "{count, plural, =0 {No items} one {# item} other {# items}}",
+    "modelCount": "{count, plural, =0 {No models} one {# model} other {# models}}",
+    "exportFileName": "returns",
+    "search": "Search reseller, model or serial number…",
+    "views": {
+      "all": "All",
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "RETURNED": "Returned",
+      "CANCELLED": "Cancelled"
+    },
+    "nextAction": {
+      "APPROVED": "Approve return",
+      "RETURNED": "Mark as returned"
+    },
+    "stampDescriptions": {
+      "PENDING": "Awaiting approval",
+      "APPROVED": "Approved, awaiting receipt",
+      "RETURNED": "Items back at the store",
+      "CANCELLED": "Return cancelled"
+    }
   },
   "ReturnsPage": {
     "title": "Returns",
@@ -787,20 +822,50 @@
     "page": "Page {current} of {total}",
     "previousPage": "Previous page",
     "nextPage": "Next page",
-    "invalidDate": "Invalid date"
-  },
-  "SalesFilters": {
-    "title": "Filters",
-    "clearFilters": "Clear filters",
-    "reseller": "Reseller",
-    "resellerPlaceholder": "Reseller name",
-    "status": "Status",
-    "saleDate": "Sale date",
-    "selectDate": "Select date",
-    "paymentMethod": "Payment method",
-    "minAmount": "Minimum amount (R$)",
-    "maxAmount": "Maximum amount (R$)",
-    "amountPlaceholder": "R$ 0.00"
+    "invalidDate": "Invalid date",
+    "records": "Sales",
+    "exportFileName": "sales",
+    "search": "Search customer, reseller or phone…",
+    "customerPhone": "Customer phone",
+    "overline": "Sale",
+    "editInfo": "Edit details",
+    "editStatus": "Change status",
+    "date": "Date",
+    "payment": "Payment",
+    "installmentsShort": "Installments",
+    "items": "Items",
+    "qty": "Qty",
+    "price": "Price",
+    "noProducts": "No products in this sale.",
+    "subtotal": "Subtotal",
+    "adjustment": "Adjustment",
+    "installmentsPlan": "{count}x of {value} · every {days} days",
+    "outstanding": "Outstanding",
+    "total": "Total",
+    "views": {
+      "all": "All",
+      "pending": "Pending",
+      "openInstallments": "Open installments",
+      "overdue": "Overdue",
+      "settled": "Paid/Confirmed",
+      "cancelled": "Cancelled"
+    },
+    "stamps": {
+      "PENDING": "Pending",
+      "CANCELLED": "Cancelled",
+      "INSTALLMENTS_OVERDUE": "Overdue",
+      "INSTALLMENTS_PAID": "Paid",
+      "CONFIRMED": "Confirmed",
+      "INSTALLMENTS_PENDING": "Open"
+    },
+    "stampDescriptions": {
+      "PENDING": "Waiting for sale confirmation",
+      "CANCELLED": "Sale cancelled",
+      "INSTALLMENTS_OVERDUE": "{count, plural, =0 {Installments overdue} one {# installment overdue} other {# installments overdue}}",
+      "INSTALLMENTS_PAID": "All installments paid",
+      "CONFIRMED": "Payment confirmed",
+      "INSTALLMENTS_PENDING": "{paid} of {total} installments paid"
+    }
   },
   "SaleDialogs": {
     "invalidDate": "Invalid date",
@@ -1139,46 +1204,9 @@
     "server": "Could not reach the server. Please try again.",
     "timeout": "The server took too long to respond. Please try again."
   },
-  "MobileList": {
-    "callAria": "Call {name}",
-    "whatsappAria": "Message {name} on WhatsApp",
-    "editAria": "Edit {name}",
-    "installmentsPaidOfTotal": "{paid}/{total} installments paid"
-  },
   "MobileUx": {
     "installmentsUnit": "installments",
     "daysUnit": "days"
-  },
-  "ResellerDashboard": {
-    "title": "Dashboard",
-    "week": "Week",
-    "month": "Month",
-    "year": "Year",
-    "salesInPeriod": "Sales in Period",
-    "salesInPeriodDesc": "Total sales made",
-    "averageTicket": "Average Ticket",
-    "averageTicketDesc": "Average value per sale",
-    "stockProducts": "Products in Stock",
-    "stockProductsDesc": "Total in your inventory",
-    "returnsInPeriod": "Returns in Period",
-    "returnsInPeriodDesc": "Total returns",
-    "salesEvolution": "Sales Trend",
-    "salesEvolutionDesc": "Sales made in the selected period",
-    "topProducts": "Best-Selling Products",
-    "topProductsDesc": "Top products by sales",
-    "stockTitle": "Products in Stock",
-    "stockDesc": "Products that have been in inventory the longest",
-    "insightsTitle": "Insights and Recommendations",
-    "insightsDesc": "Actions to improve your performance",
-    "insight1Title": "Review your products",
-    "insight1Desc": "Spot products that have been sitting for a long time and consider promotions or returns",
-    "insight2Title": "Focus on best sellers",
-    "insight2Desc": "Keep stock of the products that sell the most to maximize your sales",
-    "insight3Title": "Manage your inventory",
-    "insight3Desc": "Keep a balance between products in stock and sales speed",
-    "noSales": "No sales found in the selected period",
-    "chartSales": "Sales",
-    "chartQuantity": "Quantity"
   },
   "Help": {
     "title": "Help",
@@ -2053,7 +2081,10 @@
     "statusDialogActivateTitle": "Activate user",
     "statusDialogDisableTitle": "Deactivate user",
     "statusDialogActivate": "Are you sure you want to activate {name}? She will be able to sign in.",
-    "statusDialogDisable": "Are you sure you want to deactivate {name}? She will no longer be able to sign in."
+    "statusDialogDisable": "Are you sure you want to deactivate {name}? She will no longer be able to sign in.",
+    "modeUsers": "Users",
+    "modePasswords": "Password requests",
+    "modeLabel": "Show"
   },
   "HelpMenu": {
     "link": "Help"
@@ -2112,6 +2143,640 @@
     "deleteWarning": "The transfer will be permanently deleted.",
     "deleteQuestion": "Are you sure you want to delete the transfer of piece {serial} from {from} to {to}?",
     "delete2": "Delete",
-    "onlyPendingHint": "You can only edit or delete while it is Pending."
+    "onlyPendingHint": "You can only edit or delete while it is Pending.",
+    "records": "Transfers",
+    "overline": "Transfer",
+    "code": "Code",
+    "dateShort": "Date",
+    "since": "Ago",
+    "items": "Items",
+    "qty": "Qty",
+    "pieceSubtitle": "From {from} to {to}",
+    "totalItems": "Total items",
+    "exportFileName": "transfers",
+    "search": "Search reseller or serial number…",
+    "views": {
+      "all": "All",
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "FINISHED": "Finished",
+      "CANCELLED": "Cancelled"
+    },
+    "nextAction": {
+      "APPROVED": "Approve transfer",
+      "FINISHED": "Finish transfer"
+    },
+    "stampDescriptions": {
+      "PENDING": "Awaiting approval",
+      "APPROVED": "Approved, awaiting completion",
+      "FINISHED": "Item now belongs to the new reseller",
+      "CANCELLED": "Transfer cancelled"
+    }
+  },
+  "DataTable": {
+    "search": "Search…",
+    "searchOptions": "Search {name}…",
+    "noOptions": "No options.",
+    "selectedFilters": "{count} selected",
+    "clear": "Clear",
+    "apply": "Apply",
+    "clearFilters": "Clear filters",
+    "filters": "Filters",
+    "rangeMin": "Min",
+    "rangeMax": "Max",
+    "noResults": "No results found",
+    "noResultsHint": "Adjust the search or the active filters.",
+    "rowsSelected": "{count} of {total} selected",
+    "rowsTotal": "{count, plural, =0 {No records} one {# record} other {# records}}",
+    "rowsPerPage": "Rows per page",
+    "pageOf": "Page {current} of {total}",
+    "firstPage": "First page",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "lastPage": "Last page",
+    "export": "Export",
+    "exportHint": "Excel spreadsheet (.xlsx) with the visible columns",
+    "exportAll": "Everything filtered ({count})",
+    "exportSelection": "Selection only ({count})",
+    "exportPage": "Current page only",
+    "exportRow": "This row only",
+    "exporting": "Building spreadsheet…",
+    "exportSuccess": "Spreadsheet created with {count, plural, one {# row} other {# rows}}",
+    "exportError": "Could not build the spreadsheet",
+    "view": "View",
+    "columns": "Columns",
+    "density": "Density",
+    "densityCompact": "Compact",
+    "densityComfortable": "Comfortable",
+    "layoutTable": "Show as table",
+    "layoutGrid": "Show as cards",
+    "resetLayout": "Restore default layout",
+    "sortHint": "Click to sort · Shift+click to sort by several columns",
+    "sortAsc": "Ascending",
+    "sortDesc": "Descending",
+    "clearSort": "Remove sorting",
+    "pinStart": "Pin to the left",
+    "pinEnd": "Pin to the right",
+    "unpin": "Unpin column",
+    "groupBy": "Group by this column",
+    "ungroup": "Ungroup",
+    "groupedBy": "Grouped by {column}",
+    "moveLeft": "Move left",
+    "moveRight": "Move right",
+    "resetSize": "Reset width",
+    "hideColumn": "Hide column",
+    "columnMenu": "Column “{name}”",
+    "openDetails": "Open details",
+    "details": "Details",
+    "copy": "Copy",
+    "copyCell": "Copy cell",
+    "copyRow": "Copy row",
+    "copyCells": "Copy {count} cells",
+    "copied": "Copied to clipboard",
+    "copyError": "Could not copy",
+    "filterByValue": "Filter by “{value}”",
+    "selectRow": "Select row",
+    "deselectRow": "Deselect row",
+    "selectAll": "Select all",
+    "clearSelection": "Clear selection",
+    "selectedCount": "{count} selected",
+    "pinRowTop": "Pin row to top",
+    "pinRowBottom": "Pin row to bottom",
+    "unpinRow": "Unpin row",
+    "actions": "Actions",
+    "total": "Total",
+    "totalSelection": "Selection total",
+    "close": "Close",
+    "previousRecord": "Previous record",
+    "nextRecord": "Next record"
+  },
+  "PageIndex": {
+    "admin": {
+      "dashboard": {
+        "title": "Dashboard",
+        "description": "Sales, inventory, returns and transfers indicators",
+        "keywords": "dashboard kpi overview billing summary home"
+      },
+      "suppliers": {
+        "title": "Suppliers",
+        "description": "View, create, edit and delete catalog suppliers",
+        "keywords": "Supplier management register phone",
+        "createLabel": "New supplier"
+      },
+      "models": {
+        "title": "Models and categories",
+        "description": "View, edit and delete catalog models",
+        "keywords": "Product model management categories price catalog",
+        "createLabel": "New model"
+      },
+      "batches": {
+        "title": "Batches",
+        "description": "View, create, edit and delete catalog batches",
+        "keywords": "Batch management arrival purchase supplier",
+        "createLabel": "Register batch"
+      },
+      "products": {
+        "title": "Products",
+        "description": "View and edit catalog products",
+        "keywords": "Product management pieces serial number stock"
+      },
+      "shipments": {
+        "title": "Shipments",
+        "description": "View, create, edit and delete shipments",
+        "keywords": "Shipment management delivery reseller",
+        "createLabel": "New shipment"
+      },
+      "sales": {
+        "title": "Sales",
+        "description": "View, create, edit and delete sales",
+        "keywords": "Sales management installments payment customer receipt",
+        "createLabel": "New sale"
+      },
+      "returns": {
+        "title": "Returns",
+        "description": "View, create, edit and delete returns",
+        "keywords": "Returns management pieces back",
+        "createLabel": "New return"
+      },
+      "transfers": {
+        "title": "Transfers",
+        "description": "Track pieces passed between resellers",
+        "keywords": "Transfer management handover reseller",
+        "createLabel": "New transfer"
+      },
+      "users": {
+        "title": "Users",
+        "description": "View, edit and manage system users",
+        "keywords": "User management pending approvals resellers password reset"
+      },
+      "help": {
+        "title": "Help",
+        "description": "Guides, business rules and product tour",
+        "keywords": "help support questions how it works tour"
+      },
+      "settings": {
+        "title": "Settings",
+        "description": "Profile, security and appearance",
+        "keywords": "settings profile password theme appearance account"
+      },
+      "batchCreate": {
+        "title": "Register batch",
+        "description": "Fill in the arrival details. On save, pieces are created in stock.",
+        "keywords": "new batch create batch register arrival"
+      },
+      "saleCreate": {
+        "title": "Create sale",
+        "description": "Fill in the details to create a new sale.",
+        "keywords": "new sale create sale sell"
+      },
+      "saleConfirmation": {
+        "title": "Sale registered",
+        "description": "Sale summary and receipt",
+        "keywords": "confirmation sale receipt summary"
+      },
+      "receiptPreview": {
+        "title": "Receipt preview",
+        "description": "Preview the receipt PDF",
+        "keywords": "receipt pdf preview"
+      }
+    },
+    "reseller": {
+      "dashboard": {
+        "title": "Dashboard",
+        "description": "Your sales, inventory and best sellers",
+        "keywords": "dashboard kpi overview home"
+      },
+      "inventory": {
+        "title": "My inventory",
+        "description": "Pieces currently with you",
+        "keywords": "inventory stock pieces products"
+      },
+      "customers": {
+        "title": "Customers",
+        "description": "View, create and edit your customers",
+        "keywords": "Customer management contact phone",
+        "createLabel": "New customer"
+      },
+      "sales": {
+        "title": "My sales",
+        "description": "View, create and track your sales",
+        "keywords": "Sales management installments payment receipt",
+        "createLabel": "New sale"
+      },
+      "returns": {
+        "title": "Returns",
+        "description": "Pieces you returned or will return",
+        "keywords": "Returns management",
+        "createLabel": "New return"
+      },
+      "transfers": {
+        "title": "Transfers",
+        "description": "Pieces passed between resellers",
+        "keywords": "Transfer management handover",
+        "createLabel": "New transfer"
+      },
+      "shipments": {
+        "title": "Shipments",
+        "description": "Pieces sent to you",
+        "keywords": "Shipment management delivery"
+      },
+      "help": {
+        "title": "Help",
+        "description": "Guides and system rules",
+        "keywords": "help support tour"
+      },
+      "settings": {
+        "title": "Settings",
+        "description": "Profile, security and appearance",
+        "keywords": "settings profile password theme"
+      },
+      "saleCreate": {
+        "title": "Create sale",
+        "description": "Fill in the details to create a new sale.",
+        "keywords": "new sale create sale sell"
+      },
+      "saleConfirmation": {
+        "title": "Sale registered",
+        "description": "Sale summary and receipt",
+        "keywords": "confirmation sale receipt summary"
+      },
+      "receiptPreview": {
+        "title": "Receipt preview",
+        "description": "Preview the receipt PDF",
+        "keywords": "receipt pdf preview"
+      }
+    }
+  },
+  "CommandMenu": {
+    "title": "Search",
+    "description": "Search pages, records and actions",
+    "placeholder": "Search pages, records and actions…",
+    "empty": "Nothing found.",
+    "pages": "Pages",
+    "create": "Create",
+    "createKeyword": "new create add register",
+    "preferences": "Preferences",
+    "themeLight": "Light theme",
+    "themeDark": "Dark theme",
+    "themeSystem": "System theme",
+    "current": "current",
+    "searchButton": "Search…",
+    "toggleTheme": "Toggle light/dark theme"
+  },
+  "Kpi": {
+    "moreInfo": "More information",
+    "seeMore": "See more",
+    "noData": "No data for the period"
+  },
+  "SuppliersTable": {
+    "records": "Suppliers",
+    "name": "Name",
+    "phone": "Phone",
+    "batches": "Batches",
+    "items": "Pieces",
+    "totalCost": "Total purchased",
+    "lastArrival": "Last arrival",
+    "since": "Since",
+    "cost": "Cost",
+    "registerBatch": "Register batch",
+    "call": "Call",
+    "edit": "Edit",
+    "delete": "Delete",
+    "exportFileName": "suppliers",
+    "search": "Search supplier or phone…",
+    "batchCount": "{count, plural, =0 {No batches} one {# batch} other {# batches}}",
+    "overline": "Supplier",
+    "recentBatches": "Received batches",
+    "noBatches": "No batches registered for this supplier.",
+    "modelsInBatch": "{count, plural, one {# model} other {# models}}",
+    "totalInvested": "Total invested"
+  },
+  "UsersTable": {
+    "records": "Users",
+    "overline": "User",
+    "name": "Name",
+    "email": "Email",
+    "phone": "Phone",
+    "role": "Role",
+    "status": "Status",
+    "city": "City",
+    "search": "Search by name, email or phone…",
+    "exportFileName": "users",
+    "viewAll": "All",
+    "viewPending": "Pending approval",
+    "viewActive": "Active",
+    "viewInactive": "Inactive",
+    "roles": {
+      "ADMIN": "Admin",
+      "RESELLER": "Reseller",
+      "ASSISTANT": "Support",
+      "UNASSIGNED": "Unassigned"
+    },
+    "statuses": {
+      "ACTIVE": "Active",
+      "DISABLED": "Inactive",
+      "PENDING": "Pending"
+    },
+    "statusDescriptions": {
+      "ACTIVE": "Can sign in",
+      "DISABLED": "Access blocked",
+      "PENDING": "Waiting for approval"
+    },
+    "approveAs": "Approve as {role}",
+    "reject": "Reject sign-up",
+    "editRole": "Edit role",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "viewProducts": "View products",
+    "sendEmail": "Send email",
+    "whatsapp": "WhatsApp",
+    "contact": "Contact",
+    "address": "Address",
+    "noAddress": "No address provided",
+    "street": "Street",
+    "complement": "Complement",
+    "neighborhood": "Neighborhood",
+    "cityState": "City",
+    "postalCode": "ZIP code",
+    "products": "Products",
+    "productsWith": "Items with her",
+    "inStock": "In stock",
+    "sold": "Sold",
+    "value": "Value",
+    "noProducts": "No items with this reseller.",
+    "productsError": "Could not load the products.",
+    "stockValue": "Stock value",
+    "productStatuses": {
+      "IN_STOCK": "In stock",
+      "ASSIGNED": "Assigned",
+      "SOLD": "Sold"
+    },
+    "rejectTitle": "Reject sign-up?",
+    "rejectDescription": "{name}'s sign-up will be deleted and this cannot be undone.",
+    "rejectConfirm": "Delete sign-up",
+    "emptyTitle": "No users yet",
+    "emptyDescription": "When someone signs up, they show up here for you to approve."
+  },
+  "PasswordResetTable": {
+    "records": "Password requests",
+    "overline": "Password request",
+    "name": "User",
+    "email": "Email",
+    "phone": "Phone",
+    "status": "Status",
+    "createdAt": "Requested on",
+    "approvedAt": "Approved on",
+    "rejectedAt": "Denied on",
+    "completedAt": "Completed on",
+    "search": "Search by name, email or phone…",
+    "exportFileName": "password-requests",
+    "viewOpen": "Open",
+    "viewPending": "Pending",
+    "viewApproved": "Approved",
+    "viewAll": "All",
+    "statuses": {
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "REJECTED": "Denied",
+      "COMPLETED": "Completed"
+    },
+    "statusDescriptions": {
+      "PENDING": "Waiting for your decision",
+      "APPROVED": "Link sent, waiting for new password",
+      "REJECTED": "Closed without a link",
+      "COMPLETED": "New password created"
+    },
+    "contact": "Contact",
+    "timeline": "History",
+    "howItWorks": "How it works"
+  },
+  "CustomersTable": {
+    "records": "Customers",
+    "exportFileName": "customers",
+    "search": "Search customer or phone…",
+    "name": "Name",
+    "phone": "Phone",
+    "purchases": "Purchases",
+    "totalSpent": "Total spent",
+    "lastPurchase": "Last purchase",
+    "averageTicket": "Average ticket",
+    "since": "Since",
+    "overline": "Customer",
+    "contact": "Contact",
+    "purchaseHistory": "Purchases",
+    "items": "Items",
+    "value": "Value",
+    "noPurchases": "No purchases recorded for this customer.",
+    "purchaseCount": "{count, plural, =0 {No purchases} one {# purchase} other {# purchases}}",
+    "newSale": "New sale",
+    "call": "Call",
+    "whatsapp": "WhatsApp",
+    "edit": "Edit"
+  },
+  "CategoriesDialog": {
+    "title": "Categories",
+    "description": "Organize the catalog models by category.",
+    "newPlaceholder": "New category name",
+    "create": "Create",
+    "rename": "Rename",
+    "save": "Save",
+    "cancel": "Cancel",
+    "empty": "No categories yet.",
+    "modelCount": "{count, plural, =0 {No models} one {# model} other {# models}}",
+    "nameTooShort": "The name needs at least 2 characters.",
+    "createError": "Could not create the category.",
+    "updateSuccess": "Category renamed.",
+    "updateError": "Could not rename the category.",
+    "statuses": {
+      "ACTIVE": "Active",
+      "INACTIVE": "Inactive"
+    }
+  },
+  "BatchesTable": {
+    "records": "Batches",
+    "search": "Search supplier…",
+    "exportFileName": "batches",
+    "overline": "Received batch",
+    "arrivalDate": "Arrival date",
+    "arrival": "Arrival",
+    "arrivedOn": "Arrived on {date}",
+    "supplier": "Supplier",
+    "models": "Models",
+    "items": "Pieces",
+    "itemCount": "{count, plural, =0 {No pieces} one {# piece} other {# pieces}}",
+    "averageCost": "Average cost",
+    "saleValue": "Sale value",
+    "totalCost": "Total cost",
+    "unitCost": "Unit cost",
+    "qty": "Qty",
+    "since": "Since",
+    "receivedItems": "Received items",
+    "noItems": "No items in this batch.",
+    "noModel": "No model",
+    "viewProducts": "Products",
+    "viewSupplier": "Suppliers",
+    "delete": "Delete"
+  },
+  "Dashboard": {
+    "period": {
+      "label": "Period",
+      "week": "Week",
+      "month": "Month",
+      "year": "Year",
+      "short": {
+        "week": "Wk",
+        "month": "Mo",
+        "year": "Yr"
+      }
+    },
+    "current": {
+      "week": "This week",
+      "month": "This month",
+      "year": "This year"
+    },
+    "vsPrevious": {
+      "week": "{pct} vs last week",
+      "month": "{pct} vs last month",
+      "year": "{pct} vs last year"
+    },
+    "newVsPrevious": {
+      "week": "Nothing last week",
+      "month": "Nothing last month",
+      "year": "Nothing last year"
+    },
+    "units": {
+      "pieces": "{count, plural, one {# piece} other {# pieces}}",
+      "sales": "{count, plural, one {# sale} other {# sales}}",
+      "days": "{count, plural, one {# day} other {# days}}"
+    },
+    "admin": {
+      "stats": {
+        "inStock": {
+          "hint": "In stock",
+          "info": "Pieces available in the company stock right now."
+        },
+        "withResellers": {
+          "hint": "At resellers",
+          "info": "Pieces currently held by resellers."
+        },
+        "stalled": {
+          "hint": "Idle {days}+ days",
+          "info": "Pieces in the company stock for more than {days} days."
+        },
+        "averageTicket": {
+          "hint": "Average ticket",
+          "info": "Billing divided by the number of sales in the period. The change compares with the same stretch of the previous period."
+        },
+        "returns": {
+          "hint": "Returns",
+          "info": "Returns recorded in the selected period."
+        },
+        "transfers": {
+          "hint": "Transfers",
+          "info": "Ownership transfers between resellers in the selected period."
+        }
+      },
+      "billing": {
+        "title": "Billing",
+        "description": {
+          "week": "Amount sold per day",
+          "month": "Amount sold per day",
+          "year": "Amount sold per month"
+        },
+        "info": "Total billed in the period. The change compares with the same stretch of the previous period (e.g. from the 1st until today last month)."
+      },
+      "sales": {
+        "title": "Sales",
+        "description": {
+          "week": "Count per day",
+          "month": "Count per day",
+          "year": "Count per month"
+        },
+        "info": "Number of sales in the period. The change compares with the same stretch of the previous period."
+      },
+      "recentSales": {
+        "title": "Recent sales",
+        "description": "Latest sales in the period",
+        "info": "The most recent sales in the selected period, from every reseller (cancelled ones excluded)."
+      },
+      "byReseller": {
+        "title": "Sales by reseller",
+        "description": "Ranked by amount sold",
+        "info": "Amount sold by each reseller in the period. Pending and cancelled sales don't count."
+      },
+      "stalled": {
+        "title": "Idle stock",
+        "description": "Models in stock for {days}+ days",
+        "info": "Models with pieces in the company stock for more than {days} days, with their total sale value. Consider sending them to resellers.",
+        "descriptionCount": "{count, plural, one {# piece} other {# pieces}} idle {days}+ days"
+      },
+      "returns": {
+        "title": "Returns",
+        "description": "Pieces returned by reseller",
+        "info": "Pieces returned by each reseller in the selected period, with their models."
+      }
+    },
+    "reseller": {
+      "stats": {
+        "sales": {
+          "hint": "Sales",
+          "info": "Sales made in the period. The change compares with the same stretch of the previous period."
+        },
+        "averageTicket": {
+          "hint": "Average ticket",
+          "info": "Average amount per sale in the period. The change compares with the same stretch of the previous period."
+        },
+        "pieces": {
+          "hint": "Pieces with me",
+          "info": "Pieces you currently hold."
+        },
+        "models": {
+          "hint": "Models",
+          "info": "Number of different models in your stock."
+        },
+        "returns": {
+          "hint": "Returns",
+          "info": "Returns you made in the selected period."
+        }
+      },
+      "revenue": {
+        "title": "My billing",
+        "description": {
+          "week": "Amount sold per day",
+          "month": "Amount sold per day",
+          "year": "Amount sold per month"
+        },
+        "info": "Sum of your confirmed sales in the period. The change compares with the same stretch of the previous period."
+      },
+      "pieces": {
+        "title": "Pieces sold",
+        "description": {
+          "week": "Count per day",
+          "month": "Count per day",
+          "year": "Count per month"
+        },
+        "info": "Pieces sold in confirmed sales in the period. The change compares with the same stretch of the previous period."
+      },
+      "recentSales": {
+        "title": "Recent sales",
+        "description": "Your latest sales",
+        "info": "Your most recent sales in the selected period (cancelled ones excluded)."
+      },
+      "topProducts": {
+        "title": "Best sellers",
+        "description": "Models by amount sold",
+        "info": "The models that brought in the most in the period. Keep them in stock."
+      },
+      "longest": {
+        "title": "Longest with me",
+        "description": "Idle pieces in your stock",
+        "info": "Pieces that have been in your stock the longest, with days idle (or the sale price when the arrival date is missing). Consider promoting or returning them."
+      },
+      "stock": {
+        "title": "My stock",
+        "description": "Pieces per model",
+        "info": "Number of pieces per model in your stock, with their total sale value."
+      }
+    }
   }
 }

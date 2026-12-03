@@ -5,11 +5,10 @@ import { Plus } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { ListSkeleton } from '@/components/ui/list-skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import {
-  GetOneSaleResponse,
+  type GetOneSaleResponse,
   useConfirmSale,
   useDeleteSale,
   useGetSales,
@@ -24,7 +23,10 @@ import { SaleEditStatusDialog } from '@/components/sales/sale-edit-status-dialog
 import { SaleMarkInstallmentPaidDialog } from '@/components/sales/sale-mark-installment-paid-dialog'
 import { SaleDialog } from '@/components/sales/sale-dialog'
 import { SaleConfirmDialog } from '@/components/sales/sale-confirm-dialog'
-import { BusinessRulesHelp } from '@/components/business-rules/business-rules-help'
+import { HeaderActions } from '@/components/layout/page-shell'
+import { useCreateIntent } from '@/components/layout/command-menu'
+
+const EMPTY: never[] = []
 
 type SalesPageProps = {
   role?: 'ADMIN' | 'RESELLER'
@@ -59,58 +61,46 @@ export function SalesPage({ role = 'ADMIN' }: SalesPageProps) {
   const canEdit = role === 'ADMIN'
   const canDelete = true
 
+  const goToCreate = () =>
+    router.push(`/${role === 'ADMIN' ? 'home' : 'my-space'}/sales/create`)
+
+  useCreateIntent(goToCreate)
+
   return (
-    <div className="flex-1 space-y-4 p-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
-          {t('title')}
-        </h2>
+    <>
+      <HeaderActions>
+        <Button size="sm" onClick={goToCreate}>
+          <Plus />
+          <span className="hidden sm:inline">{t('newSale')}</span>
+        </Button>
+      </HeaderActions>
 
-        <div className="flex items-center gap-2">
-          <BusinessRulesHelp topic="sales" />
-          <Button
-            onClick={() =>
-              router.push(
-                `/${role === 'ADMIN' ? 'home' : 'my-space'}/sales/create`
-              )
-            }
-          >
-            <Plus className="mr-2 h-4 w-4" />
-            {t('newSale')}
-          </Button>
+      {isError ? (
+        <div className="p-4">
+          <ErrorState onRetry={() => refetch()} />
         </div>
-      </div>
-
-      {isLoading ? (
-        <ListSkeleton />
-      ) : isError ? (
-        <ErrorState onRetry={() => refetch()} />
-      ) : !sales || sales.length === 0 ? (
-        <EmptyState
-          title={tEmpty(
-            role === 'RESELLER' ? 'salesReseller.title' : 'sales.title'
-          )}
-          description={tEmpty(
-            role === 'RESELLER'
-              ? 'salesReseller.description'
-              : 'sales.description'
-          )}
-          action={
-            <Button
-              onClick={() =>
-                router.push(
-                  `/${role === 'ADMIN' ? 'home' : 'my-space'}/sales/create`
-                )
-              }
-            >
-              <Plus className="mr-2 h-4 w-4" />
-              {tEmpty('sales.action')}
-            </Button>
-          }
-        />
       ) : (
         <SalesTable
-          sales={sales}
+          sales={sales ?? EMPTY}
+          isLoading={isLoading}
+          emptyState={
+            <EmptyState
+              title={tEmpty(
+                role === 'RESELLER' ? 'salesReseller.title' : 'sales.title'
+              )}
+              description={tEmpty(
+                role === 'RESELLER'
+                  ? 'salesReseller.description'
+                  : 'sales.description'
+              )}
+              action={
+                <Button size="sm" onClick={goToCreate}>
+                  <Plus />
+                  {tEmpty('sales.action')}
+                </Button>
+              }
+            />
+          }
           showReseller={role !== 'RESELLER'}
           onEdit={
             canEdit
@@ -189,6 +179,6 @@ export function SalesPage({ role = 'ADMIN' }: SalesPageProps) {
         }}
         sale={selectedSale}
       />
-    </div>
+    </>
   )
 }

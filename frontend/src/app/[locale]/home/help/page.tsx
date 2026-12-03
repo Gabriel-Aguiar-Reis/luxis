@@ -1,14 +1,10 @@
-import { getTranslations } from 'next-intl/server'
 import { HelpPage } from '@/components/help/help-page'
-import { PageBreadcrumbHeader } from '@/components/layout/page-breadcrumb-header'
+import { PageShell } from '@/components/layout/page-shell'
 
-export default async function AdminHelpPage() {
-  const t = await getTranslations('Help')
-
+export default function AdminHelpPage() {
   return (
-    <>
-      <PageBreadcrumbHeader homeHref="/home" title={t('title')} />
+    <PageShell area="admin" pageId="help" mode="scroll">
       <HelpPage area="admin" />
-    </>
+    </PageShell>
   )
 }

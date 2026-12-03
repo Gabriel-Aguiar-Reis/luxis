@@ -3,28 +3,17 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator
-} from '@/components/ui/breadcrumb'
-import { Separator } from '@/components/ui/separator'
-import { SidebarTrigger } from '@/components/ui/sidebar'
 import { Button } from '@/components/ui/button'
 import { Receipt, Plus, ArrowLeft, Eye } from 'lucide-react'
 import { SaleConfirmationCard } from '@/components/sales/sale-confirmation-card'
 import { PDFDownloadButton } from '@/components/sales/pdf-download-button'
+import { PageShell } from '@/components/layout/page-shell'
 import { useGetSales } from '@/hooks/use-sales'
 import { useRouter } from '@/lib/i18n/navigation'
 import { PhoneNumberUtil } from 'google-libphonenumber'
 
 export default function SaleConfirmationPage() {
   const t = useTranslations('SaleConfirmation')
-  const tCommon = useTranslations('Common')
-  const tSales = useTranslations('Admin-Sales')
   const router = useRouter()
   const searchParams = useSearchParams()
   const [saleId, setSaleId] = useState<string | null>(null)
@@ -62,36 +51,12 @@ export default function SaleConfirmationPage() {
   const sale = sales?.find((s) => s.id === saleId)
 
   return (
-    <>
-      <header className="flex h-16 shrink-0 items-center gap-2">
-        <div className="flex items-center gap-2 px-4">
-          <SidebarTrigger className="-ml-1" />
-          <Separator
-            orientation="vertical"
-            className="mr-2 data-[orientation=vertical]:h-4"
-          />
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink onClick={() => router.push('/home')}>
-                  {tCommon('Dashboard')}
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink onClick={() => router.push('/home/sales')}>
-                  {tSales('title')}
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbPage>{t('breadcrumb')}</BreadcrumbPage>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-        </div>
-      </header>
-
+    <PageShell
+      area="admin"
+      pageId="saleConfirmation"
+      backHref="/home/sales"
+      mode="scroll"
+    >
       <div className="flex flex-1 flex-col items-center justify-center gap-6 p-6">
         <div className="w-full max-w-4xl space-y-6">
           {/* Card de resumo da venda */}
@@ -145,6 +110,6 @@ export default function SaleConfirmationPage() {
           </div>
         </div>
       </div>
-    </>
+    </PageShell>
   )
 }

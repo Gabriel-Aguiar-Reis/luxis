@@ -1,259 +1,362 @@
-import { Button } from '@/components/ui/button'
-import { ButtonGroup } from '@/components/ui/button-group'
+'use client'
+
+import { useMemo } from 'react'
+import { Boxes, PackageOpen, Store, Trash2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import type {
+  GetAllBatchesResponse,
+  GetOneBatchResponse
+} from '@/hooks/use-batches'
+import { useFormatters } from '@/lib/use-formatters'
+import { useRouter } from '@/lib/i18n/navigation'
+import { cn } from '@/lib/utils'
 import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent
-} from '@/components/ui/card'
+  type DataTableAction,
+  DataTable
+} from '@/components/data-table/data-table'
+import { createDataTableColumnHelper } from '@/components/data-table/features'
 import {
-  Table,
-  TableHeader,
-  TableRow,
-  TableHead,
-  TableBody,
-  TableCell
-} from '@/components/ui/table'
-import {
-  Trash2,
-  ChevronLeft,
-  ChevronRight,
-  Ellipsis,
-  Expand
-} from 'lucide-react'
-import { useState } from 'react'
-import { Filter } from 'lucide-react'
-import { format, parseISO } from 'date-fns'
-import { ptBR } from 'date-fns/locale'
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem
-} from '@/components/ui/dropdown-menu'
-import { GetAllBatchesResponse, GetOneBatchResponse } from '@/hooks/use-batches'
-import {
-  BatchesFilters,
-  BatchFiltersType
-} from '@/components/batches/batches-filters'
-import { BatchProductsList } from '@/components/batches/batch-products-list'
+  DetailActions,
+  DetailBody,
+  DetailDivider,
+  DetailFooter,
+  DetailHeader,
+  DetailList,
+  DetailListItem,
+  DetailPanel,
+  DetailRow,
+  DetailSection,
+  DetailStats,
+  DetailTotal
+} from '@/components/data-table/detail-panel'
+import { useRegisterCommandRecords } from '@/components/layout/command-menu'
+
+type BatchItem = GetOneBatchResponse['items'][number]
+
+export type BatchRow = GetOneBatchResponse & {
+  modelCount: number
+  cost: number
+  saleValue: number
+  averageCost: number
+  sortedItems: BatchItem[]
+}
 
 type BatchesTableProps = {
   batches: GetAllBatchesResponse
+  isLoading?: boolean
+  emptyState?: React.ReactNode
   onDelete?: (batch: GetOneBatchResponse) => void
-  batchesPerPage?: number
 }
+
+const PRODUCT_STATUS_BADGE: Record<string, string> = {
+  IN_STOCK: 'bg-badge-5 text-badge-text-5',
+  ASSIGNED: 'bg-badge-3 text-badge-text-3',
+  SOLD: 'bg-badge-4 text-badge-text-4'
+}
+
+const helper = createDataTableColumnHelper<BatchRow>()
 
 export function BatchesTable({
   batches,
-  onDelete,
-  batchesPerPage = 10
+  isLoading,
+  emptyState,
+  onDelete
 }: BatchesTableProps) {
-  const [filters, setFilters] = useState<BatchFiltersType>({})
-  const [isFiltersVisible, setIsFiltersVisible] = useState(false)
-  const [currentPage, setCurrentPage] = useState(1)
+  const t = useTranslations('BatchesTable')
+  const tStatus = useTranslations('ProductsTable.statuses')
+  const f = useFormatters()
+  const router = useRouter()
 
-  const filteredBatches = batches.filter((batch) => {
-    let match = true
-    if (filters.supplier) {
-      match =
-        match &&
-        batch.supplierName
-          ?.toLowerCase()
-          .includes(filters.supplier.toLowerCase())
-    }
-    if (filters.arrivalDate) {
-      // Comparar apenas a data (yyyy-MM-dd)
-      const filterDate = format(parseISO(filters.arrivalDate), 'yyyy-MM-dd')
-      const createdAt = batch.arrivalDate
-        ? format(new Date(batch.arrivalDate), 'yyyy-MM-dd')
-        : ''
-      match = match && createdAt === filterDate
-    }
-    return match
-  })
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredBatches.length / batchesPerPage)
+  const rows = useMemo<BatchRow[]>(
+    () =>
+      batches.map((batch) => {
+        const cost = Number(batch.totalCost.value) || 0
+        return {
+          ...batch,
+          modelCount: new Set(batch.items.map((item) => item.modelId)).size,
+          cost,
+          saleValue: batch.items.reduce(
+            (acc, item) =>
+              acc + (Number(item.salePrice.value) || 0) * (item.quantity || 1),
+            0
+          ),
+          averageCost: batch.totalItems ? cost / batch.totalItems : 0,
+          sortedItems: [...batch.items].sort((a, b) =>
+            (a.modelName?.value ?? '').localeCompare(b.modelName?.value ?? '')
+          )
+        }
+      }),
+    [batches]
   )
-  const paginatedBatches = filteredBatches.slice(
-    (currentPage - 1) * batchesPerPage,
-    currentPage * batchesPerPage
-  )
-  const emptyRows = batchesPerPage - paginatedBatches.length
 
-  const formatDate = (dateString: string) => {
-    try {
-      return format(parseISO(dateString), 'dd/MM/yyyy', { locale: ptBR })
-    } catch (_error) {
-      return 'Data inválida'
-    }
-  }
+  useRegisterCommandRecords(
+    rows.length
+      ? {
+          label: t('records'),
+          icon: PackageOpen,
+          records: rows.map((row) => ({
+            id: row.id,
+            label: `${row.supplierName} · ${f.date(row.arrivalDate)}`,
+            description: t('itemCount', { count: row.totalItems })
+          }))
+        }
+      : null
+  )
+
+  const columns = useMemo(
+    () =>
+      helper.columns([
+        helper.accessor('arrivalDate', {
+          header: t('arrivalDate'),
+          size: 150,
+          sortFn: 'datetime',
+          meta: {
+            label: t('arrivalDate'),
+            export: { format: 'date' },
+            filter: { variant: 'date' },
+            format: (v) => f.date(v as string)
+          },
+          cell: ({ getValue }) => (
+            <span className="font-medium tabular">{f.date(getValue())}</span>
+          )
+        }),
+        helper.accessor('supplierName', {
+          header: t('supplier'),
+          size: 240,
+          meta: { label: t('supplier'), filter: { variant: 'select' } },
+          cell: ({ getValue }) => {
+            const name = getValue() ?? '—'
+            return (
+              <span className="flex items-center gap-2.5">
+                <span className="bg-primary/10 text-primary flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
+                  {name.slice(0, 1).toUpperCase()}
+                </span>
+                <span className="truncate">{name}</span>
+              </span>
+            )
+          }
+        }),
+        helper.accessor('modelCount', {
+          header: t('models'),
+          size: 110,
+          meta: {
+            label: t('models'),
+            align: 'end',
+            export: { format: 'integer' },
+            format: (v) => f.number(v)
+          },
+          cell: ({ getValue }) => (
+            <span className="text-muted-foreground">
+              {f.number(getValue())}
+            </span>
+          )
+        }),
+        helper.accessor('totalItems', {
+          header: t('items'),
+          size: 110,
+          meta: {
+            label: t('items'),
+            align: 'end',
+            export: { format: 'integer' },
+            filter: { variant: 'range' },
+            footerSum: true,
+            format: (v) => f.number(v)
+          }
+        }),
+        helper.accessor('averageCost', {
+          header: t('averageCost'),
+          size: 140,
+          meta: {
+            label: t('averageCost'),
+            align: 'end',
+            export: { format: 'currency' },
+            format: f.currency
+          },
+          cell: ({ getValue }) => (
+            <span className="text-muted-foreground">
+              {f.currency(getValue())}
+            </span>
+          )
+        }),
+        helper.accessor('saleValue', {
+          header: t('saleValue'),
+          size: 150,
+          meta: {
+            label: t('saleValue'),
+            align: 'end',
+            export: { format: 'currency' },
+            footerSum: true,
+            format: f.currency
+          },
+          cell: ({ getValue }) => (
+            <span className="text-muted-foreground">
+              {f.currency(getValue())}
+            </span>
+          )
+        }),
+        helper.accessor('cost', {
+          header: t('totalCost'),
+          size: 160,
+          meta: {
+            label: t('totalCost'),
+            align: 'end',
+            export: { format: 'currency' },
+            filter: { variant: 'range', format: f.currencyCompact },
+            footerSum: true,
+            format: f.currency
+          },
+          cell: ({ getValue }) => (
+            <span className="font-medium">{f.currency(getValue())}</span>
+          )
+        })
+      ]),
+    [t, f]
+  )
+
+  const rowActions = (row: BatchRow): DataTableAction[] => [
+    {
+      id: 'products',
+      label: t('viewProducts'),
+      icon: Boxes,
+      onSelect: () => router.push('/home/products')
+    },
+    {
+      id: 'supplier',
+      label: t('viewSupplier'),
+      icon: Store,
+      onSelect: () => router.push('/home/suppliers')
+    },
+    ...(onDelete
+      ? [
+          {
+            id: 'delete',
+            label: t('delete'),
+            icon: Trash2,
+            destructive: true,
+            separator: true,
+            onSelect: () => onDelete(row)
+          }
+        ]
+      : [])
+  ]
 
   return (
-    <>
-      <div className="flex flex-col gap-4">
-        <Card>
-          <CardHeader className="pb-3">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <CardTitle className="text-lg sm:text-xl">
-                Gerenciamento de Lotes
-              </CardTitle>
-              <Button
-                variant={isFiltersVisible ? 'secondary' : 'outline'}
-                size="sm"
-                onClick={() => setIsFiltersVisible(!isFiltersVisible)}
-                className="w-full sm:w-auto"
-              >
-                <Filter className="mr-2 h-4 w-4" />
-                Filtros
-              </Button>
+    <DataTable
+      data={rows}
+      columns={columns}
+      getRowId={(row) => row.id}
+      storageKey="admin-batches"
+      exportFileName={t('exportFileName')}
+      isLoading={isLoading}
+      emptyState={emptyState}
+      searchPlaceholder={t('search')}
+      initialSorting={[{ id: 'arrivalDate', desc: true }]}
+      initialColumnVisibility={{ saleValue: false, averageCost: false }}
+      rowActions={rowActions}
+      detailLabel={(row) => `${row.supplierName} · ${f.date(row.arrivalDate)}`}
+      renderMobileItem={(row) => (
+        <div className="flex items-center gap-3">
+          <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
+            {(row.supplierName ?? '—').slice(0, 1).toUpperCase()}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-medium">{row.supplierName}</div>
+            <div className="text-muted-foreground text-xs tabular">
+              {f.date(row.arrivalDate)}
             </div>
-            <CardDescription>
-              Visualize, crie, edite e exclua lotes do catálogo
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isFiltersVisible && (
-              <BatchesFilters
-                onFilterChange={(f) => {
-                  setFilters(f)
-                  setCurrentPage(1)
-                }}
-                initialFilters={filters}
-              />
-            )}
-            <div className="overflow-x-auto rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="min-w-27.5">
-                      Data da chegada
-                    </TableHead>
-                    <TableHead className="min-w-30">Fornecedor</TableHead>
-                    <TableHead className="min-w-20">Produtos</TableHead>
-                    <TableHead className="min-w-25">Quantidade</TableHead>
-                    <TableHead className="min-w-30">Custo Total</TableHead>
-                    {onDelete && (
-                      <TableHead className="min-w-25 text-right">
-                        Ações
-                      </TableHead>
-                    )}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {paginatedBatches.length > 0 ? (
-                    <>
-                      {paginatedBatches.map((batch) => (
-                        <TableRow key={batch.id}>
-                          <TableCell>{formatDate(batch.arrivalDate)}</TableCell>
-                          <TableCell>{batch.supplierName}</TableCell>
-                          <TableCell>
-                            <BatchProductsList
-                              products={batch.items}
-                              trigger={
-                                <Button className="h-8 w-8" variant="outline">
-                                  <Expand className="h-4 w-4" />
-                                </Button>
-                              }
-                            />
-                          </TableCell>
-                          <TableCell>{batch.totalItems}</TableCell>
-                          <TableCell>
-                            {Number(batch.totalCost.value).toLocaleString(
-                              'pt-BR',
-                              {
-                                style: 'currency',
-                                currency: 'BRL'
-                              }
+          </div>
+          <div className="text-right">
+            <div className="text-sm font-semibold tabular">
+              {f.currency(row.cost)}
+            </div>
+            <div className="text-muted-foreground text-xs">
+              {t('itemCount', { count: row.totalItems })}
+            </div>
+          </div>
+        </div>
+      )}
+      renderDetail={(row, ctx) => (
+        <DetailPanel>
+          <DetailHeader
+            overline={t('overline')}
+            title={row.supplierName}
+            subtitle={t('arrivedOn', { date: f.date(row.arrivalDate) })}
+            onClose={ctx.close}
+            onNext={ctx.next}
+            onPrevious={ctx.previous}
+          />
+          <DetailStats
+            items={[
+              { label: t('arrival'), value: f.dateShort(row.arrivalDate) },
+              { label: t('items'), value: f.number(row.totalItems) },
+              { label: t('models'), value: f.number(row.modelCount) },
+              { label: t('since'), value: f.relative(row.arrivalDate) }
+            ]}
+          />
+          <DetailDivider />
+          <DetailBody>
+            <DetailSection
+              title={t('receivedItems')}
+              aside={
+                <>
+                  <span>{t('qty')}</span>
+                  <span>{t('unitCost')}</span>
+                </>
+              }
+            >
+              {row.sortedItems.length === 0 ? (
+                <p className="text-muted-foreground py-6 text-center text-sm">
+                  {t('noItems')}
+                </p>
+              ) : (
+                <DetailList>
+                  {row.sortedItems.map((item) => (
+                    <DetailListItem
+                      key={item.id}
+                      title={item.modelName?.value || t('noModel')}
+                      subtitle={
+                        <>
+                          <span className="tabular">
+                            {item.serialNumber.value}
+                          </span>
+                          <span
+                            className={cn(
+                              'rounded-full px-1.5 py-px text-[10px] font-medium',
+                              PRODUCT_STATUS_BADGE[item.status]
                             )}
-                          </TableCell>
-
-                          {onDelete && (
-                            <TableCell className="text-right">
-                              <DropdownMenu modal={false}>
-                                <DropdownMenuTrigger asChild>
-                                  <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    className="min-h-11 min-w-11"
-                                    aria-label="Ações"
-                                  >
-                                    <Ellipsis />
-                                  </Button>
-                                </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end">
-                                  <DropdownMenuItem
-                                    className="text-text-destructive"
-                                    onClick={() => onDelete(batch)}
-                                  >
-                                    <Trash2 className="mr-2 h-4 w-4" />
-                                    Excluir
-                                  </DropdownMenuItem>
-                                </DropdownMenuContent>
-                              </DropdownMenu>
-                            </TableCell>
-                          )}
-                        </TableRow>
-                      ))}
-                      {Array.from({
-                        length: emptyRows > 0 ? emptyRows : 0
-                      }).map((_, idx) => (
-                        <TableRow key={`empty-${idx}`}>
-                          <TableCell colSpan={6} style={{ height: 57 }} />
-                        </TableRow>
-                      ))}
-                    </>
-                  ) : (
-                    <TableRow>
-                      <TableCell colSpan={6} className="h-24 text-center">
-                        Nenhum lote encontrado
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-            {totalPages > 1 && (
-              <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row sm:justify-end">
-                <div className="text-sm">
-                  Página {currentPage} de {totalPages}
-                </div>
-                <ButtonGroup>
-                  <ButtonGroup>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        setCurrentPage((prev) => Math.max(prev - 1, 1))
+                          >
+                            {tStatus(item.status)}
+                          </span>
+                        </>
                       }
-                      disabled={currentPage === 1}
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                      <span className="sr-only">Página anterior</span>
-                    </Button>
-                  </ButtonGroup>
-                  <ButtonGroup>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                      }
-                      disabled={currentPage === totalPages}
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                      <span className="sr-only">Próxima página</span>
-                    </Button>
-                  </ButtonGroup>
-                </ButtonGroup>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </>
+                      quantity={item.quantity || 1}
+                      value={f.currency(item.unitCost.value)}
+                    />
+                  ))}
+                </DetailList>
+              )}
+            </DetailSection>
+          </DetailBody>
+          <DetailDivider />
+          <DetailFooter>
+            <DetailRow
+              label={t('averageCost')}
+              value={f.currency(row.averageCost)}
+            />
+            <DetailRow
+              label={t('saleValue')}
+              value={f.currency(row.saleValue)}
+              tone="accent"
+            />
+            <DetailTotal
+              label={t('totalCost')}
+              currency="R$"
+              value={f.amount(row.cost)}
+            />
+            <DetailActions actions={rowActions(row)} />
+          </DetailFooter>
+        </DetailPanel>
+      )}
+    />
   )
 }

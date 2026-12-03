@@ -15,7 +15,7 @@ import { Link } from '@/lib/i18n/navigation'
 import { isAdminAreaRole } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
 
-type BusinessRulesTopic =
+export type BusinessRulesTopic =
   | 'products'
   | 'models'
   | 'batches'
@@ -44,7 +44,13 @@ type TopicContent = {
  * Botão "Como funciona?" que abre as regras do assunto da tela. O conteúdo vem
  * de BusinessRules.topics.* (pt/en) e o link leva à seção certa da Ajuda.
  */
-export function BusinessRulesHelp({ topic }: { topic: BusinessRulesTopic }) {
+export function BusinessRulesHelp({
+  topic,
+  variant = 'button'
+}: {
+  topic: BusinessRulesTopic
+  variant?: 'button' | 'icon'
+}) {
   const t = useTranslations('BusinessRules')
   const role = useAuthStore((state) => state.user?.role)
   const content = t.raw(`topics.${topic}`) as TopicContent
@@ -56,16 +62,29 @@ export function BusinessRulesHelp({ topic }: { topic: BusinessRulesTopic }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          className="min-h-11 shrink-0 gap-2 px-3"
-          aria-label={label}
-          title={label}
-        >
-          <CircleQuestionMark className="size-5" aria-hidden="true" />
-          {t('button')}
-        </Button>
+        {variant === 'icon' ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="text-muted-foreground shrink-0"
+            aria-label={label}
+            title={label}
+          >
+            <CircleQuestionMark aria-hidden="true" />
+          </Button>
+        ) : (
+          <Button
+            type="button"
+            variant="outline"
+            className="min-h-11 shrink-0 gap-2 px-3"
+            aria-label={label}
+            title={label}
+          >
+            <CircleQuestionMark className="size-5" aria-hidden="true" />
+            {t('button')}
+          </Button>
+        )}
       </DialogTrigger>
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
