@@ -1,14 +1,10 @@
 import { SalesPage } from '@/components/sales/sales-page'
-import { PageBreadcrumbHeader } from '@/components/layout/page-breadcrumb-header'
-import { getTranslations } from 'next-intl/server'
+import { PageShell } from '@/components/layout/page-shell'
 
-export default async function AdminSalesPage() {
-  const t = await getTranslations('Admin-Sales')
-
+export default function AdminSalesPage() {
   return (
-    <>
-      <PageBreadcrumbHeader homeHref="/home" title={t('title')} />
+    <PageShell area="admin" pageId="sales" helpTopic="sales">
       <SalesPage />
-    </>
+    </PageShell>
   )
 }

@@ -1,14 +1,10 @@
 import { BatchesPage } from '@/components/batches/batches-page'
-import { PageBreadcrumbHeader } from '@/components/layout/page-breadcrumb-header'
-import { getTranslations } from 'next-intl/server'
+import { PageShell } from '@/components/layout/page-shell'
 
-export default async function AdminBatchesPage() {
-  const t = await getTranslations('Admin-Batches')
-
+export default function AdminBatchesPage() {
   return (
-    <>
-      <PageBreadcrumbHeader homeHref="/home" title={t('title')} />
+    <PageShell area="admin" pageId="batches" helpTopic="batches">
       <BatchesPage />
-    </>
+    </PageShell>
   )
 }

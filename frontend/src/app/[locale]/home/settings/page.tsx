@@ -1,14 +1,10 @@
 import { SettingsPage } from '@/components/settings/settings-page'
-import { PageBreadcrumbHeader } from '@/components/layout/page-breadcrumb-header'
-import { getTranslations } from 'next-intl/server'
+import { PageShell } from '@/components/layout/page-shell'
 
-export default async function AdminSettingsPage() {
-  const t = await getTranslations('Settings')
-
+export default function AdminSettingsPage() {
   return (
-    <>
-      <PageBreadcrumbHeader homeHref="/home" title={t('title')} />
+    <PageShell area="admin" pageId="settings" mode="scroll">
       <SettingsPage />
-    </>
+    </PageShell>
   )
 }

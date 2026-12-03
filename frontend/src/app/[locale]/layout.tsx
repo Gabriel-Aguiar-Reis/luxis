@@ -19,7 +19,7 @@ export default async function LocaleLayout({
     notFound()
   }
 
-  // Ensures nested Server Components (e.g. page.tsx and PageBreadcrumbHeader)
+  // Ensures nested Server Components (e.g. page.tsx)
   // resolve getTranslations()/getLocale() to this segment's locale instead of
   // silently falling back to the default locale.
   setRequestLocale(locale)

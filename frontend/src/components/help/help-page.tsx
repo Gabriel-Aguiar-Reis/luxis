@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { CircleHelp, Search, Sparkles, X } from 'lucide-react'
+import { Search, Sparkles, X } from 'lucide-react'
 import {
   Accordion,
   AccordionContent,
@@ -45,10 +45,8 @@ function SectionTitle({
   intro?: string
 }) {
   return (
-    <div id={id} className="scroll-mt-20 space-y-1">
-      <h2 className="text-xl font-semibold tracking-tight sm:text-2xl">
-        {title}
-      </h2>
+    <div id={id} className="scroll-mt-36 space-y-1">
+      <h2 className="text-lg font-semibold tracking-tight">{title}</h2>
       {intro && <p className="text-muted-foreground text-sm">{intro}</p>}
     </div>
   )
@@ -134,18 +132,11 @@ export function HelpPage({ area }: HelpPageProps) {
   ]
 
   return (
-    <div className="mx-auto w-full max-w-3xl flex-1 space-y-6 p-4 pb-10">
-      <div className="space-y-1">
-        <h1 className="flex items-center gap-2 text-2xl font-bold tracking-tight sm:text-3xl">
-          <CircleHelp className="text-primary size-6 shrink-0" />
-          {t('title')}
-        </h1>
-        <p className="text-muted-foreground text-sm sm:text-base">
-          {t(subtitleKey)}
-        </p>
-      </div>
-
-      <div className="space-y-3">
+    <div className="mx-auto w-full max-w-3xl px-4 pb-10">
+      <p className="text-muted-foreground pt-4 pb-3 text-sm">
+        {t(subtitleKey)}
+      </p>
+      <div className="bg-background/95 sticky top-0 z-10 -mx-4 space-y-2 border-b px-4 py-2 backdrop-blur">
         <div className="relative">
           <Search
             className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
@@ -157,14 +148,14 @@ export function HelpPage({ area }: HelpPageProps) {
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t('searchPlaceholder')}
             aria-label={t('searchLabel')}
-            className="h-11 pr-11 pl-9 text-base"
+            className="h-10 pr-11 pl-9"
           />
           {searching && (
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="absolute top-1/2 right-0.5 size-10 -translate-y-1/2"
+              className="absolute top-1/2 right-0.5 size-9 -translate-y-1/2"
               onClick={() => setQuery('')}
               aria-label={t('clearSearch')}
             >
@@ -174,13 +165,13 @@ export function HelpPage({ area }: HelpPageProps) {
         </div>
         <nav
           aria-label={t('title')}
-          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
+          className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]"
         >
           {navItems.map((item) => (
             <a
               key={item.id}
               href={`#${item.id}`}
-              className="bg-muted hover:bg-muted/70 inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-medium"
+              className="bg-muted hover:bg-muted/70 inline-flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-sm font-medium md:min-h-8"
             >
               {item.label}
             </a>
@@ -188,184 +179,186 @@ export function HelpPage({ area }: HelpPageProps) {
         </nav>
       </div>
 
-      {nothingFound && (
-        <p className="text-muted-foreground rounded-md border border-dashed p-6 text-center text-sm">
-          {t('searchEmpty')}
-        </p>
-      )}
+      <div className="space-y-8 pt-6">
+        {nothingFound && (
+          <p className="text-muted-foreground rounded-md border border-dashed p-6 text-center text-sm">
+            {t('searchEmpty')}
+          </p>
+        )}
 
-      {filtered.flow.length > 0 && (
-        <section className="space-y-4">
-          <SectionTitle
-            id="how-it-works"
-            title={t('flow.title')}
-            intro={t('flow.intro')}
-          />
-          <ol className="relative space-y-0">
-            {filtered.flow.map(({ step, index }, position) => {
-              const isLastItem = position === filtered.flow.length - 1
-              return (
-                <li key={step.title} className="relative flex gap-3 pb-6">
-                  {!isLastItem && (
+        {filtered.flow.length > 0 && (
+          <section className="space-y-4">
+            <SectionTitle
+              id="how-it-works"
+              title={t('flow.title')}
+              intro={t('flow.intro')}
+            />
+            <ol className="relative space-y-0">
+              {filtered.flow.map(({ step, index }, position) => {
+                const isLastItem = position === filtered.flow.length - 1
+                return (
+                  <li key={step.title} className="relative flex gap-3 pb-6">
+                    {!isLastItem && (
+                      <span
+                        className="bg-border absolute top-9 bottom-0 left-4 w-px"
+                        aria-hidden="true"
+                      />
+                    )}
                     <span
-                      className="bg-border absolute top-9 bottom-0 left-4 w-px"
+                      className="bg-primary text-primary-foreground z-10 flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
                       aria-hidden="true"
-                    />
-                  )}
-                  <span
-                    className="bg-primary text-primary-foreground z-10 flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold"
-                    aria-hidden="true"
-                  >
-                    {index + 1}
-                  </span>
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <h3 className="pt-1 text-base font-semibold">
-                      <span className="sr-only">
-                        {t('flow.stepLabel', { number: index + 1 })}:{' '}
-                      </span>
-                      {step.title}
-                    </h3>
-                    <p className="text-muted-foreground text-sm leading-relaxed">
-                      {step.what}
-                    </p>
-                    <p className="bg-muted inline-block max-w-full rounded-md px-2.5 py-1.5 text-xs leading-snug">
-                      <span className="text-muted-foreground">
-                        {t('flow.pieceLabel')}{' '}
-                      </span>
-                      <span className="font-medium">{step.piece}</span>
-                    </p>
-                  </div>
-                </li>
-              )
-            })}
-          </ol>
-        </section>
-      )}
+                    >
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <h3 className="pt-1 text-base font-semibold">
+                        <span className="sr-only">
+                          {t('flow.stepLabel', { number: index + 1 })}:{' '}
+                        </span>
+                        {step.title}
+                      </h3>
+                      <p className="text-muted-foreground text-sm leading-relaxed">
+                        {step.what}
+                      </p>
+                      <p className="bg-muted inline-block max-w-full rounded-md px-2.5 py-1.5 text-xs leading-snug">
+                        <span className="text-muted-foreground">
+                          {t('flow.pieceLabel')}{' '}
+                        </span>
+                        <span className="font-medium">{step.piece}</span>
+                      </p>
+                    </div>
+                  </li>
+                )
+              })}
+            </ol>
+          </section>
+        )}
 
-      {filtered.howTo.length > 0 && (
-        <section className="space-y-3">
-          <SectionTitle
-            id="how-to"
-            title={t('howTo.title')}
-            intro={t('howTo.intro')}
-          />
-          <Accordion
-            type="multiple"
-            value={
-              searching
-                ? filtered.howTo.map(({ index }) => `howto-${index}`)
-                : openItems
-            }
-            onValueChange={searching ? undefined : setOpenItems}
-            className="rounded-lg border px-3"
-          >
-            {filtered.howTo.map(({ item, index }) => (
-              <AccordionItem key={item.title} value={`howto-${index}`}>
-                <AccordionTrigger className="min-h-11 text-left text-sm font-medium sm:text-base">
-                  {item.title}
-                </AccordionTrigger>
-                <AccordionContent>
-                  <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed">
-                    {item.steps.map((stepText) => (
-                      <li key={stepText}>{stepText}</li>
-                    ))}
-                  </ol>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        </section>
-      )}
+        {filtered.howTo.length > 0 && (
+          <section className="space-y-3">
+            <SectionTitle
+              id="how-to"
+              title={t('howTo.title')}
+              intro={t('howTo.intro')}
+            />
+            <Accordion
+              type="multiple"
+              value={
+                searching
+                  ? filtered.howTo.map(({ index }) => `howto-${index}`)
+                  : openItems
+              }
+              onValueChange={searching ? undefined : setOpenItems}
+              className="rounded-lg border px-3"
+            >
+              {filtered.howTo.map(({ item, index }) => (
+                <AccordionItem key={item.title} value={`howto-${index}`}>
+                  <AccordionTrigger className="min-h-11 text-left text-sm font-medium sm:text-base">
+                    {item.title}
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <ol className="list-decimal space-y-2 pl-5 text-sm leading-relaxed">
+                      {item.steps.map((stepText) => (
+                        <li key={stepText}>{stepText}</li>
+                      ))}
+                    </ol>
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </section>
+        )}
 
-      {filtered.statusGroups.length > 0 && (
-        <section className="space-y-3">
-          <SectionTitle
-            id="statuses"
-            title={t('status.title')}
-            intro={t('status.intro')}
-          />
-          <div className="space-y-4">
-            {filtered.statusGroups.map(({ group, items }) => (
-              <Card
-                key={group.id}
-                id={`status-${group.id}`}
-                className="scroll-mt-20"
-              >
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-base">{group.title}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <dl className="divide-y">
-                    {items.map((item) => (
-                      <div
-                        key={item.name}
-                        className="space-y-1 py-3 first:pt-0 last:pb-0"
-                      >
-                        <dt>
-                          <span className="bg-muted inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold">
-                            {item.name}
-                          </span>
-                        </dt>
-                        <dd className="text-muted-foreground text-sm leading-relaxed">
-                          {item.meaning}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </section>
-      )}
+        {filtered.statusGroups.length > 0 && (
+          <section className="space-y-3">
+            <SectionTitle
+              id="statuses"
+              title={t('status.title')}
+              intro={t('status.intro')}
+            />
+            <div className="space-y-4">
+              {filtered.statusGroups.map(({ group, items }) => (
+                <Card
+                  key={group.id}
+                  id={`status-${group.id}`}
+                  className="scroll-mt-20"
+                >
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base">{group.title}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <dl className="divide-y">
+                      {items.map((item) => (
+                        <div
+                          key={item.name}
+                          className="space-y-1 py-3 first:pt-0 last:pb-0"
+                        >
+                          <dt>
+                            <span className="bg-muted inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold">
+                              {item.name}
+                            </span>
+                          </dt>
+                          <dd className="text-muted-foreground text-sm leading-relaxed">
+                            {item.meaning}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </section>
+        )}
 
-      {filtered.faq.length > 0 && (
-        <section className="space-y-3">
-          <SectionTitle id="faq" title={t('faq.title')} />
-          <Accordion
-            type="multiple"
-            value={
-              searching
-                ? filtered.faq.map(({ index }) => `faq-${index}`)
-                : openItems
-            }
-            onValueChange={searching ? undefined : setOpenItems}
-            className="rounded-lg border px-3"
-          >
-            {filtered.faq.map(({ item, index }) => (
-              <AccordionItem key={item.q} value={`faq-${index}`}>
-                <AccordionTrigger className="min-h-11 text-left text-sm font-medium sm:text-base">
-                  {item.q}
-                </AccordionTrigger>
-                <AccordionContent>
-                  <p className="text-sm leading-relaxed">{item.a}</p>
-                </AccordionContent>
-              </AccordionItem>
-            ))}
-          </Accordion>
-        </section>
-      )}
+        {filtered.faq.length > 0 && (
+          <section className="space-y-3">
+            <SectionTitle id="faq" title={t('faq.title')} />
+            <Accordion
+              type="multiple"
+              value={
+                searching
+                  ? filtered.faq.map(({ index }) => `faq-${index}`)
+                  : openItems
+              }
+              onValueChange={searching ? undefined : setOpenItems}
+              className="rounded-lg border px-3"
+            >
+              {filtered.faq.map(({ item, index }) => (
+                <AccordionItem key={item.q} value={`faq-${index}`}>
+                  <AccordionTrigger className="min-h-11 text-left text-sm font-medium sm:text-base">
+                    {item.q}
+                  </AccordionTrigger>
+                  <AccordionContent>
+                    <p className="text-sm leading-relaxed">{item.a}</p>
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </section>
+        )}
 
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Sparkles className="size-4" />
-            {t('tourTitle')}
-          </CardTitle>
-          <CardDescription>{t('tourDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-11 w-full sm:w-auto"
-            onClick={startOnboarding}
-          >
-            <Sparkles className="mr-2 size-4" />
-            {t('tourButton')}
-          </Button>
-        </CardContent>
-      </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Sparkles className="size-4" />
+              {t('tourTitle')}
+            </CardTitle>
+            <CardDescription>{t('tourDescription')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 w-full sm:w-auto"
+              onClick={startOnboarding}
+            >
+              <Sparkles className="mr-2 size-4" />
+              {t('tourButton')}
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
     </div>
   )
 }

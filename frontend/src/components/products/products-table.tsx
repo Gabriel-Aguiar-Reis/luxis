@@ -1,399 +1,538 @@
-import { ProductFilters } from '@/components/products/product-filters'
-import { Button } from '@/components/ui/button'
-import { ButtonGroup } from '@/components/ui/button-group'
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent
-} from '@/components/ui/card'
-import {
-  Table,
-  TableHeader,
-  TableRow,
-  TableHead,
-  TableBody,
-  TableCell
-} from '@/components/ui/table'
-import { Category, Product, ProductModel, ProductStatus } from '@/lib/api-types'
-import { Filter, FileEdit, ChevronLeft, ChevronRight } from 'lucide-react'
-import { useAuthStore } from '@/stores/use-auth-store'
-import { useLocale, useTranslations } from 'next-intl'
-import { cloudinaryThumb } from '@/lib/cloudinary'
+'use client'
 
-type ProductFiltersType = {
-  serialNumber?: string
-  status?: ProductStatus
-  categoryId?: string
-  modelId?: string
-  minPrice?: number
-  maxPrice?: number
+import { useMemo } from 'react'
+import { Gem, ImageOff, PackageOpen, Pencil, ShoppingBag } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import type {
+  Category,
+  Product,
+  ProductModel,
+  ProductStatus
+} from '@/lib/api-types'
+import type { GetAllBatchesResponse } from '@/hooks/use-batches'
+import { cloudinaryThumb } from '@/lib/cloudinary'
+import { useFormatters } from '@/lib/use-formatters'
+import { useRouter } from '@/lib/i18n/navigation'
+import { cn } from '@/lib/utils'
+import {
+  type DataTableAction,
+  DataTable
+} from '@/components/data-table/data-table'
+import { createDataTableColumnHelper } from '@/components/data-table/features'
+import {
+  DetailActions,
+  DetailBody,
+  DetailDivider,
+  DetailField,
+  DetailFooter,
+  DetailHeader,
+  DetailPanel,
+  DetailRow,
+  DetailSection,
+  DetailStamp,
+  DetailStats,
+  DetailTotal,
+  IconAction
+} from '@/components/data-table/detail-panel'
+import { useRegisterCommandRecords } from '@/components/layout/command-menu'
+
+/** Quem está com a peça segundo o último romaneio/transferência. */
+export type ProductHolder = { name: string; since: string }
+
+export type ProductRow = Product & {
+  serial: string
+  modelName: string
+  categoryName: string
+  photoUrl: string | null
+  cost: number
+  price: number
+  margin: number
+  arrivalDate: string | null
+  supplierName: string
+  holderName: string
+  holderSince: string | null
 }
 
 type ProductsTableProps = {
+  variant: 'admin' | 'reseller'
+  products: Product[]
   productModels: ProductModel[]
   categories: Category[]
-  products: Product[]
-  productsPerPage?: number
-  handleEditProduct: (product: Product) => void
+  batches?: GetAllBatchesResponse
+  holders?: Map<string, ProductHolder>
+  isLoading?: boolean
+  emptyState?: React.ReactNode
+  onEdit?: (product: Product) => void
+  onSell?: (product: Product) => void
 }
 
-import { useState } from 'react'
+const STATUS_STYLES: Record<
+  ProductStatus,
+  { badge: string; dot: string; tone: 'success' | 'info' | 'neutral' }
+> = {
+  IN_STOCK: {
+    badge: 'bg-badge-5 text-badge-text-5',
+    dot: 'bg-badge-text-5',
+    tone: 'success'
+  },
+  ASSIGNED: {
+    badge: 'bg-badge-3 text-badge-text-3',
+    dot: 'bg-badge-text-3',
+    tone: 'info'
+  },
+  SOLD: {
+    badge: 'bg-badge-4 text-badge-text-4',
+    dot: 'bg-badge-text-4',
+    tone: 'neutral'
+  }
+}
+
+const STATUSES: ProductStatus[] = ['IN_STOCK', 'ASSIGNED', 'SOLD']
+
+const helper = createDataTableColumnHelper<ProductRow>()
+
+function ProductThumb({
+  row,
+  className
+}: {
+  row: ProductRow
+  className?: string
+}) {
+  return row.photoUrl ? (
+    <img
+      src={cloudinaryThumb(row.photoUrl)}
+      alt={row.modelName}
+      loading="lazy"
+      decoding="async"
+      className={cn('shrink-0 rounded-md object-cover', className)}
+    />
+  ) : (
+    <span
+      className={cn(
+        'bg-muted text-muted-foreground flex shrink-0 items-center justify-center rounded-md',
+        className
+      )}
+    >
+      <ImageOff className="size-4" />
+    </span>
+  )
+}
 
 export function ProductsTable({
+  variant,
+  products,
   productModels,
   categories,
-  products,
-  productsPerPage = 10,
-  handleEditProduct
+  batches,
+  holders,
+  isLoading,
+  emptyState,
+  onEdit,
+  onSell
 }: ProductsTableProps) {
-  const locale = useLocale()
   const t = useTranslations('ProductsTable')
-  const { user } = useAuthStore()
-  const [isFiltersVisible, setIsFiltersVisible] = useState(false)
-  const [filters, setFilters] = useState<ProductFiltersType>({})
-  const [currentPage, setCurrentPage] = useState(1)
+  const f = useFormatters()
+  const router = useRouter()
+  const isAdmin = variant === 'admin'
 
-  const applyFilters = (products: Product[], filters: ProductFiltersType) => {
-    let filteredProducts = [...products]
-    let filteredModels = [...productModels]
+  const statusLabel = (status: ProductStatus) => t(`statuses.${status}`)
 
-    if (filters.serialNumber) {
-      filteredProducts = filteredProducts.filter((product) =>
-        product.serialNumber.value
-          .toLowerCase()
-          .includes(filters.serialNumber!.toLowerCase())
-      )
-    }
-
-    if (filters.status) {
-      filteredProducts = filteredProducts.filter(
-        (product) => product.status === filters.status
-      )
-    }
-
-    if (filters.modelId) {
-      filteredProducts = filteredProducts.filter(
-        (product) => product.modelId === filters.modelId
-      )
-    }
-
-    if (filters.categoryId) {
-      filteredModels = filteredModels.filter(
-        (model) => model.categoryId === filters.categoryId
-      )
-      filteredProducts = filteredProducts.filter(
-        (product) =>
-          product.modelId &&
-          filteredModels.some((m) => m.id === product.modelId)
-      )
-    }
-
-    return filteredProducts
-  }
-
-  const filteredProducts = applyFilters(products, filters)
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredProducts.length / productsPerPage)
-  )
-  const paginatedProducts = filteredProducts.slice(
-    (currentPage - 1) * productsPerPage,
-    currentPage * productsPerPage
-  )
-  const emptyRows = productsPerPage - paginatedProducts.length
-  const currencyFormatter = new Intl.NumberFormat(
-    locale === 'en' ? 'en-US' : 'pt-BR',
-    { style: 'currency', currency: 'BRL' }
-  )
-  const formatStatus = (status: ProductStatus) => {
-    const statusMap: Record<
-      ProductStatus,
-      { label: string; className: string }
-    > = {
-      IN_STOCK: {
-        label: t('statuses.IN_STOCK'),
-        className: 'bg-[var(--badge-5)] text-[var(--badge-text-5)]'
-      },
-      ASSIGNED: {
-        label: t('statuses.ASSIGNED'),
-        className: 'bg-[var(--badge-3)] text-[var(--badge-text-3)]'
-      },
-      SOLD: {
-        label: t('statuses.SOLD'),
-        className: 'bg-[var(--badge-4)] text-[var(--badge-text-4)]'
+  const rows = useMemo<ProductRow[]>(() => {
+    const modelsById = new Map(productModels.map((m) => [m.id, m]))
+    const categoryNames = new Map(categories.map((c) => [c.id, c.name.value]))
+    const batchesById = new Map((batches ?? []).map((b) => [b.id, b]))
+    return products.map((product) => {
+      const model = modelsById.get(product.modelId)
+      const batch = batchesById.get(product.batchId)
+      const holder = holders?.get(product.id)
+      const cost = Number(product.unitCost.value) || 0
+      const price = Number(product.salePrice.value) || 0
+      let holderName: string
+      if (!isAdmin) {
+        holderName =
+          product.status === 'SOLD' ? t('holder.sold') : t('holder.you')
+      } else if (product.status === 'IN_STOCK') {
+        holderName = t('holder.stock')
+      } else if (product.status === 'SOLD') {
+        holderName = holder
+          ? t('holder.soldBy', { name: holder.name })
+          : t('holder.sold')
+      } else {
+        holderName = holder?.name ?? t('holder.reseller')
       }
-    }
-    const { label, className } = statusMap[status] || {
-      label: status,
-      className: ''
-    }
-    return (
-      <span
-        className={`rounded-full px-2 py-1 text-xs font-medium ${className}`}
-      >
-        {label}
-      </span>
-    )
-  }
+      return {
+        ...product,
+        serial: product.serialNumber.value,
+        modelName: model?.name.value ?? '—',
+        categoryName: model
+          ? (categoryNames.get(model.categoryId) ?? '—')
+          : '—',
+        photoUrl: model?.photoUrl?.value || null,
+        cost,
+        price,
+        margin: price - cost,
+        arrivalDate: batch?.arrivalDate ?? null,
+        supplierName: batch?.supplierName ?? '—',
+        holderName,
+        holderSince:
+          product.status === 'IN_STOCK' ? null : (holder?.since ?? null)
+      }
+    })
+  }, [products, productModels, categories, batches, holders, isAdmin, t])
+
+  useRegisterCommandRecords(
+    rows.length
+      ? {
+          label: t('records'),
+          icon: Gem,
+          records: rows.map((row) => ({
+            id: row.id,
+            label: row.serial,
+            description: `${row.modelName} · ${statusLabel(row.status)}`
+          }))
+        }
+      : null
+  )
+
+  const columns = useMemo(
+    () =>
+      helper.columns([
+        helper.accessor('serial', {
+          header: t('serialNumber'),
+          size: 190,
+          meta: { label: t('serialNumber') },
+          cell: ({ getValue }) => (
+            <span className="font-medium tabular">{getValue()}</span>
+          )
+        }),
+        helper.accessor('modelName', {
+          header: t('model'),
+          size: 240,
+          meta: { label: t('model'), filter: { variant: 'select' } },
+          cell: ({ row }) => (
+            <span className="flex items-center gap-2.5">
+              <ProductThumb row={row.original} className="size-8" />
+              <span className="truncate">{row.original.modelName}</span>
+            </span>
+          )
+        }),
+        helper.accessor('categoryName', {
+          header: t('category'),
+          size: 150,
+          meta: { label: t('category'), filter: { variant: 'select' } },
+          cell: ({ getValue }) => (
+            <span className="text-muted-foreground">{getValue()}</span>
+          )
+        }),
+        helper.accessor('status', {
+          header: t('status'),
+          size: 180,
+          meta: {
+            label: t('status'),
+            format: (v) => statusLabel(v as ProductStatus),
+            export: { value: (row: ProductRow) => statusLabel(row.status) },
+            filter: {
+              variant: 'select',
+              options: STATUSES.map((status) => ({
+                label: statusLabel(status),
+                value: status,
+                dotClassName: STATUS_STYLES[status].dot
+              }))
+            }
+          },
+          cell: ({ getValue }) => {
+            const status = getValue()
+            return (
+              <span
+                className={cn(
+                  'rounded-full px-2 py-0.5 text-xs font-medium',
+                  STATUS_STYLES[status]?.badge
+                )}
+              >
+                {statusLabel(status)}
+              </span>
+            )
+          }
+        }),
+        ...(isAdmin
+          ? [
+              helper.accessor('holderName', {
+                header: t('holderLabel'),
+                size: 190,
+                meta: {
+                  label: t('holderLabel'),
+                  filter: { variant: 'select' }
+                },
+                cell: ({ getValue }) => (
+                  <span className="text-muted-foreground truncate">
+                    {getValue()}
+                  </span>
+                )
+              }),
+              helper.accessor('supplierName', {
+                header: t('supplier'),
+                size: 180,
+                meta: { label: t('supplier'), filter: { variant: 'select' } },
+                cell: ({ getValue }) => (
+                  <span className="text-muted-foreground truncate">
+                    {getValue()}
+                  </span>
+                )
+              }),
+              helper.accessor('arrivalDate', {
+                header: t('arrivalDate'),
+                size: 140,
+                sortFn: 'datetime',
+                sortUndefined: 'last',
+                meta: {
+                  label: t('arrivalDate'),
+                  export: { format: 'date' },
+                  filter: { variant: 'date' },
+                  format: (v) => f.date(v as string)
+                },
+                cell: ({ getValue }) => (
+                  <span className="text-muted-foreground">
+                    {f.date(getValue())}
+                  </span>
+                )
+              })
+            ]
+          : []),
+        ...(isAdmin
+          ? [
+              helper.accessor('cost', {
+                header: t('unitCost'),
+                size: 140,
+                meta: {
+                  label: t('unitCost'),
+                  align: 'end',
+                  export: { format: 'currency' },
+                  footerSum: true,
+                  format: f.currency
+                },
+                cell: ({ getValue }) => (
+                  <span className="text-muted-foreground">
+                    {f.currency(getValue())}
+                  </span>
+                )
+              })
+            ]
+          : []),
+        helper.accessor('price', {
+          header: t('salePrice'),
+          size: 150,
+          meta: {
+            label: t('salePrice'),
+            align: 'end',
+            export: { format: 'currency' },
+            filter: { variant: 'range', format: f.currencyCompact },
+            footerSum: true,
+            format: f.currency
+          },
+          cell: ({ getValue }) => (
+            <span className="font-medium">{f.currency(getValue())}</span>
+          )
+        }),
+        ...(isAdmin
+          ? [
+              helper.accessor('margin', {
+                header: t('margin'),
+                size: 140,
+                meta: {
+                  label: t('margin'),
+                  align: 'end',
+                  export: { format: 'currency' },
+                  footerSum: true,
+                  format: f.currency
+                },
+                cell: ({ getValue }) => (
+                  <span className="text-muted-foreground">
+                    {f.currency(getValue())}
+                  </span>
+                )
+              })
+            ]
+          : [])
+      ]),
+    [t, f, isAdmin]
+  )
+
+  const rowActions = (row: ProductRow): DataTableAction[] => [
+    ...(onSell
+      ? [
+          {
+            id: 'sell',
+            label: t('sell'),
+            icon: ShoppingBag,
+            primary: true,
+            disabled: row.status !== 'ASSIGNED',
+            onSelect: () => onSell(row)
+          }
+        ]
+      : []),
+    ...(onEdit
+      ? [
+          {
+            id: 'edit',
+            label: t('edit'),
+            icon: Pencil,
+            primary: true,
+            disabled: row.status === 'SOLD',
+            onSelect: () => onEdit(row)
+          }
+        ]
+      : []),
+    ...(isAdmin
+      ? [
+          {
+            id: 'batch',
+            label: t('viewBatch'),
+            icon: PackageOpen,
+            onSelect: () => router.push('/home/batches')
+          }
+        ]
+      : [])
+  ]
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <CardTitle className="text-lg sm:text-xl">
-              {t('managementTitle')}
-            </CardTitle>
-            <Button
-              variant={isFiltersVisible ? 'secondary' : 'outline'}
-              size="sm"
-              onClick={() => setIsFiltersVisible(!isFiltersVisible)}
-              className="w-full sm:w-auto"
-            >
-              <Filter className="mr-2 h-4 w-4" />
-              {t('filters')}
-            </Button>
+    <DataTable
+      data={rows}
+      columns={columns}
+      getRowId={(row) => row.id}
+      storageKey={isAdmin ? 'admin-products' : 'reseller-inventory'}
+      exportFileName={t(isAdmin ? 'exportFileName' : 'exportFileNameReseller')}
+      isLoading={isLoading}
+      emptyState={emptyState}
+      searchPlaceholder={t('search')}
+      initialSorting={[
+        { id: isAdmin ? 'arrivalDate' : 'serial', desc: isAdmin }
+      ]}
+      initialColumnVisibility={{
+        categoryName: false,
+        margin: false,
+        ...(isAdmin ? { supplierName: false } : {})
+      }}
+      rowActions={rowActions}
+      detailLabel={(row) => row.serial}
+      views={[
+        { id: 'all', label: t('views.all') },
+        ...STATUSES.map((status) => ({
+          id: status,
+          label: statusLabel(status),
+          filter: (row: ProductRow) => row.status === status
+        }))
+      ]}
+      renderMobileItem={(row) => (
+        <div className="flex items-center gap-3">
+          <ProductThumb row={row} className="size-11" />
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-medium">{row.modelName}</div>
+            <div className="text-muted-foreground truncate text-xs tabular">
+              {row.serial}
+            </div>
           </div>
-          <CardDescription>{t('managementDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {isFiltersVisible && (
-              <ProductFilters
-                onFilterChange={(newFilters) => {
-                  setFilters(newFilters)
-                  setCurrentPage(1)
-                }}
-                initialFilters={filters}
-                categories={categories}
-                productModels={productModels}
-              />
-            )}
-
-            <>
-              {/* Mobile: cards */}
-              <div className="flex flex-col gap-2 md:hidden">
-                {paginatedProducts.length > 0 ? (
-                  paginatedProducts.map((product) => {
-                    const model = productModels.find(
-                      (m) => m.id === product.modelId
-                    )
-                    return (
-                      <div
-                        key={product.id}
-                        className="flex items-center gap-3 rounded-lg border p-3"
-                      >
-                        {model?.photoUrl ? (
-                          <img
-                            src={cloudinaryThumb(model.photoUrl.value, 160)}
-                            alt={model.name.value}
-                            width={56}
-                            height={56}
-                            loading="lazy"
-                            decoding="async"
-                            className="size-14 shrink-0 rounded-md object-cover"
-                          />
-                        ) : (
-                          <div className="bg-muted text-muted-foreground flex size-14 shrink-0 items-center justify-center rounded-md text-center text-[10px] leading-tight">
-                            {t('noPhoto')}
-                          </div>
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-sm font-medium">
-                            {model ? model.name.value : '-'}
-                          </div>
-                          <div className="text-muted-foreground truncate text-xs">
-                            {t('serialNumber')}: {product.serialNumber.value}
-                          </div>
-                          <div className="mt-1 flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-semibold">
-                              {currencyFormatter.format(
-                                Number(product.salePrice.value)
-                              )}
-                            </span>
-                            {formatStatus(product.status)}
-                          </div>
-                        </div>
-                        {user?.role !== 'RESELLER' &&
-                          product.status !== 'SOLD' && (
-                            <Button
-                              variant="outline"
-                              size="icon"
-                              onClick={() => handleEditProduct(product)}
-                            >
-                              <FileEdit className="h-4 w-4" />
-                              <span className="sr-only">{t('edit')}</span>
-                            </Button>
-                          )}
-                      </div>
-                    )
-                  })
-                ) : (
-                  <p className="text-muted-foreground py-6 text-center text-sm">
-                    {t('noProductsFound')}
-                  </p>
-                )}
-              </div>
-              <div className="hidden overflow-x-auto rounded-md border md:block">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="min-w-25">
-                        {t('serialNumber')}
-                      </TableHead>
-                      <TableHead className="min-w-20">{t('photo')}</TableHead>
-                      <TableHead className="min-w-30">{t('model')}</TableHead>
-                      <TableHead className="min-w-25">
-                        {t('unitCost')}
-                      </TableHead>
-                      <TableHead className="min-w-25">
-                        {t('salePrice')}
-                      </TableHead>
-                      <TableHead className="min-w-25">{t('status')}</TableHead>
-                      <TableHead className="min-w-25 text-right">
-                        {t('actions')}
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginatedProducts.length > 0 ? (
-                      <>
-                        {paginatedProducts.map((product) => {
-                          const model = productModels.find(
-                            (m) => m.id === product.modelId
-                          )
-                          return (
-                            <TableRow key={product.id}>
-                              <TableCell className="font-medium">
-                                {product.serialNumber.value}
-                              </TableCell>
-                              <TableCell>
-                                {model?.photoUrl ? (
-                                  <img
-                                    src={cloudinaryThumb(model.photoUrl.value)}
-                                    alt={model.name.value}
-                                    width={40}
-                                    height={40}
-                                    loading="lazy"
-                                    decoding="async"
-                                    className="h-10 w-10 rounded object-cover"
-                                  />
-                                ) : (
-                                  <span className="text-muted-foreground text-xs">
-                                    {t('noPhoto')}
-                                  </span>
-                                )}
-                              </TableCell>
-                              <TableCell>
-                                {model ? model.name.value : '-'}
-                              </TableCell>
-                              <TableCell>
-                                {currencyFormatter.format(
-                                  Number(product.unitCost.value)
-                                )}
-                              </TableCell>
-                              <TableCell>
-                                {currencyFormatter.format(
-                                  Number(product.salePrice.value)
-                                )}
-                              </TableCell>
-                              <TableCell>
-                                {formatStatus(product.status)}
-                              </TableCell>
-                              <TableCell className="text-right">
-                                <div className="flex justify-end gap-2">
-                                  {user?.role !== 'RESELLER' &&
-                                    product.status !== 'SOLD' && (
-                                      <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={() =>
-                                          handleEditProduct(product)
-                                        }
-                                      >
-                                        <FileEdit className="h-4 w-4" />
-                                        <span className="sr-only">
-                                          {t('edit')}
-                                        </span>
-                                      </Button>
-                                    )}
-                                  {/* <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      onClick={() =>
-                                        handleDeleteProduct(product.id)
-                                      }
-                                    >
-                                      <Trash2 className="h-4 w-4" />
-                                      <span className="sr-only">Excluir</span>
-                                    </Button> */}
-                                </div>
-                              </TableCell>
-                            </TableRow>
-                          )
-                        })}
-                        {Array.from({
-                          length: emptyRows > 0 ? emptyRows : 0
-                        }).map((_, idx) => (
-                          <TableRow key={`empty-${idx}`}>
-                            <TableCell colSpan={7} style={{ height: 57 }} />
-                          </TableRow>
-                        ))}
-                      </>
-                    ) : (
-                      <TableRow>
-                        <TableCell colSpan={7} className="h-24 text-center">
-                          {t('noProductsFound')}
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {totalPages > 1 && (
-                <div className="flex flex-col items-center justify-between gap-3 sm:flex-row sm:justify-end">
-                  <div className="text-sm">
-                    {t('page', { current: currentPage, total: totalPages })}
-                  </div>
-                  <ButtonGroup>
-                    <ButtonGroup>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          setCurrentPage((prev) => Math.max(prev - 1, 1))
-                        }
-                        disabled={currentPage === 1}
-                      >
-                        <ChevronLeft className="h-4 w-4" />
-                        <span className="sr-only">{t('previousPage')}</span>
-                      </Button>
-                    </ButtonGroup>
-                    <ButtonGroup>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          setCurrentPage((prev) =>
-                            Math.min(prev + 1, totalPages)
-                          )
-                        }
-                        disabled={currentPage === totalPages}
-                      >
-                        <ChevronRight className="h-4 w-4" />
-                        <span className="sr-only">{t('nextPage')}</span>
-                      </Button>
-                    </ButtonGroup>
-                  </ButtonGroup>
-                </div>
+          <div className="flex flex-col items-end gap-1">
+            <span className="text-sm font-semibold tabular">
+              {f.currency(row.price)}
+            </span>
+            <span
+              className={cn(
+                'rounded-full px-2 py-0.5 text-xs font-medium',
+                STATUS_STYLES[row.status]?.badge
               )}
-            </>
+            >
+              {statusLabel(row.status)}
+            </span>
           </div>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      )}
+      renderDetail={(row, ctx) => (
+        <DetailPanel>
+          <DetailHeader
+            overline={t('overline')}
+            title={<span className="tabular">{row.serial}</span>}
+            subtitle={row.modelName}
+            onClose={ctx.close}
+            onNext={ctx.next}
+            onPrevious={ctx.previous}
+            actions={
+              onEdit &&
+              row.status !== 'SOLD' && (
+                <IconAction label={t('edit')} onClick={() => onEdit(row)}>
+                  <Pencil />
+                </IconAction>
+              )
+            }
+          />
+          <DetailStats
+            items={[
+              { label: t('category'), value: row.categoryName },
+              ...(isAdmin
+                ? [
+                    { label: t('unitCost'), value: f.currency(row.cost) },
+                    { label: t('margin'), value: f.currency(row.margin) }
+                  ]
+                : [{ label: t('holderLabel'), value: row.holderName }])
+            ]}
+          />
+          <DetailDivider />
+          <DetailBody>
+            <div className="flex items-center gap-3 pb-2">
+              <ProductThumb row={row} className="size-16" />
+              <div className="min-w-0">
+                <div className="truncate text-sm font-medium">
+                  {row.modelName}
+                </div>
+                <div className="text-muted-foreground truncate text-xs">
+                  {row.categoryName}
+                </div>
+              </div>
+            </div>
+            <DetailSection title={t('custody')}>
+              <DetailField label={t('holderLabel')} value={row.holderName} />
+              {row.holderSince && (
+                <DetailField
+                  label={t('holderSince')}
+                  value={f.date(row.holderSince)}
+                />
+              )}
+            </DetailSection>
+            {isAdmin && (
+              <DetailSection title={t('origin')}>
+                <DetailField label={t('supplier')} value={row.supplierName} />
+                <DetailField
+                  label={t('arrivalDate')}
+                  value={f.date(row.arrivalDate)}
+                />
+              </DetailSection>
+            )}
+          </DetailBody>
+          <DetailDivider />
+          <DetailFooter>
+            <DetailStamp
+              tone={STATUS_STYLES[row.status]?.tone ?? 'neutral'}
+              label={statusLabel(row.status)}
+              description={row.holderName}
+            />
+            {isAdmin && (
+              <>
+                <DetailRow label={t('unitCost')} value={f.currency(row.cost)} />
+                <DetailRow
+                  label={t('margin')}
+                  value={f.currency(row.margin)}
+                  tone={row.margin >= 0 ? 'positive' : 'negative'}
+                />
+              </>
+            )}
+            <DetailTotal
+              label={t('salePrice')}
+              currency="R$"
+              value={f.amount(row.price)}
+            />
+            <DetailActions actions={rowActions(row)} />
+          </DetailFooter>
+        </DetailPanel>
+      )}
+    />
   )
 }

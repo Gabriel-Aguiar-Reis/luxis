@@ -5,6 +5,7 @@ import { QueryProvider } from '@/lib/providers/query-provider'
 import { ToasterProvider } from '@/components/toaster-provider'
 import { OnboardingProvider } from '@/components/onboarding/onboarding-provider'
 import { MockApiProvider } from '@/components/mock-api-provider'
+import { TooltipProvider } from '@/components/ui/tooltip'
 
 export function Providers({ children }: { children: React.ReactNode }) {
   return (
@@ -12,7 +13,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <ThemeProvider defaultTheme="system">
         <OnboardingProvider>
           <QueryProvider>
-            <>{children}</>
+            <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
           </QueryProvider>
           <ToasterProvider />
         </OnboardingProvider>

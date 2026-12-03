@@ -14,7 +14,7 @@ import {
   FormDescription,
   FormMessage
 } from '@/components/ui/form'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { toast } from 'sonner'
 import { Eye, EyeOff, Key } from 'lucide-react'
 import { useAuthStore } from '@/stores/use-auth-store'
@@ -102,124 +102,123 @@ export function SecurityForm() {
   }
 
   return (
-    <div className="mx-4 space-y-6">
-      <Card>
-        <CardContent className="pt-6">
-          <div className="mb-6 flex items-center gap-2">
-            <Key className="text-primary h-5 w-5" />
-            <h3 className="text-lg font-medium">Alteração de Senha</h3>
-          </div>
-
-          {!showPasswordForm ? (
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-muted-foreground text-sm">
-                  Altere sua senha regularmente para manter sua conta segura.
-                </p>
-              </div>
-              <Button
-                onClick={() => setShowPasswordForm(true)}
-                className="w-full sm:w-auto"
-              >
-                Alterar Senha
-              </Button>
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <Key className="text-primary size-4" />
+          Alteração de Senha
+        </CardTitle>
+      </CardHeader>
+      <CardContent>
+        {!showPasswordForm ? (
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p className="text-muted-foreground text-sm">
+                Altere sua senha regularmente para manter sua conta segura.
+              </p>
             </div>
-          ) : (
-            <Form {...passwordForm}>
-              <form
-                onSubmit={passwordForm.handleSubmit(handlePasswordSubmit)}
-                className="space-y-4"
-              >
-                <FormField
-                  control={passwordForm.control}
-                  name="newPassword"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Nova senha</FormLabel>
-                      <FormControl>
-                        <InputGroup>
-                          <InputGroupInput
-                            type={showNewPassword ? 'text' : 'password'}
-                            placeholder="Digite sua nova senha"
-                            {...field}
-                          />
-                          <InputGroupAddon align="inline-end">
-                            <InputGroupButton
-                              size="icon-xs"
-                              aria-label={
-                                showNewPassword
-                                  ? 'Ocultar senha'
-                                  : 'Mostrar senha'
-                              }
-                              onClick={() => setShowNewPassword((v) => !v)}
-                            >
-                              {showNewPassword ? <Eye /> : <EyeOff />}
-                            </InputGroupButton>
-                          </InputGroupAddon>
-                        </InputGroup>
-                      </FormControl>
-                      <FormDescription>{fieldHints.password}</FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+            <Button
+              onClick={() => setShowPasswordForm(true)}
+              className="w-full sm:w-auto"
+            >
+              Alterar Senha
+            </Button>
+          </div>
+        ) : (
+          <Form {...passwordForm}>
+            <form
+              onSubmit={passwordForm.handleSubmit(handlePasswordSubmit)}
+              className="space-y-4"
+            >
+              <FormField
+                control={passwordForm.control}
+                name="newPassword"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Nova senha</FormLabel>
+                    <FormControl>
+                      <InputGroup>
+                        <InputGroupInput
+                          type={showNewPassword ? 'text' : 'password'}
+                          placeholder="Digite sua nova senha"
+                          {...field}
+                        />
+                        <InputGroupAddon align="inline-end">
+                          <InputGroupButton
+                            size="icon-xs"
+                            aria-label={
+                              showNewPassword
+                                ? 'Ocultar senha'
+                                : 'Mostrar senha'
+                            }
+                            onClick={() => setShowNewPassword((v) => !v)}
+                          >
+                            {showNewPassword ? <Eye /> : <EyeOff />}
+                          </InputGroupButton>
+                        </InputGroupAddon>
+                      </InputGroup>
+                    </FormControl>
+                    <FormDescription>{fieldHints.password}</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-                <FormField
-                  control={passwordForm.control}
-                  name="confirmPassword"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Confirmar nova senha</FormLabel>
-                      <FormControl>
-                        <InputGroup>
-                          <InputGroupInput
-                            type={showConfirmPassword ? 'text' : 'password'}
-                            placeholder="Confirme sua nova senha"
-                            {...field}
-                          />
-                          <InputGroupAddon align="inline-end">
-                            <InputGroupButton
-                              size="icon-xs"
-                              aria-label={
-                                showConfirmPassword
-                                  ? 'Ocultar senha'
-                                  : 'Mostrar senha'
-                              }
-                              onClick={() => setShowConfirmPassword((v) => !v)}
-                            >
-                              {showConfirmPassword ? <Eye /> : <EyeOff />}
-                            </InputGroupButton>
-                          </InputGroupAddon>
-                        </InputGroup>
-                      </FormControl>
-                      <FormDescription>{fieldHints.password}</FormDescription>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+              <FormField
+                control={passwordForm.control}
+                name="confirmPassword"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Confirmar nova senha</FormLabel>
+                    <FormControl>
+                      <InputGroup>
+                        <InputGroupInput
+                          type={showConfirmPassword ? 'text' : 'password'}
+                          placeholder="Confirme sua nova senha"
+                          {...field}
+                        />
+                        <InputGroupAddon align="inline-end">
+                          <InputGroupButton
+                            size="icon-xs"
+                            aria-label={
+                              showConfirmPassword
+                                ? 'Ocultar senha'
+                                : 'Mostrar senha'
+                            }
+                            onClick={() => setShowConfirmPassword((v) => !v)}
+                          >
+                            {showConfirmPassword ? <Eye /> : <EyeOff />}
+                          </InputGroupButton>
+                        </InputGroupAddon>
+                      </InputGroup>
+                    </FormControl>
+                    <FormDescription>{fieldHints.password}</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
-                <div className="flex flex-col gap-2 sm:flex-row sm:justify-end sm:space-x-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => setShowPasswordForm(false)}
-                    className="w-full sm:w-auto"
-                  >
-                    Cancelar
-                  </Button>
-                  <Button
-                    type="submit"
-                    loading={isLoading}
-                    className="w-full sm:w-auto"
-                  >
-                    {isLoading ? 'Salvando...' : 'Salvar nova senha'}
-                  </Button>
-                </div>
-              </form>
-            </Form>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+              <div className="flex flex-col gap-2 sm:flex-row sm:justify-end sm:space-x-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowPasswordForm(false)}
+                  className="w-full sm:w-auto"
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="submit"
+                  loading={isLoading}
+                  className="w-full sm:w-auto"
+                >
+                  {isLoading ? 'Salvando...' : 'Salvar nova senha'}
+                </Button>
+              </div>
+            </form>
+          </Form>
+        )}
+      </CardContent>
+    </Card>
   )
 }

@@ -1,14 +1,10 @@
 import { ModelsPage } from '@/components/models/models-page'
-import { PageBreadcrumbHeader } from '@/components/layout/page-breadcrumb-header'
-import { getTranslations } from 'next-intl/server'
+import { PageShell } from '@/components/layout/page-shell'
 
-export default async function AdminProductsModelsPage() {
-  const t = await getTranslations('Admin-Models')
-
+export default function AdminProductsModelsPage() {
   return (
-    <>
-      <PageBreadcrumbHeader homeHref="/home" title={t('title')} />
+    <PageShell area="admin" pageId="models" helpTopic="models">
       <ModelsPage />
-    </>
+    </PageShell>
   )
 }

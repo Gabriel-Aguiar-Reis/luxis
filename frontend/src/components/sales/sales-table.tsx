@@ -1,107 +1,168 @@
-import { Button } from '@/components/ui/button'
+'use client'
+
+import { useMemo, useState } from 'react'
 import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent
-} from '@/components/ui/card'
-import {
-  Table,
-  TableHeader,
-  TableRow,
-  TableHead,
-  TableBody,
-  TableCell
-} from '@/components/ui/table'
-import { SaleStatus } from '@/lib/api-types'
-import {
-  Pencil,
-  Trash2,
-  ChevronLeft,
-  ChevronRight,
-  Ellipsis,
-  FilePen,
-  Expand,
-  CreditCard,
-  DollarSign,
-  Zap,
-  Repeat,
   CheckLine,
   Coins,
+  CreditCard,
+  DollarSign,
   Download,
-  Filter,
-  Loader2
+  FilePen,
+  Loader2,
+  type LucideIcon,
+  type LucideProps,
+  Pencil,
+  Receipt,
+  Repeat,
+  Trash2,
+  Zap
 } from 'lucide-react'
-import { HTMLProps, JSX, useState } from 'react'
-import { format, parseISO } from 'date-fns'
-import { enUS, ptBR } from 'date-fns/locale'
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator
-} from '@/components/ui/dropdown-menu'
-import { formatBrPhone } from '@/lib/format-phone'
-import {
-  GetAllSalesResponse,
-  GetOneSaleResponse,
-  PaymentMethod
-} from '@/hooks/use-sales'
-import { SaleProductsList } from '@/components/sales/sale-products-list'
-import {
-  SalesFilters,
-  SalesFiltersType
-} from '@/components/sales/sales-filters'
-import { toast } from 'sonner'
-import { generateSaleReceiptPdf } from '@/components/sales/generate-sale-receipt-pdf'
 import { useLocale, useTranslations } from 'next-intl'
+import { toast } from 'sonner'
+import type { GetAllSalesResponse, GetOneSaleResponse } from '@/hooks/use-sales'
+import { cn } from '@/lib/utils'
+import { formatBrPhone } from '@/lib/format-phone'
+import { useFormatters } from '@/lib/use-formatters'
+import {
+  type DataTableAction,
+  type DataTableView,
+  DataTable
+} from '@/components/data-table/data-table'
+import { createDataTableColumnHelper } from '@/components/data-table/features'
+import {
+  DetailActions,
+  DetailBody,
+  DetailDivider,
+  DetailFooter,
+  DetailHeader,
+  DetailList,
+  DetailListItem,
+  DetailPanel,
+  DetailRow,
+  DetailSection,
+  DetailStamp,
+  DetailStats,
+  DetailTotal,
+  IconAction
+} from '@/components/data-table/detail-panel'
+import { useRegisterCommandRecords } from '@/components/layout/command-menu'
+import { generateSaleReceiptPdf } from '@/components/sales/generate-sale-receipt-pdf'
+
+export type SaleRow = GetOneSaleResponse & {
+  customerPhoneLabel: string
+  total: number
+  subtotal: number
+  itemCount: number
+  isCash: boolean
+  installmentsLabel: string
+}
 
 type SalesTableProps = {
   sales: GetAllSalesResponse
+  isLoading?: boolean
+  emptyState?: React.ReactNode
   onEdit?: (sale: GetOneSaleResponse) => void
   onEditStatus?: (sale: GetOneSaleResponse) => void
   onConfirm?: (sale: GetOneSaleResponse) => void
   onMarkInstallmentPaid?: (sale: GetOneSaleResponse) => void
   onDelete?: (sale: GetOneSaleResponse) => void
-  salesPerPage?: number
   showReseller?: boolean
 }
 
+const helper = createDataTableColumnHelper<SaleRow>()
+
+type SaleStatus = GetOneSaleResponse['status']
+type PaymentMethod = GetOneSaleResponse['paymentMethod']
+
+const SALE_STATUSES: SaleStatus[] = [
+  'PENDING',
+  'INSTALLMENTS_PENDING',
+  'INSTALLMENTS_OVERDUE',
+  'INSTALLMENTS_PAID',
+  'CONFIRMED',
+  'CANCELLED'
+]
+
+const PAYMENT_METHODS: PaymentMethod[] = [
+  'CASH',
+  'PIX',
+  'DEBIT',
+  'CREDIT',
+  'EXCHANGE'
+]
+
+// Mesmo mapeamento de cores usado antes nos badges de status
+const statusBadgeClass: Record<SaleStatus, string> = {
+  INSTALLMENTS_OVERDUE: 'bg-badge-3 text-badge-text-3',
+  CANCELLED: 'bg-badge-6 text-badge-text-6',
+  INSTALLMENTS_PAID: 'bg-badge-4 text-badge-text-4',
+  PENDING: 'bg-badge-5 text-badge-text-5',
+  INSTALLMENTS_PENDING: 'bg-badge-5 text-badge-text-5',
+  CONFIRMED: 'bg-badge-2 text-badge-text-2'
+}
+
+const statusDotClass: Record<SaleStatus, string> = {
+  INSTALLMENTS_OVERDUE: 'bg-badge-text-3',
+  CANCELLED: 'bg-badge-text-6',
+  INSTALLMENTS_PAID: 'bg-badge-text-4',
+  PENDING: 'bg-badge-text-5',
+  INSTALLMENTS_PENDING: 'bg-badge-text-5',
+  CONFIRMED: 'bg-badge-text-2'
+}
+
+const statusStampTone = {
+  PENDING: 'warning',
+  CANCELLED: 'danger',
+  INSTALLMENTS_OVERDUE: 'danger',
+  INSTALLMENTS_PAID: 'success',
+  CONFIRMED: 'success',
+  INSTALLMENTS_PENDING: 'info'
+} as const satisfies Record<SaleStatus, string>
+
+const paymentIcons: Record<PaymentMethod, LucideIcon> = {
+  DEBIT: CreditCard,
+  CREDIT: CreditCard,
+  CASH: DollarSign,
+  PIX: Zap,
+  EXCHANGE: Repeat
+}
+
+const paymentIconClass: Record<PaymentMethod, string> = {
+  DEBIT: 'fill-cyan-100 text-cyan-600',
+  CREDIT: 'text-amber-600',
+  CASH: 'text-green-600',
+  PIX: 'text-blue-600',
+  EXCHANGE: 'text-purple-600'
+}
+
+const SpinningLoader = ((props: LucideProps) => (
+  <Loader2 {...props} className={cn('animate-spin', props.className)} />
+)) as unknown as LucideIcon
+
 export function SalesTable({
   sales,
+  isLoading,
+  emptyState,
   onEdit,
   onEditStatus,
   onConfirm,
   onMarkInstallmentPaid,
   onDelete,
-  salesPerPage = 10,
   showReseller = true
 }: SalesTableProps) {
   const locale = useLocale()
   const t = useTranslations('SalesTable')
-  const tList = useTranslations('MobileList')
   const tConfirmation = useTranslations('SaleConfirmation')
   const tReceipt = useTranslations('ReceiptPreview')
-  const [filters, setFilters] = useState<SalesFiltersType>({})
-  const [isFiltersVisible, setIsFiltersVisible] = useState(false)
-  const [currentPage, setCurrentPage] = useState(1)
-  const [_selectedSale, _setSelectedSale] = useState<GetOneSaleResponse | null>(
-    null
-  )
+  const f = useFormatters()
   const [downloadingSaleId, setDownloadingSaleId] = useState<string | null>(
     null
   )
-  const dateLocale = locale === 'en' ? enUS : ptBR
-  const currencyFormatter = new Intl.NumberFormat(
-    locale === 'en' ? 'en-US' : 'pt-BR',
-    {
-      style: 'currency',
-      currency: 'BRL'
-    }
-  )
+
+  const statusLabel = (status: SaleStatus) =>
+    tConfirmation(`statuses.${status}`)
+  const paymentLabel = (method: PaymentMethod) =>
+    tConfirmation(`paymentMethods.${method}`)
 
   const handleDownloadReceipt = async (sale: GetOneSaleResponse) => {
     try {
@@ -161,421 +222,493 @@ export function SalesTable({
     }
   }
 
-  const filteredSales = sales.filter((sale) => {
-    let match = true
-    if (filters.status) {
-      match = match && sale.status === filters.status
-    }
-    if (filters.resellerName) {
-      match =
-        match &&
-        sale.resellerName
-          ?.toLowerCase()
-          .includes(filters.resellerName.toLowerCase())
-    }
-    if (filters.saleDate) {
-      // Comparar apenas a data (yyyy-MM-dd)
-      const filterDate = format(parseISO(filters.saleDate), 'yyyy-MM-dd')
-      const createdAt = sale.saleDate
-        ? format(new Date(sale.saleDate), 'yyyy-MM-dd')
-        : ''
-      match = match && createdAt === filterDate
-    }
-
-    if (filters.paymentMethod) {
-      match = match && sale.paymentMethod === filters.paymentMethod
-    }
-
-    if (filters.totalAmountMin !== undefined) {
-      match = match && parseFloat(sale.totalAmount) >= filters.totalAmountMin
-    }
-
-    if (filters.totalAmountMax !== undefined) {
-      match = match && parseFloat(sale.totalAmount) <= filters.totalAmountMax
-    }
-    return match
-  })
-
-  const totalPages = Math.max(1, Math.ceil(filteredSales.length / salesPerPage))
-  const paginatedSales = filteredSales.slice(
-    (currentPage - 1) * salesPerPage,
-    currentPage * salesPerPage
+  const rows = useMemo<SaleRow[]>(
+    () =>
+      sales.map((sale) => {
+        const isCash =
+          sale.installmentsInterval === 0 && sale.numberInstallments === 1
+        return {
+          ...sale,
+          customerPhoneLabel: formatBrPhone(sale.customerPhone),
+          total: Number(sale.totalAmount) || 0,
+          subtotal: sale.products.reduce(
+            (acc, product) => acc + (Number(product.salePrice) || 0),
+            0
+          ),
+          itemCount: sale.products.length,
+          isCash,
+          installmentsLabel: isCash
+            ? t('cashSale')
+            : `${sale.installmentsPaid}/${sale.numberInstallments}`
+        }
+      }),
+    [sales, t]
   )
-  const colCount = showReseller ? 9 : 8
 
-  const formatDate = (dateString: string) => {
-    try {
-      return format(parseISO(dateString), 'P', { locale: dateLocale })
-    } catch (_error) {
-      return t('invalidDate')
-    }
-  }
+  useRegisterCommandRecords(
+    rows.length
+      ? {
+          label: t('records'),
+          icon: Receipt,
+          records: rows.map((row) => ({
+            id: row.id,
+            label: row.customerName,
+            description: `${f.date(row.saleDate)} · ${f.currency(row.total)}`
+          }))
+        }
+      : null
+  )
 
-  const formatPaymentMethod = (method: keyof typeof PaymentMethod) => {
-    const methodMap: Record<PaymentMethod, string> = {
-      DEBIT: tConfirmation('paymentMethods.DEBIT'),
-      CREDIT: tConfirmation('paymentMethods.CREDIT'),
-      CASH: tConfirmation('paymentMethods.CASH'),
-      PIX: tConfirmation('paymentMethods.PIX'),
-      EXCHANGE: tConfirmation('paymentMethods.EXCHANGE')
-    }
+  const renderStatus = (status: SaleStatus) => (
+    <span
+      className={cn(
+        'rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap',
+        statusBadgeClass[status]
+      )}
+    >
+      {statusLabel(status)}
+    </span>
+  )
 
-    const baseIconClasses = 'h-4 w-4'
-    const iconMap: Record<PaymentMethod, JSX.Element> = {
-      DEBIT: (
-        <CreditCard
-          className={baseIconClasses + 'fill-cyan-100 text-cyan-600'}
-        />
-      ),
-      CREDIT: <CreditCard className={baseIconClasses + ' text-amber-600'} />,
-      CASH: <DollarSign className={baseIconClasses + ' text-green-600'} />,
-      PIX: <Zap className={baseIconClasses + ' text-blue-600'} />,
-      EXCHANGE: <Repeat className={baseIconClasses + ' text-purple-600'} />
-    }
-
+  const renderPayment = (method: PaymentMethod) => {
+    const Icon = paymentIcons[method]
     return (
-      <span className="inline-flex items-center gap-1">
-        {iconMap[method]}
-        <span className="leading-none">{methodMap[method]}</span>
-      </span>
-    )
-  }
-  const formatStatus = (status: SaleStatus) => {
-    const statusMap: Record<
-      SaleStatus,
-      { label: string; className: HTMLProps<HTMLElement>['className'] }
-    > = {
-      INSTALLMENTS_OVERDUE: {
-        label: tConfirmation('statuses.INSTALLMENTS_OVERDUE'),
-        className: 'bg-badge-3 text-badge-text-3'
-      },
-      CANCELLED: {
-        label: tConfirmation('statuses.CANCELLED'),
-        className: 'bg-badge-6 text-badge-text-6'
-      },
-      INSTALLMENTS_PAID: {
-        label: tConfirmation('statuses.INSTALLMENTS_PAID'),
-        className: 'bg-badge-4 text-badge-text-4'
-      },
-      PENDING: {
-        label: tConfirmation('statuses.PENDING'),
-        className: 'bg-badge-5 text-badge-text-5'
-      },
-      INSTALLMENTS_PENDING: {
-        label: tConfirmation('statuses.INSTALLMENTS_PENDING'),
-        className: 'bg-badge-5 text-badge-text-5'
-      },
-      CONFIRMED: {
-        label: tConfirmation('statuses.CONFIRMED'),
-        className: 'bg-badge-2 text-badge-text-2'
-      }
-    }
-
-    const { label, className } = statusMap[status] || {
-      label: status,
-      className: ''
-    }
-    return (
-      <span
-        className={`rounded-full px-2 py-1 text-xs font-medium ${className}`}
-      >
-        {label}
+      <span className="inline-flex items-center gap-1.5">
+        {Icon && <Icon className={cn('size-4', paymentIconClass[method])} />}
+        <span className="leading-none">{paymentLabel(method)}</span>
       </span>
     )
   }
 
-  const renderActions = (sale: GetOneSaleResponse) => (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={t('actions')}>
-          <Ellipsis />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        {(onEdit || onEditStatus || onConfirm || onMarkInstallmentPaid) && (
-          <>
-            <DropdownMenuLabel>
-              <div className="flex items-center">
-                <Pencil className="mr-2 h-4 w-4" />
-                {t('edit')}
-              </div>
-            </DropdownMenuLabel>
-            <DropdownMenuSeparator />
-          </>
-        )}
-        {onEdit && (
-          <DropdownMenuItem
-            onClick={() => onEdit(sale)}
-            disabled={sale.status !== 'PENDING'}
-          >
-            <FilePen className="mr-2 h-4 w-4" />
-            {t('info')}
-          </DropdownMenuItem>
-        )}
-        {onEditStatus && (
-          <DropdownMenuItem
-            onClick={() => onEditStatus(sale)}
-            disabled={sale.status === 'INSTALLMENTS_PAID'}
-          >
-            <FilePen className="mr-2 h-4 w-4" />
-            {t('statusAction')}
-          </DropdownMenuItem>
-        )}
-        {onConfirm && (
-          <DropdownMenuItem
-            onClick={() => onConfirm(sale)}
-            disabled={sale.status !== 'PENDING'}
-          >
-            <CheckLine className="mr-2 h-4 w-4" />
-            {t('confirm')}
-          </DropdownMenuItem>
-        )}
-        {onMarkInstallmentPaid && (
-          <DropdownMenuItem
-            onClick={() => onMarkInstallmentPaid(sale)}
-            disabled={
-              sale.status !== 'INSTALLMENTS_PENDING' &&
-              sale.status !== 'INSTALLMENTS_OVERDUE'
+  const columns = useMemo(
+    () =>
+      helper.columns([
+        helper.accessor('saleDate', {
+          header: t('saleDate'),
+          size: 130,
+          sortFn: 'datetime',
+          meta: {
+            label: t('saleDate'),
+            export: { format: 'date' },
+            filter: { variant: 'date' },
+            format: (v) => f.date(v as string)
+          },
+          cell: ({ getValue }) => (
+            <span className="tabular">{f.date(getValue())}</span>
+          )
+        }),
+        ...(showReseller
+          ? [
+              helper.accessor('resellerName', {
+                header: t('reseller'),
+                size: 180,
+                meta: {
+                  label: t('reseller'),
+                  filter: { variant: 'select' }
+                },
+                cell: ({ getValue }) => (
+                  <span className="text-muted-foreground truncate">
+                    {getValue()}
+                  </span>
+                )
+              })
+            ]
+          : []),
+        helper.accessor('customerName', {
+          header: t('customer'),
+          size: 240,
+          meta: { label: t('customer') },
+          cell: ({ row }) => (
+            <span className="flex items-center gap-2.5">
+              <span className="bg-primary/10 text-primary flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
+                {row.original.customerName.slice(0, 1).toUpperCase()}
+              </span>
+              <span className="min-w-0">
+                <span className="block truncate font-medium">
+                  {row.original.customerName}
+                </span>
+                <span className="text-muted-foreground block truncate text-xs tabular">
+                  {row.original.customerPhoneLabel}
+                </span>
+              </span>
+            </span>
+          )
+        }),
+        helper.accessor('customerPhoneLabel', {
+          header: t('customerPhone'),
+          size: 160,
+          meta: { label: t('customerPhone') },
+          cell: ({ getValue }) => (
+            <span className="text-muted-foreground tabular">{getValue()}</span>
+          )
+        }),
+        helper.accessor('itemCount', {
+          header: t('products'),
+          size: 110,
+          meta: {
+            label: t('products'),
+            align: 'end',
+            export: { format: 'integer' },
+            footerSum: true,
+            format: (v) => f.number(v)
+          },
+          cell: ({ getValue }) => (
+            <span className="text-muted-foreground tabular">
+              {f.number(getValue())}
+            </span>
+          )
+        }),
+        helper.accessor('paymentMethod', {
+          header: t('paymentMethod'),
+          size: 160,
+          meta: {
+            label: t('paymentMethod'),
+            format: (v) => paymentLabel(v as PaymentMethod),
+            export: {
+              value: (row: SaleRow) => paymentLabel(row.paymentMethod)
+            },
+            filter: {
+              variant: 'select',
+              options: PAYMENT_METHODS.map((method) => ({
+                label: paymentLabel(method),
+                value: method,
+                icon: paymentIcons[method]
+              }))
             }
-          >
-            <Coins className="mr-2 h-4 w-4" />
-            {t('confirmInstallment')}
-          </DropdownMenuItem>
-        )}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onClick={() => handleDownloadReceipt(sale)}
-          disabled={downloadingSaleId === sale.id}
-        >
-          {downloadingSaleId === sale.id ? (
-            <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              {t('generating')}
-            </>
-          ) : (
-            <>
-              <Download className="mr-2 h-4 w-4" />
-              {t('downloadReceipt')}
-            </>
-          )}
-        </DropdownMenuItem>
-        {onDelete && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              className="text-text-destructive"
-              onClick={() => onDelete(sale)}
-              disabled={sale.status !== 'PENDING'}
-            >
-              <Trash2 className="mr-2 h-4 w-4" />
-              {t('delete')}
-            </DropdownMenuItem>
-          </>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
+          },
+          cell: ({ getValue }) => renderPayment(getValue())
+        }),
+        helper.accessor('status', {
+          header: t('status'),
+          size: 190,
+          meta: {
+            label: t('status'),
+            format: (v) => statusLabel(v as SaleStatus),
+            export: { value: (row: SaleRow) => statusLabel(row.status) },
+            filter: {
+              variant: 'select',
+              options: SALE_STATUSES.map((status) => ({
+                label: statusLabel(status),
+                value: status,
+                dotClassName: statusDotClass[status]
+              }))
+            }
+          },
+          cell: ({ getValue }) => renderStatus(getValue())
+        }),
+        helper.accessor('installmentsLabel', {
+          id: 'installments',
+          header: t('installments'),
+          size: 150,
+          meta: { label: t('installments'), align: 'end' },
+          cell: ({ getValue }) => (
+            <span className="text-muted-foreground tabular">{getValue()}</span>
+          )
+        }),
+        helper.accessor('total', {
+          header: t('totalAmount'),
+          size: 150,
+          meta: {
+            label: t('totalAmount'),
+            align: 'end',
+            export: { format: 'currency' },
+            filter: { variant: 'range', format: f.currencyCompact },
+            footerSum: true,
+            format: f.currency
+          },
+          cell: ({ getValue }) => (
+            <span className="font-medium tabular">
+              {f.currency(getValue())}
+            </span>
+          )
+        })
+      ]),
+    [t, tConfirmation, f, showReseller]
   )
+
+  const views = useMemo<DataTableView<SaleRow>[]>(
+    () => [
+      { id: 'all', label: t('views.all') },
+      {
+        id: 'pending',
+        label: t('views.pending'),
+        filter: (row) => row.status === 'PENDING'
+      },
+      {
+        id: 'open-installments',
+        label: t('views.openInstallments'),
+        filter: (row) =>
+          row.status === 'INSTALLMENTS_PENDING' ||
+          row.status === 'INSTALLMENTS_OVERDUE'
+      },
+      {
+        id: 'overdue',
+        label: t('views.overdue'),
+        filter: (row) => row.status === 'INSTALLMENTS_OVERDUE'
+      },
+      {
+        id: 'settled',
+        label: t('views.settled'),
+        filter: (row) =>
+          row.status === 'INSTALLMENTS_PAID' || row.status === 'CONFIRMED'
+      },
+      {
+        id: 'cancelled',
+        label: t('views.cancelled'),
+        filter: (row) => row.status === 'CANCELLED'
+      }
+    ],
+    [t]
+  )
+
+  const rowActions = (row: SaleRow): DataTableAction[] => {
+    const isPending = row.status === 'PENDING'
+    const hasOpenInstallments =
+      row.status === 'INSTALLMENTS_PENDING' ||
+      row.status === 'INSTALLMENTS_OVERDUE'
+    const isDownloading = downloadingSaleId === row.id
+    const primaryId =
+      isPending && onConfirm
+        ? 'confirm'
+        : hasOpenInstallments && onMarkInstallmentPaid
+          ? 'installment'
+          : 'receipt'
+
+    const actions: DataTableAction[] = []
+    if (onConfirm)
+      actions.push({
+        id: 'confirm',
+        label: t('confirm'),
+        icon: CheckLine,
+        disabled: !isPending,
+        onSelect: () => onConfirm(row)
+      })
+    if (onMarkInstallmentPaid)
+      actions.push({
+        id: 'installment',
+        label: t('confirmInstallment'),
+        icon: Coins,
+        disabled: !hasOpenInstallments,
+        onSelect: () => onMarkInstallmentPaid(row)
+      })
+    actions.push({
+      id: 'receipt',
+      label: isDownloading ? t('generating') : t('downloadReceipt'),
+      icon: isDownloading ? SpinningLoader : Download,
+      disabled: isDownloading,
+      onSelect: () => handleDownloadReceipt(row)
+    })
+    if (onEdit)
+      actions.push({
+        id: 'edit',
+        label: t('editInfo'),
+        icon: FilePen,
+        separator: true,
+        disabled: !isPending,
+        onSelect: () => onEdit(row)
+      })
+    if (onEditStatus)
+      actions.push({
+        id: 'status',
+        label: t('editStatus'),
+        icon: Pencil,
+        separator: !onEdit,
+        disabled: row.status === 'INSTALLMENTS_PAID',
+        onSelect: () => onEditStatus(row)
+      })
+    if (onDelete)
+      actions.push({
+        id: 'delete',
+        label: t('delete'),
+        icon: Trash2,
+        destructive: true,
+        separator: true,
+        disabled: !isPending,
+        onSelect: () => onDelete(row)
+      })
+
+    return actions.map((action) =>
+      action.id === primaryId ? { ...action, primary: true } : action
+    )
+  }
+
+  const stampDescription = (row: SaleRow) => {
+    const remaining = Math.max(row.numberInstallments - row.installmentsPaid, 0)
+    switch (row.status) {
+      case 'INSTALLMENTS_PENDING':
+        return t('stampDescriptions.INSTALLMENTS_PENDING', {
+          paid: row.installmentsPaid,
+          total: row.numberInstallments
+        })
+      case 'INSTALLMENTS_OVERDUE':
+        return t('stampDescriptions.INSTALLMENTS_OVERDUE', {
+          count: remaining
+        })
+      default:
+        return t(`stampDescriptions.${row.status}`)
+    }
+  }
 
   return (
-    <>
-      <div className="flex flex-col gap-4">
-        <Card>
-          <CardHeader className="pb-3">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <CardTitle className="text-lg sm:text-xl">
-                {t('managementTitle')}
-              </CardTitle>
-              <Button
-                variant={isFiltersVisible ? 'secondary' : 'outline'}
-                size="sm"
-                onClick={() => setIsFiltersVisible(!isFiltersVisible)}
-                className="w-full sm:w-auto"
+    <DataTable
+      data={rows}
+      columns={columns}
+      getRowId={(row) => row.id}
+      storageKey={showReseller ? 'admin-sales' : 'reseller-sales'}
+      exportFileName={t('exportFileName')}
+      isLoading={isLoading}
+      emptyState={emptyState}
+      searchPlaceholder={t('search')}
+      initialSorting={[{ id: 'saleDate', desc: true }]}
+      initialColumnVisibility={{ customerPhoneLabel: false }}
+      views={views}
+      rowActions={rowActions}
+      detailLabel={(row) => row.customerName}
+      renderMobileItem={(row) => (
+        <div className="flex items-center gap-3">
+          <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
+            {row.customerName.slice(0, 1).toUpperCase()}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-medium">{row.customerName}</div>
+            <div className="text-muted-foreground truncate text-xs tabular">
+              {f.date(row.saleDate)}
+              {showReseller && row.resellerName ? ` · ${row.resellerName}` : ''}
+            </div>
+          </div>
+          <div className="flex flex-col items-end gap-1">
+            <div className="text-sm font-semibold tabular">
+              {f.currency(row.total)}
+            </div>
+            {renderStatus(row.status)}
+          </div>
+        </div>
+      )}
+      renderDetail={(row, ctx) => {
+        const remaining = Math.max(
+          row.numberInstallments - row.installmentsPaid,
+          0
+        )
+        const installmentValue = row.total / Math.max(row.numberInstallments, 1)
+        const adjustment = row.total - row.subtotal
+        return (
+          <DetailPanel>
+            <DetailHeader
+              overline={showReseller ? row.resellerName : t('overline')}
+              title={row.customerName}
+              subtitle={row.customerPhoneLabel}
+              onClose={ctx.close}
+              onNext={ctx.next}
+              onPrevious={ctx.previous}
+              actions={
+                onEdit &&
+                row.status === 'PENDING' && (
+                  <IconAction label={t('editInfo')} onClick={() => onEdit(row)}>
+                    <Pencil />
+                  </IconAction>
+                )
+              }
+            />
+            <DetailStats
+              items={[
+                { label: t('date'), value: f.dateShort(row.saleDate) },
+                {
+                  label: t('payment'),
+                  value: paymentLabel(row.paymentMethod)
+                },
+                { label: t('installmentsShort'), value: row.installmentsLabel },
+                { label: t('items'), value: f.number(row.itemCount) }
+              ]}
+            />
+            <DetailDivider />
+            <DetailBody>
+              <DetailSection
+                title={t('products')}
+                aside={
+                  <>
+                    <span>{t('qty')}</span>
+                    <span>{t('price')}</span>
+                  </>
+                }
               >
-                <Filter className="mr-2 h-4 w-4" />
-                {t('filters')}
-              </Button>
-            </div>
-            <CardDescription>{t('managementDescription')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isFiltersVisible && (
-              <SalesFilters
-                onFilterChange={(f) => {
-                  setFilters(f)
-                  setCurrentPage(1)
-                }}
-                initialFilters={filters}
-              />
-            )}
-            {/* Mobile: cards */}
-            <div className="flex flex-col gap-2 md:hidden">
-              {paginatedSales.length > 0 ? (
-                paginatedSales.map((sale) => (
-                  <div
-                    key={sale.id}
-                    className="flex flex-col gap-2 rounded-lg border p-3"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="truncate font-medium">
-                          {sale.customerName}
-                        </div>
-                        <div className="text-muted-foreground text-xs">
-                          {formatDate(sale.saleDate)}
-                          {showReseller && sale.resellerName
-                            ? ` · ${sale.resellerName}`
-                            : ''}
-                        </div>
-                      </div>
-                      {renderActions(sale)}
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-base font-semibold">
-                        {currencyFormatter.format(Number(sale.totalAmount))}
-                      </span>
-                      {formatStatus(sale.status)}
-                    </div>
-                    <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs">
-                      {formatPaymentMethod(sale.paymentMethod)}
-                      <span>
-                        {sale.installmentsInterval === 0 &&
-                        sale.numberInstallments === 1
-                          ? t('cashSale')
-                          : tList('installmentsPaidOfTotal', {
-                              paid: sale.installmentsPaid,
-                              total: sale.numberInstallments
-                            })}
-                      </span>
-                    </div>
-                  </div>
-                ))
-              ) : (
-                <p className="text-muted-foreground py-6 text-center text-sm">
-                  {t('noSalesFound')}
-                </p>
-              )}
-            </div>
-            <div className="hidden overflow-x-auto rounded-md border md:block">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="min-w-25">{t('saleDate')}</TableHead>
-                    {showReseller && (
-                      <TableHead className="min-w-30">
-                        {t('reseller')}
-                      </TableHead>
-                    )}
-                    <TableHead className="min-w-37.5">
-                      {t('customer')}
-                    </TableHead>
-                    <TableHead className="min-w-20">{t('products')}</TableHead>
-                    <TableHead className="min-w-25">
-                      {t('paymentMethod')}
-                    </TableHead>
-                    <TableHead className="min-w-30">{t('status')}</TableHead>
-                    <TableHead className="min-w-35">
-                      {t('installments')}
-                    </TableHead>
-                    <TableHead className="min-w-25">
-                      {t('totalAmount')}
-                    </TableHead>
-                    <TableHead className="min-w-25 text-right">
-                      {t('actions')}
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {paginatedSales.length > 0 ? (
-                    <>
-                      {paginatedSales.map((sale) => (
-                        <TableRow key={sale.id}>
-                          <TableCell>{formatDate(sale.saleDate)}</TableCell>
-                          {showReseller && (
-                            <TableCell>{sale.resellerName}</TableCell>
-                          )}
-                          <TableCell>
-                            <div>{sale.customerName}</div>
-                            <div className="text-muted-foreground text-xs font-light">
-                              {formatBrPhone(sale.customerPhone)}
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <SaleProductsList
-                              products={sale.products}
-                              trigger={
-                                <Button className="h-8 w-8" variant="outline">
-                                  <Expand className="h-4 w-4" />
-                                </Button>
-                              }
-                            />
-                          </TableCell>
-                          <TableCell>
-                            {formatPaymentMethod(sale.paymentMethod)}
-                          </TableCell>
-                          <TableCell>{formatStatus(sale.status)}</TableCell>
-                          <TableCell>
-                            {sale.installmentsInterval === 0 &&
-                            sale.numberInstallments === 1
-                              ? t('cashSale')
-                              : `${sale.installmentsPaid} / ${sale.numberInstallments}`}
-                          </TableCell>
-                          <TableCell>
-                            {currencyFormatter.format(Number(sale.totalAmount))}
-                          </TableCell>
-
-                          <TableCell className="text-right">
-                            {renderActions(sale)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </>
-                  ) : (
-                    <TableRow>
-                      <TableCell
-                        colSpan={colCount}
-                        className="h-24 text-center"
-                      >
-                        {t('noSalesFound')}
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-            {totalPages > 1 && (
-              <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row sm:justify-end">
-                <div className="text-sm">
-                  {t('page', { current: currentPage, total: totalPages })}
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setCurrentPage((prev) => Math.max(prev - 1, 1))
+                {row.products.length === 0 ? (
+                  <p className="text-muted-foreground py-6 text-center text-sm">
+                    {t('noProducts')}
+                  </p>
+                ) : (
+                  <DetailList>
+                    {row.products.map((product) => (
+                      <DetailListItem
+                        key={product.id}
+                        title={product.modelName}
+                        subtitle={
+                          <span className="font-mono">
+                            {product.serialNumber}
+                          </span>
+                        }
+                        quantity={1}
+                        value={f.currency(product.salePrice)}
+                      />
+                    ))}
+                  </DetailList>
+                )}
+              </DetailSection>
+            </DetailBody>
+            <DetailDivider />
+            <DetailFooter>
+              <div className="space-y-1.5">
+                <DetailRow
+                  label={t('subtotal')}
+                  value={f.currency(row.subtotal)}
+                />
+                {Math.abs(adjustment) >= 0.01 && (
+                  <DetailRow
+                    label={t('adjustment')}
+                    value={f.currency(adjustment)}
+                    tone={adjustment < 0 ? 'negative' : 'accent'}
+                  />
+                )}
+                <DetailRow
+                  label={t('installmentsShort')}
+                  value={
+                    row.isCash
+                      ? t('cashSale')
+                      : t('installmentsPlan', {
+                          count: row.numberInstallments,
+                          value: f.currency(installmentValue),
+                          days: row.installmentsInterval
+                        })
+                  }
+                />
+                {!row.isCash && row.status !== 'CANCELLED' && (
+                  <DetailRow
+                    label={t('outstanding')}
+                    value={f.currency(installmentValue * remaining)}
+                    tone={
+                      remaining === 0
+                        ? 'positive'
+                        : row.status === 'INSTALLMENTS_OVERDUE'
+                          ? 'negative'
+                          : 'accent'
                     }
-                    disabled={currentPage === 1}
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                    <span className="sr-only">{t('previousPage')}</span>
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                    }
-                    disabled={currentPage === totalPages}
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                    <span className="sr-only">{t('nextPage')}</span>
-                  </Button>
-                </div>
+                  />
+                )}
               </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </>
+              <DetailTotal
+                label={t('total')}
+                currency="R$"
+                value={f.amount(row.total)}
+              />
+              <DetailStamp
+                tone={statusStampTone[row.status]}
+                label={t(`stamps.${row.status}`)}
+                description={stampDescription(row)}
+              />
+              <DetailActions actions={rowActions(row)} />
+            </DetailFooter>
+          </DetailPanel>
+        )
+      }}
+    />
   )
 }

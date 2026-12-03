@@ -2,22 +2,11 @@
 
 import { useSearchParams } from 'next/navigation'
 import { PhoneNumberUtil } from 'google-libphonenumber'
-import { useRouter } from '@/lib/i18n/navigation'
 import { useGetSale } from '@/hooks/use-sales'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SaleReceiptPDF } from '@/components/sales/sale-receipt-pdf/sale-receipt-pdf'
 import { PdfViewerClient } from '@/components/sales/pdf-viewer-client'
-import { SidebarTrigger } from '@/components/ui/sidebar'
-import { Separator } from '@/components/ui/separator'
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator
-} from '@/components/ui/breadcrumb'
 import { useLocale, useTranslations } from 'next-intl'
 
 export function ReceiptPreviewContent({
@@ -26,12 +15,10 @@ export function ReceiptPreviewContent({
   basePath: '/home' | '/my-space'
 }) {
   const locale = useLocale()
-  const tCommon = useTranslations('Common')
   const tReceipt = useTranslations('ReceiptPreview')
   const tConfirmation = useTranslations('SaleConfirmation')
   const searchParams = useSearchParams()
   const saleId = searchParams.get('saleId')
-  const router = useRouter()
   const phoneUtil = PhoneNumberUtil.getInstance()
   const { data: sale, isLoading } = useGetSale(saleId || '')
 
@@ -96,52 +83,8 @@ export function ReceiptPreviewContent({
 
   return (
     <>
-      <header className="flex h-16 shrink-0 items-center gap-2">
-        <div className="flex items-center gap-2 px-4">
-          <SidebarTrigger className="-ml-1" />
-          <Separator
-            orientation="vertical"
-            className="mr-2 data-[orientation=vertical]:h-4"
-          />
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbLink onClick={() => router.push(basePath)}>
-                  {tCommon('Dashboard')}
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink
-                  onClick={() => router.push(`${basePath}/sales`)}
-                >
-                  {tReceipt('sales')}
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbLink
-                  onClick={() =>
-                    router.push(
-                      `${basePath}/sales/new/confirmation?saleId=${sale.id}`
-                    )
-                  }
-                >
-                  {tReceipt('confirmation')}
-                </BreadcrumbLink>
-              </BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbItem>
-                <BreadcrumbPage>{tReceipt('previewTitle')}</BreadcrumbPage>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-        </div>
-      </header>
-
       <div className="container mx-auto space-y-4 p-6">
-        <div className="flex items-center justify-between">
-          <h1 className="text-2xl font-bold">{tReceipt('previewTitle')}</h1>
+        <div className="flex items-center justify-end">
           <p className="text-muted-foreground text-sm">
             {tReceipt('saleIdLabel')}: {sale.id}
           </p>
