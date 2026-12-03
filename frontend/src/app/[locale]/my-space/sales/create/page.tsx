@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { SaleCreateForm } from '@/components/sales/sale-create-form'
 import { PageShell } from '@/components/layout/page-shell'
 
@@ -10,7 +11,9 @@ export default function ResellerSaleCreatePage() {
       backHref="/my-space/sales"
       mode="scroll"
     >
-      <SaleCreateForm />
+      <Suspense>
+        <SaleCreateForm />
+      </Suspense>
     </PageShell>
   )
 }

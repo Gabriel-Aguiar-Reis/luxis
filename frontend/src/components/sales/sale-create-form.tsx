@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -38,6 +38,7 @@ import {
   CardFooter
 } from '@/components/ui/card'
 import { useQueryClient } from '@tanstack/react-query'
+import { useSearchParams } from 'next/navigation'
 import { useRouter } from '@/lib/i18n/navigation'
 import { useGetAvailableProductsToSell, useCreateSale } from '@/hooks/use-sales'
 import {
@@ -254,6 +255,15 @@ export function SaleCreateForm() {
       }, 0),
     [selectedProducts]
   )
+
+  // "Nova venda" a partir de um cliente (?customerId=): pré-seleciona se ele existir.
+  const presetCustomerId = useSearchParams().get('customerId')
+  useEffect(() => {
+    if (!presetCustomerId || form.getValues('customerId')) return
+    if ((customers || []).some((c) => c.id === presetCustomerId)) {
+      form.setValue('customerId', presetCustomerId, { shouldValidate: true })
+    }
+  }, [presetCustomerId, customers, form])
 
   const selectedCustomer = useMemo(
     () => (customers || []).find((c) => c.id === selectedCustomerId),
