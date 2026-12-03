@@ -13,4 +13,6 @@ export interface TotalReturnsInPeriodDto {
   end: string;
   /** The total returns in the period */
   totalReturns: number;
+  /** The total value (sum of sale prices) of the returned products */
+  totalValue: string;
 }

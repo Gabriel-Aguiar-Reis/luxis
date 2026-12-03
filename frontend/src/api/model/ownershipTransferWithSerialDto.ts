@@ -14,6 +14,16 @@ export interface OwnershipTransferWithSerialDto {
   productId: string;
   /** The serial number of the product */
   serialNumber: string;
+  /**
+     * The name of the product model (null if the model was removed)
+     * @nullable
+     */
+  modelName: string | null;
+  /**
+     * The sale price of the product (null if the product was removed)
+     * @nullable
+     */
+  salePrice: string | null;
   /** The ID of the from reseller */
   fromResellerId: string;
   /** The name of the from reseller */

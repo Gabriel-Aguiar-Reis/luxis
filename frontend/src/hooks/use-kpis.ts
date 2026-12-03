@@ -26,7 +26,8 @@ import type {
   MonthlySalesDto,
   InventoryProductModelDto,
   SellingProductDto,
-  ProductInInventoryDto
+  ProductInInventoryDto,
+  ReturnsValueDto
 } from '@/api/model'
 
 import {
@@ -71,6 +72,7 @@ import {
   useGetTotalReturnsInPeriod as useGetTotalReturnsInPeriodRaw
 } from '@/api/admins-kpis-returns/admins-kpis-returns'
 
+import { resellerReturnKpiGetReturnsValueMadeByReseller } from '@/api/reseller-kpis-returns/reseller-kpis-returns'
 import { resellerSaleKpiGetMonthlySales } from '@/api/reseller-kpis-sales/reseller-kpis-sales'
 import { resellerSaleKpiGetAverageTicket } from '@/api/reseller-kpis-sales/reseller-kpis-sales'
 import { resellerInventoryKpiGetCurrentInventory } from '@/api/reseller-kpis-inventory/reseller-kpis-inventory'
@@ -573,6 +575,21 @@ export function useLongestTimeInInventory(params?: ParamsDto) {
           params ?? {}
         )
       return unwrapResponse<ProductInInventoryDto[]>(result) ?? []
+    },
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000
+  })
+}
+
+/** Valor (R$) das peças devolvidas pela revendedora no período. */
+export function useReturnsValue(params?: ParamsDto) {
+  return useQuery<ReturnsValueDto>({
+    queryKey: queryKeys.kpis.mySpace.returnValue(params),
+    queryFn: async () => {
+      const result = await resellerReturnKpiGetReturnsValueMadeByReseller(
+        params ?? {}
+      )
+      return unwrapResponse<ReturnsValueDto>(result) ?? { totalValue: '0.00' }
     },
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000

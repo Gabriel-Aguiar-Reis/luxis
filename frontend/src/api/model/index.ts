@@ -126,6 +126,7 @@ export * from './returnProduct';
 export * from './returnProductDto';
 export * from './returnsInPeriodDto';
 export * from './returnStatus';
+export * from './returnsValueDto';
 export * from './returnWithResellerDto';
 export * from './role';
 export * from './saleAggregatedByDayDto';
