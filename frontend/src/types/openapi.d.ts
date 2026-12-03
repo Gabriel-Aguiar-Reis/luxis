@@ -1561,6 +1561,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/kpi/my-space/returns/value": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Get the total value (R$) of the pieces returned by a reseller */
+        post: operations["ResellerReturnKpi_getReturnsValueMadeByReseller"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/": {
         parameters: {
             query?: never;
@@ -1827,6 +1844,13 @@ export interface components {
             productId: string;
             /** @description The serial number of the product */
             serialNumber: string;
+            /** @description The name of the product model (null if the model was removed) */
+            modelName: string | null;
+            /**
+             * @description The sale price of the product (null if the product was removed)
+             * @example 150.00
+             */
+            salePrice: string | null;
             /** @description The ID of the from reseller */
             fromResellerId: string;
             /** @description The name of the from reseller */
@@ -3650,6 +3674,11 @@ export interface components {
              * @example SN123456789
              */
             serialNumber: string;
+            /**
+             * @description The sale price of the product (BRL, 2 decimals)
+             * @example 150.00
+             */
+            salePrice: string;
         };
         ReturnWithResellerDto: {
             /**
@@ -3701,6 +3730,11 @@ export interface components {
             end: string;
             /** @description The total returns in the period */
             totalReturns: number;
+            /**
+             * @description The total value (sum of sale prices) of the returned products
+             * @example 230.50
+             */
+            totalValue: string;
         };
         MonthlySalesDto: {
             /**
@@ -3818,6 +3852,13 @@ export interface components {
              * @example 2024-01-01T00:00:00.000Z
              */
             dateAcquired: string;
+        };
+        ReturnsValueDto: {
+            /**
+             * @description The total value (sum of sale prices) of the returned pieces
+             * @example 230.50
+             */
+            totalValue: string;
         };
     };
     responses: never;
@@ -8408,6 +8449,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": number;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ResellerReturnKpi_getReturnsValueMadeByReseller: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ParamsDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnsValueDto"];
                 };
             };
             /** @description Unauthorized */

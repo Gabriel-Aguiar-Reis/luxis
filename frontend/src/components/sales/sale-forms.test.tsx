@@ -11,8 +11,10 @@ const {
   createSaleMock,
   availableProductsMock,
   customersMock,
+  searchParamsState,
   authStoreState
 } = vi.hoisted(() => ({
+  searchParamsState: { value: '' },
   pushMock: vi.fn(),
   backMock: vi.fn(),
   createSaleMock: vi.fn(),
@@ -60,6 +62,10 @@ vi.mock('@/lib/i18n/navigation', () => ({
     push: pushMock,
     back: backMock
   })
+}))
+
+vi.mock('next/navigation', () => ({
+  useSearchParams: () => new URLSearchParams(searchParamsState.value)
 }))
 
 vi.mock('@/stores/use-auth-store', () => ({
@@ -243,6 +249,23 @@ describe('sales forms', () => {
     pushMock.mockReset()
     backMock.mockReset()
     createSaleMock.mockReset()
+    searchParamsState.value = ''
+  })
+
+  it('pré-seleciona o cliente vindo de ?customerId', async () => {
+    searchParamsState.value = 'customerId=33333333-3333-4333-8333-333333333333'
+    renderWithQueryClient(<SaleCreateForm />)
+    await waitFor(() =>
+      expect(screen.getByRole('combobox').textContent).toContain(
+        'Cliente Teste'
+      )
+    )
+  })
+
+  it('ignora ?customerId desconhecido e abre o formulário vazio', () => {
+    searchParamsState.value = 'customerId=99999999-9999-4999-8999-999999999999'
+    renderWithQueryClient(<SaleCreateForm />)
+    expect(screen.getByRole('combobox').textContent).toContain('selectCustomer')
   })
 
   it('submete criacao de venda e redireciona para a confirmacao', async () => {

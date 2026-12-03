@@ -83,7 +83,9 @@ export const queryKeys = {
       longestTimeInInventory: (params: unknown) =>
         ['kpi-my-space-longest-time-in-inventory', params] as const,
       returnCount: (params: unknown) =>
-        ['kpi-my-space-return-count', params] as const
+        ['kpi-my-space-return-count', params] as const,
+      returnValue: (params: unknown) =>
+        ['kpi-my-space-return-value', params] as const
     }
   },
   passwordResetRequests: {

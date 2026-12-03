@@ -1,3 +1,4 @@
+import { moneyString } from '@/shared/common/utils/money.helper'
 import { ParamsDto } from '@/shared/common/dtos/params.dto'
 import { Repository } from 'typeorm'
 import { ReturnTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return.typeorm.entity'
@@ -55,7 +56,8 @@ export async function returnsByReseller(
       'product.id as "productId"',
       'productModel.id as "productModelId"',
       'productModel.name as "productModelName"',
-      'product.serial_number as "serialNumber"'
+      'product.serial_number as "serialNumber"',
+      'product.sale_price as "salePrice"'
     ])
     .getRawMany<ReturnProduct>()
 
@@ -77,7 +79,8 @@ export async function returnsByReseller(
         productId: product.productId,
         productModelId: product.productModelId,
         productModelName: product.productModelName,
-        serialNumber: product.serialNumber
+        serialNumber: product.serialNumber,
+        salePrice: moneyString(product.salePrice) ?? '0.00'
       }
     })
 

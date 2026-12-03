@@ -6212,6 +6212,49 @@
         ]
       }
     },
+    "/kpi/my-space/returns/value": {
+      "post": {
+        "operationId": "ResellerReturnKpi_getReturnsValueMadeByReseller",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParamsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnsValueDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get the total value (R$) of the pieces returned by a reseller",
+        "tags": [
+          "Reseller KPIs - Returns"
+        ]
+      }
+    },
     "/": {
       "get": {
         "operationId": "App_root",
@@ -6645,6 +6688,17 @@
             "type": "string",
             "description": "The serial number of the product"
           },
+          "modelName": {
+            "type": "string",
+            "description": "The name of the product model (null if the model was removed)",
+            "nullable": true
+          },
+          "salePrice": {
+            "type": "string",
+            "description": "The sale price of the product (null if the product was removed)",
+            "example": "150.00",
+            "nullable": true
+          },
           "fromResellerId": {
             "type": "string",
             "description": "The ID of the from reseller"
@@ -6681,6 +6735,8 @@
           "id",
           "productId",
           "serialNumber",
+          "modelName",
+          "salePrice",
           "fromResellerId",
           "fromResellerName",
           "toResellerId",
@@ -9664,13 +9720,19 @@
             "type": "string",
             "description": "The serial number of the product",
             "example": "SN123456789"
+          },
+          "salePrice": {
+            "type": "string",
+            "description": "The sale price of the product (BRL, 2 decimals)",
+            "example": "150.00"
           }
         },
         "required": [
           "productId",
           "productModelId",
           "productModelName",
-          "serialNumber"
+          "serialNumber",
+          "salePrice"
         ]
       },
       "ReturnWithResellerDto": {
@@ -9753,12 +9815,18 @@
           "totalReturns": {
             "type": "number",
             "description": "The total returns in the period"
+          },
+          "totalValue": {
+            "type": "string",
+            "description": "The total value (sum of sale prices) of the returned products",
+            "example": "230.50"
           }
         },
         "required": [
           "start",
           "end",
-          "totalReturns"
+          "totalReturns",
+          "totalValue"
         ]
       },
       "MonthlySalesDto": {
@@ -9927,6 +9995,19 @@
           "modelName",
           "salePrice",
           "dateAcquired"
+        ]
+      },
+      "ReturnsValueDto": {
+        "type": "object",
+        "properties": {
+          "totalValue": {
+            "type": "string",
+            "description": "The total value (sum of sale prices) of the returned pieces",
+            "example": "230.50"
+          }
+        },
+        "required": [
+          "totalValue"
         ]
       }
     }

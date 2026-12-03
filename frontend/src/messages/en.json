@@ -2171,7 +2171,9 @@
       "APPROVED": "Approved, awaiting completion",
       "FINISHED": "Item now belongs to the new reseller",
       "CANCELLED": "Transfer cancelled"
-    }
+    },
+    "price": "Price",
+    "pieceRemoved": "Removed piece"
   },
   "DataTable": {
     "search": "Search…",
@@ -2668,8 +2670,8 @@
           "info": "Billing divided by the number of sales in the period. The change compares with the same stretch of the previous period."
         },
         "returns": {
-          "hint": "Returns",
-          "info": "Returns recorded in the selected period."
+          "hint": "Returned",
+          "info": "Value of the pieces returned in the selected period (each piece's sale price)."
         },
         "transfers": {
           "hint": "Transfers",
@@ -2712,8 +2714,8 @@
       },
       "returns": {
         "title": "Returns",
-        "description": "Pieces returned by reseller",
-        "info": "Pieces returned by each reseller in the selected period, with their models."
+        "description": "Returned value by reseller",
+        "info": "Value of the pieces each reseller returned in the selected period, with quantity and models."
       }
     },
     "reseller": {
@@ -2735,8 +2737,8 @@
           "info": "Number of different models in your stock."
         },
         "returns": {
-          "hint": "Returns",
-          "info": "Returns you made in the selected period."
+          "hint": "Returned",
+          "info": "Value of the pieces you returned in the selected period."
         }
       },
       "revenue": {

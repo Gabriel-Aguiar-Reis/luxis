@@ -15,4 +15,6 @@ export interface ReturnProduct {
   productModelName: string;
   /** The serial number of the product */
   serialNumber: string;
+  /** The sale price of the product (BRL, 2 decimals) */
+  salePrice: string;
 }

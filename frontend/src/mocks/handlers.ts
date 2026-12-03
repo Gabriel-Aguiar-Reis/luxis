@@ -564,6 +564,16 @@ function returnDto(item: ReturnRequest) {
   }
 }
 
+function returnsValue(items: ReturnRequest[]) {
+  const cents = items
+    .flatMap((item) => productsById(item.productIds))
+    .reduce(
+      (acc, product) => acc + Math.round(Number(product.salePrice.value) * 100),
+      0
+    )
+  return (cents / 100).toFixed(2)
+}
+
 function transferDto(item: Transfer) {
   const product = database.products.find((entry) => entry.id === item.productId)
   const from = database.users.find((user) => user.id === item.fromResellerId)
@@ -571,6 +581,8 @@ function transferDto(item: Transfer) {
   return {
     ...item,
     serialNumber: product?.serialNumber.value ?? 'N/A',
+    modelName: product ? (model(product)?.name.value ?? null) : null,
+    salePrice: product?.salePrice.value ?? null,
     fromResellerName: fullName(from),
     toResellerName: fullName(to)
   }
@@ -762,7 +774,10 @@ function adminKpi(pathname: string): MockResult | undefined {
   }
   if (pathname.includes('/kpi/admin/returns/')) {
     return pathname.endsWith('/total')
-      ? result({ totalReturns: database.returns.length })
+      ? result({
+          totalReturns: database.returns.length,
+          totalValue: returnsValue(database.returns)
+        })
       : result({
           returns: database.returns.map(returnDto),
           total: database.returns.length
@@ -809,6 +824,13 @@ function mySpaceKpi(pathname: string, userId: string): MockResult | undefined {
   }
   if (pathname === '/kpi/my-space/products/longest-time-in-inventory') {
     return result(inventoryFor(userId).flatMap((item) => item.products))
+  }
+  if (pathname === '/kpi/my-space/returns/value') {
+    return result({
+      totalValue: returnsValue(
+        database.returns.filter((item) => item.resellerId === userId)
+      )
+    })
   }
   if (pathname === '/kpi/my-space/returns/count') {
     return result(

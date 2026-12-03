@@ -202,7 +202,8 @@ export function CustomersTable({
         label: t('newSale'),
         icon: ShoppingBag,
         primary: true,
-        onSelect: () => router.push('/my-space/sales/create')
+        onSelect: () =>
+          router.push(`/my-space/sales/create?customerId=${row.id}`)
       },
       {
         id: 'call',

@@ -221,7 +221,7 @@ export function ModelDialog({
                 className="text-xs sm:text-sm"
               />
             </div>
-            <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
+            <div className="flex flex-col gap-3 sm:gap-4">
               <div className="w-full space-y-2">
                 <FieldLabel
                   htmlFor="suggestedPrice"
@@ -287,7 +287,7 @@ export function ModelDialog({
                 </Select>
               </div>
             </div>
-            <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
+            <div className="flex flex-col gap-3 sm:gap-4">
               <div className="w-full space-y-2">
                 <FieldLabel
                   htmlFor="description"

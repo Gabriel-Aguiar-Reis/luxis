@@ -59,6 +59,15 @@ Os controllers sao agrupados por contexto:
 - `admins-kpis-*`: indicadores administrativos.
 - `reseller-kpis-*`: indicadores do revendedor.
 
+### Valores monetarios nos indicadores
+
+Os valores em R$ chegam como string com 2 casas decimais (`"230.50"`):
+
+- `ReturnProduct.salePrice`: preco de venda de cada peca devolvida (indicadores de devolucao do admin).
+- `TotalReturnsInPeriodDto.totalValue`: soma dos precos das pecas devolvidas no periodo (`"0.00"` sem devolucoes).
+- `POST /kpi/my-space/returns/value`: valor das pecas devolvidas pelo revendedor logado (`{ "totalValue": "230.50" }`). `POST /kpi/my-space/returns/count` continua devolvendo a contagem.
+- `GET /ownership-transfers`: cada item traz `modelName` e `salePrice` da peca (`null` se o modelo ou a peca foram removidos), alem do `serialNumber`.
+
 Consulte o Swagger para parametros, respostas e autorizacao de cada operacao. O arquivo `backend/openapi.json` deve ser atualizado junto com mudancas publicas na API.
 
 ## Geracao do cliente frontend

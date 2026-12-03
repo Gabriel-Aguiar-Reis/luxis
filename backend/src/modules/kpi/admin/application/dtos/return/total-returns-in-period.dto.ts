@@ -18,4 +18,12 @@ export class TotalReturnsInPeriodDto {
     type: Number
   })
   public totalReturns: number
+
+  @ApiProperty({
+    description:
+      'The total value (sum of sale prices) of the returned products',
+    example: '230.50',
+    type: String
+  })
+  public totalValue: string
 }

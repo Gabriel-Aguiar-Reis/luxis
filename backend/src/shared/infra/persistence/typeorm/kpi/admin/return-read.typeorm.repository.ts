@@ -63,6 +63,6 @@ export class ReturnReadTypeormRepository implements ReturnReadRepository {
   async TotalReturnsInPeriod(
     qParams: ParamsWithMandatoryPeriodDto
   ): Promise<TotalReturnsInPeriodDto> {
-    return totalReturnsInPeriod(this.returnRepo, qParams)
+    return totalReturnsInPeriod(this.returnRepo, this.productRepo, qParams)
   }
 }

@@ -40,6 +40,7 @@ import {
   DetailTotal,
   IconAction
 } from '@/components/data-table/detail-panel'
+import { transferProductLabel } from '@/components/transfers/product-label'
 import { useRegisterCommandRecords } from '@/components/layout/command-menu'
 
 type Transfer = GetAllOwnershipTransferReturn[number]
@@ -160,7 +161,7 @@ export function TransfersTable({
           records: rows.map((row) => ({
             id: row.id,
             label: `${row.fromResellerName} → ${row.toResellerName}`,
-            description: `${row.serialNumber} · ${f.date(row.transferDate)}`
+            description: `${transferProductLabel(row, t('pieceRemoved'))} · ${f.date(row.transferDate)}`
           }))
         }
       : null
@@ -193,12 +194,38 @@ export function TransfersTable({
             <span className="tabular">{f.date(getValue())}</span>
           )
         }),
-        helper.accessor('serialNumber', {
+        helper.accessor((row) => transferProductLabel(row, t('pieceRemoved')), {
+          id: 'product',
           header: t('product'),
-          size: 160,
+          size: 220,
           meta: { label: t('product') },
-          cell: ({ getValue }) => (
-            <span className="font-mono text-xs">{getValue()}</span>
+          cell: ({ row }) => (
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span className="truncate font-medium">
+                {transferProductLabel(row.original, t('pieceRemoved'))}
+              </span>
+              {row.original.modelName && (
+                <span className="text-muted-foreground font-mono text-xs">
+                  {row.original.serialNumber}
+                </span>
+              )}
+            </span>
+          )
+        }),
+        helper.accessor((row) => Number(row.salePrice) || 0, {
+          id: 'salePrice',
+          header: t('price'),
+          size: 120,
+          meta: {
+            label: t('price'),
+            format: (v) => f.currency(v)
+          },
+          cell: ({ row }) => (
+            <span className="tabular">
+              {row.original.salePrice === null
+                ? '—'
+                : f.currency(row.original.salePrice)}
+            </span>
           )
         }),
         helper.accessor('fromResellerName', {
@@ -319,7 +346,8 @@ export function TransfersTable({
             </div>
             <div className="text-muted-foreground text-xs tabular">
               {f.date(row.transferDate)} ·{' '}
-              <span className="font-mono">{row.serialNumber}</span>
+              {transferProductLabel(row, t('pieceRemoved'))}
+              {row.salePrice !== null && ` · ${f.currency(row.salePrice)}`}
             </div>
           </div>
           <TransferStatusBadge status={row.status} />
@@ -362,11 +390,14 @@ export function TransfersTable({
             <DetailSection title={t('product')} aside={<span>{t('qty')}</span>}>
               <DetailList>
                 <DetailListItem
-                  title={<span className="font-mono">{row.serialNumber}</span>}
-                  subtitle={t('pieceSubtitle', {
-                    from: row.fromResellerName,
-                    to: row.toResellerName
-                  })}
+                  title={transferProductLabel(row, t('pieceRemoved'))}
+                  subtitle={`${row.modelName ? `${row.serialNumber} · ` : ''}${t(
+                    'pieceSubtitle',
+                    {
+                      from: row.fromResellerName,
+                      to: row.toResellerName
+                    }
+                  )}`}
                   quantity={1}
                 />
               </DetailList>
@@ -377,6 +408,9 @@ export function TransfersTable({
             <DetailRow label={t('from')} value={row.fromResellerName} />
             <DetailRow label={t('to')} value={row.toResellerName} />
             <DetailTotal label={t('totalItems')} value={f.number(1)} />
+            {row.salePrice !== null && (
+              <DetailRow label={t('price')} value={f.currency(row.salePrice)} />
+            )}
             <DetailStamp
               tone={transferStatusStyles[row.status]?.tone}
               label={t(`statuses.${row.status}`)}

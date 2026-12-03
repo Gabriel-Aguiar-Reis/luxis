@@ -2176,7 +2176,9 @@
       "APPROVED": "Aprovada, aguardando conclusão",
       "FINISHED": "Peça já está com a nova revendedora",
       "CANCELLED": "Transferência cancelada"
-    }
+    },
+    "price": "Preço",
+    "pieceRemoved": "Peça removida"
   },
   "DataTable": {
     "search": "Buscar…",
@@ -2673,8 +2675,8 @@
           "info": "Faturamento dividido pelo número de vendas no período. A variação compara com o mesmo trecho do período anterior."
         },
         "returns": {
-          "hint": "Devoluções",
-          "info": "Devoluções registradas no período selecionado."
+          "hint": "Devolvido",
+          "info": "Valor das peças devolvidas no período selecionado (preço de venda de cada peça)."
         },
         "transfers": {
           "hint": "Transferências",
@@ -2717,8 +2719,8 @@
       },
       "returns": {
         "title": "Devoluções",
-        "description": "Peças devolvidas por revendedora",
-        "info": "Peças devolvidas por cada revendedora no período selecionado, com os modelos."
+        "description": "Valor devolvido por revendedora",
+        "info": "Valor das peças devolvidas por cada revendedora no período selecionado, com a quantidade e os modelos."
       }
     },
     "reseller": {
@@ -2740,8 +2742,8 @@
           "info": "Quantidade de modelos diferentes no seu estoque."
         },
         "returns": {
-          "hint": "Devoluções",
-          "info": "Devoluções que você fez no período selecionado."
+          "hint": "Devolvido",
+          "info": "Valor das peças que você devolveu no período selecionado."
         }
       },
       "revenue": {

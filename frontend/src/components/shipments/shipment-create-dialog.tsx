@@ -158,7 +158,7 @@ export function ShipmentCreateDialog({
           </DialogHeader>
 
           <div className="grid gap-3 py-3 sm:gap-4 sm:py-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+            <div className="grid grid-cols-1 gap-3 sm:gap-4">
               {/* Revendedor */}
               <div className="space-y-2">
                 <FieldLabel className="text-xs sm:text-sm">
@@ -245,7 +245,7 @@ export function ShipmentCreateDialog({
                 )}
               </div>
               {/* Produtos */}
-              <div className="space-y-2 sm:col-span-2">
+              <div className="space-y-2">
                 <FieldLabel className="text-xs sm:text-sm">
                   {t('products')}
                 </FieldLabel>
