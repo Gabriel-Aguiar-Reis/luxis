@@ -42,7 +42,8 @@ export function AdminLoginForm({
 
   const adminLoginSchema = z.object({
     email: z.string().email(t('emailInvalid')),
-    password: z.string().min(10, t('passwordMinLength'))
+    // No login só exige a senha: regra de força vale ao criar/trocar senha
+    password: z.string().min(1, t('passwordRequired'))
   })
 
   const form = useForm<z.infer<typeof adminLoginSchema>>({
@@ -192,7 +193,6 @@ export function AdminLoginForm({
                           </InputGroupAddon>
                         </InputGroup>
                       </FormControl>
-                      <FormDescription>{fieldHints.password}</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

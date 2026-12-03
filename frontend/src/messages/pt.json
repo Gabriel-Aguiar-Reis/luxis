@@ -21,7 +21,7 @@
     "dontHaveAccount": "Você não possui uma conta?",
     "signUp": "Registre-se",
     "emailRequired": "Email é obrigatório",
-    "passwordRequired": "Senha é obrigatória",
+    "passwordRequired": "Informe a senha",
     "emailInvalid": "Email inválido",
     "passwordPlaceholder": "",
     "passwordMinLength": "A senha deve ter pelo menos 10 caracteres",

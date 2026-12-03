@@ -45,7 +45,8 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <head />
-      <body className="antialiased">
+      {/* Extensões (Grammarly etc.) injetam atributos no body antes do React */}
+      <body className="antialiased" suppressHydrationWarning>
         <Providers>{children}</Providers>
       </body>
     </html>
