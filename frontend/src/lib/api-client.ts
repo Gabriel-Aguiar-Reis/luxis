@@ -1,5 +1,10 @@
 import { useAuthStore } from '@/stores/use-auth-store'
 import { notifySessionExpired } from '@/lib/session-feedback'
+import {
+  friendlyErrorMessage,
+  getNetworkMessages
+} from '@/lib/network-messages'
+import { startSlowServerNotice } from '@/lib/slow-server-notice'
 
 export class ApiError extends Error {
   status: number
@@ -15,7 +20,7 @@ export class ApiError extends Error {
 // session cookie stays scoped to the frontend's domain instead of the
 // backend's, letting middleware read it while keeping it httpOnly.
 const API = '/api/backend'
-const REQUEST_TIMEOUT_MS = 15000
+const REQUEST_TIMEOUT_MS = 70000
 const RETRYABLE_METHODS = new Set(['GET', 'HEAD'])
 const RETRYABLE_STATUS = new Set([408, 429, 500, 502, 503, 504])
 const BODYLESS_METHODS = new Set(['GET', 'HEAD'])
@@ -77,6 +82,7 @@ export async function apiRequest<T>(
 
   for (let attempt = 0; attempt <= 2; attempt++) {
     const controller = new AbortController()
+    const stopNotice = startSlowServerNotice()
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)
     const externalSignal = options.signal
     const onExternalAbort = () => controller.abort()
@@ -93,6 +99,7 @@ export async function apiRequest<T>(
       })
 
       clearTimeout(timeout)
+      stopNotice()
 
       let data
       try {
@@ -113,7 +120,7 @@ export async function apiRequest<T>(
         }
 
         throw new ApiError(
-          data?.message || 'Erro inesperado',
+          friendlyErrorMessage(response.status, data),
           response.status,
           data
         )
@@ -126,6 +133,7 @@ export async function apiRequest<T>(
       }
     } catch (error) {
       clearTimeout(timeout)
+      stopNotice()
 
       if (
         error instanceof ApiError &&
@@ -139,12 +147,9 @@ export async function apiRequest<T>(
           throw error
         }
 
-        if (shouldRetry(requestMethod, 408, attempt)) {
-          await wait((attempt + 1) * 300)
-          continue
-        }
-
-        throw new ApiError('Tempo limite da requisição excedido', 408)
+        // Sem retry após estourar o timeout longo: o servidor pode ainda
+        // estar processando e repetir só dobraria a espera.
+        throw new ApiError(getNetworkMessages().timeout, 408)
       }
 
       if (shouldRetry(requestMethod, undefined, attempt)) {
@@ -156,13 +161,13 @@ export async function apiRequest<T>(
         throw error
       }
 
-      throw new ApiError('Falha de conexão com a API', 0, error)
+      throw new ApiError(getNetworkMessages().server, 0, error)
     } finally {
       externalSignal?.removeEventListener('abort', onExternalAbort)
     }
   }
 
-  throw new ApiError('Erro inesperado', 500)
+  throw new ApiError(getNetworkMessages().server, 500)
 }
 
 export async function apiFetch<T>(

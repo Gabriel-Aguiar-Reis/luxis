@@ -80,7 +80,7 @@ export function ModelFilters({
             placeholder={t('idPlaceholder')}
             value={filters.name || ''}
             onChange={(e) => updateFilter('id', e.target.value)}
-            className="h-9 text-xs sm:h-10 sm:text-sm"
+            className="h-11 text-base md:h-10 md:text-sm"
           />
         </div>
         <div className="space-y-2">
@@ -96,7 +96,7 @@ export function ModelFilters({
             placeholder={t('modelNamePlaceholder')}
             value={filters.name || ''}
             onChange={(e) => updateFilter('name', e.target.value)}
-            className="h-9 text-xs sm:h-10 sm:text-sm"
+            className="h-11 text-base md:h-10 md:text-sm"
           />
         </div>
         <div className="space-y-2">
@@ -136,6 +136,7 @@ export function ModelFilters({
           <Input
             id="suggested-price"
             type="number"
+            inputMode="decimal"
             placeholder={t('pricePlaceholder')}
             step="0.01"
             min="0"
@@ -144,7 +145,7 @@ export function ModelFilters({
               const value = e.target.value ? Number(e.target.value) : undefined
               updateFilter('suggestedPrice', value)
             }}
-            className="h-9 text-xs sm:h-10 sm:text-sm"
+            className="h-11 text-base md:h-10 md:text-sm"
           />
         </div>
       </div>

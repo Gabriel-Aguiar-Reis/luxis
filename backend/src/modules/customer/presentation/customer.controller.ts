@@ -7,7 +7,6 @@ import {
   Param,
   Patch,
   UseGuards,
-  UseInterceptors,
   HttpCode
 } from '@nestjs/common'
 import { CreateCustomerDto } from '@/modules/customer/application/dtos/create-customer.dto'
@@ -39,13 +38,11 @@ import {
   ApiBearerAuth,
   ApiTags
 } from '@nestjs/swagger'
-import { CacheInterceptor, CacheKey, CacheTTL } from '@nestjs/cache-manager'
 
 @ApiTags('Customers')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PoliciesGuard)
 @Controller('customers')
-@UseInterceptors(CacheInterceptor)
 export class CustomerController {
   constructor(
     private readonly createCustomerUseCase: CreateCustomerUseCase,
@@ -95,8 +92,6 @@ export class CustomerController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
   @CheckPolicies(new ReadCustomerPolicy())
-  @CacheKey('all-customers')
-  @CacheTTL(300)
   @HttpCode(200)
   @Get()
   async getAll(@CurrentUser() user: UserPayload): Promise<Customer[]> {

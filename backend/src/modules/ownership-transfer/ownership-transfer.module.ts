@@ -8,6 +8,7 @@ import { CaslAbilityFactory } from '@/shared/infra/auth/casl/casl-ability.factor
 import { OwnershipTransferTypeOrmEntity } from '@/shared/infra/persistence/typeorm/ownership-transfer/ownership-transfer.typeorm.entity'
 import { OwnershipTransferTypeOrmRepository } from '@/shared/infra/persistence/typeorm/ownership-transfer/ownership-transfer.typeorm.repository'
 import { Module, forwardRef } from '@nestjs/common'
+import { DataSource } from 'typeorm'
 import { TypeOrmModule } from '@nestjs/typeorm'
 import { AppModule } from '@/app.module'
 import { UpdateStatusOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/update-status-ownership-transfer.use-case'
@@ -47,6 +48,11 @@ import { InventoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/inven
     UpdateOwnershipTransferUseCase,
     UpdateStatusOwnershipTransferUseCase,
     DeleteOwnershipTransferUseCase,
+    {
+      provide: 'DataSource',
+      useFactory: (connection: DataSource) => connection,
+      inject: [DataSource]
+    },
     {
       provide: 'OwnershipTransferRepository',
       useClass: OwnershipTransferTypeOrmRepository

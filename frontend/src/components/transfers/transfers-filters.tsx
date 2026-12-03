@@ -34,9 +34,9 @@ type TransfersFiltersProps = {
 
 const statusOptions = [
   { value: 'PENDING', label: 'Pendente' },
-  { value: 'APPROVED', label: 'Aprovado' },
-  { value: 'FINISHED', label: 'Finalizado' },
-  { value: 'CANCELLED', label: 'Cancelado' }
+  { value: 'APPROVED', label: 'Aprovada' },
+  { value: 'FINISHED', label: 'Finalizada' },
+  { value: 'CANCELLED', label: 'Cancelada' }
 ]
 
 export function TransfersFilters({

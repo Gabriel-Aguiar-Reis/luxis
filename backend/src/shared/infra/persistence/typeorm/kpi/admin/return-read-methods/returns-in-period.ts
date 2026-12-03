@@ -20,7 +20,7 @@ export async function returnsInPeriod(
     .innerJoin(
       UserTypeOrmEntity,
       'user',
-      'CAST(user.id AS text) = CAST(return.reseller_id AS text)'
+      'user.id = CAST(return.reseller_id AS uuid)'
     )
     .select([
       'return.id as "id"',
@@ -53,9 +53,9 @@ export async function returnsInPeriod(
     .innerJoin(
       ProductModelTypeOrmEntity,
       'productModel',
-      'CAST(productModel.id AS text) = CAST(product.model_id AS text)'
+      'productModel.id = product.model_id'
     )
-    .where('CAST(product.id AS text) IN (:...productIds)', {
+    .where('product.id IN (:...productIds)', {
       productIds: allProductIds
     })
     .select([

@@ -29,14 +29,12 @@ services:
       # App
       - key: PORT
         value: 3000
+      # Limite geral por IP (um celular abre várias telas com 5–8 chamadas cada);
+      # login/esqueci/redefinir senha têm limite próprio de 5/min no controller
       - key: THROTTLE_TTL
-        value: 10000
-      - key: THROTTLE_LIMIT
-        value: 10
-      - key: CACHE_TTL
         value: 60000
-      - key: CACHE_MAX
-        value: 100
+      - key: THROTTLE_LIMIT
+        value: 300
       - key: LOG_LEVEL
         value: warn
 

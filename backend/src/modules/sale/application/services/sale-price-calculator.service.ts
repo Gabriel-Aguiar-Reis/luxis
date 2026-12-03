@@ -15,7 +15,7 @@ export class SalePriceCalculatorService implements ISalePriceCalculator {
     const products = await this.productRepository.findManyByIds(productIds)
 
     if (products.length !== productIds.length) {
-      throw new NotFoundException('One or more products not found')
+      throw new NotFoundException('Uma ou mais peças não foram encontradas.')
     }
 
     const total = products

@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common'
+import { ForbiddenException, Inject, Injectable } from '@nestjs/common'
 
 import { Product } from '@/modules/product/domain/entities/product.entity'
 import { ProductRepository } from '@/modules/product/domain/repositories/product.repository'
@@ -29,6 +29,8 @@ export class GetAllProductUseCase {
       return await this.productRepo.findManyByIds(inventory.products)
     }
 
-    return await this.productRepo.findAll()
+    throw new ForbiddenException(
+      'Você não tem permissão para consultar as peças.'
+    )
   }
 }

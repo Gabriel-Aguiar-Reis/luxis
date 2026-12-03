@@ -5,6 +5,8 @@ const API_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000'
 ).replace(/\/+$/, '')
 
+export const maxDuration = 60
+
 // Calls the backend login server-to-server and re-issues the session token
 // as a cookie scoped to this app's own domain. A Set-Cookie for onrender.com
 // can never be stored by the browser on a response coming from vercel.app,
@@ -12,11 +14,26 @@ const API_URL = (
 export async function POST(request: NextRequest) {
   const body = await request.text()
 
-  const backendResponse = await fetch(`${API_URL}/auth/login`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body
-  })
+  let backendResponse: Response
+  try {
+    backendResponse = await fetch(`${API_URL}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(55000)
+    })
+  } catch (error) {
+    const timedOut = error instanceof Error && error.name === 'TimeoutError'
+    return NextResponse.json(
+      {
+        message: timedOut
+          ? 'O servidor demorou para responder. Tente de novo.'
+          : 'Não foi possível falar com o servidor. Tente de novo.'
+      },
+      { status: timedOut ? 504 : 502 }
+    )
+  }
 
   if (!backendResponse.ok) {
     const data = await backendResponse.json().catch(() => undefined)

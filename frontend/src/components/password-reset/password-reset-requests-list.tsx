@@ -17,12 +17,28 @@ import {
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Check, X, Copy, Loader2, ChevronRight } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from '@/components/ui/alert-dialog'
 import { PasswordResetRequestStatus } from '@/lib/api-types'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 
 export function PasswordResetRequestsList() {
+  const t = useTranslations('UsersUi')
+  const tConfirm = useTranslations('Confirm')
   const [showCompleted, setShowCompleted] = useState(false)
+  const [confirmAction, setConfirmAction] = useState<{
+    id: string
+    name: string
+    kind: 'approve' | 'reject'
+  } | null>(null)
   const { data: requests, isLoading } = useGetPasswordResetRequests()
   const { mutate: approveRequest } = useApprovePasswordResetRequest()
   const { mutate: rejectRequest } = useRejectPasswordResetRequest()
@@ -69,9 +85,10 @@ export function PasswordResetRequestsList() {
 
   if (!requests || requests.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center p-8 text-center">
-        <p className="text-muted-foreground">
-          Nenhuma solicitação de redefinição de senha
+      <div className="flex flex-col items-center justify-center gap-2 p-8 text-center">
+        <p className="font-medium">{t('passwordsEmpty')}</p>
+        <p className="text-muted-foreground max-w-md text-sm">
+          {t('passwordsHelp')}
         </p>
       </div>
     )
@@ -85,6 +102,7 @@ export function PasswordResetRequestsList() {
 
   return (
     <div className="space-y-4">
+      <p className="bg-muted rounded-md p-3 text-sm">{t('passwordsHelp')}</p>
       <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
         {displayedRequests.map((request, index) => (
           <Card key={`${request.id}-${index}`}>
@@ -122,11 +140,11 @@ export function PasswordResetRequestsList() {
                   <Button
                     variant="outline"
                     size="sm"
-                    className="w-full"
+                    className="min-h-11 w-full"
                     onClick={() => copyResetLink(request.token)}
                   >
                     <Copy className="mr-2 h-4 w-4" />
-                    Copiar Link de Redefinição
+                    {t('copyLink')}
                   </Button>
                 </div>
               )}
@@ -136,20 +154,32 @@ export function PasswordResetRequestsList() {
                   <Button
                     variant="default"
                     size="sm"
-                    className="flex-1"
-                    onClick={() => approveRequest(request.id)}
+                    className="min-h-11 flex-1"
+                    onClick={() =>
+                      setConfirmAction({
+                        id: request.id,
+                        name: request.username,
+                        kind: 'approve'
+                      })
+                    }
                   >
                     <Check className="mr-2 h-4 w-4" />
-                    Aprovar
+                    {t('approve')}
                   </Button>
                   <Button
                     variant="destructive"
                     size="sm"
-                    className="flex-1"
-                    onClick={() => rejectRequest(request.id)}
+                    className="min-h-11 flex-1"
+                    onClick={() =>
+                      setConfirmAction({
+                        id: request.id,
+                        name: request.username,
+                        kind: 'reject'
+                      })
+                    }
                   >
                     <X className="mr-2 h-4 w-4" />
-                    Negar
+                    {t('reject')}
                   </Button>
                 </div>
               )}
@@ -187,6 +217,57 @@ export function PasswordResetRequestsList() {
           <ChevronRight className="h-4 w-4 rotate-90" />
         </Button>
       )}
+
+      <AlertDialog
+        open={confirmAction !== null}
+        onOpenChange={(open) => !open && setConfirmAction(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirmAction?.kind === 'approve'
+                ? tConfirm('passwordApproveTitle')
+                : tConfirm('passwordRejectTitle')}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmAction?.kind === 'approve'
+                ? tConfirm('passwordApproveDescription', {
+                    name: confirmAction.name
+                  })
+                : tConfirm('passwordRejectDescription', {
+                    name: confirmAction?.name ?? ''
+                  })}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <Button
+              variant="outline"
+              className="min-h-11"
+              onClick={() => setConfirmAction(null)}
+            >
+              {tConfirm('back')}
+            </Button>
+            <Button
+              variant={
+                confirmAction?.kind === 'reject' ? 'destructive' : 'default'
+              }
+              className="min-h-11"
+              onClick={() => {
+                if (confirmAction?.kind === 'approve') {
+                  approveRequest(confirmAction.id)
+                } else if (confirmAction) {
+                  rejectRequest(confirmAction.id)
+                }
+                setConfirmAction(null)
+              }}
+            >
+              {confirmAction?.kind === 'approve'
+                ? tConfirm('approve')
+                : tConfirm('reject')}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

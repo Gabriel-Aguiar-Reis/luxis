@@ -20,6 +20,7 @@ import { Category, Product, ProductModel, ProductStatus } from '@/lib/api-types'
 import { Filter, FileEdit, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useAuthStore } from '@/stores/use-auth-store'
 import { useLocale, useTranslations } from 'next-intl'
+import { cloudinaryThumb } from '@/lib/cloudinary'
 
 type ProductFiltersType = {
   serialNumber?: string
@@ -172,7 +173,70 @@ export function ProductsTable({
             )}
 
             <>
-              <div className="overflow-x-auto rounded-md border">
+              {/* Mobile: cards */}
+              <div className="flex flex-col gap-2 md:hidden">
+                {paginatedProducts.length > 0 ? (
+                  paginatedProducts.map((product) => {
+                    const model = productModels.find(
+                      (m) => m.id === product.modelId
+                    )
+                    return (
+                      <div
+                        key={product.id}
+                        className="flex items-center gap-3 rounded-lg border p-3"
+                      >
+                        {model?.photoUrl ? (
+                          <img
+                            src={cloudinaryThumb(model.photoUrl.value, 160)}
+                            alt={model.name.value}
+                            width={56}
+                            height={56}
+                            loading="lazy"
+                            decoding="async"
+                            className="size-14 shrink-0 rounded-md object-cover"
+                          />
+                        ) : (
+                          <div className="bg-muted text-muted-foreground flex size-14 shrink-0 items-center justify-center rounded-md text-center text-[10px] leading-tight">
+                            {t('noPhoto')}
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate text-sm font-medium">
+                            {model ? model.name.value : '-'}
+                          </div>
+                          <div className="text-muted-foreground truncate text-xs">
+                            {t('serialNumber')}: {product.serialNumber.value}
+                          </div>
+                          <div className="mt-1 flex flex-wrap items-center gap-2">
+                            <span className="text-sm font-semibold">
+                              {currencyFormatter.format(
+                                Number(product.salePrice.value)
+                              )}
+                            </span>
+                            {formatStatus(product.status)}
+                          </div>
+                        </div>
+                        {user?.role !== 'RESELLER' &&
+                          product.status !== 'SOLD' && (
+                            <Button
+                              variant="outline"
+                              size="icon"
+                              onClick={() => handleEditProduct(product)}
+                            >
+                              <FileEdit className="h-4 w-4" />
+                              <span className="sr-only">{t('edit')}</span>
+                            </Button>
+                          )}
+                      </div>
+                    )
+                  })
+                ) : (
+                  <p className="text-muted-foreground py-6 text-center text-sm">
+                    {t('noProductsFound')}
+                  </p>
+                )}
+              </div>
+              <div className="hidden overflow-x-auto rounded-md border md:block">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -208,8 +272,12 @@ export function ProductsTable({
                               <TableCell>
                                 {model?.photoUrl ? (
                                   <img
-                                    src={model.photoUrl.value}
+                                    src={cloudinaryThumb(model.photoUrl.value)}
                                     alt={model.name.value}
+                                    width={40}
+                                    height={40}
+                                    loading="lazy"
+                                    decoding="async"
                                     className="h-10 w-10 rounded object-cover"
                                   />
                                 ) : (
@@ -236,18 +304,21 @@ export function ProductsTable({
                               </TableCell>
                               <TableCell className="text-right">
                                 <div className="flex justify-end gap-2">
-                                  {user?.role !== 'RESELLER' && (
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      onClick={() => handleEditProduct(product)}
-                                    >
-                                      <FileEdit className="h-4 w-4" />
-                                      <span className="sr-only">
-                                        {t('edit')}
-                                      </span>
-                                    </Button>
-                                  )}
+                                  {user?.role !== 'RESELLER' &&
+                                    product.status !== 'SOLD' && (
+                                      <Button
+                                        variant="ghost"
+                                        size="icon"
+                                        onClick={() =>
+                                          handleEditProduct(product)
+                                        }
+                                      >
+                                        <FileEdit className="h-4 w-4" />
+                                        <span className="sr-only">
+                                          {t('edit')}
+                                        </span>
+                                      </Button>
+                                    )}
                                   {/* <Button
                                       variant="ghost"
                                       size="icon"

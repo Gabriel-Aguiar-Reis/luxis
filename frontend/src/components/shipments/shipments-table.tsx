@@ -47,6 +47,7 @@ import {
   ShipmentFiltersType
 } from '@/components/shipments/shipments-filters'
 import { useLocale, useTranslations } from 'next-intl'
+import { isEditableStatus } from '@/lib/permissions'
 
 type ShipmentsTableProps = {
   shipments: GetAllShipmentsResponse
@@ -54,7 +55,8 @@ type ShipmentsTableProps = {
   onEditStatus?: (shipment: GetOneShipmentResponse) => void
   onDelete?: (shipment: GetOneShipmentResponse) => void
   shipmentsPerPage?: number
-  role?: 'ADMIN' | 'RESELLER'
+  /** Mostra a coluna de ações (quem pode editar/excluir/mudar status). */
+  showActions?: boolean
 }
 
 export function ShipmentsTable({
@@ -63,7 +65,7 @@ export function ShipmentsTable({
   onEditStatus,
   onDelete,
   shipmentsPerPage = 10,
-  role = 'ADMIN'
+  showActions = true
 }: ShipmentsTableProps) {
   const locale = useLocale()
   const t = useTranslations('ShipmentsTable')
@@ -198,7 +200,7 @@ export function ShipmentsTable({
                     <TableHead className="min-w-25 text-xs sm:text-sm">
                       {t('status')}
                     </TableHead>
-                    {role === 'ADMIN' && (
+                    {showActions && (
                       <TableHead className="min-w-25 text-right text-xs sm:text-sm">
                         {t('actions')}
                       </TableHead>
@@ -231,7 +233,7 @@ export function ShipmentsTable({
                           </TableCell>
                           <TableCell>{formatStatus(shipment.status)}</TableCell>
 
-                          {role === 'ADMIN' && (
+                          {showActions && (
                             <TableCell className="text-right">
                               <DropdownMenu modal={false}>
                                 <DropdownMenuTrigger asChild>
@@ -254,7 +256,9 @@ export function ShipmentsTable({
                                   {onEdit && (
                                     <DropdownMenuItem
                                       onClick={() => onEdit(shipment)}
-                                      disabled={shipment.status !== 'PENDING'}
+                                      disabled={
+                                        !isEditableStatus(shipment.status)
+                                      }
                                       className="text-xs sm:text-sm"
                                     >
                                       <FilePen className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
@@ -277,10 +281,18 @@ export function ShipmentsTable({
                                     <DropdownMenuItem
                                       className="text-text-destructive text-xs sm:text-sm"
                                       onClick={() => onDelete(shipment)}
+                                      disabled={
+                                        !isEditableStatus(shipment.status)
+                                      }
                                     >
                                       <Trash2 className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
                                       {t('delete')}
                                     </DropdownMenuItem>
+                                  )}
+                                  {!isEditableStatus(shipment.status) && (
+                                    <p className="text-muted-foreground max-w-52 px-2 py-1.5 text-xs">
+                                      {t('onlyPendingHint')}
+                                    </p>
                                   )}
                                 </DropdownMenuContent>
                               </DropdownMenu>
@@ -293,7 +305,7 @@ export function ShipmentsTable({
                       }).map((_, idx) => (
                         <TableRow key={`empty-${idx}`}>
                           <TableCell
-                            colSpan={role === 'ADMIN' ? 5 : 4}
+                            colSpan={showActions ? 5 : 4}
                             style={{ height: 57 }}
                           />
                         </TableRow>
@@ -302,7 +314,7 @@ export function ShipmentsTable({
                   ) : (
                     <TableRow>
                       <TableCell
-                        colSpan={role === 'ADMIN' ? 5 : 4}
+                        colSpan={showActions ? 5 : 4}
                         className="h-24 text-center text-xs sm:text-sm"
                       >
                         {t('noShipmentsFound')}

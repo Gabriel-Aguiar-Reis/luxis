@@ -1,4 +1,5 @@
 import { forwardRef, Module } from '@nestjs/common'
+import { DataSource } from 'typeorm'
 import { BatchController } from '@/modules/batch/presentation/batch.controller'
 import { CreateBatchUseCase } from '@/modules/batch/application/use-cases/create-batch.use-case'
 import { DeleteBatchUseCase } from '@/modules/batch/application/use-cases/delete-batch.use-case'
@@ -42,6 +43,11 @@ import { SupplierTypeOrmEntity } from '@/shared/infra/persistence/typeorm/suppli
     GetBatchQtyByMonthUseCase,
     GetOneBatchUseCase,
     DeleteBatchUseCase,
+    {
+      provide: 'DataSource',
+      useFactory: (connection: DataSource) => connection,
+      inject: [DataSource]
+    },
     { provide: 'BatchRepository', useClass: BatchTypeOrmRepository },
     { provide: 'ProductEntryResolver', useClass: ProductEntryResolver },
     { provide: 'ProductRepository', useClass: ProductTypeOrmRepository },

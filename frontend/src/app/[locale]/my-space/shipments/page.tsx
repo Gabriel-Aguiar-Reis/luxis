@@ -8,7 +8,7 @@ export default async function ResellerShipmentsPage() {
   return (
     <>
       <PageBreadcrumbHeader homeHref="/my-space" title={t('title')} />
-      <ShipmentsPage role="RESELLER" />
+      <ShipmentsPage />
     </>
   )
 }

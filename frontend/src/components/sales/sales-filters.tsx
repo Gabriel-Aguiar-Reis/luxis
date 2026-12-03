@@ -211,6 +211,7 @@ export function SalesFilters({
           <FieldLabel>{t('minAmount')}</FieldLabel>
           <Input
             type="number"
+            inputMode="decimal"
             placeholder={t('amountPlaceholder')}
             step={0.01}
             min={0}
@@ -226,6 +227,7 @@ export function SalesFilters({
           <FieldLabel>{t('maxAmount')}</FieldLabel>
           <Input
             type="number"
+            inputMode="decimal"
             placeholder={t('amountPlaceholder')}
             step={0.01}
             min={0}

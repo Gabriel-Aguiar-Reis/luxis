@@ -9,6 +9,7 @@ import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
 import { SaleTypeOrmEntity } from '@/shared/infra/persistence/typeorm/sale/sale.typeorm.entity'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
+import { BILLABLE_SALE_STATUS_SQL } from '@/shared/common/utils/sale-kpi.helper'
 import { baseWhere } from '@/shared/common/utils/query-builder.helper'
 import { BatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/batch/batch.typeorm.entity'
 import { InjectRepository } from '@nestjs/typeorm'
@@ -29,7 +30,10 @@ export class ProductReadTypeormRepository implements ProductReadRepository {
     qParams: ParamsDto
   ): Promise<SellingProductDto[]> {
     const params: unknown[] = [resellerId]
-    const where = ['sale.reseller_id = $1']
+    const where = [
+      'sale.reseller_id = $1',
+      `sale.status IN (${BILLABLE_SALE_STATUS_SQL})`
+    ]
 
     if (qParams.start) {
       params.push(qParams.start)
@@ -106,7 +110,7 @@ export class ProductReadTypeormRepository implements ProductReadRepository {
     const modelIds = [...new Set(products.map((product) => product.modelId))]
     const productModels = await this.productModelRepo
       .createQueryBuilder('model')
-      .where('CAST(model.id AS text) IN (:...modelIds)', { modelIds })
+      .where('model.id IN (:...modelIds)', { modelIds })
       .getMany()
 
     const modelsById = productModels.reduce(

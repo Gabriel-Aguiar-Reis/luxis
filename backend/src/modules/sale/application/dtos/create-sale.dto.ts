@@ -1,5 +1,6 @@
 import {
   ArrayNotEmpty,
+  ArrayUnique,
   IsArray,
   IsDate,
   IsEnum,
@@ -8,6 +9,7 @@ import {
   IsNumber,
   IsPositive,
   IsUUID,
+  Max,
   Min
 } from 'class-validator'
 import { UUID } from 'crypto'
@@ -27,6 +29,11 @@ export class CreateSaleDto {
   })
   @IsArray({ message: 'Produtos devem ser enviados como lista.' })
   @ArrayNotEmpty({ message: 'Selecione pelo menos um produto.' })
+  @IsUUID('all', {
+    each: true,
+    message: 'Identificador de peça inválido.'
+  })
+  @ArrayUnique({ message: 'Há peças repetidas na lista.' })
   productIds: UUID[] = []
 
   @ApiProperty({
@@ -62,6 +69,7 @@ export class CreateSaleDto {
   @IsPositive({ message: 'Numero de parcelas deve ser maior que zero.' })
   @IsInt({ message: 'Numero de parcelas deve ser inteiro.' })
   @Min(1, { message: 'Numero de parcelas deve ser no minimo 1.' })
+  @Max(24, { message: 'Numero de parcelas deve ser no maximo 24.' })
   numberInstallments: number = 1
 
   @ApiProperty({

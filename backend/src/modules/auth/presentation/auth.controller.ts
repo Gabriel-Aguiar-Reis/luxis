@@ -13,6 +13,7 @@ import {
   Param,
   UseGuards
 } from '@nestjs/common'
+import { Throttle } from '@nestjs/throttler'
 import { AuthService } from '@/modules/auth/application/services/auth.service'
 import { LoginDto } from '@/modules/auth/application/dtos/login.dto'
 import {
@@ -78,6 +79,7 @@ export class AuthController {
   @ApiResponse({ status: 204, description: 'Login successful' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @HttpCode(204)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('login')
   async login(
     @Body() dto: LoginDto,
@@ -119,6 +121,7 @@ export class AuthController {
   })
   @ApiResponse({ status: 404, description: 'User not found' })
   @HttpCode(201)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('forgot-password')
   async forgotPassword(
     @Body() dto: RequestPasswordResetDto
@@ -182,6 +185,7 @@ export class AuthController {
   @ApiResponse({ status: 204, description: 'Password reset successful' })
   @ApiResponse({ status: 400, description: 'Invalid or expired token' })
   @HttpCode(204)
+  @Throttle({ default: { limit: 5, ttl: 60_000 } })
   @Post('reset-password')
   async resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
     await this.resetPasswordUseCase.execute(dto.token, dto.newPassword)

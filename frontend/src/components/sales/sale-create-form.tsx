@@ -29,7 +29,6 @@ import {
 } from '@/components/ui/command'
 import { ChevronsUpDown, Plus, Square, SquareCheck } from 'lucide-react'
 import { Calendar } from '@/components/ui/calendar'
-import { ptBR } from 'date-fns/locale'
 import {
   Card,
   CardContent,
@@ -48,8 +47,10 @@ import {
   CreateCustomerDto
 } from '@/hooks/use-customers'
 import { Separator } from '@/components/ui/separator'
+import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from 'cn'
 import { format } from 'date-fns'
+import { enUS, ptBR } from 'date-fns/locale'
 import { AddCustomerDialog } from '@/components/sales/add-customer-dialog'
 import { AddProductDialog } from '@/components/sales/add-product-dialog'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -130,8 +131,10 @@ export function SaleCreateForm() {
   })
 
   const queryClient = useQueryClient()
-  const { data: res } = useGetAvailableProductsToSell()
-  const { data: customers } = useGetCustomers()
+  const { data: res, isLoading: isLoadingProducts } =
+    useGetAvailableProductsToSell()
+  const { data: customers, isLoading: isLoadingCustomers } = useGetCustomers()
+  const tUx = useTranslations('MobileUx')
   const { mutate: createCustomer } = useCreateCustomer(queryClient)
   const { mutate: createSale, isPending: isSubmitting } =
     useCreateSale(queryClient)
@@ -273,14 +276,14 @@ export function SaleCreateForm() {
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex w-full justify-center px-4"
         >
-          <Card className="flex max-h-[85vh] w-full max-w-2xl flex-col">
+          <Card className="flex w-full max-w-2xl flex-col max-md:overflow-visible md:max-h-[85dvh]">
             <CardHeader className="shrink-0">
               <CardTitle className="mb-2 text-xl sm:text-2xl">
                 {t('title')}
               </CardTitle>
               <CardDescription>{t('description')}</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6 overflow-auto">
+            <CardContent className="space-y-6 md:overflow-auto">
               <FormField
                 control={form.control}
                 name="saleDate"
@@ -295,11 +298,13 @@ export function SaleCreateForm() {
                         <PopoverTrigger asChild>
                           <Button
                             variant="outline"
-                            className="w-56 justify-between font-normal"
+                            className="w-full justify-between font-normal sm:w-56"
                             type="button"
                           >
                             {field.value
-                              ? format(new Date(field.value), 'P')
+                              ? format(new Date(field.value), 'P', {
+                                  locale: locale === 'en' ? enUS : ptBR
+                                })
                               : t('selectDate')}
                             <ChevronsUpDown className="ml-2 h-4 w-4 opacity-50" />
                           </Button>
@@ -349,7 +354,7 @@ export function SaleCreateForm() {
                               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-full p-0">
+                          <PopoverContent className="w-(--radix-popover-trigger-width) max-w-[calc(100vw-2rem)] p-0">
                             <Command shouldFilter={false}>
                               <CommandInput
                                 placeholder={t('searchCustomer')}
@@ -357,9 +362,17 @@ export function SaleCreateForm() {
                                 onValueChange={setSearchCustomer}
                               />
                               <CommandList>
-                                <CommandEmpty>
-                                  {t('noCustomersFound')}
-                                </CommandEmpty>
+                                {isLoadingCustomers ? (
+                                  <div className="space-y-2 p-2">
+                                    <Skeleton className="h-8 w-full" />
+                                    <Skeleton className="h-8 w-full" />
+                                    <Skeleton className="h-8 w-full" />
+                                  </div>
+                                ) : (
+                                  <CommandEmpty>
+                                    {t('noCustomersFound')}
+                                  </CommandEmpty>
+                                )}
                                 <CommandGroup>
                                   {(customers || [])
                                     .filter((c) => {
@@ -598,7 +611,9 @@ export function SaleCreateForm() {
                                 }
                               />
                               <InputGroupAddon align="inline-end">
-                                <InputGroupText>parcelas</InputGroupText>
+                                <InputGroupText>
+                                  {tUx('installmentsUnit')}
+                                </InputGroupText>
                               </InputGroupAddon>
                             </InputGroup>
                           </FormControl>
@@ -630,7 +645,9 @@ export function SaleCreateForm() {
                                 }
                               />
                               <InputGroupAddon align="inline-end">
-                                <InputGroupText>dias</InputGroupText>
+                                <InputGroupText>
+                                  {tUx('daysUnit')}
+                                </InputGroupText>
                               </InputGroupAddon>
                             </InputGroup>
                           </FormControl>
@@ -645,12 +662,12 @@ export function SaleCreateForm() {
                 </>
               )}
             </CardContent>
-            <CardFooter className="flex flex-col gap-2 border-t px-6 py-4 backdrop-blur-sm sm:flex-row sm:justify-end">
+            <CardFooter className="bg-card/95 flex flex-col gap-2 border-t px-6 py-4 backdrop-blur-sm max-md:sticky max-md:bottom-0 max-md:z-10 max-md:pb-[calc(1rem+env(safe-area-inset-bottom))] sm:flex-row sm:justify-end">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => router.back()}
-                loading={isSubmitting}
+                disabled={isSubmitting}
                 className="w-full sm:w-auto"
               >
                 {t('cancel')}
@@ -678,6 +695,7 @@ export function SaleCreateForm() {
         showProductsDialog={showProductsDialog}
         setShowProductsDialog={setShowProductsDialog}
         categories={categories}
+        isLoading={isLoadingProducts}
         searchProduct={searchProduct}
         setSearchProduct={setSearchProduct}
         form={form}

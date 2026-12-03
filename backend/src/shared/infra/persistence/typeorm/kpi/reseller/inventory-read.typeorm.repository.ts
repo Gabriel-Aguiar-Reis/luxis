@@ -45,7 +45,7 @@ export class InventoryReadTypeormRepository implements InventoryReadRepository {
 
     const productModels = await this.productModelRepo
       .createQueryBuilder('model')
-      .where('CAST(model.id AS text) IN (:...modelIds)', { modelIds })
+      .where('model.id IN (:...modelIds)', { modelIds })
       .getMany()
 
     const productsByModel = products.reduce(

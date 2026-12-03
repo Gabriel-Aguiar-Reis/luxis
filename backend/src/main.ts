@@ -13,7 +13,7 @@ import {
 import fastifyCookie from '@fastify/cookie'
 
 async function bootstrap() {
-  const fastifyAdapter = new FastifyAdapter({})
+  const fastifyAdapter = new FastifyAdapter({ trustProxy: true })
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     fastifyAdapter,
@@ -46,19 +46,24 @@ async function bootstrap() {
     })
   )
 
-  const document = SwaggerModule.createDocument(
-    app,
-    swaggerConfig,
-    swaggerOptions
-  )
-  SwaggerModule.setup('api/docs', app, document)
+  // Swagger só fora de produção: evita custo no cold start do Render e não expõe a API
+  if (!config.isProduction()) {
+    const document = SwaggerModule.createDocument(
+      app,
+      swaggerConfig,
+      swaggerOptions
+    )
+    SwaggerModule.setup('api/docs', app, document)
+  }
 
   await app.listen(port, '0.0.0.0')
   Logger.log(`App running on http://localhost:${port}`, 'Bootstrap')
-  Logger.log(
-    `Swagger docs available at http://localhost:${port}/api/docs`,
-    'Bootstrap'
-  )
+  if (!config.isProduction()) {
+    Logger.log(
+      `Swagger docs available at http://localhost:${port}/api/docs`,
+      'Bootstrap'
+    )
+  }
   Logger.log(
     `Healthcheck available at http://localhost:${port}/health`,
     'Bootstrap'

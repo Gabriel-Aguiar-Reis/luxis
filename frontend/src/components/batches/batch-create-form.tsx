@@ -126,7 +126,7 @@ export function BatchCreateForm() {
   const editingEntry =
     typeof editingEntryIdx === 'number' ? entries[editingEntryIdx] : undefined
 
-  function onSubmit(data: BatchFormValues) {
+  async function onSubmit(data: BatchFormValues) {
     const dto: CreateBatchDto = {
       supplierId: data.supplier,
       arrivalDate: new Date(data.arrivalDate).toISOString(),
@@ -140,8 +140,14 @@ export function BatchCreateForm() {
         photoUrl: e.photoUrl
       }))
     }
-    createBatch(dto)
-    router.push('/home/batches')
+    try {
+      // Só navega depois do sucesso; em erro o formulário continua preenchido
+      // (o toast de erro já é exibido pelo hook).
+      await createBatch(dto)
+      router.push('/home/batches')
+    } catch {
+      // mantém a tela e os dados para a pessoa corrigir e tentar de novo
+    }
   }
 
   function handleCreateSupplier(dto: { name: string; phone: string }) {
@@ -173,14 +179,14 @@ export function BatchCreateForm() {
 
   return (
     <>
-      <Card className="max-h-[80vh] min-w-[50%] max-w-[90%] self-center overflow-auto">
+      <Card className="max-h-[80dvh] min-w-[50%] max-w-[90%] self-center overflow-auto">
         <CardHeader>
           <CardTitle className="mb-4 text-2xl">Criar Lote</CardTitle>
           <CardDescription className="mb-6">
             Preencha o formulário abaixo para criar um novo lote de produtos.
           </CardDescription>
         </CardHeader>
-        <CardContent className="max-h-[70vh] overflow-auto">
+        <CardContent className="max-h-[70dvh] overflow-auto">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               {step === 1 && (
@@ -544,7 +550,7 @@ export function BatchCreateForm() {
                       Voltar
                     </Button>
                     <Button type="submit" loading={form.formState.isSubmitting}>
-                      Criar lote
+                      Registrar lote
                     </Button>
                   </div>
                 </>

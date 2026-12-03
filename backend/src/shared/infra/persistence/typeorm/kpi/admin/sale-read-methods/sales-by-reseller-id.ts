@@ -7,6 +7,7 @@ import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.
 import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product/product.typeorm.entity'
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
 import { CustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer/customer.typeorm.entity'
+import { onlyBillableSales } from '@/shared/common/utils/sale-kpi.helper'
 import { baseWhere } from '@/shared/common/utils/query-builder.helper'
 import { SaleByResellerIdReturnRawResult } from '@/modules/kpi/admin/application/dtos/sale/sale-types'
 import { SaleReturnProductDto } from '@/modules/kpi/admin/application/dtos/sale/sale-return-product.dto'
@@ -49,6 +50,7 @@ export async function salesByResellerId(
       'customer.name as "customerName"',
       'customer.phone as "customerPhone"'
     ])
+  onlyBillableSales(qb)
   const filteredSales = baseWhere(qb, qParams, 'sale.sale_date')
   const resSales =
     await filteredSales.getRawMany<SaleByResellerIdReturnRawResult>()
@@ -72,7 +74,7 @@ export async function salesByResellerId(
       'productModel',
       'productModel.id = product.model_id'
     )
-    .where('CAST(product.id AS text) IN (:...productIds)', {
+    .where('product.id IN (:...productIds)', {
       productIds: allProductIds
     })
     .select([

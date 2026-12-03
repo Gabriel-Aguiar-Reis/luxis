@@ -22,10 +22,10 @@ import { Input } from '@/components/ui/input'
 
 type SuppliersTableProps = {
   suppliers: Supplier[]
-  onEdit: (supplier: Supplier) => void
-  onDelete: (supplier: Supplier) => void
+  onEdit?: (supplier: Supplier) => void
+  onDelete?: (supplier: Supplier) => void
   phoneUtil: PhoneNumberUtil
-  onCreate: () => void
+  onCreate?: () => void
   suppliersPerPage?: number
 }
 
@@ -109,20 +109,26 @@ export function SuppliersTable({
                         </TableCell>
                         <TableCell className="text-right">
                           <div className="flex justify-end space-x-2">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => onEdit(supplier)}
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => onDelete(supplier)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
+                            {onEdit && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Editar"
+                                onClick={() => onEdit(supplier)}
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                            )}
+                            {onDelete && (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label="Excluir"
+                                onClick={() => onDelete(supplier)}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            )}
                           </div>
                         </TableCell>
                       </TableRow>

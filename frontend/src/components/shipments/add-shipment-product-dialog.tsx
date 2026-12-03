@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { useMemo } from 'react'
 import { GetInventoryByIdReturn } from '@/lib/api-types'
 import { useTranslations } from 'next-intl'
+import { cloudinaryThumb } from '@/lib/cloudinary'
 
 type AddShipmentProductDialogProps = {
   open: boolean
@@ -74,7 +75,7 @@ export function AddShipmentProductDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="w-[95vw] max-w-250 p-0">
-        <div className="flex h-[70vh] flex-col">
+        <div className="flex h-[70dvh] flex-col">
           <DialogHeader className="px-6 pt-6">
             <DialogTitle>{t('title')}</DialogTitle>
             <DialogDescription>
@@ -86,7 +87,7 @@ export function AddShipmentProductDialog({
               placeholder={t('searchPlaceholder')}
               value={searchValue}
               onChange={(e) => onSearchChange(e.target.value)}
-              className="mb-4 h-9 text-sm"
+              className="mb-4 h-11 text-base md:h-9 md:text-sm"
             />
           </div>
           <div className="scrollbar-thin scrollbar-track-transparent scrollbar-thumb-muted max-h-none flex-1 overflow-y-auto px-6 pb-4">
@@ -148,8 +149,12 @@ export function AddShipmentProductDialog({
                           <div className="flex min-w-0 items-center gap-3">
                             {m.photoUrl ? (
                               <img
-                                src={m.photoUrl}
+                                src={cloudinaryThumb(m.photoUrl, 200)}
                                 alt={m.modelName}
+                                width={96}
+                                height={96}
+                                loading="lazy"
+                                decoding="async"
                                 className="ring-border h-24 w-24 rounded object-cover ring-1"
                               />
                             ) : (

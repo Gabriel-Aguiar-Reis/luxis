@@ -42,6 +42,9 @@ import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.
 import { GetAvailableProductsToSellUseCase } from '@/modules/sale/application/use-cases/get-available-products-to-sell.use-case'
 import { ConfirmSaleUseCase } from '@/modules/sale/application/use-cases/confirm-sale.use-case'
 import { DataSource } from 'typeorm'
+import { CustomerPortfolioTypeOrmRepository } from '@/shared/infra/persistence/typeorm/customer-portfolio/customer-portfolio.typeorm.repository'
+import { CustomerPortfolioTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer-portfolio/customer-portfolio.typeorm.entity'
+import { CustomerPortfolioCustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer-portfolio/customer-portfolio-customer.typeorm.entity'
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -52,7 +55,9 @@ import { DataSource } from 'typeorm'
       CustomerTypeOrmEntity,
       CategoryTypeOrmEntity,
       ProductModelTypeOrmEntity,
-      UserTypeOrmEntity
+      UserTypeOrmEntity,
+      CustomerPortfolioTypeOrmEntity,
+      CustomerPortfolioCustomerTypeOrmEntity
     ]),
     forwardRef(() => AppModule)
   ],
@@ -91,6 +96,10 @@ import { DataSource } from 'typeorm'
     },
     { provide: 'ProductRepository', useClass: ProductTypeOrmRepository },
     { provide: 'CustomerRepository', useClass: CustomerTypeOrmRepository },
+    {
+      provide: 'CustomerPortfolioRepository',
+      useClass: CustomerPortfolioTypeOrmRepository
+    },
     { provide: 'UserRepository', useClass: UserTypeOrmRepository },
     { provide: 'CategoryRepository', useClass: CategoryTypeOrmRepository },
     {

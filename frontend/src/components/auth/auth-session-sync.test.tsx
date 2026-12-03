@@ -1,6 +1,7 @@
 import { render, waitFor } from '@testing-library/react'
 import { describe, expect, it, beforeEach, vi } from 'vitest'
 import { AuthSessionSync } from '@/components/auth/auth-session-sync'
+import { ApiError } from '@/lib/api-client'
 
 const { notifySessionExpiredMock, replaceMock, storeState } = vi.hoisted(
   () => ({
@@ -66,7 +67,7 @@ describe('AuthSessionSync', () => {
   it('redireciona e mostra toast quando a sessao expira', async () => {
     storeState.isAuthenticated = true
     storeState.user = null
-    storeState.verify.mockRejectedValueOnce(new Error('unauthorized'))
+    storeState.verify.mockRejectedValueOnce(new ApiError('unauthorized', 401))
 
     render(<AuthSessionSync expectedRole="ADMIN" redirectTo="/admin-login" />)
 
@@ -75,6 +76,21 @@ describe('AuthSessionSync', () => {
     })
 
     expect(notifySessionExpiredMock).toHaveBeenCalled()
+  })
+
+  it('nao redireciona em timeout ou erro de rede', async () => {
+    storeState.isAuthenticated = true
+    storeState.verify.mockRejectedValueOnce(new ApiError('timeout', 408))
+
+    render(<AuthSessionSync expectedRole="ADMIN" redirectTo="/admin-login" />)
+
+    await waitFor(() => {
+      expect(storeState.verify).toHaveBeenCalled()
+    })
+    await Promise.resolve()
+
+    expect(replaceMock).not.toHaveBeenCalled()
+    expect(notifySessionExpiredMock).not.toHaveBeenCalled()
   })
 
   it('nao redireciona quando a sessao valida corresponde ao papel esperado', async () => {

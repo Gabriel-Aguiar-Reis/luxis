@@ -6,6 +6,7 @@ import { UpdateShipmentUseCase } from '@/modules/shipment/application/use-cases/
 import { ShipmentController } from '@/modules/shipment/presentation/shipment.controller'
 import { ShipmentTypeOrmRepository } from '@/shared/infra/persistence/typeorm/shipment/shipment.typeorm.repository'
 import { forwardRef, Module } from '@nestjs/common'
+import { DataSource } from 'typeorm'
 import { TypeOrmModule } from '@nestjs/typeorm'
 import { ShipmentTypeOrmEntity } from '@/shared/infra/persistence/typeorm/shipment/shipment.typeorm.entity'
 import { AppModule } from '@/app.module'
@@ -48,6 +49,11 @@ import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.
     UpdateShipmentUseCase,
     UpdateStatusShipmentUseCase,
     DeleteShipmentUseCase,
+    {
+      provide: 'DataSource',
+      useFactory: (connection: DataSource) => connection,
+      inject: [DataSource]
+    },
 
     {
       provide: 'ProductModelRepository',

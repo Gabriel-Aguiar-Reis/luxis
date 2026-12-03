@@ -10,7 +10,6 @@ import {
 } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { KpiCarousel } from '@/components/dashboard/kpi-carousel'
-import { ResellerSalesChart } from '@/components/dashboard/reseller-sales-chart'
 import { TopSellingProductsTable } from '@/components/dashboard/top-selling-products-table'
 import { LongestInventoryProductsTable } from '@/components/dashboard/longest-inventory-products-table'
 import {
@@ -20,6 +19,9 @@ import {
   useReturnCount
 } from '@/hooks/use-kpis'
 import { Skeleton } from '@/components/ui/skeleton'
+import dynamic from 'next/dynamic'
+import { ListSkeleton } from '@/components/ui/list-skeleton'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   DollarSign,
   Package,
@@ -36,7 +38,22 @@ import {
   endOfYear
 } from 'date-fns'
 
+const ResellerSalesChart = dynamic(
+  () =>
+    import('@/components/dashboard/reseller-sales-chart').then(
+      (mod) => mod.ResellerSalesChart
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <Skeleton className="h-[250px] w-full sm:h-[300px] md:h-[350px]" />
+    )
+  }
+)
+
 export function ResellerDashboard() {
+  const t = useTranslations('ResellerDashboard')
+  const locale = useLocale()
   const [timeframe, setTimeframe] = useState('month')
   const [dateRange, setDateRange] = useState<{ start: Date; end: Date }>(() => {
     const now = new Date()
@@ -110,7 +127,7 @@ export function ResellerDashboard() {
     <div className="flex-1 space-y-4 pb-6 md:space-y-6">
       <div className="flex flex-col gap-3 px-4 pt-4 sm:gap-4 sm:px-6 sm:pt-6 md:flex-row md:items-center md:justify-between">
         <h2 className="text-xl font-bold tracking-tight sm:text-2xl md:text-3xl">
-          Dashboard
+          {t('title')}
         </h2>
         <Tabs
           defaultValue="month"
@@ -120,13 +137,13 @@ export function ResellerDashboard() {
         >
           <TabsList className="grid w-full grid-cols-3 md:w-auto">
             <TabsTrigger value="week" className="text-xs sm:text-sm">
-              Semana
+              {t('week')}
             </TabsTrigger>
             <TabsTrigger value="month" className="text-xs sm:text-sm">
-              Mês
+              {t('month')}
             </TabsTrigger>
             <TabsTrigger value="year" className="text-xs sm:text-sm">
-              Ano
+              {t('year')}
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -138,34 +155,34 @@ export function ResellerDashboard() {
           isLoading={isLoading}
           kpis={[
             {
-              title: 'Vendas no Período',
+              title: t('salesInPeriod'),
               value: totalSalesInPeriod,
               icon: ShoppingBag,
-              description: 'Total de vendas realizadas'
+              description: t('salesInPeriodDesc')
             },
             {
-              title: 'Ticket Médio',
+              title: t('averageTicket'),
               value: averageTicketKpi.data ?? 0,
               icon: DollarSign,
-              description: 'Valor médio por venda',
+              description: t('averageTicketDesc'),
               prefix: 'R$ ',
               valueFormatter: (v: number) =>
-                v.toLocaleString('pt-BR', {
+                v.toLocaleString(locale === 'en' ? 'en-US' : 'pt-BR', {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2
                 })
             },
             {
-              title: 'Produtos em Estoque',
+              title: t('stockProducts'),
               value: totalProductsInStock,
               icon: Package,
-              description: 'Total em seu inventário'
+              description: t('stockProductsDesc')
             },
             {
-              title: 'Devoluções no Período',
+              title: t('returnsInPeriod'),
               value: returnsKpi.data ?? 0,
               icon: Undo2,
-              description: 'Total de devoluções'
+              description: t('returnsInPeriodDesc')
             }
           ]}
         />
@@ -175,10 +192,10 @@ export function ResellerDashboard() {
         <Card className="overflow-hidden md:col-span-2 lg:col-span-4">
           <CardHeader className="pb-3 sm:pb-6">
             <CardTitle className="text-base sm:text-lg md:text-xl">
-              Evolução de Vendas
+              {t('salesEvolution')}
             </CardTitle>
             <CardDescription className="text-xs sm:text-sm">
-              Vendas realizadas no período selecionado
+              {t('salesEvolutionDesc')}
             </CardDescription>
           </CardHeader>
           <CardContent className="px-2 pb-4 sm:px-6 sm:pb-6">
@@ -195,17 +212,21 @@ export function ResellerDashboard() {
         <Card className="overflow-hidden md:col-span-2 lg:col-span-3">
           <CardHeader className="pb-3 sm:pb-6">
             <CardTitle className="text-base sm:text-lg md:text-xl">
-              Produtos Mais Vendidos
+              {t('topProducts')}
             </CardTitle>
             <CardDescription className="text-xs sm:text-sm">
-              Top produtos por vendas
+              {t('topProductsDesc')}
             </CardDescription>
           </CardHeader>
           <CardContent className="px-2 sm:px-6">
-            <TopSellingProductsTable
-              start={dateRange.start.toISOString()}
-              end={dateRange.end.toISOString()}
-            />
+            {isLoading ? (
+              <ListSkeleton rows={3} />
+            ) : (
+              <TopSellingProductsTable
+                start={dateRange.start.toISOString()}
+                end={dateRange.end.toISOString()}
+              />
+            )}
           </CardContent>
         </Card>
       </div>
@@ -214,15 +235,15 @@ export function ResellerDashboard() {
         <Card className="overflow-hidden md:col-span-2 lg:col-span-4">
           <CardHeader className="pb-3 sm:pb-6">
             <CardTitle className="text-base sm:text-lg md:text-xl">
-              Produtos em Estoque
+              {t('stockTitle')}
             </CardTitle>
             <CardDescription className="text-xs sm:text-sm">
-              Produtos há mais tempo no inventário
+              {t('stockDesc')}
             </CardDescription>
           </CardHeader>
           <CardContent className="px-2 sm:px-6">
-            {inventoryKpi.isLoading ? (
-              <Skeleton className="h-[250px] w-full sm:h-[300px]" />
+            {isLoading || inventoryKpi.isLoading ? (
+              <ListSkeleton rows={3} />
             ) : (
               <LongestInventoryProductsTable />
             )}
@@ -231,10 +252,10 @@ export function ResellerDashboard() {
         <Card className="overflow-hidden md:col-span-2 lg:col-span-3">
           <CardHeader className="pb-3 sm:pb-6">
             <CardTitle className="text-base sm:text-lg md:text-xl">
-              Insights e Recomendações
+              {t('insightsTitle')}
             </CardTitle>
             <CardDescription className="text-xs sm:text-sm">
-              Ações para melhorar seu desempenho
+              {t('insightsDesc')}
             </CardDescription>
           </CardHeader>
           <CardContent className="px-4 sm:px-6">
@@ -245,11 +266,10 @@ export function ResellerDashboard() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-medium sm:text-sm md:text-base">
-                    Analise seus produtos
+                    {t('insight1Title')}
                   </p>
                   <p className="text-muted-foreground text-xs sm:text-sm">
-                    Identifique produtos parados há muito tempo e considere
-                    promoções ou devoluções
+                    {t('insight1Desc')}
                   </p>
                 </div>
               </div>
@@ -259,11 +279,10 @@ export function ResellerDashboard() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-medium sm:text-sm md:text-base">
-                    Foque nos mais vendidos
+                    {t('insight2Title')}
                   </p>
                   <p className="text-muted-foreground text-xs sm:text-sm">
-                    Mantenha estoque dos produtos que mais vendem para maximizar
-                    suas vendas
+                    {t('insight2Desc')}
                   </p>
                 </div>
               </div>
@@ -273,11 +292,10 @@ export function ResellerDashboard() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-medium sm:text-sm md:text-base">
-                    Gerencie seu inventário
+                    {t('insight3Title')}
                   </p>
                   <p className="text-muted-foreground text-xs sm:text-sm">
-                    Mantenha um equilíbrio entre produtos em estoque e
-                    velocidade de vendas
+                    {t('insight3Desc')}
                   </p>
                 </div>
               </div>

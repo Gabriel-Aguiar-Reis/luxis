@@ -129,8 +129,15 @@ export function useUpdateUserStatus(queryClient: QueryClient) {
     mutation: {
       onSuccess: async (response) => {
         const data = (response as any)?.data
+        const fullName =
+          [data?.name?.value, data?.surname?.value].filter(Boolean).join(' ') ||
+          data?.email?.value ||
+          ''
         toast.success(
-          t('updateStatusSuccess', { id: data?.id, status: data?.status })
+          t('updateStatusSuccess', {
+            name: fullName,
+            status: data?.status ? t(`statuses.${data.status}`) : ''
+          })
         )
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: queryKeys.users.all() }),

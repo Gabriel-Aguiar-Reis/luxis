@@ -10,6 +10,7 @@ import { User } from '@/lib/api-types'
 import { Button } from '@/components/ui/button'
 import { useUpdateUserStatus } from '@/hooks/use-users'
 import { useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 
 interface UserStatusDialogProps {
   user: User | null
@@ -22,7 +23,11 @@ export function UserStatusDialog({
   isOpen,
   onClose
 }: UserStatusDialogProps) {
+  const t = useTranslations('UsersUi')
   const { mutate: updateUserStatus } = useUpdateUserStatus(useQueryClient())
+  const isActive = user?.status === 'ACTIVE'
+  const fullName =
+    `${user?.name?.value ?? 'N/A'} ${user?.surname?.value ?? ''}`.trim()
 
   const handleChange = () => {
     if (!user) return
@@ -37,27 +42,28 @@ export function UserStatusDialog({
       <AlertDialogContent className="max-w-[95vw] sm:max-w-lg">
         <AlertDialogHeader>
           <AlertDialogTitle className="text-base sm:text-lg">
-            Confirmar {user?.status === 'ACTIVE' ? 'desativação' : 'ativação'}{' '}
-            de usuário
+            {isActive
+              ? t('statusDialogDisableTitle')
+              : t('statusDialogActivateTitle')}
           </AlertDialogTitle>
           <AlertDialogDescription className="text-xs sm:text-sm">
-            Tem certeza que deseja{' '}
-            {user?.status === 'ACTIVE' ? 'desativar' : 'ativar'} o usuário{' '}
-            {user?.name?.value ?? 'N/A'} {user?.surname?.value ?? ''}?
+            {isActive
+              ? t('statusDialogDisable', { name: fullName })
+              : t('statusDialogActivate', { name: fullName })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter className="flex-col gap-2 sm:flex-row sm:gap-0">
           <Button
             variant="outline"
             onClick={onClose}
-            className="w-full text-xs sm:w-auto sm:text-sm"
+            className="min-h-11 w-full text-xs sm:w-auto sm:text-sm"
           >
             Cancelar
           </Button>
           <Button
             variant="destructive"
             onClick={handleChange}
-            className="w-full text-xs sm:w-auto sm:text-sm"
+            className="min-h-11 w-full text-xs sm:w-auto sm:text-sm"
           >
             Confirmar
           </Button>

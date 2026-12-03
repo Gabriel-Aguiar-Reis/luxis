@@ -13,14 +13,18 @@ export class SaleStatusManager {
       SaleStatus.INSTALLMENTS_PAID,
       SaleStatus.CANCELLED
     ],
+    // Cancelar uma venda já confirmada (cliente desistiu/devolveu) devolve as
+    // peças ao estoque de quem vendeu — ver UpdateSaleStatusUseCase.restoreStock
     [SaleStatus.INSTALLMENTS_PENDING]: [
       SaleStatus.INSTALLMENTS_PAID,
-      SaleStatus.INSTALLMENTS_OVERDUE
+      SaleStatus.INSTALLMENTS_OVERDUE,
+      SaleStatus.CANCELLED
     ],
-    [SaleStatus.INSTALLMENTS_PAID]: [],
+    [SaleStatus.INSTALLMENTS_PAID]: [SaleStatus.CANCELLED],
     [SaleStatus.INSTALLMENTS_OVERDUE]: [
       SaleStatus.INSTALLMENTS_PENDING,
-      SaleStatus.INSTALLMENTS_PAID
+      SaleStatus.INSTALLMENTS_PAID,
+      SaleStatus.CANCELLED
     ],
     [SaleStatus.CANCELLED]: []
   }

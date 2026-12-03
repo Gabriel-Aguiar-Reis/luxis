@@ -152,6 +152,7 @@ export function ProductFilters({
           <Input
             id="min-price"
             type="number"
+            inputMode="decimal"
             placeholder={t('pricePlaceholder')}
             step="0.01"
             min="0"
@@ -168,6 +169,7 @@ export function ProductFilters({
           <Input
             id="max-price"
             type="number"
+            inputMode="decimal"
             placeholder={t('pricePlaceholder')}
             step="0.01"
             min="0"

@@ -25,6 +25,7 @@ import {
 } from 'lucide-react'
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
+import { cloudinaryThumb } from '@/lib/cloudinary'
 
 type ModelsFiltersType = {
   id?: string
@@ -38,7 +39,7 @@ type ModelsTableProps = {
   categories: Category[]
   modelsPerPage?: number
   handleEditModel: (model: ProductModel) => void
-  handleDeleteProductModel: (id: string) => void
+  handleDeleteProductModel?: (id: string) => void
 }
 
 export function ModelsTable({
@@ -188,8 +189,12 @@ export function ModelsTable({
                               <TableCell>
                                 {model?.photoUrl ? (
                                   <img
-                                    src={model.photoUrl.value}
+                                    src={cloudinaryThumb(model.photoUrl.value)}
                                     alt={model.name.value}
+                                    width={40}
+                                    height={40}
+                                    loading="lazy"
+                                    decoding="async"
                                     className="h-10 w-10 rounded object-cover"
                                   />
                                 ) : (
@@ -225,22 +230,24 @@ export function ModelsTable({
                                     <FileEdit className="h-4 w-4" />
                                     <span className="sr-only">{t('edit')}</span>
                                   </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() =>
-                                      handleDeleteProductModel(model.id)
-                                    }
-                                    disabled={
-                                      model.status === 'ARCHIVED' ||
-                                      model.status === 'USED'
-                                    }
-                                  >
-                                    <Trash2 className="h-4 w-4" />
-                                    <span className="sr-only">
-                                      {t('delete')}
-                                    </span>
-                                  </Button>
+                                  {handleDeleteProductModel && (
+                                    <Button
+                                      variant="ghost"
+                                      size="icon"
+                                      onClick={() =>
+                                        handleDeleteProductModel(model.id)
+                                      }
+                                      disabled={
+                                        model.status === 'ARCHIVED' ||
+                                        model.status === 'USED'
+                                      }
+                                    >
+                                      <Trash2 className="h-4 w-4" />
+                                      <span className="sr-only">
+                                        {t('delete')}
+                                      </span>
+                                    </Button>
+                                  )}
                                 </div>
                               </TableCell>
                             </TableRow>

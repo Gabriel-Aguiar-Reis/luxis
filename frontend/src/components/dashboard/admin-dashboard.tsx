@@ -107,7 +107,7 @@ export function AdminDashboard() {
     <div className="flex-1 space-y-4">
       <div className="flex flex-col gap-4 px-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          Dashboard
+          Painel
         </h2>
         <Tabs
           defaultValue="year"
@@ -137,7 +137,7 @@ export function AdminDashboard() {
               title: 'Produtos',
               value: productsWithResellersKpi.data ?? 0,
               icon: Users,
-              description: 'Com revendedores'
+              description: 'Com as revendedoras'
             },
             {
               title: 'Há mais de 30 dias',

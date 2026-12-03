@@ -1,5 +1,10 @@
 'use client'
 
+import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { PhoneNumberUtil } from 'google-libphonenumber'
+import { Check } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -24,24 +29,30 @@ import {
   CardHeader,
   CardTitle
 } from '@/components/ui/card'
-import { Check } from 'lucide-react'
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle
+} from '@/components/ui/alert-dialog'
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
-  DialogFooter
+  DialogFooter,
+  DialogHeader,
+  DialogTitle
 } from '@/components/ui/dialog'
 import {
-  UpdateUserRoleDto,
   useGetPendingUsers,
   useUpdateUserRole,
   useDeleteUser
 } from '@/hooks/use-users'
-import { useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
-import { PhoneNumberUtil } from 'google-libphonenumber'
+import { User } from '@/lib/api-types'
+
+type ApprovableRole = 'RESELLER' | 'ASSISTANT' | 'ADMIN'
 
 interface PendingUsersListProps {
   onHandleChange: () => void
@@ -52,48 +63,70 @@ export function PendingUsersList({
   onHandleChange,
   phoneUtil
 }: PendingUsersListProps) {
+  const t = useTranslations('Confirm')
   const { data: users, isLoading } = useGetPendingUsers()
   const { mutate: changeUserRole } = useUpdateUserRole(useQueryClient())
   const { mutate: deleteUser } = useDeleteUser(useQueryClient())
 
-  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [userIdToDelete, setUserIdToDelete] = useState<string | null>(null)
+  const [userToDelete, setUserToDelete] = useState<string | null>(null)
+  const [approval, setApproval] = useState<{
+    user: User
+    role: ApprovableRole
+  } | null>(null)
 
-  const handleRoleChange = (dto: UpdateUserRoleDto) => {
-    changeUserRole(dto)
+  const roleLabel: Record<ApprovableRole, string> = {
+    RESELLER: t('roleReseller'),
+    ASSISTANT: t('roleAssistant'),
+    ADMIN: t('roleAdmin')
+  }
+
+  const fullName = (user: User) =>
+    [user.name?.value, user.surname?.value].filter(Boolean).join(' ') ||
+    user.email?.value ||
+    'N/A'
+
+  const confirmApproval = () => {
+    if (!approval) return
+    changeUserRole({
+      userId: approval.user.id,
+      role: approval.role,
+      status: 'ACTIVE'
+    })
+    setApproval(null)
     onHandleChange()
   }
 
-  const openDeleteDialog = (userId: string) => {
-    setUserIdToDelete(userId)
-    setDeleteDialogOpen(true)
-  }
-
   const confirmDeleteUser = () => {
-    if (userIdToDelete) {
-      deleteUser(userIdToDelete)
+    if (userToDelete) {
+      deleteUser(userToDelete)
       onHandleChange()
-      setDeleteDialogOpen(false)
-      setUserIdToDelete(null)
+      setUserToDelete(null)
     }
   }
 
-  const cancelDeleteUser = () => {
-    setDeleteDialogOpen(false)
-    setUserIdToDelete(null)
-  }
+  const pending = users?.filter((user) => user.status === 'PENDING') ?? []
 
-  if (!users || users?.length === 0) {
+  if (!isLoading && pending.length === 0) {
     return (
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle>Aprovações Pendentes</CardTitle>
+          <CardTitle>Aprovações pendentes</CardTitle>
           <CardDescription>
-            Não há novos usuários aguardando aprovação no momento.
+            Não há novas usuárias aguardando aprovação no momento.
           </CardDescription>
         </CardHeader>
-        <CardContent className="flex h-[200px] items-center justify-center">
-          <div className="text-muted-foreground">Nenhum usuário pendente</div>
+        <CardContent>
+          <div className="flex h-[200px] flex-col items-center justify-center rounded-md border border-dashed p-8 text-center">
+            <div className="bg-primary/10 flex h-12 w-12 items-center justify-center rounded-full">
+              <Check className="text-primary h-6 w-6" />
+            </div>
+            <h3 className="mt-4 text-lg font-semibold">
+              Nenhuma aprovação pendente
+            </h3>
+            <p className="text-muted-foreground mt-2 text-sm">
+              Quando alguém se cadastrar, aparece aqui para você aprovar.
+            </p>
+          </div>
         </CardContent>
       </Card>
     )
@@ -102,9 +135,9 @@ export function PendingUsersList({
   return (
     <Card>
       <CardHeader className="pb-3">
-        <CardTitle>Aprovações Pendentes</CardTitle>
+        <CardTitle>Aprovações pendentes</CardTitle>
         <CardDescription>
-          Aprove ou rejeite novos usuários que se cadastraram no sistema
+          Aprove ou rejeite quem se cadastrou. Ao aprovar, escolha o papel.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -112,19 +145,19 @@ export function PendingUsersList({
           <div className="flex h-[400px] w-full items-center justify-center">
             <div className="border-primary h-8 w-8 animate-spin rounded-full border-2 border-t-transparent"></div>
           </div>
-        ) : users.filter((user) => user.status === 'PENDING').length > 0 ? (
-          <div className="rounded-md border">
+        ) : (
+          <div className="overflow-x-auto rounded-md border">
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>Nome</TableHead>
-                  <TableHead>Email</TableHead>
-                  <TableHead>Telefone</TableHead>
+                  <TableHead className="min-w-32">Nome</TableHead>
+                  <TableHead className="min-w-40">Email</TableHead>
+                  <TableHead className="min-w-32">Telefone</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {users.map((user) => (
+                {pending.map((user) => (
                   <TableRow key={user.id}>
                     <TableCell className="font-medium">
                       {user.name?.value ?? 'N/A'}
@@ -143,81 +176,39 @@ export function PendingUsersList({
                     <TableCell className="text-right">
                       <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                          <Button variant="outline" size="sm">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="min-h-11"
+                          >
                             Ações
                           </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                           <DropdownMenuLabel>Aprovar como</DropdownMenuLabel>
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem
-                            onClick={() =>
-                              handleRoleChange({
-                                userId: user.id,
-                                role: 'ASSISTANT',
-                                status: 'ACTIVE'
-                              })
-                            }
-                          >
-                            Assistente
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() =>
-                              handleRoleChange({
-                                userId: user.id,
-                                role: 'RESELLER',
-                                status: 'ACTIVE'
-                              })
-                            }
-                          >
-                            Revendedor
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() =>
-                              handleRoleChange({
-                                userId: user.id,
-                                role: 'ADMIN',
-                                status: 'ACTIVE'
-                              })
-                            }
-                          >
-                            Administrador
-                          </DropdownMenuItem>
+                          {(
+                            [
+                              'RESELLER',
+                              'ASSISTANT',
+                              'ADMIN'
+                            ] as ApprovableRole[]
+                          ).map((role) => (
+                            <DropdownMenuItem
+                              key={role}
+                              className="min-h-11"
+                              onClick={() => setApproval({ user, role })}
+                            >
+                              {roleLabel[role]}
+                            </DropdownMenuItem>
+                          ))}
                           <DropdownMenuSeparator />
                           <DropdownMenuItem
-                            onClick={() => openDeleteDialog(user.id)}
-                            className="text-red-600"
+                            onClick={() => setUserToDelete(user.id)}
+                            className="min-h-11 text-red-600"
                           >
-                            Rejeitar (Excluir)
+                            Rejeitar (excluir)
                           </DropdownMenuItem>
-                          <Dialog
-                            open={deleteDialogOpen}
-                            onOpenChange={setDeleteDialogOpen}
-                          >
-                            <DialogContent>
-                              <DialogHeader>
-                                <DialogTitle>Confirmar exclusão</DialogTitle>
-                                <DialogDescription>
-                                  Tem certeza que deseja rejeitar este usuário?
-                                  Esta ação não pode ser desfeita.
-                                </DialogDescription>
-                              </DialogHeader>
-                              <DialogFooter>
-                                <Button
-                                  variant="outline"
-                                  onClick={cancelDeleteUser}
-                                >
-                                  Cancelar
-                                </Button>
-                                <Button
-                                  variant="destructive"
-                                  onClick={confirmDeleteUser}
-                                >
-                                  Excluir usuário
-                                </Button>
-                              </DialogFooter>
-                            </DialogContent>
-                          </Dialog>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
@@ -226,20 +217,91 @@ export function PendingUsersList({
               </TableBody>
             </Table>
           </div>
-        ) : (
-          <div className="flex h-[200px] flex-col items-center justify-center rounded-md border border-dashed p-8 text-center">
-            <div className="bg-primary/10 flex h-12 w-12 items-center justify-center rounded-full">
-              <Check className="text-primary h-6 w-6" />
-            </div>
-            <h3 className="mt-4 text-lg font-semibold">
-              Nenhuma aprovação pendente
-            </h3>
-            <p className="text-muted-foreground mt-2 text-sm">
-              Não há novos usuários aguardando aprovação no momento.
-            </p>
-          </div>
         )}
       </CardContent>
+
+      <AlertDialog
+        open={approval !== null}
+        onOpenChange={(open) => !open && setApproval(null)}
+      >
+        <AlertDialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {approval
+                ? t('userApproveTitle', {
+                    name: fullName(approval.user),
+                    role: roleLabel[approval.role]
+                  })
+                : ''}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="space-y-3">
+              <span className="block">{t('userApproveDescription')}</span>
+              <span className="text-foreground block text-xs font-semibold">
+                {t('roleExplainTitle')}
+              </span>
+              {(['RESELLER', 'ASSISTANT', 'ADMIN'] as ApprovableRole[]).map(
+                (role) => (
+                  <span
+                    key={role}
+                    className={`block rounded-md border p-2 text-xs ${
+                      approval?.role === role
+                        ? 'border-primary bg-primary/5 text-foreground'
+                        : ''
+                    }`}
+                  >
+                    {t(`roleExplain.${role}`)}
+                  </span>
+                )
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <Button
+              variant="outline"
+              className="min-h-11"
+              onClick={() => setApproval(null)}
+            >
+              {t('back')}
+            </Button>
+            <Button className="min-h-11" onClick={confirmApproval}>
+              {approval
+                ? t('userApproveYes', { role: roleLabel[approval.role] })
+                : ''}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <Dialog
+        open={userToDelete !== null}
+        onOpenChange={(open) => !open && setUserToDelete(null)}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirmar exclusão</DialogTitle>
+            <DialogDescription>
+              Tem certeza que deseja rejeitar este cadastro? A pessoa será
+              excluída e esta ação não pode ser desfeita.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              className="min-h-11"
+              onClick={() => setUserToDelete(null)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="destructive"
+              className="min-h-11"
+              onClick={confirmDeleteUser}
+            >
+              Excluir cadastro
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   )
 }

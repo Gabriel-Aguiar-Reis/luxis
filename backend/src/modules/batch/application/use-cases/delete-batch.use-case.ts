@@ -2,43 +2,62 @@ import {
   Injectable,
   Inject,
   NotFoundException,
-  BadRequestException
+  BadRequestException,
+  ConflictException
 } from '@nestjs/common'
-import { BatchRepository } from '@/modules/batch/domain/repositories/batch.repository'
-import { ProductRepository } from '@/modules/product/domain/repositories/product.repository'
+import { DataSource, In } from 'typeorm'
 import { UUID } from 'crypto'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
+import { ShipmentStatus } from '@/modules/shipment/domain/enums/shipment-status.enum'
+import { BatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/batch/batch.typeorm.entity'
+import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product/product.typeorm.entity'
+import { ShipmentTypeOrmEntity } from '@/shared/infra/persistence/typeorm/shipment/shipment.typeorm.entity'
 
 @Injectable()
 export class DeleteBatchUseCase {
   constructor(
-    @Inject('BatchRepository')
-    private readonly batchRepository: BatchRepository,
-
-    @Inject('ProductRepository')
-    private readonly productRepository: ProductRepository
+    @Inject('DataSource')
+    private readonly dataSource: DataSource
   ) {}
 
   async execute(batchId: UUID): Promise<void> {
-    const batch = await this.batchRepository.findById(batchId)
-    if (!batch) throw new NotFoundException('Batch not found')
+    await this.dataSource.transaction(async (manager) => {
+      const batch = await manager.findOne(BatchTypeOrmEntity, {
+        where: { id: batchId }
+      })
+      if (!batch) throw new NotFoundException('Lote não encontrado.')
 
-    const products = await this.productRepository.findByBatchId(batchId)
+      const products = await manager.find(ProductTypeOrmEntity, {
+        where: { batchId },
+        lock: { mode: 'pessimistic_write' }
+      })
 
-    const nonDeletable = products.filter(
-      (product) => product.status !== ProductStatus.IN_STOCK
-    )
-
-    if (nonDeletable.length > 0) {
-      throw new BadRequestException(
-        `Batch cannot be deleted. Some products are not in stock (${nonDeletable.length}).`
+      const nonDeletable = products.filter(
+        (product) => product.status !== ProductStatus.IN_STOCK
       )
-    }
+      if (nonDeletable.length > 0) {
+        throw new BadRequestException(
+          `Não é possível excluir o lote: ${nonDeletable.length} peça(s) já saíram do estoque central (ex.: ${nonDeletable[0].serialNumber}).`
+        )
+      }
 
-    await Promise.all(
-      products.map((product) => this.productRepository.delete(product.id))
-    )
+      const productIds = new Set(products.map((product) => product.id))
+      const openShipments = await manager.find(ShipmentTypeOrmEntity, {
+        where: {
+          status: In([ShipmentStatus.PENDING, ShipmentStatus.APPROVED])
+        }
+      })
+      const inShipment = openShipments.some((shipment) =>
+        shipment.productIds.some((id) => productIds.has(id))
+      )
+      if (inShipment) {
+        throw new ConflictException(
+          'Não é possível excluir o lote: há peças dele em um romaneio em andamento.'
+        )
+      }
 
-    await this.batchRepository.delete(batchId)
+      await manager.delete(ProductTypeOrmEntity, { batchId })
+      await manager.delete(BatchTypeOrmEntity, { id: batchId })
+    })
   }
 }

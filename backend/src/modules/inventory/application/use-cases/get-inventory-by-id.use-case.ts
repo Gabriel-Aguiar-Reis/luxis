@@ -2,9 +2,15 @@ import { GetInventoryByIdReturnDto } from '@/modules/inventory/application/dtos/
 import { InventoryService } from '@/modules/inventory/application/services/inventory.service'
 import { ProductModelRepository } from '@/modules/product-model/domain/repositories/product-model.repository'
 import { ProductRepository } from '@/modules/product/domain/repositories/product.repository'
+import { Role } from '@/modules/user/domain/enums/user-role.enum'
 import { UserRepository } from '@/modules/user/domain/repositories/user.repository'
 import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
-import { Injectable, Inject, NotFoundException } from '@nestjs/common'
+import {
+  Injectable,
+  Inject,
+  NotFoundException,
+  ForbiddenException
+} from '@nestjs/common'
 import { UUID } from 'crypto'
 
 @Injectable()
@@ -23,40 +29,44 @@ export class GetInventoryByIdUseCase {
     id: UUID,
     user: UserPayload
   ): Promise<GetInventoryByIdReturnDto> {
-    let inventory = await this.inventoryService.getInventory(id, user)
-    if (!inventory) {
-      throw new NotFoundException('Inventory not found')
+    // Revendedora só pode consultar o próprio inventário.
+    if (user.role === Role.RESELLER && id !== user.id) {
+      throw new ForbiddenException(
+        'Você só pode consultar o seu próprio estoque.'
+      )
     }
-    const productIds = inventory.products
-    const products = await this.productRepository.findManyByIds(productIds)
+
+    const [inventory, reseller] = await Promise.all([
+      this.inventoryService.getInventory(id, user),
+      this.userRepository.findById(id)
+    ])
+    if (!inventory) {
+      throw new NotFoundException('Estoque não encontrado.')
+    }
+    if (!reseller) {
+      throw new NotFoundException('Revendedora não encontrada.')
+    }
+
+    const products = await this.productRepository.findManyByIds(
+      inventory.products
+    )
     const modelIds = [...new Set(products.map((p) => p.modelId))]
     const models = await this.productModelRepository.findManyByIds(modelIds)
     const modelMap = new Map(models.map((m) => [m.id, m]))
-
     const productMap = new Map(products.map((p) => [p.id, p]))
 
-    function getFullName(user?: {
-      name: { getValue(): string }
-      surname: { getValue(): string }
-    }) {
-      if (!user) return ''
-      const name = user.name?.getValue?.() || ''
-      const surname = user.surname?.getValue?.() || ''
-      return (name + ' ' + surname).trim()
-    }
-
-    const reseller = await this.userRepository.findById(inventory.resellerId)
-    if (!reseller) {
-      throw new NotFoundException('Reseller not found')
-    }
+    const name = reseller.name?.getValue?.() || ''
+    const surname = reseller.surname?.getValue?.() || ''
 
     return {
       resellerId: inventory.resellerId,
-      resellerName: getFullName(reseller),
+      resellerName: `${name} ${surname}`.trim(),
       products: inventory.products.map((pid) => {
         const prod = productMap.get(pid)
         if (!prod) {
-          throw new NotFoundException(`Product with ID ${pid} not found`)
+          throw new NotFoundException(
+            'Uma das peças do estoque não foi encontrada.'
+          )
         }
         return prod
       }),

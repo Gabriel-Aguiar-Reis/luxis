@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { sanitizeDecimalInput, toCurrencyString } from '@/lib/form-guidance'
 import { Button } from '@/components/ui/button'
 import { ButtonGroup } from '@/components/ui/button-group'
 import { Input } from '@/components/ui/input'
@@ -57,7 +58,10 @@ export function ProductDialog({
     const { name, value } = e.target
     setFormData({
       ...formData,
-      [name]: value
+      [name]:
+        name === 'unitCost' || name === 'salePrice'
+          ? sanitizeDecimalInput(value)
+          : value
     })
   }
 
@@ -73,7 +77,13 @@ export function ProductDialog({
     e.preventDefault()
     setIsSubmitting(true)
     const dto = {
-      ...formData
+      ...formData,
+      ...(formData.unitCost
+        ? { unitCost: toCurrencyString(formData.unitCost) }
+        : {}),
+      ...(formData.salePrice
+        ? { salePrice: toCurrencyString(formData.salePrice) }
+        : {})
     }
     try {
       await onSave(product!.id, dto)
@@ -165,9 +175,7 @@ export function ProductDialog({
                   <InputGroupInput
                     id="unitCost"
                     name="unitCost"
-                    type="number"
-                    step="0.01"
-                    min="0"
+                    type="text"
                     inputMode="decimal"
                     value={formData.unitCost || ''}
                     onChange={handleChange}
@@ -192,9 +200,7 @@ export function ProductDialog({
                   <InputGroupInput
                     id="salePrice"
                     name="salePrice"
-                    type="number"
-                    step="0.01"
-                    min="0"
+                    type="text"
                     inputMode="decimal"
                     value={formData.salePrice || ''}
                     onChange={handleChange}

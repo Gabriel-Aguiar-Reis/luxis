@@ -50,6 +50,14 @@ export class ProductTypeOrmRepository implements ProductRepository {
     return entities.map(ProductMapper.toDomain)
   }
 
+  async findByBatchIds(batchIds: UUID[]): Promise<Product[]> {
+    if (batchIds.length === 0) return []
+    const entities = await this.repository.find({
+      where: { batchId: In(batchIds) }
+    })
+    return entities.map(ProductMapper.toDomain)
+  }
+
   async create(product: Product): Promise<Product> {
     const entity = ProductMapper.toTypeOrm(product)
     const savedEntity = await this.repository.save(entity)

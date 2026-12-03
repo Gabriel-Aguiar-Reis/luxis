@@ -11,7 +11,6 @@ import {
 import { KpiCard } from '@/components/dashboard/kpi-card'
 
 import { Skeleton } from '@/components/ui/skeleton'
-import Autoplay from 'embla-carousel-autoplay'
 import { LucideIcon } from 'lucide-react'
 
 interface KpiCardData {
@@ -32,10 +31,17 @@ interface KpiCarouselProps {
 export function KpiCarousel({ isLoading, kpis }: KpiCarouselProps) {
   return (
     <div className="w-full">
+      {/* Mobile: grade 2 colunas, sem autoplay nem carrossel */}
+      <div className="grid grid-cols-2 gap-2 md:hidden">
+        {isLoading
+          ? Array.from({ length: Math.max(1, kpis.length) }).map((_, i) => (
+              <Skeleton key={i} className="h-32 w-full" />
+            ))
+          : kpis.map((kpi) => <KpiCard key={kpi.title} {...kpi} />)}
+      </div>
       <Carousel
-        className="mx-auto w-[calc(100%-4rem)] max-w-6xl md:w-[calc(100%-6rem)] md:max-w-264"
+        className="mx-auto hidden w-[calc(100%-4rem)] max-w-6xl md:block md:w-[calc(100%-6rem)] md:max-w-264"
         opts={{ loop: true, align: 'center' }}
-        plugins={[Autoplay({ delay: 6000 })]}
       >
         <CarouselContent className="-ml-2 py-2 sm:-ml-3 md:-ml-4">
           {isLoading

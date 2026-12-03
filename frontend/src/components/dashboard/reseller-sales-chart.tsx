@@ -10,6 +10,7 @@ import {
 import { useMemo } from 'react'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
+import { useTranslations } from 'next-intl'
 
 const chartConfig = {
   total: {
@@ -29,6 +30,12 @@ export function ResellerSalesChart({
   data: any[] | undefined
   timeframe?: 'week' | 'month' | 'year'
 }) {
+  const t = useTranslations('ResellerDashboard')
+  const config = {
+    ...chartConfig,
+    total: { ...chartConfig.total, label: t('chartSales') },
+    count: { ...chartConfig.count, label: t('chartQuantity') }
+  } satisfies ChartConfig
   const chartData = useMemo(() => {
     if (!data || !Array.isArray(data)) return []
 
@@ -51,7 +58,7 @@ export function ResellerSalesChart({
   if (!data || chartData.length === 0) {
     return (
       <div className="text-muted-foreground flex h-[250px] w-full items-center justify-center text-center text-xs sm:h-[300px] sm:text-sm md:h-[350px]">
-        Nenhuma venda encontrada no período selecionado
+        {t('noSales')}
       </div>
     )
   }
@@ -82,7 +89,7 @@ export function ResellerSalesChart({
 
   return (
     <ChartContainer
-      config={chartConfig}
+      config={config}
       className="h-[250px] w-full sm:h-[300px] md:h-[350px]"
     >
       <AreaChart

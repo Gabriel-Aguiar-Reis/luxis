@@ -10,6 +10,7 @@ import {
 } from '@/components/sales/product-filter'
 import { ProductOption } from '@/components/sales/product-option'
 import { ChevronDown } from 'lucide-react'
+import { cloudinaryThumb } from '@/lib/cloudinary'
 
 type ModelProductListProps = {
   model: FilteredModel
@@ -59,8 +60,12 @@ export function ModelProductList({
           <div className="flex min-w-0 items-center gap-3">
             {model.imageUrl ? (
               <img
-                src={model.imageUrl.value}
+                src={cloudinaryThumb(model.imageUrl.value)}
                 alt={model.modelName.value}
+                width={48}
+                height={48}
+                loading="lazy"
+                decoding="async"
                 className="ring-border h-12 w-12 rounded object-cover ring-1"
               />
             ) : (

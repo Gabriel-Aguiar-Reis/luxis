@@ -10,7 +10,6 @@ import { ProductInStockDto } from '@/modules/kpi/admin/application/dtos/product/
 import { ProductWithResellerDto } from '@/modules/kpi/admin/application/dtos/product/product-with-reseller.dto'
 import { AdminKpiEndpoint } from '@/shared/infra/auth/decorators/admin-kpi-endpoint.decorator'
 import { ParamsDto } from '@/shared/common/dtos/params.dto'
-import { CacheKey, CacheTTL } from '@nestjs/cache-manager'
 
 @ApiTags('Admins KPIs - Products')
 @AdminKpiEndpoint()
@@ -37,8 +36,6 @@ export class AdminProductKpiController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
-  @CacheTTL(60)
-  @CacheKey('total-products-in-stock')
   @Get('in-stock/total')
   async getTotalProductsInStock(@Query() qParams: ParamsDto) {
     this.logger.log('Get Total Products In Stock', 'AdminKpiController')
@@ -57,8 +54,6 @@ export class AdminProductKpiController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
-  @CacheTTL(60)
-  @CacheKey('products-in-stock')
   @Get('in-stock')
   async getProductsInStock(@Query() qParams: ParamsDto) {
     this.logger.log('Get Products In Stock', 'AdminKpiController')
@@ -77,8 +72,6 @@ export class AdminProductKpiController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
-  @CacheTTL(60)
-  @CacheKey('products-with-resellers')
   @Get('with-resellers')
   async getProductsWithResellers(@Query() qParams: ParamsDto) {
     this.logger.log('Get Products With Resellers', 'AdminKpiController')
@@ -97,8 +90,6 @@ export class AdminProductKpiController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
-  @CacheTTL(60)
-  @CacheKey('total-products-with-resellers')
   @Get('with-resellers/total')
   async getTotalProductsWithResellers(@Query() qParams: ParamsDto) {
     this.logger.log('Get Total Products With Resellers', 'AdminKpiController')
@@ -143,8 +134,6 @@ export class AdminProductKpiController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
-  @CacheTTL(60)
-  @CacheKey('total-products-in-stock-for-more-than-x-days')
   @Get('in-stock/for-more-than/:days/total')
   async getTotalProductsInStockForMoreThanXDays(
     @Param('days') days: number,

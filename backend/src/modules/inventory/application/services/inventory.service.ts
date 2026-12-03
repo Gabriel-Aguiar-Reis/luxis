@@ -3,7 +3,7 @@ import { InventoryRepository } from '@/modules/inventory/domain/repositories/inv
 import { IInventoryService } from '@/modules/inventory/domain/services/inventory.interface'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
 import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
-import { Inject, Injectable } from '@nestjs/common'
+import { ConflictException, Inject, Injectable } from '@nestjs/common'
 import { UUID } from 'crypto'
 
 @Injectable()
@@ -49,12 +49,10 @@ export class InventoryService implements IInventoryService {
     const inventory =
       await this.inventoryRepository.findByResellerId(resellerId)
 
-    if (!inventory) {
-      this.logger.warn(
-        `Inventory not found for reseller ${resellerId}`,
-        'InventoryService'
+    if (!inventory || productIds.some((id) => !inventory.hasProduct(id))) {
+      throw new ConflictException(
+        'Uma das peças não está no estoque desta revendedora.'
       )
-      return
     }
 
     for (const id of productIds) {

@@ -8,9 +8,10 @@ import { queryKeys } from '@/lib/query-keys'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 
-export function useGetPasswordResetRequests() {
+export function useGetPasswordResetRequests(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.passwordResetRequests.all(),
+    enabled: options?.enabled ?? true,
     queryFn: async () => {
       return await apiFetch<PasswordResetRequest[]>(
         apiPaths.auth.passwordResetRequests.base,

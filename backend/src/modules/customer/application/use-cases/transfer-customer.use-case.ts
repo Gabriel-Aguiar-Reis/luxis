@@ -2,7 +2,8 @@ import {
   Injectable,
   Inject,
   NotFoundException,
-  ForbiddenException
+  ForbiddenException,
+  BadRequestException
 } from '@nestjs/common'
 import { UUID } from 'crypto'
 import { CustomerRepository } from '@/modules/customer/domain/repositories/customer.repository'
@@ -31,6 +32,17 @@ export class TransferCustomerUseCase {
     if (user.role !== Role.RESELLER) {
       throw new ForbiddenException(
         'You are not allowed to transfer this customer'
+      )
+    }
+    // Revendedora só pode transferir clientes da própria carteira.
+    if (dto.fromResellerId !== user.id) {
+      throw new ForbiddenException(
+        'Você só pode transferir clientes da sua própria carteira.'
+      )
+    }
+    if (dto.toResellerId === dto.fromResellerId) {
+      throw new BadRequestException(
+        'A revendedora de destino deve ser diferente da origem.'
       )
     }
     const customer = await this.customerRepository.findById(customerId)

@@ -32,7 +32,7 @@ const statusOptions: {
 }[] = [
   {
     value: 'CANCELLED',
-    label: 'Cancelado',
+    label: 'Cancelada',
     className: 'text-[var(--badge-text-6)]'
   },
   {
@@ -42,12 +42,12 @@ const statusOptions: {
   },
   {
     value: 'APPROVED',
-    label: 'Aprovado',
+    label: 'Aprovada',
     className: 'text-[var(--badge-text-3)]'
   },
   {
     value: 'FINISHED',
-    label: 'Finalizado',
+    label: 'Finalizada',
     className: 'text-[var(--badge-text-4)]'
   }
 ]

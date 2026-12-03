@@ -41,7 +41,7 @@ import { BatchProductsList } from '@/components/batches/batch-products-list'
 
 type BatchesTableProps = {
   batches: GetAllBatchesResponse
-  onDelete: (batch: GetOneBatchResponse) => void
+  onDelete?: (batch: GetOneBatchResponse) => void
   batchesPerPage?: number
 }
 
@@ -136,7 +136,11 @@ export function BatchesTable({
                     <TableHead className="min-w-20">Produtos</TableHead>
                     <TableHead className="min-w-25">Quantidade</TableHead>
                     <TableHead className="min-w-30">Custo Total</TableHead>
-                    <TableHead className="min-w-25 text-right">Ações</TableHead>
+                    {onDelete && (
+                      <TableHead className="min-w-25 text-right">
+                        Ações
+                      </TableHead>
+                    )}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -167,24 +171,31 @@ export function BatchesTable({
                             )}
                           </TableCell>
 
-                          <TableCell className="text-right">
-                            <DropdownMenu modal={false}>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="sm">
-                                  <Ellipsis />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem
-                                  className="text-text-destructive"
-                                  onClick={() => onDelete(batch)}
-                                >
-                                  <Trash2 className="mr-2 h-4 w-4" />
-                                  Excluir
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
+                          {onDelete && (
+                            <TableCell className="text-right">
+                              <DropdownMenu modal={false}>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="min-h-11 min-w-11"
+                                    aria-label="Ações"
+                                  >
+                                    <Ellipsis />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuItem
+                                    className="text-text-destructive"
+                                    onClick={() => onDelete(batch)}
+                                  >
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Excluir
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          )}
                         </TableRow>
                       ))}
                       {Array.from({
@@ -198,7 +209,7 @@ export function BatchesTable({
                   ) : (
                     <TableRow>
                       <TableCell colSpan={6} className="h-24 text-center">
-                        Nenhum lote de fornecimento encontrado
+                        Nenhum lote encontrado
                       </TableCell>
                     </TableRow>
                   )}
