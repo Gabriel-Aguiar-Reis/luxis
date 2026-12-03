@@ -110,3 +110,28 @@ npm ci
 ```
 
 A versao esperada e a definida em `.nvmrc`.
+
+### Reparo manual: pecas indisponiveis no estoque da revendedora
+
+Antes da correcao da confirmacao de venda (branch `fix/auditoria-mobile-regras`), pecas vendidas continuavam no inventario da revendedora. O sistema ja filtra por status `ASSIGNED` nas leituras, entao o reparo e opcional e **nao roda sozinho no deploy**. Para executar, no console SQL do Render:
+
+```sql
+-- 1. Pre-visualizar o que seria removido (confira antes!)
+SELECT u.name, p.serial_number, p.status
+FROM inventory_products ip
+JOIN products p ON p.id = ip.product_id
+JOIN users u ON u.id = ip.reseller_id
+WHERE p.status <> 'ASSIGNED'
+ORDER BY u.name, p.serial_number;
+
+-- 2. Se a lista estiver correta, remover e reconstruir a coluna legada
+BEGIN;
+DELETE FROM inventory_products ip USING products p
+WHERE ip.product_id = p.id AND p.status <> 'ASSIGNED';
+UPDATE inventories inv SET product_ids = COALESCE(
+  (SELECT array_agg(ip.product_id) FROM inventory_products ip
+   WHERE ip.reseller_id = inv.reseller_id), '{}'::uuid[]);
+COMMIT;
+```
+
+Nao ha como desfazer o passo 2; faca um backup (`pg_dump`) antes.
