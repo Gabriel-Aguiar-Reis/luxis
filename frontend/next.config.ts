@@ -6,12 +6,20 @@ const nextConfig: NextConfig = {
   skipProxyUrlNormalize: false,
   skipTrailingSlashRedirect: true,
   reactStrictMode: true,
+  // Acesso pelo celular na mesma rede em dev (ex.: LUXIS_DEV_HOST=192.168.0.10)
+  allowedDevOrigins: process.env.LUXIS_DEV_HOST
+    ? [process.env.LUXIS_DEV_HOST]
+    : undefined,
   images: {
     remotePatterns: [
       {
         protocol: 'https',
         hostname: 'res.cloudinary.com'
-      }
+      },
+      // Cloudinary simulado (dev/mock-services)
+      ...(process.env.NODE_ENV !== 'production'
+        ? [{ protocol: 'http' as const, hostname: 'localhost', port: '4010' }]
+        : [])
     ]
   }
 }

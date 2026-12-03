@@ -17,9 +17,8 @@ export default defineConfig({
           path: 'src/lib/orval-mutator.ts',
           name: 'customInstance'
         },
+        // Padrão do Orval: GET vira useQuery, o resto vira useMutation
         query: {
-          useQuery: true,
-          useMutation: true,
           signal: true
         }
       },

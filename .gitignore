@@ -13,3 +13,6 @@ next-env.d.ts
 .DS_Store
 .github
 .yarn
+# Ambiente de dev
+dev/.mobile-report
+.mock-data

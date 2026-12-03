@@ -31,13 +31,13 @@ export function ProductOption({
       >
         <span className="flex min-w-0 flex-1 items-center justify-between pr-2">
           <span className="truncate">
-            {product.serialNumber?.value || noSerialLabel}
+            {product.serialNumber || noSerialLabel}
           </span>
           <span className="text-muted-foreground mx-2 flex flex-1 items-center">
             <span className="border-border w-full border-t border-dashed" />
           </span>
           <span className="font-medium">
-            {currencyFormatter.format(Number(product.salePrice.value))}
+            {currencyFormatter.format(Number(product.salePrice))}
           </span>
         </span>
         {selected ? (

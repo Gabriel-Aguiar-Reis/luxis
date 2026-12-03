@@ -1,93 +1,169 @@
 import { AppConfigService } from '@/shared/config/app-config.service'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
-import { Injectable, NotFoundException, Inject } from '@nestjs/common'
-import { JwtService } from '@nestjs/jwt'
+import { Injectable } from '@nestjs/common'
 import { MailerSend, EmailParams, Sender, Recipient } from 'mailersend'
-import { UserRepository } from '@/modules/user/domain/repositories/user.repository'
-import { Email } from '@/shared/common/value-object/email.vo'
 
+type Message = {
+  to: string
+  name?: string
+  subject: string
+  html: string
+  text: string
+}
+
+const HTML_ESCAPES: Record<string, string> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;'
+}
+const escapeHtml = (value: string) =>
+  value.replace(/[&<>"']/g, (c) => HTML_ESCAPES[c])
+
+/**
+ * Envio de e-mails transacionais (MailerSend).
+ *
+ * Sem MAILERSEND_API_KEY o serviço fica desligado: nada é enviado e o fluxo
+ * manual (copiar o link e mandar pelo WhatsApp) continua funcionando.
+ * Com MAILERSEND_API_URL o envio vai para essa base (em dev, o MailerSend
+ * simulado em dev/mock-services, que entrega no Mailpit).
+ * Falha de envio nunca derruba a operação: os métodos devolvem false.
+ */
 @Injectable()
 export class EmailService {
-  private readonly mailerSend: MailerSend
+  private readonly mailerSend?: MailerSend
 
   constructor(
     private readonly configService: AppConfigService,
-    private readonly jwtService: JwtService,
-    private readonly logger: CustomLogger,
-    @Inject('UserRepository')
-    private readonly userRepository: UserRepository
+    private readonly logger: CustomLogger
   ) {
     const apiKey = this.configService.getMailersendApiKey()
     if (!apiKey) {
-      this.logger.error('MAILERSEND_API_KEY not configured', 'EmailService')
-      throw new Error('MailerSend API Key is required')
-    }
-
-    this.mailerSend = new MailerSend({
-      apiKey: apiKey
-    })
-
-    this.logger.log('MailerSend initialized successfully', 'EmailService')
-  }
-
-  public async sendResetPasswordLink(email: Email): Promise<void> {
-    const user = await this.userRepository.findByEmail(email)
-    if (!user) {
-      throw new NotFoundException(
-        `User not found for email: ${email.getValue()}`
-      )
-    }
-
-    const payload = {
-      sub: user.id,
-      email: user.email.getValue(),
-      type: 'password_reset'
-    }
-
-    const token = this.jwtService.sign(payload, {
-      expiresIn: '1h'
-    })
-
-    const resetUrl = `${this.configService.getEmailResetPasswordUrl()}?token=${token}`
-
-    const fromEmail =
-      this.configService.getEmailFrom() || 'noreply@luxis.com.br'
-    const sentFrom = new Sender(fromEmail, 'Luxis')
-    const recipients = [new Recipient(email.getValue())]
-
-    const emailParams = new EmailParams()
-      .setFrom(sentFrom)
-      .setTo(recipients)
-      .setSubject('Recuperação de Senha')
-      .setHtml(`
-        <h1>Recuperação de Senha</h1>
-        <p>Olá,</p>
-        <p>Você solicitou a recuperação de senha. Clique no link abaixo para redefinir sua senha:</p>
-        <p><a href="${resetUrl}">${resetUrl}</a></p>
-        <p>Este link é válido por 1 hora.</p>
-        <p>Se você não solicitou a recuperação de senha, ignore este email.</p>
-      `)
-      .setText(`
-        Recuperação de Senha
-        
-        Olá,
-        
-        Você solicitou a recuperação de senha. Acesse o link abaixo para redefinir sua senha:
-        ${resetUrl}
-        
-        Este link é válido por 1 hora.
-        Se você não solicitou a recuperação de senha, ignore este email.
-      `)
-
-    try {
-      await this.mailerSend.email.send(emailParams)
-      this.logger.log(`Email sent to ${email.getValue()}`, 'EmailService')
-    } catch (error) {
-      this.logger.error(
-        `Error sending email to ${email.getValue()}: ${JSON.stringify(error)}`,
+      this.logger.warn(
+        'MAILERSEND_API_KEY não configurada: e-mails desligados',
         'EmailService'
       )
-      throw error
+      return
+    }
+    this.mailerSend = new MailerSend({ apiKey })
+  }
+
+  isEnabled(): boolean {
+    return Boolean(this.configService.getMailersendApiKey())
+  }
+
+  /** Link para criar a nova senha (mesmo formato do botão "Copiar link" da admin). */
+  buildResetLink(token: string): string | undefined {
+    const base = this.configService.getEmailResetPasswordUrl()
+    if (!base) return undefined
+    return `${base.replace(/\/+$/, '')}/${encodeURIComponent(token)}`
+  }
+
+  /** Avisa que o pedido de nova senha foi aprovado, com o link. */
+  async sendPasswordResetApproved(params: {
+    email: string
+    name: string
+    token: string
+  }): Promise<boolean> {
+    if (!this.isEnabled()) return false
+    const link = this.buildResetLink(params.token)
+    if (!link) {
+      this.logger.warn(
+        'EMAIL_RESET_PASSWORD_URL não configurada: link não enviado por e-mail',
+        'EmailService'
+      )
+      return false
+    }
+    const greeting = params.name ? `Olá, ${params.name}` : 'Olá'
+    return this.send({
+      to: params.email,
+      name: params.name,
+      subject: 'Luxis: crie sua nova senha',
+      html: `
+        <p>${escapeHtml(greeting)}!</p>
+        <p>Seu pedido de nova senha foi aprovado. Toque no botão abaixo para criar a nova senha:</p>
+        <p><a href="${link}" style="display:inline-block;padding:12px 20px;background:#a21caf;color:#fff;border-radius:8px;text-decoration:none">Criar nova senha</a></p>
+        <p>Se o botão não abrir, copie este endereço no navegador:<br>${link}</p>
+        <p>O link serve para uma troca de senha. Se você não pediu, ignore este e-mail.</p>
+      `,
+      text: `${greeting}!\n\nSeu pedido de nova senha foi aprovado. Abra o link para criar a nova senha:\n${link}\n\nO link serve para uma troca de senha. Se você não pediu, ignore este e-mail.`
+    })
+  }
+
+  /** Avisa que o pedido de nova senha foi negado. */
+  async sendPasswordResetRejected(params: {
+    email: string
+    name: string
+  }): Promise<boolean> {
+    const greeting = params.name ? `Olá, ${params.name}` : 'Olá'
+    return this.send({
+      to: params.email,
+      name: params.name,
+      subject: 'Luxis: pedido de nova senha não aprovado',
+      html: `
+        <p>${escapeHtml(greeting)}!</p>
+        <p>Seu pedido de nova senha não foi aprovado. Se foi você quem pediu, fale com a administradora ou faça um novo pedido.</p>
+      `,
+      text: `${greeting}!\n\nSeu pedido de nova senha não foi aprovado. Se foi você quem pediu, fale com a administradora ou faça um novo pedido.`
+    })
+  }
+
+  private async send(message: Message): Promise<boolean> {
+    if (!this.isEnabled()) return false
+    const apiKey = this.configService.getMailersendApiKey() as string
+    const fromEmail =
+      this.configService.getEmailFrom() || 'noreply@luxis.com.br'
+
+    try {
+      const apiUrl = this.configService.getMailersendApiUrl()
+      if (apiUrl) {
+        await this.sendViaHttp(apiUrl, apiKey, {
+          from: { email: fromEmail, name: 'Luxis' },
+          to: [{ email: message.to, name: message.name || message.to }],
+          subject: message.subject,
+          html: message.html,
+          text: message.text
+        })
+      } else {
+        const params = new EmailParams()
+          .setFrom(new Sender(fromEmail, 'Luxis'))
+          .setTo([new Recipient(message.to, message.name)])
+          .setSubject(message.subject)
+          .setHtml(message.html)
+          .setText(message.text)
+        await this.mailerSend?.email.send(params)
+      }
+      this.logger.log(`E-mail "${message.subject}" enviado`, 'EmailService')
+      return true
+    } catch (error) {
+      this.logger.error(
+        `Falha ao enviar e-mail "${message.subject}": ${
+          error instanceof Error ? error.message : JSON.stringify(error)
+        }`,
+        undefined,
+        'EmailService'
+      )
+      return false
+    }
+  }
+
+  // Mesmo contrato da API do MailerSend, mas em outra base URL
+  private async sendViaHttp(
+    apiUrl: string,
+    apiKey: string,
+    body: Record<string, unknown>
+  ): Promise<void> {
+    const res = await fetch(`${apiUrl.replace(/\/$/, '')}/email`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey}`
+      },
+      body: JSON.stringify(body)
+    })
+    if (!res.ok) {
+      throw new Error(`Mail API respondeu ${res.status}: ${await res.text()}`)
     }
   }
 }

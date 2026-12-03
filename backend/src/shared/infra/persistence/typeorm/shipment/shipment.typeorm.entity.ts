@@ -1,8 +1,10 @@
-import { Column, Entity, PrimaryColumn } from 'typeorm'
+import { Column, Entity, PrimaryColumn, Index } from 'typeorm'
 import { ShipmentStatus } from '@/modules/shipment/domain/enums/shipment-status.enum'
 import { UUID } from 'crypto'
 
 @Entity('shipments')
+@Index('IDX_shipments_reseller_id', ['resellerId'])
+@Index('IDX_shipments_status', ['status'])
 export class ShipmentTypeOrmEntity {
   @PrimaryColumn('uuid')
   id: UUID

@@ -67,11 +67,11 @@ export function SaleConfirmationCard({
 
   // Extrai dados da venda
   const saleDate = sale.saleDate || new Date().toISOString()
-  const customerName = sale.customerName?.value || t('customerNotProvided')
-  const customerPhone = sale.customerPhone?.value || ''
+  const customerName = sale.customerName || t('customerNotProvided')
+  const customerPhone = sale.customerPhone || ''
   const paymentMethod = sale.paymentMethod || 'CASH'
   const status = sale.status || 'PENDING'
-  const totalAmount = sale.totalAmount?.value || 0
+  const totalAmount = sale.totalAmount || 0
   const products = sale.products || []
 
   const paymentMethodLabels: Record<string, string> = {

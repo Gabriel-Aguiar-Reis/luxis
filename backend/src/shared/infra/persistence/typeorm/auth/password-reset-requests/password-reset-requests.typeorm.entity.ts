@@ -30,6 +30,7 @@ export class PasswordResetRequestTypeOrmEntity {
   @Column({
     type: 'enum',
     enum: PasswordResetRequestStatus,
+    enumName: 'password_reset_request_status_enum',
     default: PasswordResetRequestStatus.PENDING
   })
   status: PasswordResetRequestStatus

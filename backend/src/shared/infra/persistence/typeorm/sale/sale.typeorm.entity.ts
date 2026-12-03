@@ -1,9 +1,14 @@
-import { Column, Entity, PrimaryColumn } from 'typeorm'
+import { Column, Entity, PrimaryColumn, Index } from 'typeorm'
 import { UUID } from 'crypto'
 import { PaymentMethod } from '@/modules/sale/domain/enums/payment-method.enum'
 import { SaleStatus } from '@/modules/sale/domain/enums/sale-status.enum'
 
 @Entity('sales')
+@Index('IDX_sales_reseller_id', ['resellerId'])
+@Index('IDX_sales_status', ['status'])
+@Index('IDX_sales_sale_date', ['saleDate'])
+@Index('IDX_sales_customer_id', ['customerId'])
+@Index('IDX_sales_reseller_id_sale_date', ['resellerId', 'saleDate'])
 export class SaleTypeOrmEntity {
   @PrimaryColumn('uuid')
   id: UUID

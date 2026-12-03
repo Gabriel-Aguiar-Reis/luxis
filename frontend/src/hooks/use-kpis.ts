@@ -19,7 +19,7 @@ import type {
   GetOwnershipTransfersInPeriod200,
   GetOwnershipTransfersReceivedByResellerId200,
   GetOwnershipTransfersGivenByResellerId200,
-  GetReturnsByResellerId200,
+  GetReturnsKpiByResellerId200,
   GetTotalReturnsByResellerId200,
   GetReturnsByReseller200,
   GetTotalReturnsByReseller200,
@@ -63,7 +63,7 @@ import {
 } from '@/api/admins-kpis-ownership-transfers/admins-kpis-ownership-transfers'
 
 import {
-  useGetReturnsByResellerId as useGetReturnsByResellerIdRaw,
+  useGetReturnsKpiByResellerId as useGetReturnsByResellerIdRaw,
   useGetTotalReturnsByResellerId as useGetTotalReturnsByResellerIdRaw,
   useGetReturnsByReseller as useGetReturnsByResellerRaw,
   useGetTotalReturnsByReseller as useGetTotalReturnsByResellerRaw,
@@ -429,7 +429,7 @@ export function useReturnsByResellerId(id: string) {
   })
   return {
     ...result,
-    data: unwrapResponse<GetReturnsByResellerId200>(result.data)
+    data: unwrapResponse<GetReturnsKpiByResellerId200>(result.data)
   }
 }
 

@@ -1,17 +1,18 @@
 import { forwardRef, Module } from '@nestjs/common'
+import { DataSource } from 'typeorm'
 import { TypeOrmModule } from '@nestjs/typeorm'
 import { SuperuserSeed } from '@/shared/infra/database/seeds/superuser.seed'
 import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.typeorm.entity'
 import { AppConfigService } from '@/shared/config/app-config.service'
 import { ConfigModule } from '@/shared/config/config.module'
-import { SupplierSeed } from '@/shared/infra/database/seeds/supplier.seed'
-import { BatchSeed } from '@/shared/infra/database/seeds/batch.seed'
-import { CustomerSeed } from '@/shared/infra/database/seeds/customer.seed'
-import { SaleSeed } from '@/shared/infra/database/seeds/sale.seed'
-import { ReturnSeed } from '@/shared/infra/database/seeds/return.seed'
-import { OwnershipTransferSeed } from '@/shared/infra/database/seeds/ownership-transfer.seed'
-import { ShipmentSeed } from '@/shared/infra/database/seeds/shipment.seed'
-import { ResellerSeed } from '@/shared/infra/database/seeds/reseller.seed'
+import { ConfirmSaleUseCase } from '@/modules/sale/application/use-cases/confirm-sale.use-case'
+import { UpdateSaleStatusUseCase } from '@/modules/sale/application/use-cases/update-sale-status.use-case'
+import { MarkInstallmentPaidUseCase } from '@/modules/sale/application/use-cases/mark-installment-paid.use-case'
+import { DisableUserUseCase } from '@/modules/user/application/use-cases/disable-user.use-case'
+import { RequestPasswordResetUseCase } from '@/modules/auth/application/use-cases/request-password-reset.use-case'
+import { ApprovePasswordResetRequestUseCase } from '@/modules/auth/application/use-cases/approve-password-reset-request.use-case'
+import { PasswordResetRequestTypeOrmRepository } from '@/shared/infra/persistence/typeorm/auth/password-reset-requests/password-reset-requests.typeorm.repository'
+import { PasswordResetRequestTypeOrmEntity } from '@/shared/infra/persistence/typeorm/auth/password-reset-requests/password-reset-requests.typeorm.entity'
 import { CloudinaryService } from '@/shared/infra/cloudinary/cloudinary.service'
 import { CreateBatchUseCase } from '@/modules/batch/application/use-cases/create-batch.use-case'
 import { GetBatchQtyByMonthUseCase } from '@/modules/batch/application/use-cases/get-batch-qty-by-month.use-case'
@@ -84,7 +85,8 @@ import { ReturnConfirmedHandler } from '@/modules/inventory/application/handlers
       OwnershipTransferTypeOrmEntity,
       ShipmentTypeOrmEntity,
       CustomerPortfolioTypeOrmEntity,
-      InventoryTypeOrmEntity
+      InventoryTypeOrmEntity,
+      PasswordResetRequestTypeOrmEntity
     ]),
     ConfigModule,
     forwardRef(() => AppModule)
@@ -93,14 +95,6 @@ import { ReturnConfirmedHandler } from '@/modules/inventory/application/handlers
     EventDispatcher,
     CustomLogger,
     SuperuserSeed,
-    ResellerSeed,
-    SupplierSeed,
-    BatchSeed,
-    CustomerSeed,
-    SaleSeed,
-    ReturnSeed,
-    OwnershipTransferSeed,
-    ShipmentSeed,
     AppConfigService,
     CreateBatchUseCase,
     CreateCategoryUseCase,
@@ -116,6 +110,30 @@ import { ReturnConfirmedHandler } from '@/modules/inventory/application/handlers
     CreateSaleAdminStrategy,
     CreateSaleResellerStrategy,
     UpdateProductModelUseCase,
+    ConfirmSaleUseCase,
+    UpdateSaleStatusUseCase,
+    MarkInstallmentPaidUseCase,
+    DisableUserUseCase,
+    RequestPasswordResetUseCase,
+    ApprovePasswordResetRequestUseCase,
+    {
+      provide: 'PasswordResetRequestRepository',
+      useClass: PasswordResetRequestTypeOrmRepository
+    },
+    // O seed aprova/nega pedidos de senha: não deve mandar e-mail a ninguém
+    {
+      provide: 'EmailService',
+      useValue: {
+        isEnabled: () => false,
+        sendPasswordResetApproved: async () => false,
+        sendPasswordResetRejected: async () => false
+      }
+    },
+    {
+      provide: 'DataSource',
+      useFactory: (connection: DataSource) => connection,
+      inject: [DataSource]
+    },
     UpdateUserRoleUseCase,
     UpdateStatusShipmentUseCase,
     UpdateReturnStatusUseCase,
@@ -157,16 +175,6 @@ import { ReturnConfirmedHandler } from '@/modules/inventory/application/handlers
     OwnershipTransferDispatchedHandler,
     ReturnConfirmedHandler
   ],
-  exports: [
-    SuperuserSeed,
-    ResellerSeed,
-    SupplierSeed,
-    BatchSeed,
-    CustomerSeed,
-    SaleSeed,
-    ReturnSeed,
-    OwnershipTransferSeed,
-    ShipmentSeed
-  ]
+  exports: [SuperuserSeed]
 })
 export class SeedsModule {}

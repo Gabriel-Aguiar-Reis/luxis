@@ -192,7 +192,7 @@ export function SaleDialog({ isOpen, onClose, onSave, sale }: SaleDialogProps) {
                             .flatMap((c) => c.models)
                             .find((m) =>
                               m.products.some((prod) => prod.id === p.id)
-                            )?.modelName.value || t('modelFallback')
+                            )?.modelName || t('modelFallback')
                         if (!acc[modelName]) acc[modelName] = []
                         acc[modelName].push(p)
                         return acc
@@ -221,7 +221,7 @@ export function SaleDialog({ isOpen, onClose, onSave, sale }: SaleDialogProps) {
                                     className="hover:bg-muted flex items-center gap-4 rounded px-2 py-1"
                                   >
                                     <span className="font-mono tracking-tight">
-                                      {p.serialNumber?.value || t('noSerial')}
+                                      {p.serialNumber || t('noSerial')}
                                     </span>
                                     <span className="text-muted-foreground mx-2 flex flex-1 items-center">
                                       <span className="border-border w-full border-t border-dashed" />
@@ -284,8 +284,8 @@ export function SaleDialog({ isOpen, onClose, onSave, sale }: SaleDialogProps) {
                   if (!searchProduct) return true
                   return cat.models.some((m) =>
                     m.products.some((p) => {
-                      const serial = p.serialNumber?.value || ''
-                      const model = m.modelName.value || ''
+                      const serial = p.serialNumber || ''
+                      const model = m.modelName || ''
                       const searchLower = searchProduct.toLowerCase()
                       return (
                         serial.toLowerCase().includes(searchLower) ||
@@ -297,14 +297,14 @@ export function SaleDialog({ isOpen, onClose, onSave, sale }: SaleDialogProps) {
                 .map((category) => (
                   <CommandGroup
                     key={category.categoryId}
-                    heading={category.categoryName.value}
+                    heading={category.categoryName}
                   >
                     {category.models
                       .filter((model) => {
                         if (!searchProduct) return true
                         return model.products.some((p) => {
-                          const serial = p.serialNumber?.value || ''
-                          const modelName = model.modelName.value || ''
+                          const serial = p.serialNumber || ''
+                          const modelName = model.modelName || ''
                           const searchLower = searchProduct.toLowerCase()
                           return (
                             serial.toLowerCase().includes(searchLower) ||
@@ -316,8 +316,8 @@ export function SaleDialog({ isOpen, onClose, onSave, sale }: SaleDialogProps) {
                         model.products
                           .filter((product) => {
                             if (!searchProduct) return true
-                            const serial = product.serialNumber?.value || ''
-                            const modelName = model.modelName.value || ''
+                            const serial = product.serialNumber || ''
+                            const modelName = model.modelName || ''
                             const searchLower = searchProduct.toLowerCase()
                             return (
                               serial.toLowerCase().includes(searchLower) ||
@@ -335,12 +335,11 @@ export function SaleDialog({ isOpen, onClose, onSave, sale }: SaleDialogProps) {
                             >
                               <div className="flex flex-col">
                                 <span className="font-medium">
-                                  {model.modelName.value}
+                                  {model.modelName}
                                 </span>
                                 <span className="text-muted-foreground text-xs">
                                   {t('serialPrefix')}:{' '}
-                                  {product.serialNumber?.value ||
-                                    t('notAvailable')}
+                                  {product.serialNumber || t('notAvailable')}
                                 </span>
                               </div>
                               <div className="flex items-center gap-2">

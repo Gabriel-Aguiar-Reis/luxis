@@ -21,23 +21,19 @@ export function filterProductCategories(
   return categories
     .map((category) => {
       const categoryMatch = Boolean(
-        searchLower &&
-          category.categoryName.value.toLowerCase().includes(searchLower)
+        searchLower && category.categoryName.toLowerCase().includes(searchLower)
       )
       const models = category.models
         .map((model) => {
           const modelMatch = Boolean(
-            searchLower &&
-              model.modelName.value.toLowerCase().includes(searchLower)
+            searchLower && model.modelName.toLowerCase().includes(searchLower)
           )
           const products = !searchLower
             ? model.products
             : modelMatch || categoryMatch
               ? model.products
               : model.products.filter((product) =>
-                  product.serialNumber?.value
-                    ?.toLowerCase()
-                    .includes(searchLower)
+                  product.serialNumber?.toLowerCase().includes(searchLower)
                 )
 
           return { ...model, _displayProducts: products }

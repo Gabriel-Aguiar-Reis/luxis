@@ -450,17 +450,44 @@ function batchDto(item: Batch) {
   }
 }
 
+// Vendas e peças à venda: a API real devolve valores simples, não value
+// objects (ver backend get-sale.dto.ts). Manter igual para o mock não esconder
+// diferença de formato.
+function plainSaleProduct(product: Product) {
+  const productModel = model(product)
+  return {
+    id: product.id,
+    serialNumber: product.serialNumber.value,
+    modelId: product.modelId,
+    categoryId: productModel?.categoryId ?? '',
+    modelName: productModel?.name.value ?? 'Modelo removido',
+    categoryName:
+      database.categories.find((c) => c.id === productModel?.categoryId)?.name
+        .value ?? '',
+    salePrice: product.salePrice.value
+  }
+}
+
 function saleDto(sale: Sale) {
   const customer = database.customers.find(
     (item) => item.id === sale.customerId
   )
   const reseller = database.users.find((item) => item.id === sale.resellerId)
   return {
-    ...sale,
-    customerName: customer?.name ?? vo('Cliente removida'),
-    customerPhone: customer?.phone ?? vo(''),
+    id: sale.id,
+    customerId: sale.customerId,
+    customerName: customer?.name.value ?? 'Cliente removida',
+    customerPhone: customer?.phone.value ?? '',
+    resellerId: sale.resellerId,
     resellerName: fullName(reseller),
-    products: productsById(sale.productIds).map(saleProduct)
+    products: productsById(sale.productIds).map(plainSaleProduct),
+    saleDate: sale.saleDate,
+    totalAmount: sale.totalAmount.value,
+    paymentMethod: sale.paymentMethod,
+    numberInstallments: sale.numberInstallments.value,
+    status: sale.status,
+    installmentsInterval: sale.installmentsInterval.value,
+    installmentsPaid: sale.installmentsPaid.value
   }
 }
 
@@ -583,16 +610,16 @@ function availableProducts() {
     data: database.categories
       .map((category) => ({
         categoryId: category.id,
-        categoryName: category.name,
+        categoryName: category.name.value,
         models: database.productModels
           .filter((item) => item.categoryId === category.id)
           .map((item) => ({
             id: item.id,
-            modelName: item.name,
-            imageUrl: item.photoUrl,
+            modelName: item.name.value,
+            imageUrl: item.photoUrl?.value,
             products: available
               .filter((product) => product.modelId === item.id)
-              .map(saleProduct)
+              .map(plainSaleProduct)
           }))
           .filter((item) => item.products.length > 0)
       }))
@@ -830,8 +857,11 @@ async function route(pathname: string, request: Request): Promise<MockResult> {
       (entry) => entry.id === resetId
     )
     if (!item) return notFound()
+    if (item.status !== 'PENDING')
+      return result({ message: 'Pedido já resolvido' }, 400)
     item.status = pathname.endsWith('/approve') ? 'APPROVED' : 'REJECTED'
-    return result(item)
+    // O mock não envia e-mail: a tela mostra o caminho de copiar o link
+    return result({ emailSent: false })
   }
 
   if (pathname === '/suppliers') {

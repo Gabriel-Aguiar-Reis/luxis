@@ -2,20 +2,28 @@ import { ProductStatus } from '@/modules/product/domain/enums/product-status.enu
 import { SerialNumber } from '@/modules/product/domain/value-objects/serial-number.vo'
 import { Currency } from '@/shared/common/value-object/currency.vo'
 import { UUID } from 'crypto'
+import { ApiProperty } from '@nestjs/swagger'
 
 export class Product {
+  @ApiProperty({ type: String, format: 'uuid' })
   public readonly id: UUID
 
+  @ApiProperty({ type: SerialNumber })
   public serialNumber: SerialNumber
 
+  @ApiProperty({ type: String, format: 'uuid' })
   public modelId: UUID
 
+  @ApiProperty({ type: String, format: 'uuid' })
   public batchId: UUID
 
+  @ApiProperty({ type: Currency })
   public unitCost: Currency
 
+  @ApiProperty({ type: Currency })
   public salePrice: Currency
 
+  @ApiProperty({ enum: ProductStatus, enumName: 'ProductStatus' })
   public status: ProductStatus
 
   constructor(

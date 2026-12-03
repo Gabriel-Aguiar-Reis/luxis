@@ -42,12 +42,12 @@ export function SaleReceiptPDF({
   labels
 }: SaleReceiptPDFProps) {
   const totalAmount =
-    typeof sale.totalAmount.value === 'string'
-      ? parseFloat(sale.totalAmount.value)
-      : sale.totalAmount.value
+    typeof sale.totalAmount === 'string'
+      ? parseFloat(sale.totalAmount)
+      : sale.totalAmount
 
-  const numberInstallments = sale.numberInstallments?.value || 1
-  const installmentsInterval = sale.installmentsInterval?.value || 0
+  const numberInstallments = sale.numberInstallments || 1
+  const installmentsInterval = sale.installmentsInterval || 0
   const currentDateLocale = locale === 'en' ? enUS : ptBR
   const currencyFormatter = new Intl.NumberFormat(
     locale === 'en' ? 'en-US' : 'pt-BR',
@@ -78,14 +78,11 @@ export function SaleReceiptPDF({
 
             <View style={styles.infoCard}>
               <Text style={styles.infoLabel}>{labels.customer}</Text>
-              <Text style={styles.infoValue}>{sale.customerName.value}</Text>
-              {sale.customerPhone && sale.customerPhone.value && (
+              <Text style={styles.infoValue}>{sale.customerName}</Text>
+              {sale.customerPhone && sale.customerPhone && (
                 <Text style={styles.infoSubValue}>
                   {phoneUtil.formatInOriginalFormat(
-                    phoneUtil.parseAndKeepRawInput(
-                      sale.customerPhone.value,
-                      'BR'
-                    )
+                    phoneUtil.parseAndKeepRawInput(sale.customerPhone, 'BR')
                   )}
                 </Text>
               )}
@@ -134,9 +131,9 @@ export function SaleReceiptPDF({
             <View style={styles.productsList}>
               {sale.products.map((product, index) => {
                 const salePrice =
-                  typeof product.salePrice.value === 'string'
-                    ? parseFloat(product.salePrice.value)
-                    : product.salePrice.value
+                  typeof product.salePrice === 'string'
+                    ? parseFloat(product.salePrice)
+                    : product.salePrice
 
                 const isLastItem = index === sale.products.length - 1
 
@@ -151,10 +148,10 @@ export function SaleReceiptPDF({
                   >
                     <View style={styles.productInfo}>
                       <Text style={styles.productName}>
-                        {product.modelName.value}
+                        {product.modelName}
                       </Text>
                       <Text style={styles.productSerial}>
-                        {labels.serialNumber}: {product.serialNumber.value}
+                        {labels.serialNumber}: {product.serialNumber}
                       </Text>
                     </View>
                     <Text style={styles.productPrice}>

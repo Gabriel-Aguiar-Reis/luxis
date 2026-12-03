@@ -45,9 +45,8 @@ export function SaleConfirmDialog({
     }
   }
 
-  const formatCurrency = (value: number | { value: string }) => {
-    const numericValue =
-      typeof value === 'number' ? value : parseFloat(value.value)
+  const formatCurrency = (value: number | string) => {
+    const numericValue = typeof value === 'number' ? value : parseFloat(value)
     return new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR', {
       style: 'currency',
       currency: 'BRL'

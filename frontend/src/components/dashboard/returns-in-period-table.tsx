@@ -44,9 +44,6 @@ export function ReturnsInPeriodTable({
           <div className="mr-4 flex flex-col gap-2 p-2">
             <div className="flex items-center gap-2">
               <span className="text-muted-foreground text-xs">
-                ID: {ret.id}
-              </span>
-              <span className="text-muted-foreground text-xs">
                 Revendedora: {ret.resellerName}
               </span>
             </div>

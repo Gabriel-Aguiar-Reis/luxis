@@ -14,7 +14,7 @@ import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 
 function clampInstallments(value: number, sale: GetOneSaleResponse) {
-  const remaining = sale.numberInstallments.value - sale.installmentsPaid.value
+  const remaining = sale.numberInstallments - sale.installmentsPaid
   if (!Number.isFinite(value)) return 1
   return Math.min(Math.max(1, Math.trunc(value)), Math.max(1, remaining))
 }
@@ -53,16 +53,15 @@ export function SaleMarkInstallmentPaidDialog({
   useEffect(() => {
     // Define o número de parcelas restantes como padrão
     if (sale) {
-      const remaining =
-        sale.numberInstallments.value - sale.installmentsPaid.value
+      const remaining = sale.numberInstallments - sale.installmentsPaid
       setInstallmentNumber(remaining)
     }
   }, [sale])
 
   if (!sale) return null
 
-  const alreadyPaid = sale.installmentsPaid.value
-  const totalInstallments = sale.numberInstallments.value
+  const alreadyPaid = sale.installmentsPaid
+  const totalInstallments = sale.numberInstallments
   const remaining = totalInstallments - alreadyPaid
 
   return (

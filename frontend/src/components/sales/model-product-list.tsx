@@ -60,8 +60,8 @@ export function ModelProductList({
           <div className="flex min-w-0 items-center gap-3">
             {model.imageUrl ? (
               <img
-                src={cloudinaryThumb(model.imageUrl.value)}
-                alt={model.modelName.value}
+                src={cloudinaryThumb(model.imageUrl)}
+                alt={model.modelName}
                 width={48}
                 height={48}
                 loading="lazy"
@@ -73,9 +73,7 @@ export function ModelProductList({
                 Img
               </div>
             )}
-            <span className="truncate font-medium">
-              {model.modelName.value}
-            </span>
+            <span className="truncate font-medium">{model.modelName}</span>
           </div>
           <span className="text-muted-foreground shrink-0 text-xs">
             {selectedCount}/{productIds.length}
