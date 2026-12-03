@@ -16,16 +16,17 @@
     "restrictedAreaReseller": "This area is restricted for resellers, if you want to access the admin area, click here",
     "restrictedAreaHrefReseller": "Admin Area",
     "resellerOnlyBadge": "Exclusive access for resellers",
-
+    "adminOnlyBadge": "Exclusive access for administrators",
     "authErrorReseller": "You need to be authenticated as a reseller to access this area",
     "dontHaveAccount": "Don't have an account?",
     "signUp": "Sign Up",
     "emailRequired": "Email is required",
     "passwordRequired": "Password is required",
     "emailInvalid": "Invalid email",
-    "passwordPlaceholder": "Password@123",
-    "passwordMinLength": "Password must be at least 6 characters long",
-    "showPassword": "Show Password"
+    "passwordPlaceholder": "",
+    "passwordMinLength": "Password must be at least 10 characters",
+    "showPassword": "Show Password",
+    "resellerOnly": "Your account has no access yet. Ask the administrator to approve your registration."
   },
   "SignUp": {
     "signUp": "Sign Up",
@@ -93,7 +94,7 @@
     "privacyLink": "Privacy Policy"
   },
   "Admin-Models": {
-    "title": "Models",
+    "title": "Models and categories",
     "description": "Manage your models"
   },
   "Admin-Returns": {
@@ -113,7 +114,7 @@
     "description": "Manage your batches"
   },
   "Admin-Batch-Create": {
-    "title": "Create Batch",
+    "title": "Register batch",
     "batches": "Batches",
     "description": "Fill in the details to create a new batch."
   },
@@ -222,7 +223,11 @@
     "SessionExpired": "Session expired",
     "Settings": "Settings",
     "Logout": "Logout",
-    "Dashboard": "Dashboard"
+    "Dashboard": "Dashboard",
+    "back": "Back",
+    "retry": "Try again",
+    "loadErrorTitle": "Failed to load data",
+    "loadErrorDescription": "Something went wrong while loading this information. Please try again."
   },
   "SaleConfirmation": {
     "breadcrumb": "Confirmation",
@@ -446,6 +451,31 @@
     "emptyTitle": "No models found!",
     "emptyDescription": "There are no models registered in the system."
   },
+  "BatchesPage": {
+    "title": "Supply batches",
+    "newBatch": "Register batch",
+    "emptyTitle": "No batches found!",
+    "emptyDescription": "There are no batches registered in the system."
+  },
+  "CustomersPage": {
+    "title": "Customers",
+    "newCustomer": "New customer",
+    "emptyTitle": "No customers found!",
+    "emptyDescription": "There are no customers registered in the system."
+  },
+  "SuppliersPage": {
+    "title": "Suppliers",
+    "newSupplier": "New supplier",
+    "emptyTitle": "No suppliers found!",
+    "emptyDescription": "There are no suppliers registered in the system."
+  },
+  "TransfersPage": {
+    "title": "Transfers",
+    "newTransfer": "New transfer",
+    "emptyTitle": "No transfers found!",
+    "emptyDescription": "There are no transfers registered in the system.",
+    "description": "A transfer is passing a piece from one reseller to another."
+  },
   "ModelsDeleteDialog": {
     "title": "Delete product model",
     "description": "Are you sure you want to delete this product model?",
@@ -651,13 +681,15 @@
       "APPROVED": "Approved",
       "DELIVERED": "Delivered",
       "CANCELLED": "Cancelled"
-    }
+    },
+    "onlyPendingHint": "You can only edit or delete while it is Pending."
   },
   "ShipmentsPage": {
     "title": "Shipments",
     "newShipment": "New shipment",
     "emptyTitle": "No shipments found!",
-    "emptyDescription": "There are no shipments registered in the system."
+    "emptyDescription": "There are no shipments registered in the system.",
+    "description": "A shipment (romaneio) is the sending of pieces to the reseller."
   },
   "ShipmentsDeleteDialog": {
     "title": "Delete shipment",
@@ -705,13 +737,15 @@
       "APPROVED": "Approved",
       "RETURNED": "Returned",
       "CANCELLED": "Cancelled"
-    }
+    },
+    "onlyPendingHint": "You can only edit or delete while it is Pending."
   },
   "ReturnsPage": {
     "title": "Returns",
     "newReturn": "New return",
     "emptyTitle": "No returns found!",
-    "emptyDescription": "There are no returns registered in the system."
+    "emptyDescription": "There are no returns registered in the system.",
+    "description": "A return is the reseller sending pieces back to the store."
   },
   "ReturnsDeleteDialog": {
     "title": "Delete return",
@@ -773,7 +807,7 @@
     "cancel": "Cancel",
     "save": "Save",
     "confirmTitle": "Confirm sale",
-    "confirmWarning": "When confirming the sale, the products will be marked as sold and can no longer be edited or removed from the sale.",
+    "confirmWarning": "When you confirm the sale, the pieces leave the reseller's stock and become sold. After that you can no longer edit or remove pieces from the sale.",
     "confirmQuestion": "Are you sure you want to confirm the sale for reseller <strong>{resellerName}</strong> from <strong>{saleDate}</strong> in the amount of <strong>{totalAmount}</strong>?",
     "deleteTitle": "Delete sale",
     "deleteWarning": "The sale will be permanently deleted.",
@@ -786,7 +820,11 @@
     "remainingSummary": "Remaining: <strong>{remaining}</strong>",
     "howManyInstallments": "How many installments do you want to pay?",
     "installmentProjection": "This will pay {count} installment(s), totaling {totalPaid} of {total} paid",
-    "confirmPayment": "Confirm payment"
+    "confirmPayment": "Confirm payment",
+    "statusHint": "To complete a pending sale use \"Confirm sale\". To record payments use \"Mark installments paid\".",
+    "noStatusOptions": "This sale can no longer change status.",
+    "cancelEffectConfirmed": "When cancelled, the pieces from this sale go back to the seller's stock and stop counting as revenue.",
+    "cancelEffectPending": "The sale has not been confirmed yet, so stock does not change."
   },
   "HookFeedback": {
     "batches": {
@@ -828,15 +866,20 @@
       "createError": "Error creating user",
       "deleteSuccess": "User deleted successfully",
       "deleteError": "Error deleting user",
-      "updateRoleSuccess": "User role for {name} {surname} updated to {role}",
+      "updateRoleSuccess": "{name} {surname} is now {role}",
       "updateRoleError": "Error updating user role",
-      "updateStatusSuccess": "User status for {id} updated to {status}",
+      "updateStatusSuccess": "Status of {name} updated to {status}",
       "updateStatusError": "Error updating user status",
       "roles": {
         "ADMIN": "Administrator",
         "RESELLER": "Reseller",
-        "ASSISTANT": "Assistant",
+        "ASSISTANT": "Support",
         "UNASSIGNED": "Unassigned"
+      },
+      "statuses": {
+        "ACTIVE": "active",
+        "DISABLED": "deactivated",
+        "PENDING": "pending"
       }
     },
     "passwordReset": {
@@ -964,8 +1007,1109 @@
     "step": "Step",
     "of": "of",
     "next": "Next",
-    "previous": "Previous",
-    "getStarted": "Get Started",
-    "skip": "Skip"
+    "previous": "Back",
+    "getStarted": "Finish",
+    "skip": "Skip tour",
+    "welcomeTitle": "Welcome to Luxis",
+    "progress": "Step {current} of {total}",
+    "helpHint": "You can replay this tour at any time in Help.",
+    "admin": {
+      "label": "Administrator",
+      "steps": [
+        {
+          "title": "1. Registrations",
+          "description": "Start by registering the supplier. Category and model (with a photo) are created while registering the batch, and reused afterwards. Later, fix whatever you need in Models and categories.",
+          "action": "Open Suppliers",
+          "href": "/home/suppliers"
+        },
+        {
+          "title": "2. Batch",
+          "description": "When the pieces arrive from the supplier, register the batch. On save, the system creates each piece with a serial number and leaves all of them in stock.",
+          "action": "Open Batches",
+          "href": "/home/batches"
+        },
+        {
+          "title": "3. Shipment (romaneio)",
+          "description": "A shipment (romaneio) sends pieces to the reseller. Create it, approve it and, when the pieces arrive, mark it as Delivered: at that moment they enter the reseller's stock.",
+          "action": "Open Shipments",
+          "href": "/home/shipments"
+        },
+        {
+          "title": "4. Sales",
+          "description": "The reseller registers the sale and confirms it. Only after confirmation does the sale reduce her stock. If it is in installments, follow them until the sale is Paid.",
+          "action": "Open Sales",
+          "href": "/home/sales"
+        },
+        {
+          "title": "5. Returns and transfers",
+          "description": "Completing a return sends the pieces back to central stock. Completing a transfer moves the piece from one reseller's stock to another's. In doubt, open Help in the menu: it has step by step guides and the meaning of each status.",
+          "action": "Open Help",
+          "href": "/home/help"
+        }
+      ]
+    },
+    "assistant": {
+      "label": "Support",
+      "steps": [
+        {
+          "title": "1. Your role",
+          "description": "Support views almost everything and helps the resellers. You edit models and products, but do not create batches, shipments or sales, and do not approve sign-ups: that is the administrator's job.",
+          "action": "See what support can do",
+          "href": "/home/help#how-to"
+        },
+        {
+          "title": "2. Registrations and batches",
+          "description": "Supplier, model and batch are the base: the batch creates the pieces in stock. You view suppliers and batches and can edit models (name, photo and price) and products.",
+          "action": "Open Models and categories",
+          "href": "/home/models"
+        },
+        {
+          "title": "3. Shipments and sales",
+          "description": "A shipment (romaneio) sends pieces to the reseller; when marked as Delivered, the pieces enter her stock. A sale only reduces stock after the reseller confirms it.",
+          "action": "Open Shipments",
+          "href": "/home/shipments"
+        },
+        {
+          "title": "4. Returns and transfers",
+          "description": "A return brings pieces back to central stock. A transfer passes a piece from one reseller to another. You follow the progress and tell the administrator when something needs action.",
+          "action": "Open Returns",
+          "href": "/home/returns"
+        },
+        {
+          "title": "5. Where to find help",
+          "description": "In Help you find the full flow, the step by step for tasks, the meaning of statuses and how to help a reseller who forgot her password.",
+          "action": "Open Help",
+          "href": "/home/help"
+        }
+      ]
+    },
+    "reseller": {
+      "label": "Reseller",
+      "steps": [
+        {
+          "title": "1. Your stock",
+          "description": "Pieces reach you through a shipment (romaneio, the sending of pieces to you). When the store marks the shipment as Delivered, the pieces show up in Stock.",
+          "action": "Open Stock",
+          "href": "/my-space/inventory"
+        },
+        {
+          "title": "2. Customers",
+          "description": "Register your customers with name and phone. That way you pick the customer when selling, without typing everything again.",
+          "action": "Open Customers",
+          "href": "/my-space/customers"
+        },
+        {
+          "title": "3. Register a sale",
+          "description": "Pick the customer, the pieces and the payment method and save. Then CONFIRM the sale: it only reduces your stock after it is confirmed.",
+          "action": "Open Sales",
+          "href": "/my-space/sales"
+        },
+        {
+          "title": "4. Installments",
+          "description": "If the sale is in installments, mark each installment as paid when the customer pays. When all are paid, the sale becomes Paid.",
+          "action": "Open Sales",
+          "href": "/my-space/sales"
+        },
+        {
+          "title": "5. Return or transfer pieces",
+          "description": "To send pieces back to the store, open Returns. To pass a piece to another reseller, open Transfers. In doubt, open Help: it has the step by step for everything.",
+          "action": "Open Help",
+          "href": "/my-space/help"
+        }
+      ]
+    },
+    "settingsTitle": "First-access tour",
+    "settingsDescription": "Review the quick walkthrough of the system.",
+    "settingsDone": "You have already seen the tour. Tap the button to watch it again.",
+    "settingsActive": "The tour is active. Finish or skip it to stop seeing it.",
+    "settingsRestart": "Watch the tour again",
+    "settingsStart": "Watch the tour",
+    "restarted": "Tour restarted"
+  },
+  "Network": {
+    "serverWaking": "The server is waking up, this can take up to 1 minute.",
+    "sessionExpired": "Your session has expired. Please sign in again.",
+    "forbidden": "You do not have permission to do this.",
+    "notFound": "We could not find what you are looking for.",
+    "tooManyRequests": "Too many attempts. Wait a moment and try again.",
+    "validation": "Check the information entered and try again.",
+    "conflict": "Could not complete this. Refresh the page and try again.",
+    "server": "Could not reach the server. Please try again.",
+    "timeout": "The server took too long to respond. Please try again."
+  },
+  "MobileList": {
+    "callAria": "Call {name}",
+    "whatsappAria": "Message {name} on WhatsApp",
+    "editAria": "Edit {name}",
+    "installmentsPaidOfTotal": "{paid}/{total} installments paid"
+  },
+  "MobileUx": {
+    "installmentsUnit": "installments",
+    "daysUnit": "days"
+  },
+  "ResellerDashboard": {
+    "title": "Dashboard",
+    "week": "Week",
+    "month": "Month",
+    "year": "Year",
+    "salesInPeriod": "Sales in Period",
+    "salesInPeriodDesc": "Total sales made",
+    "averageTicket": "Average Ticket",
+    "averageTicketDesc": "Average value per sale",
+    "stockProducts": "Products in Stock",
+    "stockProductsDesc": "Total in your inventory",
+    "returnsInPeriod": "Returns in Period",
+    "returnsInPeriodDesc": "Total returns",
+    "salesEvolution": "Sales Trend",
+    "salesEvolutionDesc": "Sales made in the selected period",
+    "topProducts": "Best-Selling Products",
+    "topProductsDesc": "Top products by sales",
+    "stockTitle": "Products in Stock",
+    "stockDesc": "Products that have been in inventory the longest",
+    "insightsTitle": "Insights and Recommendations",
+    "insightsDesc": "Actions to improve your performance",
+    "insight1Title": "Review your products",
+    "insight1Desc": "Spot products that have been sitting for a long time and consider promotions or returns",
+    "insight2Title": "Focus on best sellers",
+    "insight2Desc": "Keep stock of the products that sell the most to maximize your sales",
+    "insight3Title": "Manage your inventory",
+    "insight3Desc": "Keep a balance between products in stock and sales speed",
+    "noSales": "No sales found in the selected period",
+    "chartSales": "Sales",
+    "chartQuantity": "Quantity"
+  },
+  "Help": {
+    "title": "Help",
+    "subtitleAdmin": "Understand each piece's path, from the supplier to the sale.",
+    "subtitleAssistant": "What support can do and how to follow the day to day.",
+    "subtitleReseller": "Step by step to sell, receive and return pieces.",
+    "searchPlaceholder": "Search help (e.g. installment, return)",
+    "searchLabel": "Search help",
+    "searchEmpty": "Nothing found for this search. Try another word.",
+    "clearSearch": "Clear search",
+    "tourTitle": "First-access tour",
+    "tourDescription": "Review the quick walkthrough shown the first time you sign in.",
+    "tourButton": "Replay the tour",
+    "nav": {
+      "flow": "How it works",
+      "howTo": "How do I…",
+      "status": "Statuses",
+      "faq": "FAQ"
+    },
+    "flow": {
+      "title": "How it works",
+      "intro": "Every piece follows the same path. At each step, what happens to the piece changes.",
+      "pieceLabel": "The piece is:",
+      "stepLabel": "Step {number}",
+      "admin": [
+        {
+          "title": "Supplier",
+          "what": "Register who sells you the pieces. Just a name and a phone number.",
+          "piece": "Not in the system yet"
+        },
+        {
+          "title": "Model (and category)",
+          "what": "The model is the piece as it appears in the catalog: name, photo and category (ring, necklace…). You create the model while registering the batch (New model button) and reuse it in later batches.",
+          "piece": "Not in the system yet"
+        },
+        {
+          "title": "Batch",
+          "what": "When you register the arrival of a batch (supplier, date, models, quantity, cost and price), the system creates each piece with a serial number.",
+          "piece": "In stock (central stock, with you)"
+        },
+        {
+          "title": "Shipment (romaneio)",
+          "what": "A shipment (romaneio) sends pieces to the reseller. It goes through Pending, Approved and Delivered. When you mark it as Delivered, the pieces enter her stock.",
+          "piece": "With the reseller"
+        },
+        {
+          "title": "Sale",
+          "what": "The reseller picks the customer and the pieces, saves and confirms the sale. Only after confirmation does the sale reduce her stock. With installments, follow the payments until the sale is Paid.",
+          "piece": "Sold"
+        },
+        {
+          "title": "Return or transfer",
+          "what": "In a return, the reseller sends pieces back to you and they return to central stock. In a transfer, one reseller passes a piece to another.",
+          "piece": "Back in central stock, or passed to another reseller"
+        }
+      ],
+      "reseller": [
+        {
+          "title": "Your stock",
+          "what": "Pieces reach you through a shipment (romaneio, the sending of pieces to you). When the store marks the shipment as Delivered, they show up in Stock.",
+          "piece": "With you, in your stock"
+        },
+        {
+          "title": "Customer",
+          "what": "Register the customer (name and phone) before selling. She stays saved for future sales.",
+          "piece": "With you, in your stock"
+        },
+        {
+          "title": "Sale",
+          "what": "Pick the customer, the pieces and the payment method. Save, then CONFIRM the sale: only then do the pieces leave your stock.",
+          "piece": "Sold (after confirming)"
+        },
+        {
+          "title": "Installments",
+          "what": "If the sale is in installments, mark each installment as paid when the customer pays. When all are paid, the sale becomes Paid.",
+          "piece": "Sold"
+        },
+        {
+          "title": "Return or transfer",
+          "what": "To send pieces back to the store, use Returns. To pass a piece to another reseller, use Transfers. You create the request and the administrator completes it.",
+          "piece": "Leaves your stock once completed"
+        }
+      ]
+    },
+    "howTo": {
+      "title": "How do I…",
+      "intro": "Tap a task to see the step by step.",
+      "admin": [
+        {
+          "title": "Create a model with a photo",
+          "steps": [
+            "Models are created on the register batch screen. In the menu, open Batches and tap Register batch.",
+            "When adding an item, open the model list and tap New model.",
+            "Choose the category (if it does not exist, create a new one right there).",
+            "Fill in the name and suggested price and upload the piece's photo.",
+            "Finish the batch. The model is saved and shows up in Models and categories, where you can fix name, photo and price later."
+          ]
+        },
+        {
+          "title": "Register a batch (arrival of pieces)",
+          "steps": [
+            "First, check that the supplier and the model are already registered.",
+            "In the menu, open Batches and tap New batch.",
+            "Choose the supplier and the arrival date.",
+            "Add the models with quantity, cost and sale price.",
+            "Save. The system creates the pieces in stock, each with a serial number."
+          ]
+        },
+        {
+          "title": "Send a shipment and mark it as delivered",
+          "steps": [
+            "In the menu, open Shipments and tap New shipment.",
+            "Choose the reseller and the in-stock pieces going to her.",
+            "Save. The shipment starts as Pending.",
+            "Arrange the delivery. When the pieces arrive, open the shipment menu, tap Status and choose Delivered.",
+            "Marking it as Delivered moves the pieces into the reseller's stock."
+          ]
+        },
+        {
+          "title": "Approve a reseller sign-up",
+          "steps": [
+            "In the menu, open Users and go to the Approvals tab.",
+            "On the person's row, tap Actions and then Approve as.",
+            "Choose Reseller and confirm.",
+            "Done: she can now sign in to the reseller area."
+          ]
+        },
+        {
+          "title": "Help someone who forgot their password",
+          "steps": [
+            "The person requests a new password on the login screen (Forgot your password).",
+            "In the menu, open Users and go to the Forgot password tab.",
+            "Tap Approve on her request.",
+            "Tap Copy link and send the link to her, for example on WhatsApp.",
+            "She opens the link and creates a new password."
+          ]
+        },
+        {
+          "title": "Cancel a sale",
+          "steps": [
+            "In the menu, open Sales and find the sale.",
+            "Open the row menu, tap Status and choose Cancelled.",
+            "Note: cancelling a confirmed sale returns the pieces to the reseller's stock.",
+            "If the sale was not confirmed yet, stock does not change."
+          ]
+        },
+        {
+          "title": "Complete a return or transfer",
+          "steps": [
+            "Open Returns or Transfers and find the request.",
+            "Open the row menu and tap Status.",
+            "Move from Pending to Approved and, when everything is right, to Returned (return) or Finished (transfer).",
+            "Returned: pieces go back to central stock. Finished: pieces leave one reseller's stock and enter the other's."
+          ]
+        }
+      ],
+      "assistant": [
+        {
+          "title": "What support can and cannot do",
+          "steps": [
+            "Can view everything: suppliers, batches, products, shipments, sales, returns, transfers and users.",
+            "Can edit product models and edit products.",
+            "Cannot create or change batches, shipments, sales, returns and transfers. That is the administrator's job.",
+            "Does not approve sign-ups or password requests. That is also the administrator's job.",
+            "If a button is missing, your role does not allow that action."
+          ]
+        },
+        {
+          "title": "Help a reseller who forgot her password",
+          "steps": [
+            "Ask her to tap Forgot your password on the login screen and enter her e-mail.",
+            "Tell the administrator the request was made: only she approves it.",
+            "After approval, the administrator copies the link and sends it to the reseller (on WhatsApp, for example).",
+            "If the link is slow to arrive, check with the administrator that the request was approved."
+          ]
+        },
+        {
+          "title": "Find where a piece is",
+          "steps": [
+            "In the menu, open Products and search by serial number.",
+            "The status shows whether the piece is In stock, With the reseller or Sold.",
+            "To know which reseller it belongs to, open Shipments (sent pieces) or Sales (sold pieces)."
+          ]
+        },
+        {
+          "title": "Fix a model (name, photo or price)",
+          "steps": [
+            "In the menu, open Models and categories.",
+            "On the model's row, open the menu and tap Edit.",
+            "Adjust the name, price, description or upload another photo.",
+            "Save."
+          ]
+        },
+        {
+          "title": "See what a reseller still owes",
+          "steps": [
+            "In the menu, open Sales.",
+            "Use the filters to pick the reseller and the status Payment pending or Overdue installments.",
+            "The installments column shows how many were already paid."
+          ]
+        }
+      ],
+      "reseller": [
+        {
+          "title": "Register a sale",
+          "steps": [
+            "In the menu, open Sales and tap New sale.",
+            "Choose the customer (or create a new one on the spot).",
+            "Choose the pieces that are in your stock.",
+            "Choose the payment method. If in installments, enter the number of installments and the interval in days.",
+            "Tap Create sale. Note: the sale is still Awaiting confirmation and the pieces stay in your stock."
+          ]
+        },
+        {
+          "title": "Confirm a sale",
+          "steps": [
+            "In Sales, find the sale that is Awaiting confirmation.",
+            "Open the row menu and tap Confirm.",
+            "Read the notice and confirm.",
+            "Done: the pieces leave your stock and the sale takes effect. Once confirmed, the pieces can no longer be changed."
+          ]
+        },
+        {
+          "title": "Mark an installment as paid",
+          "steps": [
+            "In Sales, open the menu of the installment sale and tap Confirm installment.",
+            "Choose how many installments the customer paid now.",
+            "Confirm. When all installments are paid, the sale becomes Paid."
+          ]
+        },
+        {
+          "title": "Register a customer",
+          "steps": [
+            "In the menu, open Customers and tap New customer.",
+            "Fill in the name and phone.",
+            "Save. You can also register one while creating a sale, with the New button next to Customer."
+          ]
+        },
+        {
+          "title": "Return pieces",
+          "steps": [
+            "In the menu, open Returns and tap New return.",
+            "Choose the pieces you want to return.",
+            "Save. The request stays Pending and the administrator completes it.",
+            "When the return becomes Returned, the pieces go back to central stock and leave your stock.",
+            "If you made a mistake, tell the administrator: you cannot edit or delete after creating."
+          ]
+        },
+        {
+          "title": "Transfer a piece to another reseller",
+          "steps": [
+            "In the menu, open Transfers and tap New transfer.",
+            "Choose which reseller the piece goes to.",
+            "Choose the piece from your stock.",
+            "Save. The request stays Pending and the administrator completes it.",
+            "When it becomes Finished, the piece leaves your stock and enters the other reseller's."
+          ]
+        },
+        {
+          "title": "Generate a sale receipt",
+          "steps": [
+            "Right after creating the sale, the confirmation screen has the Download receipt (PDF) button.",
+            "Later, in Sales, open the sale menu and tap Download receipt.",
+            "Send the PDF to the customer."
+          ]
+        }
+      ]
+    },
+    "status": {
+      "title": "Statuses and what they mean",
+      "intro": "Each item changes status along the way. Here is what each one means.",
+      "groups": [
+        {
+          "id": "piece",
+          "title": "Piece",
+          "items": [
+            {
+              "name": "In stock",
+              "meaning": "The piece is in central stock, with the store. It has not been sent to any reseller yet."
+            },
+            {
+              "name": "With the reseller",
+              "meaning": "The shipment was delivered and the piece is in a reseller's stock, ready to sell."
+            },
+            {
+              "name": "Sold",
+              "meaning": "The sale was confirmed. The piece left the reseller's stock."
+            }
+          ]
+        },
+        {
+          "id": "sale",
+          "title": "Sale",
+          "items": [
+            {
+              "name": "Awaiting confirmation",
+              "meaning": "The sale was saved but not confirmed yet. The pieces are still in the reseller's stock."
+            },
+            {
+              "name": "Confirmed",
+              "meaning": "The sale is valid and the pieces left the reseller's stock."
+            },
+            {
+              "name": "Payment pending",
+              "meaning": "The sale is in installments and there are still installments to pay."
+            },
+            {
+              "name": "Overdue installments",
+              "meaning": "An installment is past its due date and unpaid."
+            },
+            {
+              "name": "Paid",
+              "meaning": "All installments were paid."
+            },
+            {
+              "name": "Cancelled",
+              "meaning": "The sale was cancelled. If it was confirmed, the pieces return to the reseller's stock."
+            }
+          ]
+        },
+        {
+          "id": "shipment",
+          "title": "Shipment (romaneio: sending pieces to the reseller)",
+          "items": [
+            {
+              "name": "Pending",
+              "meaning": "The shipment was created and can still be edited or deleted."
+            },
+            {
+              "name": "Approved",
+              "meaning": "The shipment was approved and will be delivered to the reseller."
+            },
+            {
+              "name": "Delivered",
+              "meaning": "The reseller received it. The pieces enter her stock."
+            },
+            {
+              "name": "Cancelled",
+              "meaning": "The shipment was cancelled. The pieces stay in central stock."
+            }
+          ]
+        },
+        {
+          "id": "return",
+          "title": "Return",
+          "items": [
+            {
+              "name": "Pending",
+              "meaning": "The reseller requested the return and the administrator can still edit or delete it."
+            },
+            {
+              "name": "Approved",
+              "meaning": "The administrator accepted the request and is waiting for the pieces."
+            },
+            {
+              "name": "Returned",
+              "meaning": "The pieces went back to central stock and left the reseller's stock."
+            },
+            {
+              "name": "Cancelled",
+              "meaning": "The return was cancelled. Stock does not change."
+            }
+          ]
+        },
+        {
+          "id": "transfer",
+          "title": "Transfer (between resellers)",
+          "items": [
+            {
+              "name": "Pending",
+              "meaning": "The request was created and the administrator can still edit or delete it."
+            },
+            {
+              "name": "Approved",
+              "meaning": "The administrator accepted the request."
+            },
+            {
+              "name": "Finished",
+              "meaning": "The piece left one reseller's stock and entered the other's."
+            },
+            {
+              "name": "Cancelled",
+              "meaning": "The transfer was cancelled. Stock does not change."
+            }
+          ]
+        }
+      ]
+    },
+    "faq": {
+      "title": "Frequently asked questions",
+      "admin": [
+        {
+          "q": "I registered the batch but cannot find the pieces",
+          "a": "Pieces appear in Products with the In stock status. If the batch does not show up, check that saving worked (green message) and refresh the page."
+        },
+        {
+          "q": "I sent the shipment but the piece is not with the reseller",
+          "a": "Pieces only enter her stock when the shipment is marked as Delivered. Open Shipments, tap Status and choose Delivered."
+        },
+        {
+          "q": "I cannot edit or delete a shipment, return or transfer",
+          "a": "You can only edit or delete while it is Pending. After that, only change the status."
+        },
+        {
+          "q": "The system took 1 minute to open",
+          "a": "The server is free and sleeps when idle. On the first access of the day it takes up to 1 minute to wake up. After that it is fast. This is normal."
+        },
+        {
+          "q": "A reseller says she signed up and cannot sign in",
+          "a": "The sign-up must be approved. Open Users, Approvals tab, and approve as Reseller."
+        }
+      ],
+      "assistant": [
+        {
+          "q": "Why can't I see create or edit buttons?",
+          "a": "Support can view almost everything and only changes models and products. Creating batches, shipments and sales and approving sign-ups is the administrator's job."
+        },
+        {
+          "q": "The system took 1 minute to open",
+          "a": "The server is free and sleeps when idle. On the first access of the day it takes up to 1 minute to wake up. This is normal."
+        },
+        {
+          "q": "The reseller says the piece does not show in her stock",
+          "a": "Check in Shipments whether the shipment is Delivered. While Pending or Approved, the piece has not entered her stock yet."
+        }
+      ],
+      "reseller": [
+        {
+          "q": "I registered the sale but the piece is still in my stock",
+          "a": "You still need to confirm the sale. In Sales, open the sale menu and tap Confirm. Only then does the piece leave your stock."
+        },
+        {
+          "q": "The system took 1 minute to open",
+          "a": "The server is free and sleeps when idle. On the first access of the day it takes up to 1 minute to wake up. After that it is fast. This is normal."
+        },
+        {
+          "q": "No pieces show up in my stock",
+          "a": "Pieces arrive through shipments. When the store marks the shipment as Delivered, they show up in Stock. Check the status in Shipments."
+        },
+        {
+          "q": "I made a mistake creating a return or transfer",
+          "a": "You cannot edit or delete after creating. Tell the administrator to fix it while the request is Pending."
+        },
+        {
+          "q": "I forgot my password",
+          "a": "On the login screen, tap Forgot your password and enter your e-mail. The administrator approves and sends you a link to create a new password."
+        }
+      ]
+    }
+  },
+  "AdminSidebar": {
+    "groupRegisters": "Registrations",
+    "groupResellers": "Resellers",
+    "groupPeople": "People",
+    "help": "Help",
+    "pending": "Pending items"
+  },
+  "BusinessRules": {
+    "button": "How it works?",
+    "buttonLabel": "How it works: {topic}",
+    "flowTitle": "Main flow",
+    "fullHelp": "See full help",
+    "topics": {
+      "products": {
+        "title": "How products work",
+        "description": "A product is each physical piece, with a serial number. See how it is born and where it goes.",
+        "anchor": "status-piece",
+        "flow": ["Batch registered", "In stock", "With the reseller", "Sold"],
+        "rules": [
+          {
+            "label": "Creation",
+            "description": "Products are not created by hand: they are born when you register a batch. Each piece gets a unique serial number."
+          },
+          {
+            "label": "Central stock",
+            "description": "A new piece is In stock, with the store. When a shipment is delivered, it becomes With the reseller."
+          },
+          {
+            "label": "Sale",
+            "description": "When the reseller confirms the sale, the piece becomes Sold."
+          },
+          {
+            "label": "Editing",
+            "description": "Cost and price can be adjusted by those with permission (administrator and support)."
+          }
+        ]
+      },
+      "models": {
+        "title": "How models and categories work",
+        "description": "The model is the piece as it appears in the catalog: name, photo and category.",
+        "anchor": "how-it-works",
+        "flow": [
+          "Register batch",
+          "New model (with category and photo)",
+          "Batch saved",
+          "Products in stock"
+        ],
+        "rules": [
+          {
+            "label": "Where to create",
+            "description": "Models are created on the register batch screen, with the New model button. Here you view, fix and delete."
+          },
+          {
+            "label": "Category",
+            "description": "Every model belongs to a category (ring, necklace…). If it does not exist, create it while creating the model."
+          },
+          {
+            "label": "Reuse",
+            "description": "Create the model once and use it in every batch. The name and photo show for all pieces of that model."
+          },
+          {
+            "label": "Deletion",
+            "description": "A model with linked pieces cannot be deleted."
+          }
+        ]
+      },
+      "batches": {
+        "title": "How batches work",
+        "description": "A batch is the arrival of pieces from a supplier.",
+        "anchor": "how-it-works",
+        "flow": [
+          "Supplier",
+          "Batch models",
+          "Batch registered",
+          "Pieces in stock"
+        ],
+        "rules": [
+          {
+            "label": "Before you start",
+            "description": "Register the supplier. The model and category can be created on the batch screen itself (New model button)."
+          },
+          {
+            "label": "Entry",
+            "description": "Each batch item gives model, quantity, cost and sale price."
+          },
+          {
+            "label": "Result",
+            "description": "On save, the system creates one piece per unit, with a serial number, with the In stock status."
+          },
+          {
+            "label": "Deletion",
+            "description": "Deleting a batch also removes the pieces it created. It is only possible if all of them are still in stock: if any was already sent or sold, the system refuses."
+          }
+        ]
+      },
+      "returns": {
+        "title": "How returns work",
+        "description": "A return is the reseller sending pieces back to the store.",
+        "anchor": "status-return",
+        "flow": ["Pending", "Approved", "Returned"],
+        "rules": [
+          {
+            "label": "Who does what",
+            "description": "The reseller creates the request. The administrator approves and completes it."
+          },
+          {
+            "label": "Effect on stock",
+            "description": "On completion (Returned), the pieces go back to central stock and leave the reseller's stock."
+          },
+          {
+            "label": "Paths",
+            "description": "Pending goes to Approved or Cancelled. Approved goes to Returned or Cancelled. Returned and Cancelled close the request."
+          },
+          {
+            "label": "Editing",
+            "description": "You can only edit or delete while it is Pending."
+          }
+        ]
+      },
+      "transfers": {
+        "title": "How transfers work",
+        "description": "A transfer passes a piece from one reseller to another.",
+        "anchor": "status-transfer",
+        "flow": ["Pending", "Approved", "Finished"],
+        "rules": [
+          {
+            "label": "Who does what",
+            "description": "The reseller creates the request choosing who gets the piece. The administrator approves and completes it."
+          },
+          {
+            "label": "Effect on stock",
+            "description": "When finished, the piece leaves one reseller's stock and enters the other's."
+          },
+          {
+            "label": "Paths",
+            "description": "Pending goes to Approved or Cancelled. Approved goes to Finished or Cancelled."
+          },
+          {
+            "label": "Editing",
+            "description": "You can only edit or delete while it is Pending."
+          }
+        ]
+      },
+      "sales": {
+        "title": "How sales work",
+        "description": "A sale links the reseller, the customer, the pieces and the payment.",
+        "anchor": "status-sale",
+        "flow": [
+          "Awaiting confirmation",
+          "Confirmed",
+          "Payment pending",
+          "Paid"
+        ],
+        "rules": [
+          {
+            "label": "Create",
+            "description": "Pick the customer, the stock pieces and the payment method. The sale starts Awaiting confirmation."
+          },
+          {
+            "label": "Confirm",
+            "description": "Only after confirmation does the sale reduce stock. Once confirmed, the pieces can no longer be changed."
+          },
+          {
+            "label": "Installments",
+            "description": "In an installment sale, mark each installment as paid. With all paid, the sale becomes Paid."
+          },
+          {
+            "label": "Cancel",
+            "description": "Cancelling a confirmed sale returns the pieces to the reseller's stock."
+          }
+        ]
+      },
+      "shipments": {
+        "title": "How shipments work",
+        "description": "A shipment (romaneio) sends pieces to the reseller.",
+        "anchor": "status-shipment",
+        "flow": ["Pending", "Approved", "Delivered"],
+        "rules": [
+          {
+            "label": "Create",
+            "description": "The administrator chooses the reseller and the pieces that are in stock."
+          },
+          {
+            "label": "Effect on stock",
+            "description": "Marking it as Delivered moves the pieces into the reseller's stock."
+          },
+          {
+            "label": "Paths",
+            "description": "Pending goes to Approved or Cancelled. Approved goes to Delivered or Cancelled."
+          },
+          {
+            "label": "Editing",
+            "description": "You can only edit or delete while it is Pending."
+          }
+        ]
+      },
+      "users": {
+        "title": "How users work",
+        "description": "Whoever signs up stays pending until the administrator approves.",
+        "anchor": "how-to",
+        "flow": ["Sign-up", "Pending", "Approved with a role"],
+        "rules": [
+          {
+            "label": "Approval",
+            "description": "New sign-ups wait for the administrator, who picks the role: Reseller, Support or Administrator."
+          },
+          {
+            "label": "Roles",
+            "description": "Administrator does everything. Support views and edits models and products. Reseller handles her own stock, sales and customers."
+          },
+          {
+            "label": "Forgotten password",
+            "description": "In the Forgot password tab, approve the request, copy the link and send it to the person (on WhatsApp, for example)."
+          }
+        ]
+      },
+      "customers": {
+        "title": "How customers work",
+        "description": "A customer is who buys from the reseller.",
+        "anchor": "how-to",
+        "flow": ["Registration", "Chosen in a sale", "Purchase history"],
+        "rules": [
+          {
+            "label": "Registration",
+            "description": "Name and phone identify the customer."
+          },
+          {
+            "label": "Sales",
+            "description": "Every sale needs a customer. Register her before or while selling."
+          }
+        ]
+      },
+      "suppliers": {
+        "title": "How suppliers work",
+        "description": "A supplier is who sells the pieces to the store.",
+        "anchor": "how-it-works",
+        "flow": ["Supplier", "Batch", "Pieces in stock"],
+        "rules": [
+          {
+            "label": "Registration",
+            "description": "The supplier must exist before you register a batch."
+          },
+          {
+            "label": "Traceability",
+            "description": "Each batch keeps which supplier it came from."
+          }
+        ]
+      }
+    }
+  },
+  "GettingStarted": {
+    "title": "Getting started",
+    "description": "Follow the order below to get the system running.",
+    "progress": "{done} of {total} done",
+    "dismiss": "Dismiss",
+    "dismissLabel": "Dismiss getting started",
+    "doneBadge": "Done",
+    "items": {
+      "supplier": {
+        "title": "Register a supplier",
+        "description": "Who sells the pieces to you.",
+        "action": "Go to Suppliers"
+      },
+      "model": {
+        "title": "Create a model with a photo",
+        "description": "The piece as it appears in the catalog. Create it while registering the batch, with the New model button.",
+        "action": "Go to Register batch",
+        "href": "/home/batches/create"
+      },
+      "batch": {
+        "title": "Register a batch",
+        "description": "When you register the arrival, the pieces enter stock.",
+        "action": "Go to Batches"
+      },
+      "reseller": {
+        "title": "Approve a reseller",
+        "description": "Whoever signed up needs your approval to sign in.",
+        "action": "Go to Users"
+      },
+      "shipment": {
+        "title": "Deliver a shipment",
+        "description": "Send pieces and mark as Delivered: they enter the reseller's stock.",
+        "action": "Go to Shipments"
+      },
+      "sale": {
+        "title": "Have a confirmed sale",
+        "description": "The reseller registers and confirms the sale.",
+        "action": "Go to Sales"
+      }
+    },
+    "assistantTitle": "Support shortcuts",
+    "assistantDescription": "The numbers dashboard is for the administrator only. Reach what you need from here.",
+    "assistantHelp": "Open Help"
+  },
+  "EmptyStates": {
+    "products": {
+      "title": "No products yet",
+      "description": "Products are created when you register a batch. Register the arrival of pieces to see them here.",
+      "action": "Go to Batches"
+    },
+    "batches": {
+      "title": "No batch registered",
+      "description": "Register a supplier first. You create the model (with a photo) on the spot, on the batch screen.",
+      "newBatch": "Register batch",
+      "suppliers": "Go to Suppliers"
+    },
+    "shipments": {
+      "title": "No shipments yet",
+      "description": "Send in-stock pieces to a reseller. A shipment (romaneio) is the sending of pieces to the reseller."
+    },
+    "shipmentsReseller": {
+      "title": "No shipments received",
+      "description": "When the store sends pieces to you, the shipment shows up here."
+    },
+    "returns": {
+      "title": "No returns",
+      "description": "Pieces returned to the store show up here."
+    },
+    "returnsReseller": {
+      "title": "No returns",
+      "description": "To send pieces back to the store, create a return request."
+    },
+    "transfers": {
+      "title": "No transfers",
+      "description": "Pieces passed from one reseller to another show up here."
+    },
+    "transfersReseller": {
+      "title": "No transfers",
+      "description": "To pass a piece to another reseller, create a transfer."
+    },
+    "models": {
+      "title": "No models yet",
+      "description": "Models are created when you register a batch, with the New model button.",
+      "action": "Register batch"
+    },
+    "suppliers": {
+      "title": "No suppliers yet",
+      "description": "Register the supplier you buy pieces from. It is required to register a batch."
+    },
+    "inventoryReseller": {
+      "title": "Your stock is empty",
+      "description": "Your pieces show up here when a shipment is delivered.",
+      "action": "See shipments"
+    },
+    "help": "See Help",
+    "sales": {
+      "title": "No sales yet",
+      "description": "Sales show up here once resellers register and confirm them.",
+      "action": "Register sale"
+    },
+    "salesReseller": {
+      "title": "You have not registered any sales yet",
+      "description": "Register your first sale: pick the customer, the pieces from your stock and the payment method. Then confirm the sale.",
+      "action": "Register sale"
+    },
+    "customers": {
+      "title": "No customers yet",
+      "description": "Add your customers to register sales and track installments. You can also add one while registering a sale.",
+      "action": "Add customer"
+    }
+  },
+  "Confirm": {
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "back": "Back",
+    "passwordApproveTitle": "Approve password request?",
+    "passwordApproveDescription": "The request from {name} will be approved and the link to create a new password becomes available. Then copy the link and send it to the person (for example, on WhatsApp).",
+    "passwordRejectTitle": "Deny password request?",
+    "passwordRejectDescription": "The request from {name} will be denied and no link will be generated. The person will have to ask again.",
+    "approve": "Approve",
+    "reject": "Deny",
+    "userApproveTitle": "Approve {name} as {role}?",
+    "userApproveDescription": "Once approved, the person can sign in to the system right away.",
+    "userApproveYes": "Approve as {role}",
+    "roleAdmin": "Administrator",
+    "roleReseller": "Reseller",
+    "roleAssistant": "Support",
+    "roleExplainTitle": "What each role can do",
+    "roleExplain": {
+      "RESELLER": "Reseller: sees her own stock, registers customers, registers and confirms sales, and requests returns and transfers.",
+      "ASSISTANT": "Support: views everything and edits models and products. Does not create batches, shipments or sales and does not approve sign-ups.",
+      "ADMIN": "Administrator: does everything, including approving sign-ups and password requests."
+    },
+    "statusEffectTitle": "What happens to stock",
+    "effects": {
+      "shipment": {
+        "DELIVERED": "Marking it as Delivered moves the pieces into the reseller's stock.",
+        "CANCELLED": "Cancelling keeps the pieces in central stock and closes the shipment.",
+        "APPROVED": "Approving does not change stock. Pieces only enter the reseller's stock when the shipment is Delivered.",
+        "PENDING": "Going back to Pending does not change stock."
+      },
+      "return": {
+        "RETURNED": "Completing the return sends the pieces back to central stock and removes them from the reseller's stock.",
+        "CANCELLED": "Cancelling changes nothing in stock and closes the return.",
+        "APPROVED": "Approving does not change stock. Pieces only go back to central stock when the return is Returned.",
+        "PENDING": "Going back to Pending does not change stock."
+      },
+      "transfer": {
+        "FINISHED": "Completing the transfer moves the piece from {from}'s stock to {to}'s.",
+        "CANCELLED": "Cancelling changes nothing in stock and closes the transfer.",
+        "APPROVED": "Approving does not change stock. The piece only changes reseller when the transfer is Finished.",
+        "PENDING": "Going back to Pending does not change stock."
+      }
+    },
+    "deleteBatchTitle": "Delete batch",
+    "deleteBatchDescription": "The batch from {date} will be permanently deleted.",
+    "deleteBatchEffect": "Note: the pieces created by this batch will also be removed. It is only possible if all of them are still in stock; if any was already sent or sold, the system refuses.",
+    "statusChangeTitle": "Change status to {status}?",
+    "delete": "Delete"
+  },
+  "UsersUi": {
+    "title": "Users",
+    "tabAll": "All",
+    "tabPending": "Approvals",
+    "tabPasswords": "Forgot password",
+    "passwordsHelp": "Approve the request, copy the link and send it to the person (e.g. on WhatsApp).",
+    "readOnly": "Your role (Support) only allows viewing users. Approvals and password requests belong to the administrator.",
+    "passwordsEmpty": "No password requests right now",
+    "copyLink": "Copy link to send",
+    "approve": "Approve",
+    "reject": "Deny",
+    "statusDialogActivateTitle": "Activate user",
+    "statusDialogDisableTitle": "Deactivate user",
+    "statusDialogActivate": "Are you sure you want to activate {name}? She will be able to sign in.",
+    "statusDialogDisable": "Are you sure you want to deactivate {name}? She will no longer be able to sign in."
+  },
+  "HelpMenu": {
+    "link": "Help"
+  },
+  "TransfersTable": {
+    "date": "Transfer date",
+    "product": "Piece",
+    "from": "From",
+    "to": "To",
+    "status": "Status",
+    "actions": "Actions",
+    "edit": "Edit",
+    "info": "Details",
+    "statusAction": "Status",
+    "delete": "Delete",
+    "managementTitle": "Transfer management",
+    "managementDescription": "Follow the pieces passed between resellers",
+    "filters": "Filters",
+    "noTransfersFound": "No transfers found",
+    "page": "Page {current} of {total}",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "invalidDate": "Invalid date",
+    "statuses": {
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "FINISHED": "Finished",
+      "CANCELLED": "Cancelled"
+    },
+    "createTitle": "New transfer",
+    "createDescription": "Pass a piece from your stock to another reseller.",
+    "createDescriptionAdmin": "Choose which reseller the piece leaves, which one it goes to and which piece it is.",
+    "donor": "From which reseller",
+    "selectDonor": "Select reseller",
+    "searchDonor": "Search reseller...",
+    "noDonorFound": "No reseller found.",
+    "receiver": "To which reseller",
+    "selectReceiver": "Select reseller",
+    "searchReceiver": "Search reseller...",
+    "noReceiverFound": "No reseller found.",
+    "selectProduct": "Select a piece from stock",
+    "searchProduct": "Search piece...",
+    "noProductFound": "No piece found.",
+    "noStockHint": "You have no pieces in stock to transfer.",
+    "pickDonorFirst": "First choose which reseller the piece leaves.",
+    "errProduct": "Select a piece",
+    "errDonor": "Select the origin reseller",
+    "errReceiver": "Select which reseller gets the piece",
+    "errSame": "The destination reseller must differ from the origin",
+    "create": "Create transfer",
+    "cancel": "Cancel",
+    "editStatusTitle": "Edit transfer status",
+    "selectStatus": "Select the status",
+    "save": "Save",
+    "deleteTitle": "Delete transfer",
+    "deleteWarning": "The transfer will be permanently deleted.",
+    "deleteQuestion": "Are you sure you want to delete the transfer of piece {serial} from {from} to {to}?",
+    "delete2": "Delete",
+    "onlyPendingHint": "You can only edit or delete while it is Pending."
   }
 }

@@ -9,7 +9,7 @@ import {
   DialogFooter
 } from '@/components/ui/dialog'
 import { useCloudinaryUpload } from '@/hooks/use-cloudinary-upload'
-import { Label } from '@/components/ui/label'
+import { FieldDescription, FieldLabel } from '@/components/ui/field'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Category } from '@/lib/api-types'
@@ -37,6 +37,17 @@ import { NewCategoryDialog } from '@/components/categories/new-category-dialog'
 
 import { v4 as uuidv4 } from 'uuid'
 import { useTranslations } from 'next-intl'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText
+} from '@/components/ui/input-group'
+import {
+  fieldHints,
+  sanitizeDecimalInput,
+  toCurrencyString
+} from '@/lib/form-guidance'
 
 export type NewModelDialogProps = {
   open: boolean
@@ -58,7 +69,7 @@ export function NewModelDialog({
   const [categoryId, setCategoryId] = useState('')
   const [suggestedPrice, setSuggestedPrice] = useState('')
   const [photoUrl, setPhotoUrl] = useState('')
-  const [photoFile, setPhotoFile] = useState<File | null>(null)
+  const [_photoFile, setPhotoFile] = useState<File | null>(null)
   const [error, setError] = useState<string | null>(null)
   const { upload, loading: uploadingImage } = useCloudinaryUpload()
 
@@ -88,7 +99,7 @@ export function NewModelDialog({
       try {
         const url = await upload(file)
         setPhotoUrl(url)
-      } catch (err) {
+      } catch (_err) {
         setError(t('uploadImageError'))
       }
     }
@@ -104,14 +115,13 @@ export function NewModelDialog({
       modelName,
       categoryId,
       quantity: 1,
-      unitCost: suggestedPrice,
-      salePrice: suggestedPrice,
+      unitCost: toCurrencyString(suggestedPrice),
+      salePrice: toCurrencyString(suggestedPrice),
       photoUrl:
         photoUrl !== ''
           ? photoUrl
           : 'https://dummyimage.com/500x500/cccccc/000000.png&text=Luxis'
     }
-    console.log(dto)
     onAdd(dto)
     setModelName('')
     setCategoryId('')
@@ -131,14 +141,14 @@ export function NewModelDialog({
         </DialogHeader>
         <div className="flex flex-col gap-4">
           <div>
-            <Label>{t('modelName')}</Label>
+            <FieldLabel>{t('modelName')}</FieldLabel>
             <Input
               value={modelName}
               onChange={(e) => setModelName(e.target.value)}
             />
           </div>
           <div className="space-y-2">
-            <Label>{t('category')}</Label>
+            <FieldLabel>{t('category')}</FieldLabel>
             <Popover open={openCategory} onOpenChange={setOpenCategory}>
               <PopoverTrigger asChild>
                 <Button
@@ -211,21 +221,29 @@ export function NewModelDialog({
             />
           </div>
           <div>
-            <Label>{t('suggestedPrice')}</Label>
-            <Input
-              type="number"
-              inputMode="decimal"
-              value={suggestedPrice}
-              onChange={(e) => {
-                setSuggestedPrice(e.target.value)
-              }}
-              placeholder={t('suggestedPricePlaceholder')}
-              maxLength={10}
-              step={0.01}
-            />
+            <FieldLabel>{t('suggestedPrice')}</FieldLabel>
+            <InputGroup>
+              <InputGroupAddon>
+                <InputGroupText>R$</InputGroupText>
+              </InputGroupAddon>
+              <InputGroupInput
+                type="text"
+                inputMode="decimal"
+                value={suggestedPrice}
+                onChange={(e) => {
+                  setSuggestedPrice(sanitizeDecimalInput(e.target.value))
+                }}
+                placeholder="149,90"
+                maxLength={10}
+                aria-describedby="new-model-price-hint"
+              />
+            </InputGroup>
+            <FieldDescription id="new-model-price-hint" className="text-xs">
+              {fieldHints.currency}
+            </FieldDescription>
           </div>
           <div>
-            <Label>{t('optionalImage')}</Label>
+            <FieldLabel>{t('optionalImage')}</FieldLabel>
             <Input
               type="file"
               accept="image/*"

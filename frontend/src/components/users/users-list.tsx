@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import {
   Table,
   TableBody,
@@ -31,7 +30,6 @@ import { UserEditDialog } from '@/components/users/user-edit-dialog'
 import { UserDetailsDialog } from '@/components/users/user-details-dialog'
 import { UserProductsDialog } from '@/components/users/user-products-dialog'
 import {
-  Search,
   MoreHorizontal,
   ChevronLeft,
   ChevronRight,
@@ -42,6 +40,8 @@ import {
   Expand
 } from 'lucide-react'
 import { User } from '@/lib/api-types'
+import { can } from '@/lib/permissions'
+import { useAuthStore } from '@/stores/use-auth-store'
 import { useGetUsers } from '@/hooks/use-users'
 import { UserStatusDialog } from '@/components/users/user-status-dialog'
 import { PhoneNumberUtil } from 'google-libphonenumber'
@@ -52,6 +52,8 @@ type UserStatus = User['status']
 
 export function UsersList({ phoneUtil }: { phoneUtil: PhoneNumberUtil }) {
   const { data: users } = useGetUsers()
+  const role = useAuthStore((state) => state.user?.role)
+  const canManage = can(role, 'update', 'user')
   const nonPendingUsers = users?.filter((user) => user.role !== 'UNASSIGNED')
   const [filters, setFilters] = useState<UserFiltersType>({})
   const [filteredUsers, setFilteredUsers] = useState<User[]>(
@@ -141,15 +143,15 @@ export function UsersList({ phoneUtil }: { phoneUtil: PhoneNumberUtil }) {
   const formatRole = (role: UserRole) => {
     const roleMap: Record<UserRole, { label: string; className: string }> = {
       ADMIN: {
-        label: 'Administrador',
+        label: 'Administradora',
         className: 'bg-[var(--badge-1)] text-[var(--badge-text-1)]'
       },
       RESELLER: {
-        label: 'Revendedor',
+        label: 'Revendedora',
         className: 'bg-[var(--badge-2)] text-[var(--badge-text-2)]'
       },
       ASSISTANT: {
-        label: 'Assistente',
+        label: 'Suporte',
         className: 'bg-[var(--badge-3)] text-[var(--badge-text-3)]'
       },
       UNASSIGNED: {
@@ -312,27 +314,33 @@ export function UsersList({ phoneUtil }: { phoneUtil: PhoneNumberUtil }) {
                                   <Eye className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
                                   Ver detalhes
                                 </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onClick={() => handleEditUser(user)}
-                                  className="text-xs sm:text-sm"
-                                >
-                                  <UserCog className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
-                                  Editar função
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                  onClick={() => handleToggleUserStatus(user)}
-                                  className={`text-xs sm:text-sm ${
-                                    user.status === 'ACTIVE'
-                                      ? 'text-text-destructive'
-                                      : 'text-text-success'
-                                  }`}
-                                >
-                                  <UserX className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
-                                  {user.status === 'ACTIVE'
-                                    ? 'Desativar'
-                                    : 'Ativar'}
-                                </DropdownMenuItem>
+                                {canManage && (
+                                  <>
+                                    <DropdownMenuItem
+                                      onClick={() => handleEditUser(user)}
+                                      className="text-xs sm:text-sm"
+                                    >
+                                      <UserCog className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
+                                      Editar função
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                      onClick={() =>
+                                        handleToggleUserStatus(user)
+                                      }
+                                      className={`text-xs sm:text-sm ${
+                                        user.status === 'ACTIVE'
+                                          ? 'text-text-destructive'
+                                          : 'text-text-success'
+                                      }`}
+                                    >
+                                      <UserX className="mr-2 h-3 w-3 sm:h-4 sm:w-4" />
+                                      {user.status === 'ACTIVE'
+                                        ? 'Desativar'
+                                        : 'Ativar'}
+                                    </DropdownMenuItem>
+                                  </>
+                                )}
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </TableCell>

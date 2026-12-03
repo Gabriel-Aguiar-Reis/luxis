@@ -1,9 +1,11 @@
 'use client'
 
 import { useState } from 'react'
+import { sanitizeDecimalInput, toCurrencyString } from '@/lib/form-guidance'
 import { Button } from '@/components/ui/button'
+import { ButtonGroup } from '@/components/ui/button-group'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { FieldDescription, FieldLabel } from '@/components/ui/field'
 import {
   Dialog,
   DialogContent,
@@ -22,6 +24,13 @@ import {
 import { Product, ProductModel } from '@/lib/api-types'
 import { UpdateProductDto } from '@/hooks/use-products'
 import { useTranslations } from 'next-intl'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText
+} from '@/components/ui/input-group'
+import { fieldHints } from '@/lib/form-guidance'
 
 type ProductDialogProps = {
   product: Product | null
@@ -39,6 +48,7 @@ export function ProductDialog({
   onSave
 }: ProductDialogProps) {
   const t = useTranslations('ProductDialog')
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [formData, setFormData] = useState<Partial<UpdateProductDto>>({
     unitCost: product?.unitCost.value || '',
     salePrice: product?.salePrice.value || ''
@@ -48,7 +58,10 @@ export function ProductDialog({
     const { name, value } = e.target
     setFormData({
       ...formData,
-      [name]: value
+      [name]:
+        name === 'unitCost' || name === 'salePrice'
+          ? sanitizeDecimalInput(value)
+          : value
     })
   }
 
@@ -62,11 +75,22 @@ export function ProductDialog({
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    setIsSubmitting(true)
     const dto = {
-      ...formData
+      ...formData,
+      ...(formData.unitCost
+        ? { unitCost: toCurrencyString(formData.unitCost) }
+        : {}),
+      ...(formData.salePrice
+        ? { salePrice: toCurrencyString(formData.salePrice) }
+        : {})
     }
-    onSave(product!.id, dto)
-    onClose()
+    try {
+      await onSave(product!.id, dto)
+      onClose()
+    } finally {
+      setIsSubmitting(false)
+    }
   }
 
   if (!product) {
@@ -75,7 +99,7 @@ export function ProductDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-[600px]">
+      <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-150">
         <form onSubmit={onSubmit}>
           <DialogHeader>
             <DialogTitle>{t('title')}</DialogTitle>
@@ -85,7 +109,9 @@ export function ProductDialog({
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="serialNumber">{t('serialNumber')}</Label>
+                <FieldLabel htmlFor="serialNumber">
+                  {t('serialNumber')}
+                </FieldLabel>
                 <Input
                   id="serialNumber"
                   name="serialNumber"
@@ -95,7 +121,7 @@ export function ProductDialog({
                 />
               </div>
               <div className="space-y-2">
-                <Label htmlFor="status">{t('status')}</Label>
+                <FieldLabel htmlFor="status">{t('status')}</FieldLabel>
                 <Select value={formData.status || 'IN_STOCK'} disabled>
                   <SelectTrigger id="status">
                     <SelectValue />
@@ -114,7 +140,7 @@ export function ProductDialog({
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="modelId">{t('model')}</Label>
+                <FieldLabel htmlFor="modelId">{t('model')}</FieldLabel>
                 <Select value={product.modelId || ''} disabled>
                   <SelectTrigger id="modelId">
                     <SelectValue placeholder={t('selectModel')} />
@@ -129,7 +155,7 @@ export function ProductDialog({
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="batchId">{t('batch')}</Label>
+                <FieldLabel htmlFor="batchId">{t('batch')}</FieldLabel>
                 <Input
                   id="batchId"
                   name="batchId"
@@ -141,41 +167,71 @@ export function ProductDialog({
             </div>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="unitCost">{t('unitCost')}</Label>
-                <Input
-                  id="unitCost"
-                  name="unitCost"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={formData.unitCost || ''}
-                  onChange={handleChange}
-                  placeholder={t('pricePlaceholder')}
-                  required
-                />
+                <FieldLabel htmlFor="unitCost">{t('unitCost')}</FieldLabel>
+                <InputGroup>
+                  <InputGroupAddon>
+                    <InputGroupText>R$</InputGroupText>
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    id="unitCost"
+                    name="unitCost"
+                    type="text"
+                    inputMode="decimal"
+                    value={formData.unitCost || ''}
+                    onChange={handleChange}
+                    placeholder={t('pricePlaceholder')}
+                    aria-describedby="product-unit-cost-hint"
+                    required
+                  />
+                </InputGroup>
+                <FieldDescription
+                  id="product-unit-cost-hint"
+                  className="text-xs"
+                >
+                  {fieldHints.currency}
+                </FieldDescription>
               </div>
               <div className="space-y-2">
-                <Label htmlFor="salePrice">{t('salePrice')}</Label>
-                <Input
-                  id="salePrice"
-                  name="salePrice"
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  value={formData.salePrice || ''}
-                  onChange={handleChange}
-                  placeholder={t('pricePlaceholder')}
-                  required
-                />
+                <FieldLabel htmlFor="salePrice">{t('salePrice')}</FieldLabel>
+                <InputGroup>
+                  <InputGroupAddon>
+                    <InputGroupText>R$</InputGroupText>
+                  </InputGroupAddon>
+                  <InputGroupInput
+                    id="salePrice"
+                    name="salePrice"
+                    type="text"
+                    inputMode="decimal"
+                    value={formData.salePrice || ''}
+                    onChange={handleChange}
+                    placeholder={t('pricePlaceholder')}
+                    aria-describedby="product-sale-price-hint"
+                    required
+                  />
+                </InputGroup>
+                <FieldDescription
+                  id="product-sale-price-hint"
+                  className="text-xs"
+                >
+                  {fieldHints.currency}
+                </FieldDescription>
               </div>
             </div>
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={handleClose}>
-              {t('cancel')}
-            </Button>
-            <Button type="submit">{t('saveChanges')}</Button>
+            <ButtonGroup className="w-full justify-end sm:w-fit">
+              <ButtonGroup>
+                <Button type="button" variant="outline" onClick={handleClose}>
+                  {t('cancel')}
+                </Button>
+              </ButtonGroup>
+              <ButtonGroup>
+                <Button type="submit" loading={isSubmitting}>
+                  {t('saveChanges')}
+                </Button>
+              </ButtonGroup>
+            </ButtonGroup>
           </DialogFooter>
         </form>
       </DialogContent>

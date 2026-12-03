@@ -1,4 +1,9 @@
-import { apiFetch } from '@/lib/api-client'
+import { ApiError, apiFetch } from '@/lib/api-client'
+import {
+  friendlyErrorMessage,
+  getNetworkMessages
+} from '@/lib/network-messages'
+import { startSlowServerNotice } from '@/lib/slow-server-notice'
 import { apiPaths } from '@/lib/api-paths'
 import {
   Login,
@@ -47,14 +52,37 @@ export const useAuthStore = create<AuthState>()(
       login: async (dto: loginDto) => {
         set({ isLoading: true, error: null })
         try {
-          await apiFetch<void>(
-            apiPaths.auth.login,
-            {
-              body: JSON.stringify(dto)
-            },
-            false,
-            'POST'
-          )
+          const stopNotice = startSlowServerNotice()
+          let loginResponse: Response
+          try {
+            loginResponse = await fetch('/api/auth/login', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              credentials: 'include',
+              body: JSON.stringify(dto),
+              signal: AbortSignal.timeout(70000)
+            })
+          } catch (networkError) {
+            const timedOut =
+              networkError instanceof Error &&
+              networkError.name === 'TimeoutError'
+            throw new Error(
+              timedOut
+                ? getNetworkMessages().timeout
+                : getNetworkMessages().server
+            )
+          } finally {
+            stopNotice()
+          }
+
+          if (!loginResponse.ok) {
+            const data = await loginResponse.json().catch(() => undefined)
+            throw new Error(
+              friendlyErrorMessage(loginResponse.status, data, {
+                preferBackend401: true
+              })
+            )
+          }
 
           const session = await apiFetch<verifyDtoReturn>(
             apiPaths.auth.verify,
@@ -87,11 +115,10 @@ export const useAuthStore = create<AuthState>()(
       },
 
       logout: () => {
-        void apiFetch<void>(apiPaths.auth.logout, {}, false, 'POST').catch(
-          () => {
-            return undefined
-          }
-        )
+        void fetch('/api/auth/logout', {
+          method: 'POST',
+          credentials: 'include'
+        }).catch(() => undefined)
 
         set({
           user: null,
@@ -127,6 +154,17 @@ export const useAuthStore = create<AuthState>()(
           set({ user: res.user, isAuthenticated: true, isLoading: false })
           return res
         } catch (err) {
+          const sessionInvalid =
+            err instanceof ApiError &&
+            (err.status === 401 || err.status === 403)
+          if (!sessionInvalid) {
+            // Timeout/rede/5xx: não derruba a sessão local nem o cookie.
+            set({
+              isLoading: false,
+              error: err instanceof Error ? err.message : 'Erro desconhecido'
+            })
+            return Promise.reject(err)
+          }
           get().logout()
           set({
             isLoading: false,

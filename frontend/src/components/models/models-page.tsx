@@ -10,13 +10,24 @@ import {
   useChangeProductModel,
   useGetModels
 } from '@/hooks/use-product-models'
-import { Ban } from 'lucide-react'
 import { ModelDeleteDialog } from '@/components/models/model-delete-dialog'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
+import { ListSkeleton } from '@/components/ui/list-skeleton'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
+import { Button } from '@/components/ui/button'
+import { useRouter } from '@/lib/i18n/navigation'
+import { can } from '@/lib/permissions'
+import { useAuthStore } from '@/stores/use-auth-store'
+import { BusinessRulesHelp } from '@/components/business-rules/business-rules-help'
 
 export function ModelsPage() {
   const t = useTranslations('ModelsPage')
+  const tTitle = useTranslations('Admin-Models')
+  const tEmpty = useTranslations('EmptyStates')
+  const router = useRouter()
+  const role = useAuthStore((state) => state.user?.role)
   const queryClient = useQueryClient()
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
@@ -24,9 +35,18 @@ export function ModelsPage() {
     undefined
   )
 
-  const { data: categories, isLoading: isLoadingCategories } =
-    useGetCategories()
-  const { data: models, isLoading: isLoadingModels } = useGetModels()
+  const {
+    data: categories,
+    isLoading: isLoadingCategories,
+    isError: isErrorCategories,
+    refetch: refetchCategories
+  } = useGetCategories()
+  const {
+    data: models,
+    isLoading: isLoadingModels,
+    isError: isErrorModels,
+    refetch: refetchModels
+  } = useGetModels()
 
   const { mutate: changeProductModel } = useChangeProductModel(queryClient)
 
@@ -44,30 +64,64 @@ export function ModelsPage() {
   }
 
   const isLoading = isLoadingCategories || isLoadingModels
+  const isError = isErrorCategories || isErrorModels
 
-  if (!categories || !models || isLoading) {
+  if (isLoading) {
+    return <ListSkeleton />
+  }
+
+  if (isError) {
     return (
-      <div className="flex h-[200px] flex-col items-center justify-center rounded-md border border-dashed p-8 text-center">
-        <div className="bg-primary/10 flex h-12 w-12 items-center justify-center rounded-full">
-          <Ban className="text-primary h-6 w-6" />
-        </div>
-        <h3 className="mt-4 text-lg font-semibold">{t('emptyTitle')}</h3>
-        <p className="text-muted-foreground mt-2 text-sm">
-          {t('emptyDescription')}
-        </p>
-      </div>
+      <ErrorState
+        onRetry={() => {
+          refetchCategories()
+          refetchModels()
+        }}
+      />
+    )
+  }
+
+  if (!categories || !models) {
+    return (
+      <EmptyState title={t('emptyTitle')} description={t('emptyDescription')} />
     )
   }
 
   return (
     <div className="flex-1 space-y-4 p-4">
-      <ModelsTable
-        models={models}
-        categories={categories}
-        isLoading={isLoading}
-        handleEditModel={handleOpenDialog}
-        handleDeleteProductModel={handleDeleteProductModel}
-      />
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          {tTitle('title')}
+        </h2>
+        <BusinessRulesHelp topic="models" />
+      </div>
+      {models.length === 0 ? (
+        <EmptyState
+          title={tEmpty('models.title')}
+          description={tEmpty('models.description')}
+          action={
+            can(role, 'create', 'batch') ? (
+              <Button
+                className="min-h-11"
+                onClick={() => router.push('/home/batches/create')}
+              >
+                {tEmpty('models.action')}
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <ModelsTable
+          models={models}
+          categories={categories}
+          handleEditModel={
+            can(role, 'update', 'model') ? handleOpenDialog : () => undefined
+          }
+          handleDeleteProductModel={
+            can(role, 'delete', 'model') ? handleDeleteProductModel : undefined
+          }
+        />
+      )}
 
       <ModelDialog
         model={selectedModel}

@@ -22,6 +22,14 @@ export class ProductTypeOrmRepository implements ProductRepository {
     return entities.map(ProductMapper.toDomain)
   }
 
+  async findByStatus(status: ProductStatus): Promise<Product[]> {
+    const entities = await this.repository.find({
+      where: { status },
+      order: { serialNumber: 'ASC' }
+    })
+    return entities.map(ProductMapper.toDomain)
+  }
+
   async findById(id: UUID): Promise<Product | null> {
     const entity = await this.repository.findOne({ where: { id } })
     if (!entity) return null
@@ -32,15 +40,21 @@ export class ProductTypeOrmRepository implements ProductRepository {
     ids: UUID[],
     status?: ProductStatus[]
   ): Promise<Product[]> {
-    const entities = await this.repository.findBy({
-      id: In(ids),
-      status: status ? In(status) : undefined
-    })
+    const where = status ? { id: In(ids), status: In(status) } : { id: In(ids) }
+    const entities = await this.repository.findBy(where)
     return entities.map(ProductMapper.toDomain)
   }
 
   async findByBatchId(batchId: UUID): Promise<Product[]> {
     const entities = await this.repository.find({ where: { batchId } })
+    return entities.map(ProductMapper.toDomain)
+  }
+
+  async findByBatchIds(batchIds: UUID[]): Promise<Product[]> {
+    if (batchIds.length === 0) return []
+    const entities = await this.repository.find({
+      where: { batchId: In(batchIds) }
+    })
     return entities.map(ProductMapper.toDomain)
   }
 

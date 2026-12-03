@@ -6,6 +6,7 @@ import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.
 import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product/product.typeorm.entity'
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
 import { CustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer/customer.typeorm.entity'
+import { onlyBillableSales } from '@/shared/common/utils/sale-kpi.helper'
 import { baseWhere } from '@/shared/common/utils/query-builder.helper'
 import { SaleByResellerIdReturnRawResult } from '@/modules/kpi/admin/application/dtos/sale/sale-types'
 import { SaleReturnProductDto } from '@/modules/kpi/admin/application/dtos/sale/sale-return-product.dto'
@@ -31,6 +32,7 @@ export async function salesByReseller(
     ])
     .groupBy('user.id, user.name, user.surname')
     .orderBy('COUNT(sale.id)', 'DESC')
+  onlyBillableSales(resellerQb)
   const filtered = baseWhere(resellerQb, qParams, 'sale.sale_date')
   const topResellers = await filtered.getRawMany<{
     resellerId: UUID
@@ -46,20 +48,23 @@ export async function salesByReseller(
       'customer',
       'customer.id = sale.customer_id'
     )
-    .where('sale.reseller_id IN (:...resellerIds)', { resellerIds })
+    .where('sale.reseller_id IN (:...resellerIds)', {
+      resellerIds
+    })
     .select([
       'sale.id as "id"',
       'sale.sale_date as "saleDate"',
       'sale.total_amount as "totalAmount"',
       'sale.payment_method as "paymentMethod"',
       'sale.number_installments as "numberInstallments"',
-      'sale.product_ids as "productIds"',
+      `COALESCE((SELECT array_agg(sale_product.product_id ORDER BY sale_product.position) FROM sale_products sale_product WHERE sale_product.sale_id = sale.id), sale.product_ids) as "productIds"`,
       'sale.status as "status"',
       'sale.customer_id as "customerId"',
       'customer.name as "customerName"',
       'customer.phone as "customerPhone"',
       'sale.reseller_id as "resellerId"'
     ])
+  onlyBillableSales(salesQb)
   const filteredSalesQb = baseWhere(salesQb, qParams, 'sale.sale_date')
   const rawSales = await filteredSalesQb.getRawMany<
     SaleByResellerIdReturnRawResult & { resellerId: UUID }
@@ -74,7 +79,9 @@ export async function salesByReseller(
   const allProducts = await productRepo
     .createQueryBuilder('product')
     .innerJoin(ProductModelTypeOrmEntity, 'pm', 'pm.id = product.model_id')
-    .where('product.id IN (:...productIds)', { productIds: allProductIds })
+    .where('product.id IN (:...productIds)', {
+      productIds: allProductIds
+    })
     .select([
       'product.id as "productId"',
       'pm.id as "productModelId"',

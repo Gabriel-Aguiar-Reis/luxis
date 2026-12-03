@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
+import { FieldLabel } from '@/components/ui/field'
 import {
   Dialog,
   DialogContent,
@@ -55,7 +55,7 @@ export function UserEditDialog({ user, isOpen, onClose }: UserDialogProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[425px]">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-106.25">
         <DialogHeader>
           <DialogTitle className="text-base sm:text-lg">
             Editar Função do Usuário
@@ -68,9 +68,9 @@ export function UserEditDialog({ user, isOpen, onClose }: UserDialogProps) {
 
         <div className="grid gap-3 py-3 sm:gap-4 sm:py-4">
           <div className="space-y-2">
-            <Label htmlFor="role" className="text-xs sm:text-sm">
+            <FieldLabel htmlFor="role" className="text-xs sm:text-sm">
               Função
-            </Label>
+            </FieldLabel>
             <Select value={selectedRole} onValueChange={handleRoleChange}>
               <SelectTrigger
                 id="role"
@@ -80,13 +80,13 @@ export function UserEditDialog({ user, isOpen, onClose }: UserDialogProps) {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="ADMIN" className="text-xs sm:text-sm">
-                  Administrador
+                  Administradora
                 </SelectItem>
                 <SelectItem value="RESELLER" className="text-xs sm:text-sm">
-                  Revendedor
+                  Revendedora
                 </SelectItem>
                 <SelectItem value="ASSISTANT" className="text-xs sm:text-sm">
-                  Assistente
+                  Suporte
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -94,9 +94,9 @@ export function UserEditDialog({ user, isOpen, onClose }: UserDialogProps) {
               {selectedRole === 'ADMIN' &&
                 'Administradores têm acesso completo ao sistema.'}
               {selectedRole === 'RESELLER' &&
-                'Revendedores podem gerenciar seus produtos, clientes e vendas.'}
+                'Revendedoras gerenciam o próprio estoque, clientes e vendas.'}
               {selectedRole === 'ASSISTANT' &&
-                'Assistentes podem ajudar administradores em tarefas específicas.'}
+                'O suporte consulta tudo e edita modelos e produtos, mas não cria lotes, romaneios nem vendas.'}
             </p>
           </div>
         </div>

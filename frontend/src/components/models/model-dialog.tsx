@@ -3,8 +3,9 @@
 import { useState, useEffect } from 'react'
 import imageCompression from 'browser-image-compression'
 import { Button } from '@/components/ui/button'
+import { ButtonGroup } from '@/components/ui/button-group'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { FieldLabel } from '@/components/ui/field'
 import {
   Dialog,
   DialogContent,
@@ -27,6 +28,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 import { useCloudinaryUpload } from '@/hooks/use-cloudinary-upload'
 import { useTranslations } from 'next-intl'
+import { sanitizeDecimalInput, toCurrencyString } from '@/lib/form-guidance'
 
 type ModelDialogProps = {
   model?: ProductModel
@@ -65,6 +67,7 @@ export function ModelDialog({
     photoFile: undefined
   })
   const { upload, loading: uploadingImage } = useCloudinaryUpload()
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [photoError, setPhotoError] = useState<string | null>(null)
   const statusOptions = [
     { value: 'ACTIVE', label: t('statuses.ACTIVE') },
@@ -123,7 +126,7 @@ export function ModelDialog({
     } else {
       setFormData({
         ...formData,
-        [name]: value,
+        [name]: name === 'suggestedPrice' ? sanitizeDecimalInput(value) : value,
         ...(name === 'photoUrl' && value
           ? { photo: undefined, photoFile: undefined }
           : {})
@@ -154,31 +157,36 @@ export function ModelDialog({
 
   const onSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (formData.photoFile && formData.photoUrl) {
-      setPhotoError(t('selectSingleImageSource'))
-      return
-    }
-    setPhotoError(null)
-    let photoUrl = formData.photoUrl
-    // Se houver arquivo novo, faz compressão/crop antes do upload
-    if (formData.photoFile) {
-      try {
-        photoUrl = await upload(formData.photoFile)
-      } catch (err: any) {
-        setPhotoError(`${t('uploadImageError')}: ${err.message || ''}`)
+    setIsSubmitting(true)
+    try {
+      if (formData.photoFile && formData.photoUrl) {
+        setPhotoError(t('selectSingleImageSource'))
         return
       }
-    }
-    const dto: UpdateModelDto = {
-      name: formData.name,
-      categoryId: formData.categoryId,
-      suggestedPrice: formData.suggestedPrice,
-      description: formData.description,
-      ...(photoUrl ? { photoUrl } : {})
-    }
-    if (model?.id) {
-      await onSave(model.id, dto)
-      onClose()
+      setPhotoError(null)
+      let photoUrl = formData.photoUrl
+      // Se houver arquivo novo, faz compressão/crop antes do upload
+      if (formData.photoFile) {
+        try {
+          photoUrl = await upload(formData.photoFile)
+        } catch (err: any) {
+          setPhotoError(`${t('uploadImageError')}: ${err.message || ''}`)
+          return
+        }
+      }
+      const dto: UpdateModelDto = {
+        name: formData.name,
+        categoryId: formData.categoryId,
+        suggestedPrice: toCurrencyString(formData.suggestedPrice),
+        description: formData.description,
+        ...(photoUrl ? { photoUrl } : {})
+      }
+      if (model?.id) {
+        await onSave(model.id, dto)
+        onClose()
+      }
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -188,7 +196,7 @@ export function ModelDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[600px]">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-150">
         <form onSubmit={onSubmit}>
           <DialogHeader>
             <DialogTitle className="text-base sm:text-lg">
@@ -201,9 +209,9 @@ export function ModelDialog({
 
           <div className="grid gap-3 py-4 sm:gap-4">
             <div className="space-y-2">
-              <Label htmlFor="name" className="text-xs sm:text-sm">
+              <FieldLabel htmlFor="name" className="text-xs sm:text-sm">
                 {t('name')}
-              </Label>
+              </FieldLabel>
               <Input
                 id="name"
                 name="name"
@@ -215,15 +223,18 @@ export function ModelDialog({
             </div>
             <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
               <div className="w-full space-y-2">
-                <Label htmlFor="suggestedPrice" className="text-xs sm:text-sm">
+                <FieldLabel
+                  htmlFor="suggestedPrice"
+                  className="text-xs sm:text-sm"
+                >
                   {t('suggestedPrice')}
-                </Label>
+                </FieldLabel>
                 <Input
                   id="suggestedPrice"
                   name="suggestedPrice"
-                  type="number"
-                  step="0.01"
-                  min="0"
+                  type="text"
+                  inputMode="decimal"
+                  placeholder="99,90"
                   className="w-full text-xs sm:text-sm"
                   value={formData.suggestedPrice}
                   onChange={handleChange}
@@ -231,9 +242,9 @@ export function ModelDialog({
                 />
               </div>
               <div className="w-full space-y-2 sm:w-auto">
-                <Label htmlFor="categoryId" className="text-xs sm:text-sm">
+                <FieldLabel htmlFor="categoryId" className="text-xs sm:text-sm">
                   {t('category')}
-                </Label>
+                </FieldLabel>
                 <Select
                   value={formData.categoryId}
                   onValueChange={(value) =>
@@ -278,9 +289,12 @@ export function ModelDialog({
             </div>
             <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
               <div className="w-full space-y-2">
-                <Label htmlFor="description" className="text-xs sm:text-sm">
+                <FieldLabel
+                  htmlFor="description"
+                  className="text-xs sm:text-sm"
+                >
                   {t('descriptionField')}
-                </Label>
+                </FieldLabel>
                 <Input
                   id="description"
                   name="description"
@@ -290,9 +304,9 @@ export function ModelDialog({
                 />
               </div>
               <div className="w-full space-y-2 sm:w-auto">
-                <Label htmlFor="status" className="text-xs sm:text-sm">
+                <FieldLabel htmlFor="status" className="text-xs sm:text-sm">
                   {t('status')}
-                </Label>
+                </FieldLabel>
                 <Select
                   value={formData.status}
                   onValueChange={(value) =>
@@ -341,9 +355,12 @@ export function ModelDialog({
                   </TabsList>
                   <TabsContent value="url">
                     <div className="w-full space-y-2">
-                      <Label htmlFor="photoUrl" className="text-xs sm:text-sm">
+                      <FieldLabel
+                        htmlFor="photoUrl"
+                        className="text-xs sm:text-sm"
+                      >
                         {t('imageUrl')}
-                      </Label>
+                      </FieldLabel>
                       <div className="flex gap-2">
                         <Input
                           id="photoUrl"
@@ -359,9 +376,12 @@ export function ModelDialog({
                   </TabsContent>
                   <TabsContent value="upload">
                     <div className="w-full space-y-2">
-                      <Label htmlFor="photo" className="text-xs sm:text-sm">
+                      <FieldLabel
+                        htmlFor="photo"
+                        className="text-xs sm:text-sm"
+                      >
                         {t('imageFile')}
-                      </Label>
+                      </FieldLabel>
                       <Input
                         id="photo"
                         name="photo"
@@ -409,20 +429,27 @@ export function ModelDialog({
           </div>
 
           <DialogFooter className="flex-col gap-2 sm:flex-row">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleClose}
-              className="w-full text-xs sm:w-auto sm:text-sm"
-            >
-              {t('cancel')}
-            </Button>
-            <Button
-              type="submit"
-              className="w-full text-xs sm:w-auto sm:text-sm"
-            >
-              {t('saveChanges')}
-            </Button>
+            <ButtonGroup className="w-full justify-end sm:w-fit">
+              <ButtonGroup>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleClose}
+                  className="w-full text-xs sm:w-auto sm:text-sm"
+                >
+                  {t('cancel')}
+                </Button>
+              </ButtonGroup>
+              <ButtonGroup>
+                <Button
+                  type="submit"
+                  loading={isSubmitting}
+                  className="w-full text-xs sm:w-auto sm:text-sm"
+                >
+                  {t('saveChanges')}
+                </Button>
+              </ButtonGroup>
+            </ButtonGroup>
           </DialogFooter>
         </form>
       </DialogContent>

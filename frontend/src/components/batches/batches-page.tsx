@@ -1,9 +1,15 @@
 'use client'
 
 import { useState } from 'react'
-import { Ban, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { can } from '@/lib/permissions'
+import { useAuthStore } from '@/stores/use-auth-store'
 import { Button } from '@/components/ui/button'
+import { ListSkeleton } from '@/components/ui/list-skeleton'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
 import {
   GetOneBatchResponse,
   useDeleteBatch,
@@ -12,50 +18,87 @@ import {
 import { BatchesTable } from '@/components/batches/batches-table'
 import { BatchDeleteDialog } from '@/components/batches/batch-delete-dialog'
 import { useRouter } from '@/lib/i18n/navigation'
+import { BusinessRulesHelp } from '@/components/business-rules/business-rules-help'
 
 export function BatchesPage() {
+  const t = useTranslations('BatchesPage')
+  const tEmpty = useTranslations('EmptyStates')
+  const role = useAuthStore((state) => state.user?.role)
+  const canCreate = can(role, 'create', 'batch')
+  const canDelete = can(role, 'delete', 'batch')
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [selectedBatch, setSelectedBatch] =
     useState<GetOneBatchResponse | null>(null)
 
-  const { data: batches, isLoading } = useGetBatches()
+  const { data: batches, isLoading, isError, refetch } = useGetBatches()
 
   const { mutate: deleteBatch } = useDeleteBatch(useQueryClient())
 
   const router = useRouter()
 
-  if (!batches || isLoading) {
-    return (
-      <div className="flex h-[200px] flex-col items-center justify-center rounded-md border border-dashed p-8 text-center">
-        <div className="bg-primary/10 flex h-12 w-12 items-center justify-center rounded-full">
-          <Ban className="text-primary h-6 w-6" />
-        </div>
-        <h3 className="mt-4 text-lg font-semibold">Nenhum lote encontrado!</h3>
-        <p className="text-muted-foreground mt-2 text-sm">
-          Não há lotes registrados no sistema.
-        </p>
-      </div>
-    )
-  }
-
   return (
     <div className="flex-1 space-y-4 p-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-3xl font-bold tracking-tight">
-          Lotes de fornecimento
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+          {t('title')}
         </h2>
-        <Button onClick={() => router.push('/home/batches/create')}>
-          <Plus className="mr-2 h-4 w-4" />
-          Novo Lote
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <BusinessRulesHelp topic="batches" />
+          {canCreate && (
+            <Button
+              className="min-h-11"
+              onClick={() => router.push('/home/batches/create')}
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              {t('newBatch')}
+            </Button>
+          )}
+        </div>
       </div>
-      <BatchesTable
-        batches={batches}
-        onDelete={(batch) => {
-          setSelectedBatch(batch)
-          setIsDeleteDialogOpen(true)
-        }}
-      />
+
+      {isLoading ? (
+        <ListSkeleton />
+      ) : isError ? (
+        <ErrorState onRetry={() => refetch()} />
+      ) : !batches || batches.length === 0 ? (
+        <EmptyState
+          title={tEmpty('batches.title')}
+          description={tEmpty('batches.description')}
+          action={
+            canCreate ? (
+              <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+                <Button
+                  variant="outline"
+                  className="min-h-11"
+                  onClick={() => router.push('/home/suppliers')}
+                >
+                  {tEmpty('batches.suppliers')}
+                </Button>
+                <Button
+                  className="min-h-11"
+                  onClick={() => router.push('/home/batches/create')}
+                >
+                  <Plus className="mr-2 h-4 w-4" />
+                  {tEmpty('batches.newBatch')}
+                </Button>
+              </div>
+            ) : undefined
+          }
+        />
+      ) : (
+        <BatchesTable
+          batches={batches}
+          onDelete={
+            canDelete
+              ? (batch) => {
+                  setSelectedBatch(batch)
+                  setIsDeleteDialogOpen(true)
+                }
+              : undefined
+          }
+        />
+      )}
+
       <BatchDeleteDialog
         isOpen={isDeleteDialogOpen}
         onClose={() => setIsDeleteDialogOpen(false)}

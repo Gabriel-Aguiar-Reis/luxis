@@ -1,11 +1,15 @@
 'use client'
 
 import { useState } from 'react'
-import { Ban, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
 import {
   GetOneShipmentResponse,
+  UpdateShipmentStatusDto,
   useCreateShipment,
   useDeleteShipment,
   useGetShipments,
@@ -17,88 +21,135 @@ import { ShipmentDialog } from '@/components/shipments/shipments-dialog'
 import { ShipmentEditStatusDialog } from '@/components/shipments/shipment-edit-status-dialog'
 import { ShipmentDeleteDialog } from '@/components/shipments/shipment-delete-dialog'
 import { ShipmentCreateDialog } from '@/components/shipments/shipment-create-dialog'
+import { StatusChangeConfirmDialog } from '@/components/common/status-change-confirm-dialog'
 import { useTranslations } from 'next-intl'
+import { BusinessRulesHelp } from '@/components/business-rules/business-rules-help'
+import { can } from '@/lib/permissions'
+import { useAuthStore } from '@/stores/use-auth-store'
 
-type ShipmentsPageProps = {
-  role?: 'ADMIN' | 'RESELLER'
-}
-
-export function ShipmentsPage({ role = 'ADMIN' }: ShipmentsPageProps) {
+export function ShipmentsPage() {
   const t = useTranslations('ShipmentsPage')
+  const tEmpty = useTranslations('EmptyStates')
+  const tConfirm = useTranslations('Confirm')
+  const tStatuses = useTranslations('ShipmentsTable.statuses')
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
   const [isEditStatusDialogOpen, setIsEditStatusDialogOpen] = useState(false)
   const [selectedShipment, setSelectedShipment] =
     useState<GetOneShipmentResponse | null>(null)
+  const [pendingStatusChange, setPendingStatusChange] = useState<{
+    id: string
+    dto: UpdateShipmentStatusDto
+  } | null>(null)
 
   const queryClient = useQueryClient()
+  const role = useAuthStore((state) => state.user?.role)
 
-  const { data: shipments, isLoading } = useGetShipments()
+  const { data: shipments, isLoading, isError, refetch } = useGetShipments()
 
   const { mutate: updateShipment } = useUpdateShipment(queryClient)
   const { mutate: updateShipmentStatus } = useUpdateShipmentStatus(queryClient)
   const { mutate: deleteShipment } = useDeleteShipment(queryClient)
   const { mutate: createShipment } = useCreateShipment(queryClient)
 
-  // Permissões baseadas no role
-  const canCreate = role === 'ADMIN'
-  const canEdit = role === 'ADMIN'
-  const canDelete = role === 'ADMIN'
+  // Permissões espelham as regras do backend (lib/permissions.ts)
+  const canCreate = can(role, 'create', 'shipment')
+  const canEdit = can(role, 'update', 'shipment')
+  const canDelete = can(role, 'delete', 'shipment')
+  const isReseller = role === 'RESELLER'
 
-  if (!shipments || isLoading) {
-    return (
-      <div className="flex h-[200px] flex-col items-center justify-center rounded-md border border-dashed p-8 text-center">
-        <div className="bg-primary/10 flex h-12 w-12 items-center justify-center rounded-full">
-          <Ban className="text-primary h-6 w-6" />
-        </div>
-        <h3 className="mt-4 text-lg font-semibold">{t('emptyTitle')}</h3>
-        <p className="text-muted-foreground mt-2 text-sm">
-          {t('emptyDescription')}
-        </p>
-      </div>
-    )
-  }
+  const pendingStatus = pendingStatusChange?.dto.status
+  const effectKey =
+    pendingStatus === 'DELIVERED' ||
+    pendingStatus === 'CANCELLED' ||
+    pendingStatus === 'APPROVED' ||
+    pendingStatus === 'PENDING'
+      ? pendingStatus
+      : null
 
   return (
     <div className="flex-1 space-y-4 p-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-3xl font-bold tracking-tight">{t('title')}</h2>
-        {canCreate && (
-          <Button onClick={() => setIsCreateDialogOpen(true)}>
-            <Plus className="mr-2 h-4 w-4" />
-            {t('newShipment')}
-          </Button>
-        )}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="space-y-1">
+          <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+            {t('title')}
+          </h2>
+          <p className="text-muted-foreground text-sm">{t('description')}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <BusinessRulesHelp topic="shipments" />
+          {canCreate && (
+            <Button
+              className="min-h-11"
+              onClick={() => setIsCreateDialogOpen(true)}
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              {t('newShipment')}
+            </Button>
+          )}
+        </div>
       </div>
-      <ShipmentsTable
-        shipments={shipments}
-        role={role}
-        onEdit={
-          canEdit
-            ? (shipment) => {
-                setSelectedShipment(shipment)
-                setIsDialogOpen(true)
-              }
-            : undefined
-        }
-        onEditStatus={
-          canEdit
-            ? (shipment) => {
-                setSelectedShipment(shipment)
-                setIsEditStatusDialogOpen(true)
-              }
-            : undefined
-        }
-        onDelete={
-          canDelete
-            ? (shipment) => {
-                setSelectedShipment(shipment)
-                setIsDeleteDialogOpen(true)
-              }
-            : undefined
-        }
-      />
+
+      {isLoading ? (
+        <Skeleton className="h-50 w-full" />
+      ) : isError ? (
+        <ErrorState onRetry={() => refetch()} />
+      ) : !shipments || shipments.length === 0 ? (
+        <EmptyState
+          title={
+            isReseller
+              ? tEmpty('shipmentsReseller.title')
+              : tEmpty('shipments.title')
+          }
+          description={
+            isReseller
+              ? tEmpty('shipmentsReseller.description')
+              : tEmpty('shipments.description')
+          }
+          action={
+            canCreate ? (
+              <Button
+                className="min-h-11"
+                onClick={() => setIsCreateDialogOpen(true)}
+              >
+                <Plus className="mr-2 h-4 w-4" />
+                {t('newShipment')}
+              </Button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <ShipmentsTable
+          shipments={shipments}
+          showActions={canEdit || canDelete}
+          onEdit={
+            canEdit
+              ? (shipment) => {
+                  setSelectedShipment(shipment)
+                  setIsDialogOpen(true)
+                }
+              : undefined
+          }
+          onEditStatus={
+            canEdit
+              ? (shipment) => {
+                  setSelectedShipment(shipment)
+                  setIsEditStatusDialogOpen(true)
+                }
+              : undefined
+          }
+          onDelete={
+            canDelete
+              ? (shipment) => {
+                  setSelectedShipment(shipment)
+                  setIsDeleteDialogOpen(true)
+                }
+              : undefined
+          }
+        />
+      )}
+
       <ShipmentDialog
         isOpen={isDialogOpen}
         onClose={() => setIsDialogOpen(false)}
@@ -111,9 +162,24 @@ export function ShipmentsPage({ role = 'ADMIN' }: ShipmentsPageProps) {
         isOpen={isEditStatusDialogOpen}
         onClose={() => setIsEditStatusDialogOpen(false)}
         onSave={(id, dto) => {
-          updateShipmentStatus({ id, dto })
+          // Antes de mudar, explica o efeito no estoque.
+          setPendingStatusChange({ id, dto })
         }}
         shipment={selectedShipment}
+      />
+      <StatusChangeConfirmDialog
+        open={pendingStatusChange !== null && effectKey !== null}
+        title={tConfirm('statusChangeTitle', {
+          status: effectKey ? tStatuses(effectKey) : ''
+        })}
+        effect={effectKey ? tConfirm(`effects.shipment.${effectKey}`) : ''}
+        onCancel={() => setPendingStatusChange(null)}
+        onConfirm={() => {
+          if (pendingStatusChange) {
+            updateShipmentStatus(pendingStatusChange)
+          }
+          setPendingStatusChange(null)
+        }}
       />
       <ShipmentDeleteDialog
         isOpen={isDeleteDialogOpen}

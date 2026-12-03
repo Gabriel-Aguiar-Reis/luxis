@@ -1,6 +1,7 @@
 import { ParamsWithMandatoryPeriodDto } from '@/shared/common/dtos/params-with-mandatory-period.dto'
 import { Repository } from 'typeorm'
 import { SaleTypeOrmEntity } from '@/shared/infra/persistence/typeorm/sale/sale.typeorm.entity'
+import { onlyBillableSales } from '@/shared/common/utils/sale-kpi.helper'
 import { baseWhere } from '@/shared/common/utils/query-builder.helper'
 
 export async function salesAggregatedByDay(
@@ -24,6 +25,7 @@ export async function salesAggregatedByDay(
     ])
     .groupBy('DATE(sale.sale_date)')
     .orderBy('DATE(sale.sale_date)', 'ASC')
+  onlyBillableSales(qb)
 
   const filteredSales = baseWhere(qb, qParams, 'sale.sale_date')
 

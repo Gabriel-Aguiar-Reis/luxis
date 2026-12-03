@@ -18,10 +18,9 @@ export class OwnershipTransferCaslRule implements CaslRuleBuilder {
         break
       case Role.RESELLER:
         can(Actions.Create, OwnershipTransfer, { fromResellerId: user.id })
-        can(Actions.Read, OwnershipTransfer, {
-          fromResellerId: user.id,
-          toResellerId: user.id
-        })
+        // origem OU destino (duas regras = OR no CASL)
+        can(Actions.Read, OwnershipTransfer, { fromResellerId: user.id })
+        can(Actions.Read, OwnershipTransfer, { toResellerId: user.id })
         break
       case Role.ASSISTANT:
         can(Actions.Read, OwnershipTransfer)

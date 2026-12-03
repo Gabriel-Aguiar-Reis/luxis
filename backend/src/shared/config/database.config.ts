@@ -1,7 +1,6 @@
 import { TypeOrmModuleOptions } from '@nestjs/typeorm'
 import { AppConfigService } from '@/shared/config/app-config.service'
 import { BadRequestException } from '@nestjs/common'
-import * as sqlite3 from 'sqlite3'
 
 export const databaseConfig = (
   appConfigService: AppConfigService
@@ -33,9 +32,11 @@ export const databaseConfig = (
       }
 
     case 'test':
+      // Loaded lazily so production (Postgres) never requires the native sqlite3 binary
+      // TypeORM 1.x uses the "better-sqlite3" driver interface for sqlite-based
+      // setups. Use in-memory DB for tests.
       return {
-        type: 'sqlite',
-        driver: sqlite3,
+        type: 'better-sqlite3',
         database: ':memory:',
         entities,
         synchronize: true,

@@ -107,7 +107,7 @@ export function AdminDashboard() {
     <div className="flex-1 space-y-4">
       <div className="flex flex-col gap-4 px-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
         <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-          Dashboard
+          Painel
         </h2>
         <Tabs
           defaultValue="year"
@@ -137,7 +137,7 @@ export function AdminDashboard() {
               title: 'Produtos',
               value: productsWithResellersKpi.data ?? 0,
               icon: Users,
-              description: 'Com revendedores'
+              description: 'Com as revendedoras'
             },
             {
               title: 'Há mais de 30 dias',
@@ -186,7 +186,7 @@ export function AdminDashboard() {
           </CardHeader>
           <CardContent className="pl-2">
             {salesKpi.isLoading ? (
-              <Skeleton className="h-[350px] w-full" />
+              <Skeleton className="h-87.5 w-full" />
             ) : (
               <SalesChart
                 start={dateRange.start.toISOString()}
@@ -203,7 +203,7 @@ export function AdminDashboard() {
           </CardHeader>
           <CardContent>
             {salesKpi.isLoading ? (
-              <Skeleton className="h-[350px] w-full" />
+              <Skeleton className="h-87.5 w-full" />
             ) : (
               <RecentSalesTable
                 start={dateRange.start.toISOString()}
@@ -224,7 +224,7 @@ export function AdminDashboard() {
           </CardHeader>
           <CardContent>
             {productsKpi.isLoading ? (
-              <Skeleton className="h-[300px] w-full" />
+              <Skeleton className="h-75 w-full" />
             ) : (
               <ProductsInStockForMoreThanXDaysTable />
             )}
@@ -236,7 +236,7 @@ export function AdminDashboard() {
           </CardHeader>
           <CardContent>
             {ownershipTransfersKpi.isLoading ? (
-              <Skeleton className="h-[300px] w-full" />
+              <Skeleton className="h-75 w-full" />
             ) : (
               <div className="mt-6">
                 <ReturnsInPeriodTable

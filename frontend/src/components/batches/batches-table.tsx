@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button'
+import { ButtonGroup } from '@/components/ui/button-group'
 import {
   Card,
   CardHeader,
@@ -40,7 +41,7 @@ import { BatchProductsList } from '@/components/batches/batch-products-list'
 
 type BatchesTableProps = {
   batches: GetAllBatchesResponse
-  onDelete: (batch: GetOneBatchResponse) => void
+  onDelete?: (batch: GetOneBatchResponse) => void
   batchesPerPage?: number
 }
 
@@ -86,7 +87,7 @@ export function BatchesTable({
   const formatDate = (dateString: string) => {
     try {
       return format(parseISO(dateString), 'dd/MM/yyyy', { locale: ptBR })
-    } catch (error) {
+    } catch (_error) {
       return 'Data inválida'
     }
   }
@@ -128,16 +129,18 @@ export function BatchesTable({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="min-w-[110px]">
+                    <TableHead className="min-w-27.5">
                       Data da chegada
                     </TableHead>
-                    <TableHead className="min-w-[120px]">Fornecedor</TableHead>
+                    <TableHead className="min-w-30">Fornecedor</TableHead>
                     <TableHead className="min-w-20">Produtos</TableHead>
-                    <TableHead className="min-w-[100px]">Quantidade</TableHead>
-                    <TableHead className="min-w-[120px]">Custo Total</TableHead>
-                    <TableHead className="min-w-[100px] text-right">
-                      Ações
-                    </TableHead>
+                    <TableHead className="min-w-25">Quantidade</TableHead>
+                    <TableHead className="min-w-30">Custo Total</TableHead>
+                    {onDelete && (
+                      <TableHead className="min-w-25 text-right">
+                        Ações
+                      </TableHead>
+                    )}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -168,24 +171,31 @@ export function BatchesTable({
                             )}
                           </TableCell>
 
-                          <TableCell className="text-right">
-                            <DropdownMenu modal={false}>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="sm">
-                                  <Ellipsis />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem
-                                  className="text-text-destructive"
-                                  onClick={() => onDelete(batch)}
-                                >
-                                  <Trash2 className="mr-2 h-4 w-4" />
-                                  Excluir
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
+                          {onDelete && (
+                            <TableCell className="text-right">
+                              <DropdownMenu modal={false}>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="min-h-11 min-w-11"
+                                    aria-label="Ações"
+                                  >
+                                    <Ellipsis />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuItem
+                                    className="text-text-destructive"
+                                    onClick={() => onDelete(batch)}
+                                  >
+                                    <Trash2 className="mr-2 h-4 w-4" />
+                                    Excluir
+                                  </DropdownMenuItem>
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          )}
                         </TableRow>
                       ))}
                       {Array.from({
@@ -199,7 +209,7 @@ export function BatchesTable({
                   ) : (
                     <TableRow>
                       <TableCell colSpan={6} className="h-24 text-center">
-                        Nenhum lote de fornecimento encontrado
+                        Nenhum lote encontrado
                       </TableCell>
                     </TableRow>
                   )}
@@ -211,30 +221,34 @@ export function BatchesTable({
                 <div className="text-sm">
                   Página {currentPage} de {totalPages}
                 </div>
-                <div className="flex items-center space-x-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setCurrentPage((prev) => Math.max(prev - 1, 1))
-                    }
-                    disabled={currentPage === 1}
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                    <span className="sr-only">Página anterior</span>
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                    }
-                    disabled={currentPage === totalPages}
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                    <span className="sr-only">Próxima página</span>
-                  </Button>
-                </div>
+                <ButtonGroup>
+                  <ButtonGroup>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setCurrentPage((prev) => Math.max(prev - 1, 1))
+                      }
+                      disabled={currentPage === 1}
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                      <span className="sr-only">Página anterior</span>
+                    </Button>
+                  </ButtonGroup>
+                  <ButtonGroup>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                      }
+                      disabled={currentPage === totalPages}
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                      <span className="sr-only">Próxima página</span>
+                    </Button>
+                  </ButtonGroup>
+                </ButtonGroup>
               </div>
             )}
           </CardContent>

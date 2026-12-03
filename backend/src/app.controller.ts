@@ -1,9 +1,20 @@
 import { Controller, Get } from '@nestjs/common'
+import { SkipThrottle } from '@nestjs/throttler'
 import { AppConfigService } from '@/shared/config/app-config.service'
 
+@SkipThrottle()
 @Controller()
 export class AppController {
   constructor(private readonly config: AppConfigService) {}
+
+  @Get()
+  root() {
+    return {
+      status: 'ok',
+      service: 'luxis-backend',
+      environment: this.config.getNodeEnv()
+    }
+  }
 
   @Get('health')
   health() {

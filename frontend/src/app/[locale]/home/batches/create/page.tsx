@@ -13,18 +13,30 @@ import { Separator } from '@/components/ui/separator'
 import { SidebarTrigger } from '@/components/ui/sidebar'
 import { useRouter } from '@/lib/i18n/navigation'
 import { useTranslations } from 'next-intl'
+import { BusinessRulesHelp } from '@/components/business-rules/business-rules-help'
+import { Button } from '@/components/ui/button'
+import { ArrowLeft } from 'lucide-react'
 
 export default function AdminBatchCreatePage() {
   const router = useRouter()
   const t = useTranslations('Admin-Batch-Create')
   return (
     <>
-      <header className="flex h-16 shrink-0 items-center gap-2">
-        <div className="flex items-center gap-2 px-4">
+      <header className="flex min-h-16 shrink-0 items-center gap-2 py-2">
+        <div className="flex flex-wrap items-center gap-2 px-4">
           <SidebarTrigger className="-ml-1" />
+          <Button
+            variant="ghost"
+            size="icon"
+            title="Voltar para lotes"
+            aria-label="Voltar para lotes"
+            onClick={() => router.push('/home/batches')}
+          >
+            <ArrowLeft />
+          </Button>
           <Separator
             orientation="vertical"
-            className="mr-2 data-[orientation=vertical]:h-4"
+            className="mr-2 data-[orientation=vertical]:h-4 data-[orientation=vertical]:self-center!"
           />
           <Breadcrumb>
             <BreadcrumbList>
@@ -34,7 +46,7 @@ export default function AdminBatchCreatePage() {
                     router.push('/home')
                   }}
                 >
-                  Dashboard
+                  Painel
                 </BreadcrumbLink>
               </BreadcrumbItem>
               <BreadcrumbSeparator />
@@ -53,6 +65,7 @@ export default function AdminBatchCreatePage() {
               </BreadcrumbItem>
             </BreadcrumbList>
           </Breadcrumb>
+          <BusinessRulesHelp topic="batches" />
         </div>
       </header>
       <BatchCreateForm />

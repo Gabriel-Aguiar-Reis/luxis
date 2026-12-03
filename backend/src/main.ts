@@ -6,21 +6,33 @@ import { AppConfigService } from '@/shared/config/app-config.service'
 import { Logger as PinoLogger } from 'nestjs-pino'
 import { SwaggerModule } from '@nestjs/swagger'
 import { swaggerConfig, swaggerOptions } from '@/shared/config/swagger.config'
+import {
+  FastifyAdapter,
+  NestFastifyApplication
+} from '@nestjs/platform-fastify'
+import fastifyCookie from '@fastify/cookie'
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule, {
-    bufferLogs: true
-  })
+  const fastifyAdapter = new FastifyAdapter({ trustProxy: true })
+  const app = await NestFactory.create<NestFastifyApplication>(
+    AppModule,
+    fastifyAdapter,
+    { bufferLogs: true }
+  )
+
+  await app.register(fastifyCookie)
 
   const config = app.get(AppConfigService)
   const corsOrigins = config.getCorsOrigins()
-  app.useGlobalFilters(new GlobalExceptionFilter(config))
+  // Register the global exception filter using DI to provide HttpAdapterHost
+  app.useGlobalFilters(app.get(GlobalExceptionFilter))
 
   app.useLogger(app.get(PinoLogger))
   const port = config.getPort() ?? 3000
 
   app.enableCors({
-    origin: corsOrigins,
+    origin:
+      corsOrigins.length === 1 && corsOrigins[0] === '*' ? true : corsOrigins,
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization']
@@ -34,19 +46,24 @@ async function bootstrap() {
     })
   )
 
-  const document = SwaggerModule.createDocument(
-    app,
-    swaggerConfig,
-    swaggerOptions
-  )
-  SwaggerModule.setup('api/docs', app, document)
+  // Swagger só fora de produção: evita custo no cold start do Render e não expõe a API
+  if (!config.isProduction()) {
+    const document = SwaggerModule.createDocument(
+      app,
+      swaggerConfig,
+      swaggerOptions
+    )
+    SwaggerModule.setup('api/docs', app, document)
+  }
 
   await app.listen(port, '0.0.0.0')
   Logger.log(`App running on http://localhost:${port}`, 'Bootstrap')
-  Logger.log(
-    `Swagger docs available at http://localhost:${port}/api/docs`,
-    'Bootstrap'
-  )
+  if (!config.isProduction()) {
+    Logger.log(
+      `Swagger docs available at http://localhost:${port}/api/docs`,
+      'Bootstrap'
+    )
+  }
   Logger.log(
     `Healthcheck available at http://localhost:${port}/health`,
     'Bootstrap'

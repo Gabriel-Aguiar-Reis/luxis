@@ -7,6 +7,7 @@ import type {
   CreateCategoryDto as OrvalCreateCategoryDto
 } from '@/api/model'
 import { queryKeys } from '@/lib/query-keys'
+import { unwrapResponse } from '@/lib/unwrap-response'
 import { QueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -22,7 +23,7 @@ export function useGetCategories() {
   })
   return {
     ...result,
-    data: (result.data as any)?.data as Category[] | undefined
+    data: unwrapResponse<Category[]>(result.data)
   }
 }
 
@@ -31,9 +32,11 @@ export function useCreateCategory(queryClient: QueryClient) {
 
   const mutation = useCreateCategoryRaw({
     mutation: {
-      onSuccess: () => {
+      onSuccess: async () => {
         toast.success(t('createSuccess'))
-        queryClient.invalidateQueries({ queryKey: queryKeys.categories.all() })
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.categories.all()
+        })
       }
     }
   })

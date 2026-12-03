@@ -23,7 +23,6 @@ import {
   Param,
   Patch,
   Delete,
-  UseInterceptors,
   HttpCode
 } from '@nestjs/common'
 import { UUID } from 'crypto'
@@ -39,13 +38,11 @@ import {
   ApiBearerAuth
 } from '@nestjs/swagger'
 import { Category } from '@/modules/category/domain/entities/category.entity'
-import { CacheInterceptor, CacheKey, CacheTTL } from '@nestjs/cache-manager'
 
 @ApiTags('Categories')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PoliciesGuard)
 @Controller('categories')
-@UseInterceptors(CacheInterceptor)
 export class CategoryController {
   constructor(
     private readonly createCategoryUseCase: CreateCategoryUseCase,
@@ -69,8 +66,6 @@ export class CategoryController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
   @CheckPolicies(new ReadCategoryPolicy())
-  @CacheTTL(300)
-  @CacheKey('all-categories')
   @HttpCode(200)
   @Get()
   async getAll(@CurrentUser() user: UserPayload) {

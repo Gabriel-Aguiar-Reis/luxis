@@ -7,24 +7,26 @@
     "password": "Senha",
     "forgotPassword": "Esqueceu sua senha?",
     "orContinueWith": "Ou continue com",
-    "authError": "Você precisa estar autenticado como administrador para acessar esta área",
+    "authError": "Você precisa ser da administração ou do suporte para acessar esta área",
     "inactiveAccount": "Conta inativa",
     "successMessage": "Login realizado com sucesso",
     "loading": "Entrando...",
-    "restrictedArea": "Essa área é restrita para administradores, se deseja acessar a área de revendedores, clique aqui",
-    "restrictedAreaHref": "Área de revendedores",
-    "restrictedAreaReseller": "Essa área é restrita para revendedores, se deseja acessar a área de administradores, clique aqui",
-    "restrictedAreaHrefReseller": "Área de administradores",
-    "resellerOnlyBadge": "Acesso exclusivo para revendedores",
-    "authErrorReseller": "Você precisa estar autenticado como revendedor para acessar esta área",
+    "restrictedArea": "Esta área é da equipe (administração e suporte). Se você é revendedora, clique aqui",
+    "restrictedAreaHref": "Área das revendedoras",
+    "restrictedAreaReseller": "Esta área é só para revendedoras. Se você é da administração ou do suporte, clique aqui",
+    "restrictedAreaHrefReseller": "Área da equipe",
+    "resellerOnlyBadge": "Acesso exclusivo para revendedoras",
+    "adminOnlyBadge": "Acesso da equipe (administração e suporte)",
+    "authErrorReseller": "Você precisa estar autenticado como revendedora para acessar esta área",
     "dontHaveAccount": "Você não possui uma conta?",
     "signUp": "Registre-se",
     "emailRequired": "Email é obrigatório",
     "passwordRequired": "Senha é obrigatória",
     "emailInvalid": "Email inválido",
-    "passwordPlaceholder": "Password@123",
-    "passwordMinLength": "A senha deve ter pelo menos 6 caracteres",
-    "showPassword": "Mostrar Senha"
+    "passwordPlaceholder": "",
+    "passwordMinLength": "A senha deve ter pelo menos 10 caracteres",
+    "showPassword": "Mostrar Senha",
+    "resellerOnly": "Sua conta ainda não tem acesso. Peça para a administradora aprovar seu cadastro."
   },
   "SignUp": {
     "signUp": "Registrar",
@@ -92,45 +94,45 @@
     "privacyLink": "Política de Privacidade"
   },
   "Admin-Models": {
-    "title": "Modelos",
-    "description": "Gerencie seus modelos de produtos"
+    "title": "Modelos e categorias",
+    "description": "O modelo é a peça como aparece no catálogo, com foto e categoria"
   },
   "Admin-Returns": {
     "title": "Devoluções",
-    "description": "Gerencie suas devoluções"
+    "description": "Peças devolvidas pelas revendedoras"
   },
   "Admin-Transfers": {
     "title": "Transferências",
-    "description": "Gerencie suas transferências"
+    "description": "Peças passadas de uma revendedora para outra"
   },
   "Admin-Suppliers": {
     "title": "Fornecedores",
     "description": "Gerencie seus fornecedores"
   },
   "Admin-Batches": {
-    "title": "Lotes de Fornecimentos",
-    "description": "Gerencie seus lotes de fornecimentos"
+    "title": "Lotes",
+    "description": "Cada lote é uma chegada de peças de um fornecedor"
   },
   "Admin-Batch-Create": {
-    "title": "Criar Lote de Fornecimento",
-    "batches": "Lotes de Fornecimentos",
-    "description": "Preencha os dados para criar um novo lote de fornecimento."
+    "title": "Registrar lote",
+    "batches": "Lotes",
+    "description": "Preencha os dados da chegada. Ao salvar, o sistema cria as peças em estoque."
   },
   "Admin-Products": {
     "title": "Produtos",
-    "description": "Gerencie seus produtos"
+    "description": "Cada peça, com número de série e status"
   },
   "Admin-Shipments": {
     "title": "Romaneios",
-    "description": "Gerencie seus romaneios"
+    "description": "Envios de peças para as revendedoras"
   },
   "Admin-Users": {
-    "title": "Usuários",
-    "description": "Gerencie seus usuários"
+    "title": "Usuárias",
+    "description": "Gerencie as usuárias"
   },
   "Admin-Sales": {
     "title": "Vendas",
-    "description": "Gerencie suas vendas"
+    "description": "Vendas das revendedoras"
   },
   "Sale-Create": {
     "title": "Criar Venda",
@@ -138,11 +140,11 @@
     "description": "Preencha os dados para criar uma nova venda."
   },
   "HomeLayout": {
-    "authError": "Você precisa estar autenticado como administrador para acessar esta área",
+    "authError": "Você precisa ser da administração ou do suporte para acessar esta área",
     "sessionExpired": "Sessão expirada"
   },
   "MySpaceLayout": {
-    "authError": "Você precisa estar autenticado como revendedor para acessar esta área"
+    "authError": "Você precisa estar autenticado como revendedora para acessar esta área"
   },
   "Cart": {
     "title": "Carrinho de Compras"
@@ -187,7 +189,7 @@
     "title": "Romaneios"
   },
   "Transfers": {
-    "title": "Trocas"
+    "title": "Transferências"
   },
   "Sales": {
     "title": "Minhas Vendas"
@@ -221,7 +223,11 @@
     "SessionExpired": "Sessão expirada",
     "Settings": "Configurações",
     "Logout": "Sair",
-    "Dashboard": "Dashboard"
+    "Dashboard": "Painel",
+    "back": "Voltar",
+    "retry": "Tentar novamente",
+    "loadErrorTitle": "Falha ao carregar dados",
+    "loadErrorDescription": "Algo deu errado ao carregar essas informações. Tente novamente."
   },
   "SaleConfirmation": {
     "breadcrumb": "Confirmação",
@@ -254,11 +260,11 @@
     "confirmedPendingDescription": "Aguardando pagamento das parcelas.",
     "statuses": {
       "INSTALLMENTS_OVERDUE": "Parcelas em atraso",
-      "CANCELLED": "Cancelado",
-      "INSTALLMENTS_PAID": "Venda paga",
-      "PENDING": "Pendente",
-      "INSTALLMENTS_PENDING": "Pgto. pendente",
-      "CONFIRMED": "Confirmado"
+      "CANCELLED": "Cancelada",
+      "INSTALLMENTS_PAID": "Paga",
+      "PENDING": "Aguardando confirmação",
+      "INSTALLMENTS_PENDING": "Pagamento pendente",
+      "CONFIRMED": "Confirmada"
     },
     "paymentMethods": {
       "CASH": "Dinheiro",
@@ -375,7 +381,7 @@
     "statuses": {
       "IN_STOCK": "Em estoque",
       "SOLD": "Vendido",
-      "ASSIGNED": "Atribuído"
+      "ASSIGNED": "Com a revendedora"
     }
   },
   "ProductsTable": {
@@ -398,7 +404,7 @@
     "statuses": {
       "IN_STOCK": "Em estoque",
       "SOLD": "Vendido",
-      "ASSIGNED": "Atribuído"
+      "ASSIGNED": "Com a revendedora"
     }
   },
   "ProductsPage": {
@@ -445,6 +451,31 @@
     "emptyTitle": "Nenhum modelo encontrado!",
     "emptyDescription": "Não há modelos registrados no sistema."
   },
+  "BatchesPage": {
+    "title": "Lotes",
+    "newBatch": "Registrar lote",
+    "emptyTitle": "Nenhum lote encontrado!",
+    "emptyDescription": "Não há lotes registrados no sistema."
+  },
+  "CustomersPage": {
+    "title": "Clientes",
+    "newCustomer": "Novo cliente",
+    "emptyTitle": "Nenhum cliente encontrado!",
+    "emptyDescription": "Não há clientes registrados no sistema."
+  },
+  "SuppliersPage": {
+    "title": "Fornecedores",
+    "newSupplier": "Novo fornecedor",
+    "emptyTitle": "Nenhum fornecedor encontrado!",
+    "emptyDescription": "Não há fornecedores registrados no sistema."
+  },
+  "TransfersPage": {
+    "title": "Transferências",
+    "newTransfer": "Nova transferência",
+    "emptyTitle": "Nenhuma transferência encontrada!",
+    "emptyDescription": "Não há transferências registradas no sistema.",
+    "description": "Transferência é passar uma peça de uma revendedora para outra."
+  },
   "ModelsDeleteDialog": {
     "title": "Excluir modelo de produto",
     "description": "Tem certeza de que deseja excluir este modelo de produto?",
@@ -468,7 +499,7 @@
     "saveChanges": "Salvar alterações",
     "statuses": {
       "IN_STOCK": "Em estoque",
-      "ASSIGNED": "Atribuído",
+      "ASSIGNED": "Com a revendedora",
       "SOLD": "Vendido"
     }
   },
@@ -518,10 +549,10 @@
   "ShipmentCreateDialog": {
     "title": "Novo romaneio",
     "description": "Preencha os dados para criar um novo romaneio.",
-    "reseller": "Revendedor",
-    "selectReseller": "Selecionar revendedor",
-    "searchReseller": "Buscar revendedor...",
-    "noResellersFound": "Nenhum revendedor encontrado.",
+    "reseller": "Revendedora",
+    "selectReseller": "Selecionar revendedora",
+    "searchReseller": "Buscar revendedora...",
+    "noResellersFound": "Nenhuma revendedora encontrada.",
     "products": "Produtos",
     "selectProducts": "Selecionar produtos",
     "selectedProductsCount": "{count} produto(s) selecionado(s)",
@@ -543,10 +574,10 @@
   "ShipmentDialog": {
     "title": "Editar romaneio",
     "description": "Edite os detalhes do romaneio selecionado.",
-    "reseller": "Revendedor",
-    "selectReseller": "Selecionar revendedor",
-    "searchReseller": "Buscar revendedor...",
-    "noResellersFound": "Nenhum revendedor encontrado.",
+    "reseller": "Revendedora",
+    "selectReseller": "Selecionar revendedora",
+    "searchReseller": "Buscar revendedora...",
+    "noResellersFound": "Nenhuma revendedora encontrada.",
     "products": "Produtos",
     "selectProducts": "Selecionar produtos",
     "selectedProductsCount": "{count} produto(s) selecionado(s)",
@@ -557,9 +588,9 @@
   },
   "AddShipmentProductDialog": {
     "title": "Selecionar produtos para envio",
-    "description": "Escolha os produtos do inventário de {resellerName} que serão incluídos no romaneio.",
+    "description": "Escolha os produtos do estoque de {resellerName} que serão incluídos no romaneio.",
     "searchPlaceholder": "Buscar modelo ou serial...",
-    "noAvailableProducts": "Nenhum produto disponível no inventário.",
+    "noAvailableProducts": "Nenhuma peça disponível no estoque.",
     "noProductsFound": "Nenhum produto encontrado.",
     "unknownModel": "Modelo desconhecido",
     "noSerial": "Sem serial",
@@ -571,10 +602,10 @@
   "ReturnCreateDialog": {
     "title": "Nova devolução",
     "description": "Preencha os dados para criar uma nova devolução.",
-    "reseller": "Revendedor",
-    "selectReseller": "Selecionar revendedor",
-    "searchReseller": "Buscar revendedor...",
-    "noResellersFound": "Nenhum revendedor encontrado.",
+    "reseller": "Revendedora",
+    "selectReseller": "Selecionar revendedora",
+    "searchReseller": "Buscar revendedora...",
+    "noResellersFound": "Nenhuma revendedora encontrada.",
     "products": "Produtos",
     "selectProducts": "Selecionar produtos",
     "selectedProductsCount": "{count} produto(s) selecionado(s)",
@@ -590,19 +621,19 @@
     "cancel": "Cancelar",
     "save": "Salvar",
     "statuses": {
-      "CANCELLED": "Cancelado",
+      "CANCELLED": "Cancelada",
       "PENDING": "Pendente",
-      "APPROVED": "Aprovado",
-      "RETURNED": "Devolvido"
+      "APPROVED": "Aprovada",
+      "RETURNED": "Devolvida"
     }
   },
   "ReturnDialog": {
     "title": "Editar devolução",
     "description": "Edite os detalhes da devolução selecionada.",
-    "reseller": "Revendedor",
-    "selectReseller": "Selecionar revendedor",
-    "searchReseller": "Buscar revendedor...",
-    "noResellersFound": "Nenhum revendedor encontrado.",
+    "reseller": "Revendedora",
+    "selectReseller": "Selecionar revendedora",
+    "searchReseller": "Buscar revendedora...",
+    "noResellersFound": "Nenhuma revendedora encontrada.",
     "products": "Produtos",
     "selectProducts": "Selecionar produtos",
     "selectedProductsCount": "{count} produto(s) selecionado(s)",
@@ -615,8 +646,8 @@
     "title": "Filtros",
     "clearFilters": "Limpar filtros",
     "clear": "Limpar",
-    "reseller": "Revendedor",
-    "resellerPlaceholder": "Nome do revendedor",
+    "reseller": "Revendedora",
+    "resellerPlaceholder": "Nome da revendedora",
     "status": "Status",
     "shipmentDate": "Data do romaneio",
     "selectDate": "Selecionar data",
@@ -632,7 +663,7 @@
     "managementDescription": "Visualize, crie, edite e exclua romaneios do catálogo",
     "filters": "Filtros",
     "shipmentDate": "Data do romaneio",
-    "reseller": "Revendedor",
+    "reseller": "Revendedora",
     "products": "Produtos",
     "status": "Status",
     "actions": "Ações",
@@ -650,18 +681,20 @@
       "APPROVED": "Aprovado",
       "DELIVERED": "Entregue",
       "CANCELLED": "Cancelado"
-    }
+    },
+    "onlyPendingHint": "Só é possível editar ou excluir enquanto está Pendente."
   },
   "ShipmentsPage": {
     "title": "Romaneios",
     "newShipment": "Novo romaneio",
     "emptyTitle": "Nenhum romaneio encontrado!",
-    "emptyDescription": "Não há romaneios registrados no sistema."
+    "emptyDescription": "Não há romaneios registrados no sistema.",
+    "description": "Romaneio é o envio de peças para a revendedora."
   },
   "ShipmentsDeleteDialog": {
     "title": "Excluir romaneio",
     "warning": "O romaneio será excluído permanentemente.",
-    "question": "Tem certeza que deseja excluir o romaneio do revendedor <strong>{resellerName}</strong> de <strong>{createdAt}</strong>?",
+    "question": "Tem certeza que deseja excluir o romaneio da revendedora <strong>{resellerName}</strong> de <strong>{createdAt}</strong>?",
     "cancel": "Cancelar",
     "delete": "Excluir",
     "invalidDate": "Data inválida"
@@ -669,16 +702,16 @@
   "ReturnsFilters": {
     "title": "Filtros",
     "clearFilters": "Limpar filtros",
-    "reseller": "Revendedor",
-    "resellerPlaceholder": "Nome do revendedor",
+    "reseller": "Revendedora",
+    "resellerPlaceholder": "Nome da revendedora",
     "status": "Status",
     "returnDate": "Data da devolução",
     "selectDate": "Selecionar data",
     "statuses": {
       "PENDING": "Pendente",
-      "APPROVED": "Aprovado",
-      "RETURNED": "Devolvido",
-      "CANCELLED": "Cancelado"
+      "APPROVED": "Aprovada",
+      "RETURNED": "Devolvida",
+      "CANCELLED": "Cancelada"
     }
   },
   "ReturnsTable": {
@@ -686,7 +719,7 @@
     "managementDescription": "Visualize, crie, edite e exclua devoluções do catálogo",
     "filters": "Filtros",
     "returnDate": "Data da devolução",
-    "reseller": "Revendedor",
+    "reseller": "Revendedora",
     "products": "Produtos",
     "status": "Status",
     "actions": "Ações",
@@ -701,21 +734,23 @@
     "invalidDate": "Data inválida",
     "statuses": {
       "PENDING": "Pendente",
-      "APPROVED": "Aprovado",
-      "RETURNED": "Devolvido",
-      "CANCELLED": "Cancelado"
-    }
+      "APPROVED": "Aprovada",
+      "RETURNED": "Devolvida",
+      "CANCELLED": "Cancelada"
+    },
+    "onlyPendingHint": "Só é possível editar ou excluir enquanto está Pendente."
   },
   "ReturnsPage": {
     "title": "Devoluções",
     "newReturn": "Nova devolução",
     "emptyTitle": "Nenhuma devolução encontrada!",
-    "emptyDescription": "Não há devoluções registradas no sistema."
+    "emptyDescription": "Não há devoluções registradas no sistema.",
+    "description": "Devolução é a revendedora devolvendo peças para a loja."
   },
   "ReturnsDeleteDialog": {
     "title": "Excluir devolução",
     "warning": "A devolução será excluída permanentemente.",
-    "question": "Tem certeza que deseja excluir a devolução do revendedor <strong>{resellerName}</strong> de <strong>{createdAt}</strong>?",
+    "question": "Tem certeza que deseja excluir a devolução da revendedora <strong>{resellerName}</strong> de <strong>{createdAt}</strong>?",
     "cancel": "Cancelar",
     "delete": "Excluir",
     "invalidDate": "Data inválida"
@@ -731,10 +766,10 @@
     "managementDescription": "Visualize, crie, edite e exclua vendas",
     "filters": "Filtros",
     "saleDate": "Data da venda",
-    "reseller": "Revendedor",
+    "reseller": "Revendedora",
     "customer": "Cliente",
     "products": "Produtos",
-    "paymentMethod": "Método pgto.",
+    "paymentMethod": "Forma de pagamento",
     "status": "Status",
     "installments": "Parcelas pagas/total",
     "totalAmount": "Valor total",
@@ -757,8 +792,8 @@
   "SalesFilters": {
     "title": "Filtros",
     "clearFilters": "Limpar filtros",
-    "reseller": "Revendedor",
-    "resellerPlaceholder": "Nome do revendedor",
+    "reseller": "Revendedora",
+    "resellerPlaceholder": "Nome da revendedora",
     "status": "Status",
     "saleDate": "Data da venda",
     "selectDate": "Selecionar data",
@@ -772,11 +807,11 @@
     "cancel": "Cancelar",
     "save": "Salvar",
     "confirmTitle": "Confirmar venda",
-    "confirmWarning": "Ao confirmar a venda, os produtos serão marcados como vendidos e não poderão mais ser editados ou removidos da venda.",
-    "confirmQuestion": "Tem certeza que deseja confirmar a venda do revendedor <strong>{resellerName}</strong> de <strong>{saleDate}</strong> no valor de <strong>{totalAmount}</strong>?",
+    "confirmWarning": "Ao confirmar a venda, as peças saem do estoque da revendedora e ficam como vendidas. Depois disso não dá mais para editar nem remover peças da venda.",
+    "confirmQuestion": "Tem certeza que deseja confirmar a venda da revendedora <strong>{resellerName}</strong> de <strong>{saleDate}</strong> no valor de <strong>{totalAmount}</strong>?",
     "deleteTitle": "Excluir venda",
-    "deleteWarning": "A venda será excluída permanentemente.",
-    "deleteQuestion": "Tem certeza que deseja excluir a venda do revendedor <strong>{resellerName}</strong> de <strong>{saleDate}</strong>?",
+    "deleteWarning": "A venda será excluída permanentemente. Se ela estava confirmada, as peças voltam ao estoque da revendedora.",
+    "deleteQuestion": "Tem certeza que deseja excluir a venda da revendedora <strong>{resellerName}</strong> de <strong>{saleDate}</strong>?",
     "delete": "Excluir",
     "editStatusTitle": "Editar status da venda",
     "selectStatus": "Selecione o status",
@@ -785,7 +820,11 @@
     "remainingSummary": "Restantes: <strong>{remaining}</strong>",
     "howManyInstallments": "Quantas parcelas deseja pagar?",
     "installmentProjection": "Isso pagará {count} parcela(s), totalizando {totalPaid} de {total} pagas",
-    "confirmPayment": "Confirmar pagamento"
+    "confirmPayment": "Confirmar pagamento",
+    "statusHint": "Para concluir uma venda pendente use \"Confirmar venda\". Para registrar pagamentos use \"Marcar parcelas pagas\".",
+    "noStatusOptions": "Esta venda não pode mais mudar de status.",
+    "cancelEffectConfirmed": "Ao cancelar, as peças desta venda voltam para o estoque de quem vendeu e deixam de contar no faturamento.",
+    "cancelEffectPending": "A venda ainda não foi confirmada, então o estoque não muda."
   },
   "HookFeedback": {
     "batches": {
@@ -823,19 +862,24 @@
       "updateStatusError": "Falha ao atualizar status da venda: {message}"
     },
     "users": {
-      "createSuccess": "Usuário {email} criado com sucesso",
-      "createError": "Erro ao criar usuário",
-      "deleteSuccess": "Usuário excluído com sucesso",
-      "deleteError": "Erro ao excluir usuário",
-      "updateRoleSuccess": "Papel do usuário {name} {surname} atualizado para {role}",
-      "updateRoleError": "Erro ao atualizar o papel do usuário",
-      "updateStatusSuccess": "Status do usuário {id} atualizado para {status}",
-      "updateStatusError": "Erro ao atualizar o status do usuário",
+      "createSuccess": "Usuária {email} criada com sucesso",
+      "createError": "Erro ao criar usuária",
+      "deleteSuccess": "Usuária excluída com sucesso",
+      "deleteError": "Erro ao excluir usuária",
+      "updateRoleSuccess": "{name} {surname} agora é {role}",
+      "updateRoleError": "Erro ao atualizar o papel da usuária",
+      "updateStatusSuccess": "Status de {name} atualizado para {status}",
+      "updateStatusError": "Erro ao atualizar o status da usuária",
       "roles": {
-        "ADMIN": "Administrador",
-        "RESELLER": "Revendedor",
-        "ASSISTANT": "Assistente",
-        "UNASSIGNED": "Não atribuído"
+        "ADMIN": "Administradora",
+        "RESELLER": "Revendedora",
+        "ASSISTANT": "Suporte",
+        "UNASSIGNED": "Sem papel"
+      },
+      "statuses": {
+        "ACTIVE": "ativa",
+        "DISABLED": "desativada",
+        "PENDING": "pendente"
       }
     },
     "passwordReset": {
@@ -963,8 +1007,1114 @@
     "step": "Passo",
     "of": "de",
     "next": "Próximo",
-    "previous": "Anterior",
-    "getStarted": "Começar",
-    "skip": "Pular"
+    "previous": "Voltar",
+    "getStarted": "Concluir",
+    "skip": "Pular tour",
+    "welcomeTitle": "Bem-vinda ao Luxis",
+    "progress": "Passo {current} de {total}",
+    "helpHint": "Você pode rever este tour a qualquer momento em Ajuda.",
+    "admin": {
+      "label": "Administradora",
+      "steps": [
+        {
+          "title": "1. Cadastros",
+          "description": "Comece cadastrando o fornecedor. Categoria e modelo (com foto) você cria na hora de registrar o lote, e reaproveita nos próximos. Depois, corrija o que precisar em Modelos e categorias.",
+          "action": "Abrir Fornecedores",
+          "href": "/home/suppliers"
+        },
+        {
+          "title": "2. Lote",
+          "description": "Quando as peças chegarem do fornecedor, registre o lote. Ao salvar, o sistema cria cada peça com número de série e deixa todas em estoque.",
+          "action": "Abrir Lotes",
+          "href": "/home/batches"
+        },
+        {
+          "title": "3. Romaneio",
+          "description": "Romaneio é o envio de peças para a revendedora. Crie o romaneio, aprove e, quando as peças chegarem, marque como Entregue: nesse momento elas entram no estoque da revendedora.",
+          "action": "Abrir Romaneios",
+          "href": "/home/shipments"
+        },
+        {
+          "title": "4. Vendas",
+          "description": "A revendedora registra a venda e a confirma. Só depois de confirmada a venda baixa o estoque dela. Se for parcelada, acompanhe as parcelas até a venda ficar Paga.",
+          "action": "Abrir Vendas",
+          "href": "/home/sales"
+        },
+        {
+          "title": "5. Devoluções e transferências",
+          "description": "Ao concluir uma devolução, as peças voltam ao estoque central. Ao concluir uma transferência, a peça sai do estoque de uma revendedora e entra no de outra. Em dúvida, abra Ajuda no menu: tem passo a passo e o significado de cada status.",
+          "action": "Abrir Ajuda",
+          "href": "/home/help"
+        }
+      ]
+    },
+    "assistant": {
+      "label": "Suporte",
+      "steps": [
+        {
+          "title": "1. Seu papel",
+          "description": "O suporte consulta quase tudo e ajuda as revendedoras. Você edita modelos e produtos, mas não cria lotes, romaneios nem vendas, e não aprova cadastros: isso é da administradora.",
+          "action": "Ver o que o suporte pode fazer",
+          "href": "/home/help#how-to"
+        },
+        {
+          "title": "2. Cadastros e lotes",
+          "description": "Fornecedor, modelo e lote são a base: o lote cria as peças em estoque. Você consulta fornecedores e lotes e pode editar modelos (nome, foto e preço) e produtos.",
+          "action": "Abrir Modelos e categorias",
+          "href": "/home/models"
+        },
+        {
+          "title": "3. Romaneios e vendas",
+          "description": "Romaneio é o envio de peças para a revendedora; ao ser marcado como Entregue, as peças entram no estoque dela. A venda só baixa o estoque depois de confirmada pela revendedora.",
+          "action": "Abrir Romaneios",
+          "href": "/home/shipments"
+        },
+        {
+          "title": "4. Devoluções e transferências",
+          "description": "Devolução leva peças de volta ao estoque central. Transferência passa uma peça de uma revendedora para outra. Você acompanha o andamento e avisa a administradora quando algo precisar de ação.",
+          "action": "Abrir Devoluções",
+          "href": "/home/returns"
+        },
+        {
+          "title": "5. Onde achar ajuda",
+          "description": "Em Ajuda você encontra o fluxo completo, o passo a passo das tarefas, o significado dos status e como ajudar uma revendedora que esqueceu a senha.",
+          "action": "Abrir Ajuda",
+          "href": "/home/help"
+        }
+      ]
+    },
+    "reseller": {
+      "label": "Revendedora",
+      "steps": [
+        {
+          "title": "1. Seu estoque",
+          "description": "As peças chegam até você por um romaneio (o envio de peças para você). Quando a loja marcar o romaneio como Entregue, as peças aparecem em Estoque.",
+          "action": "Abrir Estoque",
+          "href": "/my-space/inventory"
+        },
+        {
+          "title": "2. Clientes",
+          "description": "Cadastre suas clientes com nome e telefone. Assim você escolhe a cliente na hora de vender, sem digitar tudo de novo.",
+          "action": "Abrir Clientes",
+          "href": "/my-space/customers"
+        },
+        {
+          "title": "3. Registrar uma venda",
+          "description": "Escolha a cliente, as peças e a forma de pagamento e salve. Depois CONFIRME a venda: ela só baixa o seu estoque depois de confirmada.",
+          "action": "Abrir Vendas",
+          "href": "/my-space/sales"
+        },
+        {
+          "title": "4. Parcelas",
+          "description": "Se a venda é parcelada, marque cada parcela como paga quando a cliente pagar. Quando todas estiverem pagas, a venda fica Paga.",
+          "action": "Abrir Vendas",
+          "href": "/my-space/sales"
+        },
+        {
+          "title": "5. Devolver ou transferir peças",
+          "description": "Para devolver peças à loja, abra Devoluções. Para passar uma peça para outra revendedora, abra Transferências. Em dúvida, abra Ajuda: tem o passo a passo de tudo.",
+          "action": "Abrir Ajuda",
+          "href": "/my-space/help"
+        }
+      ]
+    },
+    "settingsTitle": "Tour de primeiro acesso",
+    "settingsDescription": "Reveja o passo a passo rápido do sistema.",
+    "settingsDone": "Você já viu o tour. Toque no botão para ver de novo.",
+    "settingsActive": "O tour está ativo. Conclua ou pule para não vê-lo mais.",
+    "settingsRestart": "Ver o tour de novo",
+    "settingsStart": "Ver o tour",
+    "restarted": "Tour reiniciado"
+  },
+  "Network": {
+    "serverWaking": "O servidor está acordando, pode levar até 1 minuto.",
+    "sessionExpired": "Sua sessão expirou. Entre novamente.",
+    "forbidden": "Você não tem permissão para fazer isso.",
+    "notFound": "Não encontramos o que você procura.",
+    "tooManyRequests": "Muitas tentativas. Aguarde um pouco e tente de novo.",
+    "validation": "Confira os dados informados e tente de novo.",
+    "conflict": "Não foi possível concluir. Atualize a página e tente de novo.",
+    "server": "Não foi possível falar com o servidor. Tente de novo.",
+    "timeout": "O servidor demorou para responder. Tente de novo."
+  },
+  "MobileList": {
+    "callAria": "Ligar para {name}",
+    "whatsappAria": "Chamar {name} no WhatsApp",
+    "editAria": "Editar {name}",
+    "installmentsPaidOfTotal": "{paid}/{total} parcelas pagas"
+  },
+  "MobileUx": {
+    "installmentsUnit": "parcelas",
+    "daysUnit": "dias"
+  },
+  "ResellerDashboard": {
+    "title": "Painel",
+    "week": "Semana",
+    "month": "Mês",
+    "year": "Ano",
+    "salesInPeriod": "Vendas no Período",
+    "salesInPeriodDesc": "Total de vendas realizadas",
+    "averageTicket": "Ticket Médio",
+    "averageTicketDesc": "Valor médio por venda",
+    "stockProducts": "Produtos em Estoque",
+    "stockProductsDesc": "Total em seu estoque",
+    "returnsInPeriod": "Devoluções no Período",
+    "returnsInPeriodDesc": "Total de devoluções",
+    "salesEvolution": "Evolução de Vendas",
+    "salesEvolutionDesc": "Vendas realizadas no período selecionado",
+    "topProducts": "Produtos Mais Vendidos",
+    "topProductsDesc": "Top produtos por vendas",
+    "stockTitle": "Produtos em Estoque",
+    "stockDesc": "Produtos há mais tempo no estoque",
+    "insightsTitle": "Insights e Recomendações",
+    "insightsDesc": "Ações para melhorar seu desempenho",
+    "insight1Title": "Analise seus produtos",
+    "insight1Desc": "Identifique produtos parados há muito tempo e considere promoções ou devoluções",
+    "insight2Title": "Foque nos mais vendidos",
+    "insight2Desc": "Mantenha estoque dos produtos que mais vendem para maximizar suas vendas",
+    "insight3Title": "Gerencie seu estoque",
+    "insight3Desc": "Mantenha um equilíbrio entre produtos em estoque e velocidade de vendas",
+    "noSales": "Nenhuma venda encontrada no período selecionado",
+    "chartSales": "Vendas",
+    "chartQuantity": "Quantidade"
+  },
+  "Help": {
+    "title": "Ajuda",
+    "subtitleAdmin": "Entenda o caminho de cada peça, do fornecedor até a venda.",
+    "subtitleAssistant": "O que o suporte pode fazer e como acompanhar o dia a dia.",
+    "subtitleReseller": "Passo a passo para vender, receber e devolver peças.",
+    "searchPlaceholder": "Buscar na ajuda (ex.: parcela, devolução)",
+    "searchLabel": "Buscar na ajuda",
+    "searchEmpty": "Nada encontrado para essa busca. Tente outra palavra.",
+    "clearSearch": "Limpar busca",
+    "tourTitle": "Tour de primeiro acesso",
+    "tourDescription": "Reveja o passo a passo rápido que aparece quando você entra pela primeira vez.",
+    "tourButton": "Rever o tour",
+    "nav": {
+      "flow": "Como funciona",
+      "howTo": "Como faço…",
+      "status": "Status",
+      "faq": "Perguntas frequentes"
+    },
+    "flow": {
+      "title": "Como funciona",
+      "intro": "Toda peça segue o mesmo caminho. Em cada passo, o que acontece com a peça muda.",
+      "pieceLabel": "A peça fica:",
+      "stepLabel": "Passo {number}",
+      "admin": [
+        {
+          "title": "Fornecedor",
+          "what": "Cadastre quem vende as peças para você. É só o nome e o telefone.",
+          "piece": "Ainda não existe no sistema"
+        },
+        {
+          "title": "Modelo (e categoria)",
+          "what": "O modelo é a peça como aparece no catálogo: nome, foto e categoria (anel, colar…). Você cria o modelo na hora de registrar o lote (botão Novo modelo) e reaproveita nos próximos lotes.",
+          "piece": "Ainda não existe no sistema"
+        },
+        {
+          "title": "Lote",
+          "what": "Ao registrar a chegada de um lote (fornecedor, data, modelos, quantidade, custo e preço), o sistema cria cada peça com um número de série.",
+          "piece": "Em estoque (estoque central, com você)"
+        },
+        {
+          "title": "Romaneio",
+          "what": "Romaneio é o envio de peças para a revendedora. Ele passa por Pendente, Aprovado e Entregue. Quando você marca como Entregue, as peças entram no estoque dela.",
+          "piece": "Com a revendedora"
+        },
+        {
+          "title": "Venda",
+          "what": "A revendedora escolhe o cliente e as peças, salva e confirma a venda. Só depois de confirmada a venda baixa o estoque dela. Com parcelas, acompanhe o pagamento até a venda ficar Paga.",
+          "piece": "Vendida"
+        },
+        {
+          "title": "Devolução ou transferência",
+          "what": "Na devolução, a revendedora devolve peças para você e elas voltam ao estoque central. Na transferência, uma revendedora passa uma peça para outra.",
+          "piece": "Volta ao estoque central, ou passa para outra revendedora"
+        }
+      ],
+      "reseller": [
+        {
+          "title": "Seu estoque",
+          "what": "As peças chegam até você por um romaneio (o envio de peças para você). Quando a loja marca o romaneio como Entregue, elas aparecem em Estoque.",
+          "piece": "Com você, no seu estoque"
+        },
+        {
+          "title": "Cliente",
+          "what": "Cadastre a cliente (nome e telefone) antes de vender. Ela fica salva para as próximas vendas.",
+          "piece": "Com você, no seu estoque"
+        },
+        {
+          "title": "Venda",
+          "what": "Escolha a cliente, as peças e a forma de pagamento. Salve e depois CONFIRME a venda: só assim as peças saem do seu estoque.",
+          "piece": "Vendida (depois de confirmar)"
+        },
+        {
+          "title": "Parcelas",
+          "what": "Se a venda é parcelada, marque cada parcela como paga quando a cliente pagar. Quando todas estiverem pagas, a venda fica Paga.",
+          "piece": "Vendida"
+        },
+        {
+          "title": "Devolução ou transferência",
+          "what": "Para devolver peças à loja, use Devoluções. Para passar uma peça para outra revendedora, use Transferências. Você cria o pedido e a administradora conclui.",
+          "piece": "Sai do seu estoque quando concluir"
+        }
+      ]
+    },
+    "howTo": {
+      "title": "Como faço…",
+      "intro": "Toque na tarefa para ver o passo a passo.",
+      "admin": [
+        {
+          "title": "Criar um modelo com foto",
+          "steps": [
+            "Os modelos são criados na tela de registrar lote. No menu, abra Lotes e toque em Registrar lote.",
+            "Ao adicionar um item, abra a lista de modelos e toque em Novo modelo.",
+            "Escolha a categoria (se não existir, crie uma nova ali mesmo).",
+            "Preencha o nome e o preço sugerido e envie a foto da peça.",
+            "Conclua o lote. O modelo fica salvo e aparece em Modelos e categorias, onde você pode corrigir nome, foto e preço depois."
+          ]
+        },
+        {
+          "title": "Registrar um lote (a chegada de peças)",
+          "steps": [
+            "Antes, confira se o fornecedor e o modelo já estão cadastrados.",
+            "No menu, abra Lotes e toque em Novo lote.",
+            "Escolha o fornecedor e a data de chegada.",
+            "Adicione os modelos com quantidade, custo e preço de venda.",
+            "Salve. O sistema cria as peças em estoque, cada uma com número de série."
+          ]
+        },
+        {
+          "title": "Enviar um romaneio e marcar como entregue",
+          "steps": [
+            "No menu, abra Romaneios e toque em Novo romaneio.",
+            "Escolha a revendedora e as peças em estoque que vão para ela.",
+            "Salve. O romaneio nasce Pendente.",
+            "Combine a entrega. Quando as peças chegarem, abra o menu do romaneio, toque em Status e escolha Entregue.",
+            "Ao marcar como Entregue, as peças entram no estoque da revendedora."
+          ]
+        },
+        {
+          "title": "Aprovar o cadastro de uma revendedora",
+          "steps": [
+            "No menu, abra Usuárias e vá na aba Aprovações.",
+            "Na linha da pessoa, toque em Ações e depois em Aprovar como.",
+            "Escolha Revendedora e confirme.",
+            "Pronto: ela já consegue entrar na área de revendedoras."
+          ]
+        },
+        {
+          "title": "Ajudar quem esqueceu a senha",
+          "steps": [
+            "A pessoa pede a nova senha pela tela de login (Esqueceu sua senha).",
+            "No menu, abra Usuárias e vá na aba Esqueci a senha.",
+            "Toque em Aprovar no pedido dela.",
+            "Toque em Copiar link e envie o link para ela, por exemplo pelo WhatsApp.",
+            "Ela abre o link e cria uma senha nova."
+          ]
+        },
+        {
+          "title": "Cancelar uma venda",
+          "steps": [
+            "No menu, abra Vendas e encontre a venda.",
+            "Abra o menu da linha, toque em Status e escolha Cancelada.",
+            "Atenção: cancelar uma venda confirmada devolve as peças ao estoque da revendedora.",
+            "Se a venda ainda não foi confirmada, nada muda no estoque."
+          ]
+        },
+        {
+          "title": "Concluir uma devolução ou transferência",
+          "steps": [
+            "Abra Devoluções ou Transferências e encontre o pedido.",
+            "Abra o menu da linha e toque em Status.",
+            "Passe de Pendente para Aprovada e, quando tudo estiver certo, para Devolvida (devolução) ou Finalizada (transferência).",
+            "Devolvida: as peças voltam ao estoque central. Finalizada: as peças saem do estoque de uma revendedora e entram no da outra."
+          ]
+        }
+      ],
+      "assistant": [
+        {
+          "title": "O que o suporte pode e não pode fazer",
+          "steps": [
+            "Pode consultar tudo: fornecedores, lotes, produtos, romaneios, vendas, devoluções, transferências e usuárias.",
+            "Pode editar modelos de produto e editar produtos.",
+            "Não pode criar nem alterar lotes, romaneios, vendas, devoluções e transferências. Isso é da administradora.",
+            "Não aprova cadastros nem pedidos de senha. Isso também é da administradora.",
+            "Se aparecer um botão que você não vê, é porque seu papel não permite essa ação."
+          ]
+        },
+        {
+          "title": "Ajudar uma revendedora que esqueceu a senha",
+          "steps": [
+            "Peça para ela tocar em Esqueceu sua senha na tela de login e informar o e-mail.",
+            "Avise a administradora que o pedido foi feito: só ela aprova.",
+            "Depois da aprovação, a administradora copia o link e envia para a revendedora (pelo WhatsApp, por exemplo).",
+            "Se o link demorar, confirme com a administradora que o pedido foi aprovado."
+          ]
+        },
+        {
+          "title": "Descobrir onde está uma peça",
+          "steps": [
+            "No menu, abra Produtos e busque pelo número de série.",
+            "O status mostra se a peça está Em estoque, Com a revendedora ou Vendido.",
+            "Para saber de qual revendedora é, abra Romaneios (envios) ou Vendas (peças vendidas)."
+          ]
+        },
+        {
+          "title": "Corrigir um modelo (nome, foto ou preço)",
+          "steps": [
+            "No menu, abra Modelos e categorias.",
+            "Na linha do modelo, abra o menu e toque em Editar.",
+            "Ajuste nome, preço, descrição ou envie outra foto.",
+            "Salve."
+          ]
+        },
+        {
+          "title": "Ver o que uma revendedora está devendo",
+          "steps": [
+            "No menu, abra Vendas.",
+            "Use os filtros para escolher a revendedora e o status Pagamento pendente ou Parcelas em atraso.",
+            "A coluna de parcelas mostra quantas já foram pagas."
+          ]
+        }
+      ],
+      "reseller": [
+        {
+          "title": "Registrar uma venda",
+          "steps": [
+            "No menu, abra Vendas e toque em Nova venda.",
+            "Escolha a cliente (ou crie uma nova na hora).",
+            "Escolha as peças que estão no seu estoque.",
+            "Escolha a forma de pagamento. Se for parcelado, informe a quantidade de parcelas e o intervalo em dias.",
+            "Toque em Criar venda. Atenção: a venda ainda está Aguardando confirmação e as peças continuam no seu estoque."
+          ]
+        },
+        {
+          "title": "Confirmar uma venda",
+          "steps": [
+            "Em Vendas, encontre a venda que está Aguardando confirmação.",
+            "Abra o menu da linha e toque em Confirmar.",
+            "Leia o aviso e confirme.",
+            "Pronto: as peças saem do seu estoque e a venda passa a valer. Depois de confirmada, não dá mais para trocar as peças."
+          ]
+        },
+        {
+          "title": "Marcar uma parcela como paga",
+          "steps": [
+            "Em Vendas, abra o menu da venda parcelada e toque em Confirmar parcela.",
+            "Escolha quantas parcelas a cliente pagou agora.",
+            "Confirme. Quando todas as parcelas estiverem pagas, a venda fica Paga."
+          ]
+        },
+        {
+          "title": "Cadastrar uma cliente",
+          "steps": [
+            "No menu, abra Clientes e toque em Novo cliente.",
+            "Preencha o nome e o telefone.",
+            "Salve. Você também pode cadastrar na hora de criar a venda, no botão Novo ao lado de Cliente."
+          ]
+        },
+        {
+          "title": "Devolver peças",
+          "steps": [
+            "No menu, abra Devoluções e toque em Nova devolução.",
+            "Escolha as peças que você quer devolver.",
+            "Salve. O pedido fica Pendente e a administradora conclui.",
+            "Quando a devolução ficar Devolvida, as peças voltam ao estoque central e saem do seu estoque.",
+            "Se errou, avise a administradora: você não consegue editar nem excluir depois de criar."
+          ]
+        },
+        {
+          "title": "Transferir uma peça para outra revendedora",
+          "steps": [
+            "No menu, abra Transferências e toque em Nova transferência.",
+            "Escolha para qual revendedora vai a peça.",
+            "Escolha a peça do seu estoque.",
+            "Salve. O pedido fica Pendente e a administradora conclui.",
+            "Quando ficar Finalizada, a peça sai do seu estoque e entra no da outra revendedora."
+          ]
+        },
+        {
+          "title": "Gerar o recibo de uma venda",
+          "steps": [
+            "Logo depois de criar a venda, a tela de confirmação tem o botão Baixar comprovante (PDF).",
+            "Depois, em Vendas, abra o menu da venda e toque em Baixar comprovante.",
+            "Envie o PDF para a cliente."
+          ]
+        }
+      ]
+    },
+    "status": {
+      "title": "Status e o que significam",
+      "intro": "Cada item muda de status ao longo do caminho. Veja o que cada um quer dizer.",
+      "groups": [
+        {
+          "id": "piece",
+          "title": "Peça",
+          "items": [
+            {
+              "name": "Em estoque",
+              "meaning": "A peça está no estoque central, com a loja. Ainda não foi enviada para nenhuma revendedora."
+            },
+            {
+              "name": "Com a revendedora",
+              "meaning": "O romaneio foi entregue e a peça está no estoque de uma revendedora, pronta para vender."
+            },
+            {
+              "name": "Vendido",
+              "meaning": "A venda foi confirmada. A peça saiu do estoque da revendedora."
+            }
+          ]
+        },
+        {
+          "id": "sale",
+          "title": "Venda",
+          "items": [
+            {
+              "name": "Aguardando confirmação",
+              "meaning": "A venda foi salva, mas ainda não confirmada. As peças continuam no estoque da revendedora."
+            },
+            {
+              "name": "Confirmada",
+              "meaning": "A venda vale e as peças saíram do estoque da revendedora."
+            },
+            {
+              "name": "Pagamento pendente",
+              "meaning": "A venda é parcelada e ainda há parcelas a pagar."
+            },
+            {
+              "name": "Parcelas em atraso",
+              "meaning": "Existe parcela com a data de vencimento já passada e sem pagamento."
+            },
+            {
+              "name": "Paga",
+              "meaning": "Todas as parcelas foram pagas."
+            },
+            {
+              "name": "Cancelada",
+              "meaning": "A venda foi cancelada. Se estava confirmada, as peças voltam ao estoque da revendedora."
+            }
+          ]
+        },
+        {
+          "id": "shipment",
+          "title": "Romaneio (envio de peças para a revendedora)",
+          "items": [
+            {
+              "name": "Pendente",
+              "meaning": "O romaneio foi criado e ainda pode ser editado ou excluído."
+            },
+            {
+              "name": "Aprovado",
+              "meaning": "O envio foi aprovado e vai ser entregue à revendedora."
+            },
+            {
+              "name": "Entregue",
+              "meaning": "A revendedora recebeu. As peças entram no estoque dela."
+            },
+            {
+              "name": "Cancelado",
+              "meaning": "O envio foi cancelado. As peças continuam no estoque central."
+            }
+          ]
+        },
+        {
+          "id": "return",
+          "title": "Devolução",
+          "items": [
+            {
+              "name": "Pendente",
+              "meaning": "A revendedora pediu a devolução e ela ainda pode ser editada ou excluída pela administradora."
+            },
+            {
+              "name": "Aprovada",
+              "meaning": "A administradora aceitou o pedido e está esperando as peças."
+            },
+            {
+              "name": "Devolvida",
+              "meaning": "As peças voltaram ao estoque central e saíram do estoque da revendedora."
+            },
+            {
+              "name": "Cancelada",
+              "meaning": "A devolução foi cancelada. Nada muda no estoque."
+            }
+          ]
+        },
+        {
+          "id": "transfer",
+          "title": "Transferência (entre revendedoras)",
+          "items": [
+            {
+              "name": "Pendente",
+              "meaning": "O pedido foi criado e ainda pode ser editado ou excluído pela administradora."
+            },
+            {
+              "name": "Aprovada",
+              "meaning": "A administradora aceitou o pedido."
+            },
+            {
+              "name": "Finalizada",
+              "meaning": "A peça saiu do estoque de uma revendedora e entrou no da outra."
+            },
+            {
+              "name": "Cancelada",
+              "meaning": "A transferência foi cancelada. Nada muda no estoque."
+            }
+          ]
+        }
+      ]
+    },
+    "faq": {
+      "title": "Perguntas frequentes",
+      "admin": [
+        {
+          "q": "Registrei o lote, mas não achei as peças",
+          "a": "As peças aparecem em Produtos, com o status Em estoque. Se o lote não aparece, confira se o salvamento deu certo (mensagem verde) e atualize a página."
+        },
+        {
+          "q": "Enviei o romaneio, mas a peça não está com a revendedora",
+          "a": "As peças só entram no estoque dela quando o romaneio é marcado como Entregue. Abra Romaneios, toque em Status e escolha Entregue."
+        },
+        {
+          "q": "Não consigo editar ou excluir um romaneio, devolução ou transferência",
+          "a": "Só dá para editar ou excluir enquanto está Pendente. Depois disso, use apenas a mudança de status."
+        },
+        {
+          "q": "O sistema demorou 1 minuto para abrir",
+          "a": "O servidor é gratuito e dorme quando fica parado. No primeiro acesso do dia ele leva até 1 minuto para acordar. Depois fica rápido. É normal."
+        },
+        {
+          "q": "Uma revendedora diz que se cadastrou e não consegue entrar",
+          "a": "O cadastro precisa ser aprovado. Abra Usuárias, aba Aprovações, e aprove como Revendedora."
+        }
+      ],
+      "assistant": [
+        {
+          "q": "Por que não vejo botões de criar ou editar?",
+          "a": "O suporte consulta quase tudo e só altera modelos e produtos. Criar lotes, romaneios e vendas e aprovar cadastros é da administradora."
+        },
+        {
+          "q": "O sistema demorou 1 minuto para abrir",
+          "a": "O servidor é gratuito e dorme quando fica parado. No primeiro acesso do dia ele leva até 1 minuto para acordar. É normal."
+        },
+        {
+          "q": "A revendedora diz que a peça não aparece no estoque dela",
+          "a": "Confira em Romaneios se o envio está como Entregue. Enquanto estiver Pendente ou Aprovado, a peça ainda não entrou no estoque dela."
+        }
+      ],
+      "reseller": [
+        {
+          "q": "Registrei a venda, mas a peça continua no meu estoque",
+          "a": "Falta confirmar a venda. Em Vendas, abra o menu da venda e toque em Confirmar. Só depois disso a peça sai do estoque."
+        },
+        {
+          "q": "O sistema demorou 1 minuto para abrir",
+          "a": "O servidor é gratuito e dorme quando fica parado. No primeiro acesso do dia ele leva até 1 minuto para acordar. Depois fica rápido. É normal."
+        },
+        {
+          "q": "Não aparece nenhuma peça no meu estoque",
+          "a": "As peças chegam por romaneio. Quando a loja marcar o romaneio como Entregue, elas aparecem em Estoque. Veja o status em Romaneios."
+        },
+        {
+          "q": "Errei ao criar uma devolução ou transferência",
+          "a": "Você não consegue editar nem excluir depois de criar. Avise a administradora para corrigir enquanto o pedido está Pendente."
+        },
+        {
+          "q": "Esqueci minha senha",
+          "a": "Na tela de login, toque em Esqueceu sua senha e informe seu e-mail. A administradora aprova e envia um link para você criar uma nova senha."
+        }
+      ]
+    }
+  },
+  "AdminSidebar": {
+    "groupRegisters": "Cadastros",
+    "groupResellers": "Revendedoras",
+    "groupPeople": "Pessoas",
+    "help": "Ajuda",
+    "pending": "Pendências"
+  },
+  "BusinessRules": {
+    "button": "Como funciona?",
+    "buttonLabel": "Como funciona: {topic}",
+    "flowTitle": "Fluxo principal",
+    "fullHelp": "Ver ajuda completa",
+    "topics": {
+      "products": {
+        "title": "Como funcionam os produtos",
+        "description": "Produto é cada peça física, com número de série. Veja como ela nasce e para onde vai.",
+        "anchor": "status-piece",
+        "flow": [
+          "Lote registrado",
+          "Em estoque",
+          "Com a revendedora",
+          "Vendido"
+        ],
+        "rules": [
+          {
+            "label": "Criação",
+            "description": "Produtos não são criados à mão: nascem quando você registra um lote. Cada peça ganha um número de série único."
+          },
+          {
+            "label": "Estoque central",
+            "description": "Peça nova fica Em estoque, com a loja. Ao entregar um romaneio, ela passa para Com a revendedora."
+          },
+          {
+            "label": "Venda",
+            "description": "Quando a revendedora confirma a venda, a peça passa para Vendido."
+          },
+          {
+            "label": "Edição",
+            "description": "Custo e preço podem ser ajustados por quem tem permissão (administradora e suporte)."
+          }
+        ]
+      },
+      "models": {
+        "title": "Como funcionam modelos e categorias",
+        "description": "O modelo é a peça como aparece no catálogo: nome, foto e categoria.",
+        "anchor": "how-it-works",
+        "flow": [
+          "Registrar lote",
+          "Novo modelo (com categoria e foto)",
+          "Lote salvo",
+          "Produtos em estoque"
+        ],
+        "rules": [
+          {
+            "label": "Onde criar",
+            "description": "Modelos são criados na tela de registrar lote, no botão Novo modelo. Aqui você consulta, corrige e exclui."
+          },
+          {
+            "label": "Categoria",
+            "description": "Todo modelo pertence a uma categoria (anel, colar…). Se ela não existir, crie na hora de criar o modelo."
+          },
+          {
+            "label": "Reaproveitar",
+            "description": "Crie o modelo uma vez e use em todos os lotes. O nome e a foto aparecem para todas as peças desse modelo."
+          },
+          {
+            "label": "Exclusão",
+            "description": "Modelo com peças vinculadas não pode ser excluído."
+          }
+        ]
+      },
+      "batches": {
+        "title": "Como funcionam os lotes",
+        "description": "Lote é a chegada de peças de um fornecedor.",
+        "anchor": "how-it-works",
+        "flow": [
+          "Fornecedor",
+          "Modelos do lote",
+          "Lote registrado",
+          "Peças em estoque"
+        ],
+        "rules": [
+          {
+            "label": "Antes de começar",
+            "description": "Cadastre o fornecedor. O modelo e a categoria podem ser criados na própria tela do lote (botão Novo modelo)."
+          },
+          {
+            "label": "Entrada",
+            "description": "Cada item do lote informa modelo, quantidade, custo e preço de venda."
+          },
+          {
+            "label": "Resultado",
+            "description": "Ao salvar, o sistema cria uma peça para cada unidade, com número de série, no status Em estoque."
+          },
+          {
+            "label": "Exclusão",
+            "description": "Excluir um lote também remove as peças criadas por ele. Só é possível se todas ainda estão em estoque: se alguma já foi enviada ou vendida, o sistema recusa."
+          }
+        ]
+      },
+      "returns": {
+        "title": "Como funcionam as devoluções",
+        "description": "Devolução é a revendedora devolvendo peças para a loja.",
+        "anchor": "status-return",
+        "flow": ["Pendente", "Aprovada", "Devolvida"],
+        "rules": [
+          {
+            "label": "Quem faz o quê",
+            "description": "A revendedora cria o pedido. A administradora aprova e conclui."
+          },
+          {
+            "label": "Efeito no estoque",
+            "description": "Ao concluir (Devolvida), as peças voltam ao estoque central e saem do estoque da revendedora."
+          },
+          {
+            "label": "Caminhos",
+            "description": "Pendente vai para Aprovada ou Cancelada. Aprovada vai para Devolvida ou Cancelada. Devolvida e Cancelada encerram o pedido."
+          },
+          {
+            "label": "Edição",
+            "description": "Só dá para editar ou excluir enquanto está Pendente."
+          }
+        ]
+      },
+      "transfers": {
+        "title": "Como funcionam as transferências",
+        "description": "Transferência é passar uma peça de uma revendedora para outra.",
+        "anchor": "status-transfer",
+        "flow": ["Pendente", "Aprovada", "Finalizada"],
+        "rules": [
+          {
+            "label": "Quem faz o quê",
+            "description": "A revendedora cria o pedido escolhendo para quem vai a peça. A administradora aprova e conclui."
+          },
+          {
+            "label": "Efeito no estoque",
+            "description": "Ao finalizar, a peça sai do estoque de uma revendedora e entra no da outra."
+          },
+          {
+            "label": "Caminhos",
+            "description": "Pendente vai para Aprovada ou Cancelada. Aprovada vai para Finalizada ou Cancelada."
+          },
+          {
+            "label": "Edição",
+            "description": "Só dá para editar ou excluir enquanto está Pendente."
+          }
+        ]
+      },
+      "sales": {
+        "title": "Como funcionam as vendas",
+        "description": "A venda liga a revendedora, a cliente, as peças e o pagamento.",
+        "anchor": "status-sale",
+        "flow": [
+          "Aguardando confirmação",
+          "Confirmada",
+          "Pagamento pendente",
+          "Paga"
+        ],
+        "rules": [
+          {
+            "label": "Criar",
+            "description": "Escolha a cliente, as peças do estoque e a forma de pagamento. A venda nasce Aguardando confirmação."
+          },
+          {
+            "label": "Confirmar",
+            "description": "Só depois de confirmada a venda baixa o estoque. Confirmada, não dá mais para trocar as peças."
+          },
+          {
+            "label": "Parcelas",
+            "description": "Em venda parcelada, marque cada parcela como paga. Com todas pagas, a venda fica Paga."
+          },
+          {
+            "label": "Cancelar",
+            "description": "Cancelar uma venda confirmada devolve as peças ao estoque da revendedora."
+          }
+        ]
+      },
+      "shipments": {
+        "title": "Como funcionam os romaneios",
+        "description": "Romaneio é o envio de peças para a revendedora.",
+        "anchor": "status-shipment",
+        "flow": ["Pendente", "Aprovado", "Entregue"],
+        "rules": [
+          {
+            "label": "Criar",
+            "description": "A administradora escolhe a revendedora e as peças que estão em estoque."
+          },
+          {
+            "label": "Efeito no estoque",
+            "description": "Ao marcar como Entregue, as peças entram no estoque da revendedora."
+          },
+          {
+            "label": "Caminhos",
+            "description": "Pendente vai para Aprovado ou Cancelado. Aprovado vai para Entregue ou Cancelado."
+          },
+          {
+            "label": "Edição",
+            "description": "Só dá para editar ou excluir enquanto está Pendente."
+          }
+        ]
+      },
+      "users": {
+        "title": "Como funcionam as usuárias",
+        "description": "Quem se cadastra fica pendente até a administradora aprovar.",
+        "anchor": "how-to",
+        "flow": ["Cadastro", "Pendente", "Aprovada com um papel"],
+        "rules": [
+          {
+            "label": "Aprovação",
+            "description": "Novos cadastros aguardam a administradora, que escolhe o papel: Revendedora, Suporte ou Administradora."
+          },
+          {
+            "label": "Papéis",
+            "description": "Administradora faz tudo. Suporte consulta e edita modelos e produtos. Revendedora cuida do próprio estoque, vendas e clientes."
+          },
+          {
+            "label": "Senha esquecida",
+            "description": "Na aba Esqueci a senha, aprove o pedido, copie o link e envie para a pessoa (pelo WhatsApp, por exemplo)."
+          }
+        ]
+      },
+      "customers": {
+        "title": "Como funcionam as clientes",
+        "description": "Cliente é quem compra da revendedora.",
+        "anchor": "how-to",
+        "flow": ["Cadastro", "Escolhida na venda", "Histórico de compras"],
+        "rules": [
+          {
+            "label": "Cadastro",
+            "description": "Nome e telefone identificam a cliente."
+          },
+          {
+            "label": "Vendas",
+            "description": "Toda venda precisa de uma cliente. Cadastre antes ou na hora de vender."
+          }
+        ]
+      },
+      "suppliers": {
+        "title": "Como funcionam os fornecedores",
+        "description": "Fornecedor é quem vende as peças para a loja.",
+        "anchor": "how-it-works",
+        "flow": ["Fornecedor", "Lote", "Peças em estoque"],
+        "rules": [
+          {
+            "label": "Cadastro",
+            "description": "O fornecedor precisa existir antes de você registrar um lote."
+          },
+          {
+            "label": "Rastreio",
+            "description": "Cada lote guarda de qual fornecedor veio."
+          }
+        ]
+      }
+    }
+  },
+  "GettingStarted": {
+    "title": "Primeiros passos",
+    "description": "Siga a ordem abaixo para colocar o sistema para funcionar.",
+    "progress": "{done} de {total} concluídos",
+    "dismiss": "Dispensar",
+    "dismissLabel": "Dispensar os primeiros passos",
+    "doneBadge": "Feito",
+    "items": {
+      "supplier": {
+        "title": "Cadastrar um fornecedor",
+        "description": "Quem vende as peças para você.",
+        "action": "Ir para Fornecedores"
+      },
+      "model": {
+        "title": "Criar um modelo com foto",
+        "description": "A peça como aparece no catálogo. Crie ao registrar o lote, no botão Novo modelo.",
+        "action": "Ir para Registrar lote",
+        "href": "/home/batches/create"
+      },
+      "batch": {
+        "title": "Registrar um lote",
+        "description": "Ao registrar a chegada, as peças entram em estoque.",
+        "action": "Ir para Lotes"
+      },
+      "reseller": {
+        "title": "Aprovar uma revendedora",
+        "description": "Quem se cadastrou precisa da sua aprovação para entrar.",
+        "action": "Ir para Usuárias"
+      },
+      "shipment": {
+        "title": "Entregar um romaneio",
+        "description": "Envie peças e marque como Entregue: elas entram no estoque da revendedora.",
+        "action": "Ir para Romaneios"
+      },
+      "sale": {
+        "title": "Ter uma venda confirmada",
+        "description": "A revendedora registra e confirma a venda.",
+        "action": "Ir para Vendas"
+      }
+    },
+    "assistantTitle": "Atalhos do suporte",
+    "assistantDescription": "O painel com números é só da administradora. Acesse o que você precisa por aqui.",
+    "assistantHelp": "Abrir Ajuda"
+  },
+  "EmptyStates": {
+    "products": {
+      "title": "Ainda não há produtos",
+      "description": "Produtos são criados ao registrar um lote. Registre a chegada de peças para vê-los aqui.",
+      "action": "Ir para Lotes"
+    },
+    "batches": {
+      "title": "Nenhum lote registrado",
+      "description": "Cadastre um fornecedor antes. O modelo (com foto) você cria na hora, na tela do lote.",
+      "newBatch": "Registrar lote",
+      "suppliers": "Ir para Fornecedores"
+    },
+    "shipments": {
+      "title": "Nenhum romaneio ainda",
+      "description": "Envie peças em estoque para uma revendedora. O romaneio é o envio de peças para a revendedora."
+    },
+    "shipmentsReseller": {
+      "title": "Nenhum romaneio recebido",
+      "description": "Quando a loja enviar peças para você, o romaneio aparece aqui."
+    },
+    "returns": {
+      "title": "Nenhuma devolução",
+      "description": "Aqui aparecem as peças devolvidas à loja."
+    },
+    "returnsReseller": {
+      "title": "Nenhuma devolução",
+      "description": "Para devolver peças à loja, crie um pedido de devolução."
+    },
+    "transfers": {
+      "title": "Nenhuma transferência",
+      "description": "Aqui aparecem as peças passadas de uma revendedora para outra."
+    },
+    "transfersReseller": {
+      "title": "Nenhuma transferência",
+      "description": "Para passar uma peça para outra revendedora, crie uma transferência."
+    },
+    "models": {
+      "title": "Nenhum modelo ainda",
+      "description": "Modelos são criados ao registrar um lote, no botão Novo modelo.",
+      "action": "Registrar lote"
+    },
+    "suppliers": {
+      "title": "Nenhum fornecedor ainda",
+      "description": "Cadastre o fornecedor de quem você compra as peças. Ele é necessário para registrar um lote."
+    },
+    "inventoryReseller": {
+      "title": "Seu estoque está vazio",
+      "description": "Suas peças aparecem aqui quando um romaneio for entregue.",
+      "action": "Ver romaneios"
+    },
+    "help": "Ver a Ajuda",
+    "sales": {
+      "title": "Nenhuma venda registrada",
+      "description": "As vendas aparecem aqui quando as revendedoras registram e confirmam.",
+      "action": "Registrar venda"
+    },
+    "salesReseller": {
+      "title": "Você ainda não registrou vendas",
+      "description": "Registre sua primeira venda: escolha a cliente, as peças do seu estoque e a forma de pagamento. Depois, confirme a venda.",
+      "action": "Registrar venda"
+    },
+    "customers": {
+      "title": "Nenhuma cliente cadastrada",
+      "description": "Cadastre suas clientes para registrar vendas e acompanhar parcelas. Também dá para cadastrar na hora da venda.",
+      "action": "Cadastrar cliente"
+    }
+  },
+  "Confirm": {
+    "cancel": "Cancelar",
+    "confirm": "Confirmar",
+    "back": "Voltar",
+    "passwordApproveTitle": "Aprovar pedido de senha?",
+    "passwordApproveDescription": "O pedido de {name} será aprovado e o link para criar uma nova senha ficará disponível. Depois, copie o link e envie para a pessoa (por exemplo, pelo WhatsApp).",
+    "passwordRejectTitle": "Negar pedido de senha?",
+    "passwordRejectDescription": "O pedido de {name} será negado e nenhum link será gerado. A pessoa terá que pedir de novo.",
+    "approve": "Aprovar",
+    "reject": "Negar",
+    "userApproveTitle": "Aprovar {name} como {role}?",
+    "userApproveDescription": "Depois de aprovada, a pessoa já consegue entrar no sistema.",
+    "userApproveYes": "Aprovar como {role}",
+    "roleAdmin": "Administradora",
+    "roleReseller": "Revendedora",
+    "roleAssistant": "Suporte",
+    "roleExplainTitle": "O que cada papel pode fazer",
+    "roleExplain": {
+      "RESELLER": "Revendedora: vê o próprio estoque, cadastra clientes, registra e confirma vendas, e pede devoluções e transferências.",
+      "ASSISTANT": "Suporte: consulta tudo e edita modelos e produtos. Não cria lotes, romaneios nem vendas e não aprova cadastros.",
+      "ADMIN": "Administradora: faz tudo, inclusive aprovar cadastros e pedidos de senha."
+    },
+    "statusEffectTitle": "O que acontece no estoque",
+    "effects": {
+      "shipment": {
+        "DELIVERED": "Ao marcar como Entregue, as peças entram no estoque da revendedora.",
+        "CANCELLED": "Ao cancelar, as peças continuam no estoque central e o envio é encerrado.",
+        "APPROVED": "Aprovar não muda o estoque. As peças só entram no estoque da revendedora quando o romaneio for Entregue.",
+        "PENDING": "Voltar para Pendente não muda o estoque."
+      },
+      "return": {
+        "RETURNED": "Ao concluir a devolução, as peças voltam ao estoque central e saem do estoque da revendedora.",
+        "CANCELLED": "Ao cancelar, nada muda no estoque e a devolução é encerrada.",
+        "APPROVED": "Aprovar não muda o estoque. As peças só voltam ao estoque central quando a devolução for Devolvida.",
+        "PENDING": "Voltar para Pendente não muda o estoque."
+      },
+      "transfer": {
+        "FINISHED": "Ao concluir a transferência, a peça sai do estoque de {from} e entra no de {to}.",
+        "CANCELLED": "Ao cancelar, nada muda no estoque e a transferência é encerrada.",
+        "APPROVED": "Aprovar não muda o estoque. A peça só troca de revendedora quando a transferência for Finalizada.",
+        "PENDING": "Voltar para Pendente não muda o estoque."
+      }
+    },
+    "deleteBatchTitle": "Excluir lote",
+    "deleteBatchDescription": "O lote de {date} será excluído permanentemente.",
+    "deleteBatchEffect": "Atenção: as peças criadas por este lote também serão removidas. Só é possível excluir se todas ainda estão em estoque; se alguma já foi enviada ou vendida, o sistema recusa.",
+    "statusChangeTitle": "Mudar o status para {status}?",
+    "delete": "Excluir"
+  },
+  "UsersUi": {
+    "title": "Usuárias",
+    "tabAll": "Todas",
+    "tabPending": "Aprovações",
+    "tabPasswords": "Esqueci a senha",
+    "passwordsHelp": "Aprove o pedido, copie o link e envie para a pessoa (ex.: pelo WhatsApp).",
+    "readOnly": "Seu papel (Suporte) só permite consultar usuárias. Aprovações e pedidos de senha são da administradora.",
+    "passwordsEmpty": "Nenhum pedido de senha no momento",
+    "copyLink": "Copiar link para enviar",
+    "approve": "Aprovar",
+    "reject": "Negar",
+    "statusDialogActivateTitle": "Ativar usuária",
+    "statusDialogDisableTitle": "Desativar usuária",
+    "statusDialogActivate": "Tem certeza que deseja ativar {name}? Ela poderá entrar no sistema.",
+    "statusDialogDisable": "Tem certeza que deseja desativar {name}? Ela não conseguirá mais entrar no sistema."
+  },
+  "HelpMenu": {
+    "link": "Ajuda"
+  },
+  "TransfersTable": {
+    "date": "Data da transferência",
+    "product": "Peça",
+    "from": "De",
+    "to": "Para",
+    "status": "Status",
+    "actions": "Ações",
+    "edit": "Editar",
+    "info": "Infos",
+    "statusAction": "Status",
+    "delete": "Excluir",
+    "managementTitle": "Gerenciamento de transferências",
+    "managementDescription": "Acompanhe as peças passadas entre revendedoras",
+    "filters": "Filtros",
+    "noTransfersFound": "Nenhuma transferência encontrada",
+    "page": "Página {current} de {total}",
+    "previousPage": "Página anterior",
+    "nextPage": "Próxima página",
+    "invalidDate": "Data inválida",
+    "statuses": {
+      "PENDING": "Pendente",
+      "APPROVED": "Aprovada",
+      "FINISHED": "Finalizada",
+      "CANCELLED": "Cancelada"
+    },
+    "createTitle": "Nova transferência",
+    "createDescription": "Passe uma peça do seu estoque para outra revendedora.",
+    "createDescriptionAdmin": "Escolha de qual revendedora sai a peça, para qual vai e qual peça é.",
+    "donor": "De qual revendedora",
+    "selectDonor": "Selecionar revendedora",
+    "searchDonor": "Buscar revendedora...",
+    "noDonorFound": "Nenhuma revendedora encontrada.",
+    "receiver": "Para qual revendedora",
+    "selectReceiver": "Selecionar revendedora",
+    "searchReceiver": "Buscar revendedora...",
+    "noReceiverFound": "Nenhuma revendedora encontrada.",
+    "selectProduct": "Selecionar peça do estoque",
+    "searchProduct": "Buscar peça...",
+    "noProductFound": "Nenhuma peça encontrada.",
+    "noStockHint": "Você não tem peças no estoque para transferir.",
+    "pickDonorFirst": "Escolha primeiro de qual revendedora sai a peça.",
+    "errProduct": "Selecione uma peça",
+    "errDonor": "Selecione a revendedora de origem",
+    "errReceiver": "Selecione para qual revendedora vai a peça",
+    "errSame": "A revendedora de destino deve ser diferente da de origem",
+    "create": "Criar transferência",
+    "cancel": "Cancelar",
+    "editStatusTitle": "Editar status da transferência",
+    "selectStatus": "Selecione o status",
+    "save": "Salvar",
+    "deleteTitle": "Excluir transferência",
+    "deleteWarning": "A transferência será excluída permanentemente.",
+    "deleteQuestion": "Tem certeza que deseja excluir a transferência da peça {serial} de {from} para {to}?",
+    "delete2": "Excluir",
+    "onlyPendingHint": "Só é possível editar ou excluir enquanto está Pendente."
   }
 }

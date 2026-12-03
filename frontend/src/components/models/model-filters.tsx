@@ -10,9 +10,9 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { Label } from '@/components/ui/label'
+import { FieldLabel } from '@/components/ui/field'
 import { X } from 'lucide-react'
-import { Category, ProductModel } from '@/lib/api-types'
+import { Category } from '@/lib/api-types'
 import { useTranslations } from 'next-intl'
 
 type ModelFilterProp = {
@@ -71,35 +71,38 @@ export function ModelFilters({
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         <div className="space-y-2">
-          <Label htmlFor="model-id-filter" className="text-xs sm:text-sm">
+          <FieldLabel htmlFor="model-id-filter" className="text-xs sm:text-sm">
             {t('id')}
-          </Label>
+          </FieldLabel>
           <Input
             id="model-id-filter"
             type="text"
             placeholder={t('idPlaceholder')}
             value={filters.name || ''}
             onChange={(e) => updateFilter('id', e.target.value)}
-            className="h-9 text-xs sm:h-10 sm:text-sm"
+            className="h-11 text-base md:h-10 md:text-sm"
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="model-name-filter" className="text-xs sm:text-sm">
+          <FieldLabel
+            htmlFor="model-name-filter"
+            className="text-xs sm:text-sm"
+          >
             {t('modelName')}
-          </Label>
+          </FieldLabel>
           <Input
             id="model-name-filter"
             type="text"
             placeholder={t('modelNamePlaceholder')}
             value={filters.name || ''}
             onChange={(e) => updateFilter('name', e.target.value)}
-            className="h-9 text-xs sm:h-10 sm:text-sm"
+            className="h-11 text-base md:h-10 md:text-sm"
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="category-filter" className="text-xs sm:text-sm">
+          <FieldLabel htmlFor="category-filter" className="text-xs sm:text-sm">
             {t('category')}
-          </Label>
+          </FieldLabel>
           <Select
             value={filters.categoryName || ''}
             onValueChange={(value) =>
@@ -127,12 +130,13 @@ export function ModelFilters({
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="suggested-price" className="text-xs sm:text-sm">
+          <FieldLabel htmlFor="suggested-price" className="text-xs sm:text-sm">
             {t('suggestedPrice')}
-          </Label>
+          </FieldLabel>
           <Input
             id="suggested-price"
             type="number"
+            inputMode="decimal"
             placeholder={t('pricePlaceholder')}
             step="0.01"
             min="0"
@@ -141,7 +145,7 @@ export function ModelFilters({
               const value = e.target.value ? Number(e.target.value) : undefined
               updateFilter('suggestedPrice', value)
             }}
-            className="h-9 text-xs sm:h-10 sm:text-sm"
+            className="h-11 text-base md:h-10 md:text-sm"
           />
         </div>
       </div>

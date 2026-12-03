@@ -1,12 +1,14 @@
 import { GetBatchDto } from '@/modules/batch/application/dtos/get-batch.dto'
 import { GetBatchProductDto } from '@/modules/batch/application/dtos/get-batch-product.dto'
 import { Currency } from '@/shared/common/value-object/currency.vo'
-import { Batch } from '@/modules/batch/domain/entities/batch.entity'
 import { BatchRepository } from '@/modules/batch/domain/repositories/batch.repository'
+import { ModelName } from '@/modules/product-model/domain/value-objects/model-name.vo'
 import { ProductModelRepository } from '@/modules/product-model/domain/repositories/product-model.repository'
+import { Product } from '@/modules/product/domain/entities/product.entity'
 import { ProductRepository } from '@/modules/product/domain/repositories/product.repository'
 import { SupplierRepository } from '@/modules/supplier/domain/repositories/supplier.repository'
 import { Injectable, Inject } from '@nestjs/common'
+import { UUID } from 'crypto'
 
 @Injectable()
 export class GetAllBatchUseCase {
@@ -23,23 +25,36 @@ export class GetAllBatchUseCase {
 
   async execute(): Promise<GetBatchDto[]> {
     const batches = await this.batchRepository.findAll()
-    // Busca todos os fornecedores
-    const supplierIds = [...new Set(batches.map(b => b.supplierId))]
-  const suppliers = await this.supplierRepository.findManyByIds(supplierIds)
-  const supplierMap = new Map(suppliers.map(s => [s.id, s]))
+    if (batches.length === 0) return []
 
-    // Busca todos os models para mapear nomes
-    const allModelIds: string[] = []
-    // Monta o DTO de cada batch
-    return await Promise.all(batches.map(async batch => {
-      const products = await this.productRepository.findByBatchId(batch.id)
-      products.forEach(p => allModelIds.push(p.modelId))
-      // Busca os models dos produtos desse batch
-      const models = await this.productModelRepository.findManyByIds(products.map(p => p.modelId))
-      const modelMap = new Map(models.map(m => [m.id, m]))
+    const supplierIds = [...new Set(batches.map((b) => b.supplierId))]
+    const batchIds = batches.map((b) => b.id)
 
-      const items = products.map(p => {
-        const modelNameObj = modelMap.get(p.modelId)?.name
+    // Uma consulta para todos os lotes (em vez de uma por lote).
+    const [suppliers, allProducts] = await Promise.all([
+      this.supplierRepository.findManyByIds(supplierIds),
+      this.productRepository.findByBatchIds(batchIds)
+    ])
+    const supplierMap = new Map(suppliers.map((s) => [s.id, s]))
+
+    const modelIds = [...new Set(allProducts.map((p) => p.modelId))]
+    const models =
+      modelIds.length > 0
+        ? await this.productModelRepository.findManyByIds(modelIds)
+        : []
+    const modelMap = new Map(models.map((m) => [m.id, m]))
+
+    const productsByBatch = new Map<UUID, Product[]>()
+    for (const product of allProducts) {
+      const list = productsByBatch.get(product.batchId) ?? []
+      list.push(product)
+      productsByBatch.set(product.batchId, list)
+    }
+
+    return batches.map((batch) => {
+      const products = productsByBatch.get(batch.id) ?? []
+
+      const items = products.map((p) => {
         const item = new GetBatchProductDto(
           p.id,
           p.serialNumber,
@@ -49,30 +64,27 @@ export class GetAllBatchUseCase {
           p.salePrice,
           p.status
         )
-        item.modelName = modelNameObj ?? new (Object.getPrototypeOf(item).constructor.ModelName)('')
+        item.modelName =
+          modelMap.get(p.modelId)?.name ?? new ModelName('Sem modelo')
         item.quantity = 1
         return item
       })
 
-      // Total de itens e custo
-      const totalItems = products.length
-      // Soma unitCost de todos os produtos
-      const totalCostValue = products.reduce((acc, p) => acc + Number(p.unitCost.getValue()), 0)
-  const totalCost = new Currency(totalCostValue.toFixed(2))
-
-      function getSupplierName(supplier?: { name?: { getValue?: () => string } }) {
-        return supplier?.name?.getValue?.() || ''
-      }
+      const totalCostValue = products.reduce(
+        (acc, p) => acc + Number(p.unitCost.getValue()),
+        0
+      )
 
       return {
         id: batch.id,
         arrivalDate: batch.arrivalDate,
         supplierId: batch.supplierId,
-        supplierName: getSupplierName(supplierMap.get(batch.supplierId)),
-        totalItems,
-        totalCost,
+        supplierName:
+          supplierMap.get(batch.supplierId)?.name?.getValue?.() || '',
+        totalItems: products.length,
+        totalCost: new Currency(totalCostValue.toFixed(2)),
         items
       }
-    }))
+    })
   }
 }

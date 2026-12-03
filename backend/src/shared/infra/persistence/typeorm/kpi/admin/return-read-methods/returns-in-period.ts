@@ -17,7 +17,11 @@ export async function returnsInPeriod(
 ): Promise<ReturnsInPeriodDto> {
   const qb = returnRepo
     .createQueryBuilder('return')
-    .innerJoin(UserTypeOrmEntity, 'user', 'user.id = return.reseller_id')
+    .innerJoin(
+      UserTypeOrmEntity,
+      'user',
+      'user.id = CAST(return.reseller_id AS uuid)'
+    )
     .select([
       'return.id as "id"',
       'user.id as "resellerId"',
@@ -51,7 +55,9 @@ export async function returnsInPeriod(
       'productModel',
       'productModel.id = product.model_id'
     )
-    .where('product.id IN (:...productIds)', { productIds: allProductIds })
+    .where('product.id IN (:...productIds)', {
+      productIds: allProductIds
+    })
     .select([
       'product.id as "productId"',
       'productModel.id as "productModelId"',

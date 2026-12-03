@@ -1,14 +1,6 @@
 import { useState } from 'react'
 import { Input } from '@/components/ui/input'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
-import { ReturnStatus } from '@/lib/api-types'
 import { X, ChevronDownIcon } from 'lucide-react'
 import { Calendar } from '@/components/ui/calendar'
 import {
@@ -16,6 +8,7 @@ import {
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover'
+import { FieldLabel } from '@/components/ui/field'
 import { ptBR } from 'date-fns/locale'
 
 export type BatchFiltersType = {
@@ -28,7 +21,7 @@ type BatchFiltersProps = {
   initialFilters?: BatchFiltersType
 }
 
-const statusOptions = [
+const _statusOptions = [
   { value: 'PENDING', label: 'Pendente' },
   { value: 'APPROVED', label: 'Aprovado' },
   { value: 'RETURNED', label: 'Devolvido' },
@@ -56,7 +49,7 @@ export function BatchesFilters({
   }
 
   return (
-    <div className="rounded-md border p-4">
+    <div className="rounded-md border p-4 mb-4">
       <div className="mb-4 flex items-center justify-between">
         <h3 className="text-sm font-medium">Filtros</h3>
         <Button
@@ -71,7 +64,7 @@ export function BatchesFilters({
       </div>
       <div className="flex gap-4">
         <div className="w-80 space-y-2">
-          <label className="block text-xs font-medium">Fornecedor</label>
+          <FieldLabel className="text-xs">Fornecedor</FieldLabel>
           <Input
             placeholder="Nome do fornecedor"
             value={filters.supplier || ''}
@@ -79,7 +72,7 @@ export function BatchesFilters({
           />
         </div>
         <div className="w-fit space-y-2">
-          <label className="block text-xs font-medium">Data da chegada</label>
+          <FieldLabel className="text-xs">Data da chegada</FieldLabel>
           <Popover>
             <PopoverTrigger asChild>
               <Button

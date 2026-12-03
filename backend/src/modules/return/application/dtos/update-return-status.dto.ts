@@ -1,6 +1,6 @@
-import { ReturnStatus } from "@/modules/return/domain/enums/return-status.enum"
-import { ApiProperty } from "@nestjs/swagger"
-import { IsNotEmpty } from "class-validator"
+import { ReturnStatus } from '@/modules/return/domain/enums/return-status.enum'
+import { ApiProperty } from '@nestjs/swagger'
+import { IsEnum, IsNotEmpty } from 'class-validator'
 
 export class UpdateReturnStatusDto {
   @ApiProperty({
@@ -9,6 +9,7 @@ export class UpdateReturnStatusDto {
     enum: ReturnStatus,
     required: true
   })
+  @IsEnum(ReturnStatus)
   @IsNotEmpty()
   status: ReturnStatus
 }

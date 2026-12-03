@@ -1,4 +1,5 @@
 import { Button } from '@/components/ui/button'
+import { ButtonGroup } from '@/components/ui/button-group'
 import {
   Card,
   CardHeader,
@@ -44,16 +45,15 @@ import {
   GetAllReturnsResponse,
   GetOneReturnResponse
 } from '@/hooks/use-returns'
-import { useGetProducts } from '@/hooks/use-products'
-import { Badge } from '@/components/ui/badge'
 import { ReturnProductsList } from '@/components/returns/return-products-list'
 import { useLocale, useTranslations } from 'next-intl'
+import { isEditableStatus } from '@/lib/permissions'
 
 type ReturnsTableProps = {
   returns: GetAllReturnsResponse
-  onEdit: (ret: GetOneReturnResponse) => void
-  onEditStatus: (ret: GetOneReturnResponse) => void
-  onDelete: (ret: GetOneReturnResponse) => void
+  onEdit?: (ret: GetOneReturnResponse) => void
+  onEditStatus?: (ret: GetOneReturnResponse) => void
+  onDelete?: (ret: GetOneReturnResponse) => void
   returnsPerPage?: number
 }
 
@@ -66,11 +66,13 @@ export function ReturnsTable({
 }: ReturnsTableProps) {
   const locale = useLocale()
   const t = useTranslations('ReturnsTable')
+  const showActions = Boolean(onEdit || onEditStatus || onDelete)
+  const columnCount = showActions ? 5 : 4
   const [filters, setFilters] = useState<ReturnFiltersType>({})
   const [isFiltersVisible, setIsFiltersVisible] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
-  const [isProductDialogOpen, setIsProductDialogOpen] = useState(false)
-  const [selectedReturn, setSelectedReturn] =
+  const [_isProductDialogOpen, _setIsProductDialogOpen] = useState(false)
+  const [_selectedReturn, _setSelectedReturn] =
     useState<GetOneReturnResponse | null>(null)
 
   const filteredReturns = returns.filter((ret) => {
@@ -109,7 +111,7 @@ export function ReturnsTable({
       return format(parseISO(dateString), 'P', {
         locale: locale === 'en' ? enUS : ptBR
       })
-    } catch (error) {
+    } catch (_error) {
       return t('invalidDate')
     }
   }
@@ -185,19 +187,19 @@ export function ReturnsTable({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="min-w-[130px]">
+                    <TableHead className="min-w-32.5">
                       {t('returnDate')}
                     </TableHead>
-                    <TableHead className="min-w-[150px]">
+                    <TableHead className="min-w-37.5">
                       {t('reseller')}
                     </TableHead>
                     <TableHead className="min-w-20">{t('products')}</TableHead>
-                    <TableHead className="min-w-[100px]">
-                      {t('status')}
-                    </TableHead>
-                    <TableHead className="min-w-[100px] text-right">
-                      {t('actions')}
-                    </TableHead>
+                    <TableHead className="min-w-25">{t('status')}</TableHead>
+                    {showActions && (
+                      <TableHead className="min-w-25 text-right">
+                        {t('actions')}
+                      </TableHead>
+                    )}
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -219,58 +221,85 @@ export function ReturnsTable({
                           </TableCell>
                           <TableCell>{formatStatus(ret.status)}</TableCell>
 
-                          <TableCell className="text-right">
-                            <DropdownMenu modal={false}>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="sm">
-                                  <Ellipsis />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuLabel>
-                                  <div className="flex items-center">
-                                    <Pencil className="mr-2 h-4 w-4" />
-                                    {t('edit')}
-                                  </div>
-                                </DropdownMenuLabel>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                  onClick={() => onEdit(ret)}
-                                  disabled={ret.status !== 'PENDING'}
-                                >
-                                  <FilePen className="mr-2 h-4 w-4" />
-                                  {t('info')}
-                                </DropdownMenuItem>
-                                <DropdownMenuItem
-                                  onClick={() => onEditStatus(ret)}
-                                >
-                                  <FilePen className="mr-2 h-4 w-4" />
-                                  {t('statusAction')}
-                                </DropdownMenuItem>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                  className="text-text-destructive"
-                                  onClick={() => onDelete(ret)}
-                                >
-                                  <Trash2 className="mr-2 h-4 w-4" />
-                                  {t('delete')}
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
+                          {showActions && (
+                            <TableCell className="text-right">
+                              <DropdownMenu modal={false}>
+                                <DropdownMenuTrigger asChild>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="min-h-11 min-w-11"
+                                    aria-label={t('actions')}
+                                  >
+                                    <Ellipsis />
+                                  </Button>
+                                </DropdownMenuTrigger>
+                                <DropdownMenuContent align="end">
+                                  <DropdownMenuLabel>
+                                    <div className="flex items-center">
+                                      <Pencil className="mr-2 h-4 w-4" />
+                                      {t('edit')}
+                                    </div>
+                                  </DropdownMenuLabel>
+                                  <DropdownMenuSeparator />
+                                  {onEdit && (
+                                    <DropdownMenuItem
+                                      onClick={() => onEdit(ret)}
+                                      disabled={!isEditableStatus(ret.status)}
+                                    >
+                                      <FilePen className="mr-2 h-4 w-4" />
+                                      {t('info')}
+                                    </DropdownMenuItem>
+                                  )}
+                                  {onEditStatus && (
+                                    <DropdownMenuItem
+                                      onClick={() => onEditStatus(ret)}
+                                    >
+                                      <FilePen className="mr-2 h-4 w-4" />
+                                      {t('statusAction')}
+                                    </DropdownMenuItem>
+                                  )}
+                                  {onDelete && (
+                                    <>
+                                      <DropdownMenuSeparator />
+                                      <DropdownMenuItem
+                                        className="text-text-destructive"
+                                        onClick={() => onDelete(ret)}
+                                        disabled={!isEditableStatus(ret.status)}
+                                      >
+                                        <Trash2 className="mr-2 h-4 w-4" />
+                                        {t('delete')}
+                                      </DropdownMenuItem>
+                                    </>
+                                  )}
+                                  {!isEditableStatus(ret.status) && (
+                                    <p className="text-muted-foreground max-w-52 px-2 py-1.5 text-xs">
+                                      {t('onlyPendingHint')}
+                                    </p>
+                                  )}
+                                </DropdownMenuContent>
+                              </DropdownMenu>
+                            </TableCell>
+                          )}
                         </TableRow>
                       ))}
                       {Array.from({
                         length: emptyRows > 0 ? emptyRows : 0
                       }).map((_, idx) => (
                         <TableRow key={`empty-${idx}`}>
-                          <TableCell colSpan={6} style={{ height: 57 }} />
+                          <TableCell
+                            colSpan={columnCount}
+                            style={{ height: 57 }}
+                          />
                         </TableRow>
                       ))}
                     </>
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={6} className="h-24 text-center">
+                      <TableCell
+                        colSpan={columnCount}
+                        className="h-24 text-center"
+                      >
                         {t('noReturnsFound')}
                       </TableCell>
                     </TableRow>
@@ -283,30 +312,34 @@ export function ReturnsTable({
                 <div className="text-sm">
                   {t('page', { current: currentPage, total: totalPages })}
                 </div>
-                <div className="flex items-center space-x-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setCurrentPage((prev) => Math.max(prev - 1, 1))
-                    }
-                    disabled={currentPage === 1}
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                    <span className="sr-only">{t('previousPage')}</span>
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                    }
-                    disabled={currentPage === totalPages}
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                    <span className="sr-only">{t('nextPage')}</span>
-                  </Button>
-                </div>
+                <ButtonGroup>
+                  <ButtonGroup>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setCurrentPage((prev) => Math.max(prev - 1, 1))
+                      }
+                      disabled={currentPage === 1}
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                      <span className="sr-only">{t('previousPage')}</span>
+                    </Button>
+                  </ButtonGroup>
+                  <ButtonGroup>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setCurrentPage((prev) => Math.min(prev + 1, totalPages))
+                      }
+                      disabled={currentPage === totalPages}
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                      <span className="sr-only">{t('nextPage')}</span>
+                    </Button>
+                  </ButtonGroup>
+                </ButtonGroup>
               </div>
             )}
           </CardContent>

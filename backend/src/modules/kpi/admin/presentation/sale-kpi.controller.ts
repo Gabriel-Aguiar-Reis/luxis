@@ -18,7 +18,6 @@ import { ParamsWithMandatoryPeriodDto } from '@/shared/common/dtos/params-with-m
 import { TotalBillingReturnDto } from '@/modules/kpi/admin/application/dtos/sale/total-billing-return.dto'
 import { GetTotalBillingByBatchIdUseCase } from '@/modules/kpi/admin/application/use-cases/sale/get-total-billing-by-batch-id-kpi.use-case'
 import { GetTotalBillingInPeriodUseCase } from '@/modules/kpi/admin/application/use-cases/sale/get-total-billing-in-period-kpi.use-case'
-import { CacheKey, CacheTTL } from '@nestjs/cache-manager'
 import { ApiBody } from '@nestjs/swagger'
 import { SalesInPeriodDto } from '@/modules/kpi/admin/application/dtos/sale/sales-in-period.dto'
 import { GetSalesAggregatedByDayUseCase } from '@/modules/kpi/admin/application/use-cases/sale/get-sales-aggregated-by-day-kpi.use-case'
@@ -54,8 +53,6 @@ export class AdminSaleKpiController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
-  @CacheTTL(60)
-  @CacheKey('sales-by-reseller-id')
   @HttpCode(200)
   @Get('resellers/:id')
   async getSalesByResellerId(
@@ -78,8 +75,6 @@ export class AdminSaleKpiController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
-  @CacheTTL(60)
-  @CacheKey('total-sales-by-reseller-id')
   @HttpCode(200)
   @Get('resellers/:id/total')
   async getTotalSalesByResellerId(
@@ -102,8 +97,6 @@ export class AdminSaleKpiController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
-  @CacheTTL(60)
-  @CacheKey('sales-in-period')
   @HttpCode(200)
   @Get()
   async getSalesInPeriod(@Query() qParams: ParamsWithMandatoryPeriodDto) {
@@ -123,8 +116,6 @@ export class AdminSaleKpiController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
-  @CacheTTL(60)
-  @CacheKey('total-sales-in-period')
   @HttpCode(200)
   @Get('total')
   async getTotalSalesInPeriod(@Query() qParams: ParamsWithMandatoryPeriodDto) {
@@ -144,8 +135,6 @@ export class AdminSaleKpiController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
-  @CacheTTL(60)
-  @CacheKey('sales-aggregated-by-day')
   @HttpCode(200)
   @Get('aggregated-by-day')
   async getSalesAggregatedByDay(
@@ -167,8 +156,6 @@ export class AdminSaleKpiController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
-  @CacheTTL(60)
-  @CacheKey('sales-by-reseller')
   @HttpCode(200)
   @Get('resellers')
   async getSalesByReseller(@Query() qParams: ParamsDto) {
@@ -188,8 +175,6 @@ export class AdminSaleKpiController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
-  @CacheTTL(60)
-  @CacheKey('total-sales-by-reseller')
   @HttpCode(200)
   @Get('resellers/total')
   async getTotalSalesByReseller(@Query() qParams: ParamsDto) {
@@ -208,8 +193,6 @@ export class AdminSaleKpiController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
-  @CacheTTL(60)
-  @CacheKey('total-billing-by-batch-id')
   @HttpCode(200)
   @Get('billing/batch/:id')
   async getTotalBillingByBatchId(@Param('id') id: UUID) {
@@ -229,8 +212,6 @@ export class AdminSaleKpiController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
-  @CacheTTL(60)
-  @CacheKey('total-billing-by-reseller-id')
   @HttpCode(200)
   @Get('billing/resellers/:resellerId')
   async getTotalBillingByResellerId(
@@ -253,8 +234,6 @@ export class AdminSaleKpiController {
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
-  @CacheTTL(60)
-  @CacheKey('total-billing-by-period')
   @HttpCode(200)
   @Get('billing/period')
   async getTotalBillingByPeriod(

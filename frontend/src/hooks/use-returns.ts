@@ -13,6 +13,7 @@ import type {
   UpdateReturnStatusDto as OrvalUpdateReturnStatusDto
 } from '@/api/model'
 import { queryKeys } from '@/lib/query-keys'
+import { unwrapResponse } from '@/lib/unwrap-response'
 import { QueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -29,7 +30,7 @@ export function useGetReturns() {
   })
   return {
     ...result,
-    data: (result.data as any)?.data as GetAllReturnDto[] | undefined
+    data: unwrapResponse<GetAllReturnDto[]>(result.data)
   }
 }
 
@@ -38,9 +39,14 @@ export function useCreateReturn(queryClient: QueryClient) {
 
   const mutation = useCreateReturnRaw({
     mutation: {
-      onSuccess: () => {
+      onSuccess: async () => {
         toast.success(t('createSuccess'))
-        queryClient.invalidateQueries({ queryKey: queryKeys.returns.all() })
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.returns.all()
+          }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() })
+        ])
       },
       onError: (e: Error) => {
         toast.error(
@@ -62,9 +68,14 @@ export function useDeleteReturn(queryClient: QueryClient) {
 
   const mutation = useDeleteReturnRaw({
     mutation: {
-      onSuccess: () => {
+      onSuccess: async () => {
         toast.success(t('deleteSuccess'))
-        queryClient.invalidateQueries({ queryKey: queryKeys.returns.all() })
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.returns.all()
+          }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() })
+        ])
       },
       onError: (e: Error) => {
         toast.error(
@@ -86,9 +97,14 @@ export function useUpdateReturn(queryClient: QueryClient) {
 
   const mutation = useUpdateReturnRaw({
     mutation: {
-      onSuccess: () => {
+      onSuccess: async () => {
         toast.success(t('updateSuccess'))
-        queryClient.invalidateQueries({ queryKey: queryKeys.returns.all() })
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.returns.all()
+          }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() })
+        ])
       },
       onError: (e: Error) => {
         toast.error(
@@ -112,9 +128,14 @@ export function useUpdateReturnStatus(queryClient: QueryClient) {
 
   const mutation = useUpdateReturnStatusRaw({
     mutation: {
-      onSuccess: () => {
+      onSuccess: async () => {
         toast.success(t('updateStatusSuccess'))
-        queryClient.invalidateQueries({ queryKey: queryKeys.returns.all() })
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.returns.all()
+          }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() })
+        ])
       },
       onError: (e: Error) => {
         toast.error(

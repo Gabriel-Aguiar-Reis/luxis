@@ -6,13 +6,15 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import { useForm } from 'react-hook-form'
-import { Label } from '@/components/ui/label'
-import { CreateTransferDto } from '@/hooks/use-transfers'
+import { useForm, useWatch } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
+import { FieldLabel } from '@/components/ui/field'
 import { useGetUsers } from '@/hooks/use-users'
 import { useGetInventoryById } from '@/hooks/use-inventory'
 import * as React from 'react'
 import { Button } from '@/components/ui/button'
+import { ButtonGroup } from '@/components/ui/button-group'
 import {
   Command,
   CommandEmpty,
@@ -27,11 +29,7 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover'
 import { ChevronsUpDown, Square, SquareCheck } from 'lucide-react'
-import {
-  GetInventoryByIdProduct,
-  ReturnProductDto,
-  User
-} from '@/lib/api-types'
+import { GetInventoryByIdProduct } from '@/lib/api-types'
 import { useState } from 'react'
 import { CreateReturnDto } from '@/hooks/use-returns'
 import {
@@ -43,6 +41,16 @@ import {
   TableRow
 } from '@/components/ui/table'
 import { useTranslations } from 'next-intl'
+import { useAuthStore } from '@/stores/use-auth-store'
+
+const returnSchema = z.object({
+  resellerId: z.string().trim().min(1, 'Selecione uma revendedora'),
+  items: z
+    .array(z.string().trim().min(1))
+    .min(1, 'Selecione ao menos um produto')
+})
+
+type ReturnFormValues = z.infer<typeof returnSchema>
 
 export function ReturnCreateDialog({
   isOpen,
@@ -54,7 +62,16 @@ export function ReturnCreateDialog({
   onCreate: (dto: CreateReturnDto) => void
 }) {
   const t = useTranslations('ReturnCreateDialog')
-  const { handleSubmit, reset, setValue, watch } = useForm<CreateReturnDto>({
+  const {
+    control,
+    handleSubmit,
+    reset,
+    setValue,
+    formState: { errors, isSubmitting }
+  } = useForm<ReturnFormValues>({
+    resolver: zodResolver(returnSchema),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
     defaultValues: {
       resellerId: '',
       items: []
@@ -62,11 +79,20 @@ export function ReturnCreateDialog({
   })
 
   const [openFrom, setOpenFrom] = React.useState(false)
-  const [openTo, setOpenTo] = React.useState(false)
+  const [_openTo, _setOpenTo] = React.useState(false)
   const [openProduct, setOpenProduct] = React.useState(false)
 
-  const resellerId = watch('resellerId')
-  const items = watch('items')
+  const resellerId = useWatch({ control, name: 'resellerId' })
+  const items = useWatch({ control, name: 'items' }) ?? []
+
+  // A revendedora devolve do próprio estoque: não precisa escolher quem é.
+  const currentUser = useAuthStore((state) => state.user)
+  const isReseller = currentUser?.role === 'RESELLER'
+  React.useEffect(() => {
+    if (isOpen && isReseller && currentUser?.id) {
+      setValue('resellerId', currentUser.id, { shouldValidate: false })
+    }
+  }, [isOpen, isReseller, currentUser?.id, setValue])
 
   const { data: users } = useGetUsers()
   const resellers = React.useMemo(
@@ -113,11 +139,12 @@ export function ReturnCreateDialog({
   }, [items, productsWithModel])
 
   const [searchFromValue, setSearchFromValue] = useState('')
-  const [searchToValue, setSearchToValue] = useState('')
+  const [_searchToValue, _setSearchToValue] = useState('')
   const [searchProductValue, setSearchProductValue] = useState('')
 
-  const onSubmit = (data: CreateReturnDto) => {
-    onCreate(data)
+  const onSubmit = (data: ReturnFormValues) => {
+    const dto: CreateReturnDto = data
+    onCreate(dto)
     onClose()
     reset()
   }
@@ -129,7 +156,7 @@ export function ReturnCreateDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[600px]">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-150">
         <form onSubmit={handleSubmit(onSubmit)}>
           <DialogHeader>
             <DialogTitle>{t('title')}</DialogTitle>
@@ -138,72 +165,83 @@ export function ReturnCreateDialog({
 
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {/* Revendedor */}
-              <div className="space-y-2">
-                <Label>{t('reseller')}</Label>
-                <Popover open={openFrom} onOpenChange={setOpenFrom}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={openFrom}
-                      className="w-full justify-between"
-                    >
-                      {resellerId
-                        ? selectedInventory?.resellerName
-                        : t('selectReseller')}
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-full p-0">
-                    <Command shouldFilter={false}>
-                      <CommandInput
-                        placeholder={t('searchReseller')}
-                        value={searchFromValue}
-                        onValueChange={setSearchFromValue}
-                      />
-                      <CommandList>
-                        <CommandEmpty>{t('noResellersFound')}</CommandEmpty>
-                        <CommandGroup>
-                          {resellers
-                            .filter((reseller) => {
-                              if (!searchFromValue) return true
-                              const name =
-                                `${reseller.name?.value || ''} ${reseller.surname?.value || ''}`.toLowerCase()
-                              return name.includes(
-                                searchFromValue.toLowerCase()
-                              )
-                            })
-                            .map((reseller) => (
-                              <CommandItem
-                                className="flex justify-between"
-                                key={reseller.id}
-                                value={reseller.id}
-                                onSelect={(value) => {
-                                  setValue('resellerId', value)
-                                  setValue('items', [])
-                                  setOpenFrom(false)
-                                  setSearchFromValue('')
-                                }}
-                              >
-                                {`${reseller.name?.value} ${reseller.surname?.value}` ||
-                                  reseller.id}
-                                {resellerId === reseller.id ? (
-                                  <SquareCheck className={'h-4 w-4'} />
-                                ) : (
-                                  <Square className={'h-4 w-4'} />
-                                )}
-                              </CommandItem>
-                            ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-              </div>
+              {/* Revendedora (só a administradora escolhe) */}
+              {!isReseller && (
+                <div className="space-y-2">
+                  <FieldLabel>{t('reseller')}</FieldLabel>
+                  <Popover open={openFrom} onOpenChange={setOpenFrom}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        role="combobox"
+                        aria-expanded={openFrom}
+                        className="w-full justify-between"
+                      >
+                        {resellerId
+                          ? selectedInventory?.resellerName
+                          : t('selectReseller')}
+                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-full p-0">
+                      <Command shouldFilter={false}>
+                        <CommandInput
+                          placeholder={t('searchReseller')}
+                          value={searchFromValue}
+                          onValueChange={setSearchFromValue}
+                        />
+                        <CommandList>
+                          <CommandEmpty>{t('noResellersFound')}</CommandEmpty>
+                          <CommandGroup>
+                            {resellers
+                              .filter((reseller) => {
+                                if (!searchFromValue) return true
+                                const name =
+                                  `${reseller.name?.value || ''} ${reseller.surname?.value || ''}`.toLowerCase()
+                                return name.includes(
+                                  searchFromValue.toLowerCase()
+                                )
+                              })
+                              .map((reseller) => (
+                                <CommandItem
+                                  className="flex justify-between"
+                                  key={reseller.id}
+                                  value={reseller.id}
+                                  onSelect={(value) => {
+                                    setValue('resellerId', value, {
+                                      shouldValidate: true
+                                    })
+                                    setValue('items', [], {
+                                      shouldValidate: true
+                                    })
+                                    setOpenFrom(false)
+                                    setSearchFromValue('')
+                                  }}
+                                >
+                                  {`${reseller.name?.value} ${reseller.surname?.value}` ||
+                                    reseller.id}
+                                  {resellerId === reseller.id ? (
+                                    <SquareCheck className={'h-4 w-4'} />
+                                  ) : (
+                                    <Square className={'h-4 w-4'} />
+                                  )}
+                                </CommandItem>
+                              ))}
+                          </CommandGroup>
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                  {errors.resellerId && (
+                    <p className="text-destructive text-sm">
+                      {errors.resellerId.message}
+                    </p>
+                  )}
+                </div>
+              )}
               {/* Produtos */}
               <div className="space-y-2 sm:col-span-2">
-                <Label>{t('products')}</Label>
+                <FieldLabel>{t('products')}</FieldLabel>
                 <Popover open={openProduct} onOpenChange={setOpenProduct}>
                   <PopoverTrigger asChild>
                     <Button
@@ -250,9 +288,7 @@ export function ReturnCreateDialog({
                                   value={product.id}
                                   className="flex justify-between"
                                   onSelect={() => {
-                                    let newItems = Array.isArray(items)
-                                      ? [...items]
-                                      : []
+                                    let newItems = [...items]
                                     if (checked) {
                                       newItems = newItems.filter(
                                         (id) => id !== product.id
@@ -260,7 +296,9 @@ export function ReturnCreateDialog({
                                     } else {
                                       newItems.push(product.id)
                                     }
-                                    setValue('items', newItems)
+                                    setValue('items', newItems, {
+                                      shouldValidate: true
+                                    })
                                   }}
                                 >
                                   {`${product.serialNumber} - ${product.label}`}
@@ -277,6 +315,11 @@ export function ReturnCreateDialog({
                     </Command>
                   </PopoverContent>
                 </Popover>
+                {errors.items && (
+                  <p className="text-destructive text-sm">
+                    {errors.items.message}
+                  </p>
+                )}
                 {/* Lista de produtos selecionados */}
                 {selectedProducts.length > 0 && (
                   <div className="text-muted-foreground mt-2 text-sm">
@@ -284,7 +327,7 @@ export function ReturnCreateDialog({
                       <Table>
                         <TableHeader>
                           <TableRow>
-                            <TableHead className="min-w-[200px]">
+                            <TableHead className="min-w-50">
                               {t('selectedProductsTitle')}
                             </TableHead>
                           </TableRow>
@@ -305,17 +348,27 @@ export function ReturnCreateDialog({
           </div>
 
           <DialogFooter className="flex-col gap-2 sm:flex-row">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleClose}
-              className="w-full sm:w-auto"
-            >
-              {t('cancel')}
-            </Button>
-            <Button type="submit" className="w-full sm:w-auto">
-              {t('createReturn')}
-            </Button>
+            <ButtonGroup className="w-full justify-end sm:w-fit">
+              <ButtonGroup>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleClose}
+                  className="w-full sm:w-auto"
+                >
+                  {t('cancel')}
+                </Button>
+              </ButtonGroup>
+              <ButtonGroup>
+                <Button
+                  type="submit"
+                  loading={isSubmitting}
+                  className="w-full sm:w-auto"
+                >
+                  {t('createReturn')}
+                </Button>
+              </ButtonGroup>
+            </ButtonGroup>
           </DialogFooter>
         </form>
       </DialogContent>

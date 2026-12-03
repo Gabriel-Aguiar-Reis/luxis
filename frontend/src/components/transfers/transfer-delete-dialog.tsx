@@ -8,6 +8,7 @@ import {
   AlertDialogTitle
 } from '@/components/ui/alert-dialog'
 import { GetAllOwnershipTransferReturn } from '@/lib/api-types'
+import { useTranslations } from 'next-intl'
 
 export function TransferDeleteDialog({
   isOpen,
@@ -20,6 +21,8 @@ export function TransferDeleteDialog({
   onDelete: (id: string) => void
   transfer: GetAllOwnershipTransferReturn[0] | null
 }) {
+  const t = useTranslations('TransfersTable')
+
   const handleDelete = () => {
     if (transfer) {
       onDelete(transfer.id)
@@ -33,23 +36,28 @@ export function TransferDeleteDialog({
     <AlertDialog open={isOpen} onOpenChange={onClose}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Excluir Transferência</AlertDialogTitle>
+          <AlertDialogTitle>{t('deleteTitle')}</AlertDialogTitle>
           <AlertDialogDescription>
-            A transferência de propriedade será excluída permanentemente.
+            {t('deleteWarning')}
             <br />
             <br />
-            Tem certeza que deseja excluir a transferência do produto{' '}
-            <strong>{transfer.serialNumber}</strong> de{' '}
-            <strong>{transfer.fromResellerName}</strong> para{' '}
-            <strong>{transfer.toResellerName}</strong>?
+            {t('deleteQuestion', {
+              serial: transfer.serialNumber ?? '',
+              from: transfer.fromResellerName ?? '',
+              to: transfer.toResellerName ?? ''
+            })}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <Button variant="secondary" onClick={onClose}>
-            Cancelar
+          <Button variant="secondary" className="min-h-11" onClick={onClose}>
+            {t('cancel')}
           </Button>
-          <Button variant="destructive" onClick={handleDelete}>
-            Excluir
+          <Button
+            variant="destructive"
+            className="min-h-11"
+            onClick={handleDelete}
+          >
+            {t('delete2')}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

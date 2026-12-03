@@ -1,13 +1,12 @@
-import { ModelName } from '@/modules/product-model/domain/value-objects/model-name.vo'
-import { Currency } from '@/shared/common/value-object/currency.vo'
-import { Description } from '@/shared/common/value-object/description.vo'
 import {
   IsCurrency,
   IsNotEmpty,
   IsOptional,
   IsString,
-  IsUUID
+  IsUUID,
+  IsUrl
 } from 'class-validator'
+import { UploadedFile } from '@/shared/types/uploaded-file'
 import { UUID } from 'crypto'
 import { ApiProperty } from '@nestjs/swagger'
 
@@ -18,8 +17,8 @@ export class CreateProductModelDto {
     type: String,
     required: true
   })
-  @IsString()
-  @IsNotEmpty()
+  @IsString({ message: 'Nome do modelo deve ser texto.' })
+  @IsNotEmpty({ message: 'Nome do modelo e obrigatorio.' })
   name: string
 
   @ApiProperty({
@@ -38,8 +37,11 @@ export class CreateProductModelDto {
     type: String,
     required: true
   })
-  @IsCurrency()
-  @IsNotEmpty()
+  @IsCurrency(
+    { allow_negatives: false, require_decimal: true },
+    { message: 'Preco sugerido deve usar decimal com ponto, como 149.90.' }
+  )
+  @IsNotEmpty({ message: 'Preco sugerido e obrigatorio.' })
   suggestedPrice: string
 
   @ApiProperty({
@@ -59,5 +61,16 @@ export class CreateProductModelDto {
     required: false
   })
   @IsOptional()
-  photo?: Express.Multer.File
+  // Accept either a base64 string / remote URL or an uploaded file object (fallback)
+  photo?: string | UploadedFile
+
+  @ApiProperty({
+    description: 'The photo URL of the product model (direct upload)',
+    example: 'https://res.cloudinary.com/.../image.jpg',
+    type: String,
+    required: false
+  })
+  @IsUrl()
+  @IsOptional()
+  photoUrl?: string
 }

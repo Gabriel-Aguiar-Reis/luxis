@@ -3,6 +3,7 @@
 import { useEffect } from 'react'
 import { useRouter } from '@/lib/i18n/navigation'
 import { useAuthStore } from '@/stores/use-auth-store'
+import { ApiError } from '@/lib/api-client'
 import { notifySessionExpired } from '@/lib/session-feedback'
 
 type AuthSessionSyncProps = {
@@ -43,8 +44,19 @@ export function AuthSessionSync({
           router.replace(redirectTo)
         }
       })
-      .catch(() => {
+      .catch((error) => {
         if (isCancelled) {
+          return
+        }
+
+        // Timeout/erro de rede/5xx não significam sessão inválida: mantém a
+        // usuária na tela e deixa as queries mostrarem o erro.
+        if (
+          !(
+            error instanceof ApiError &&
+            (error.status === 401 || error.status === 403)
+          )
+        ) {
           return
         }
 

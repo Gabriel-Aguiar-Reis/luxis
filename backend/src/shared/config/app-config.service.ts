@@ -88,11 +88,11 @@ export class AppConfigService {
   }
 
   getThrottleTtl(): number {
-    return this.config.get<number>('THROTTLE_TTL', 10000)
+    return this.config.get<number>('THROTTLE_TTL', 60000)
   }
 
   getThrottleLimit(): number {
-    return this.config.get<number>('THROTTLE_LIMIT', 10)
+    return this.config.get<number>('THROTTLE_LIMIT', 300)
   }
 
   getCacheTtl(): number {

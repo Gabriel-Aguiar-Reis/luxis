@@ -8,6 +8,7 @@ import type {
   CreateBatchDto as OrvalCreateBatchDto
 } from '@/api/model'
 import { queryKeys } from '@/lib/query-keys'
+import { unwrapResponse } from '@/lib/unwrap-response'
 import { QueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -22,7 +23,7 @@ export function useGetBatches() {
   })
   return {
     ...result,
-    data: (result.data as any)?.data as GetBatchDto[] | undefined
+    data: unwrapResponse<GetBatchDto[]>(result.data)
   }
 }
 
@@ -31,9 +32,11 @@ export function useCreateBatch(queryClient: QueryClient) {
 
   const mutation = useCreateBatchRaw({
     mutation: {
-      onSuccess: () => {
+      onSuccess: async () => {
         toast.success(t('createSuccess'))
-        queryClient.invalidateQueries({ queryKey: queryKeys.batches.all() })
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.batches.all()
+        })
       },
       onError: (e: Error) => {
         toast.error(e.message || t('createError'))
@@ -53,9 +56,11 @@ export function useDeleteBatch(queryClient: QueryClient) {
 
   const mutation = useDeleteBatchRaw({
     mutation: {
-      onSuccess: () => {
+      onSuccess: async () => {
         toast.success(t('deleteSuccess'))
-        queryClient.invalidateQueries({ queryKey: queryKeys.batches.all() })
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.batches.all()
+        })
       },
       onError: (e: Error) => {
         toast.error(e.message || t('deleteError'))

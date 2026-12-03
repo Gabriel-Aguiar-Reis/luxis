@@ -7,6 +7,7 @@ import { UpdateReturnStatusUseCase } from '@/modules/return/application/use-case
 import { ReturnController } from '@/modules/return/presentation/return.controller'
 import { ReturnTypeOrmRepository } from '@/shared/infra/persistence/typeorm/return/return.typeorm.repository'
 import { Module, forwardRef } from '@nestjs/common'
+import { DataSource } from 'typeorm'
 import { ReturnConfirmedHandler } from '@/modules/inventory/application/handlers/return-confirmed.handler'
 import { EventDispatcher } from '@/shared/events/event-dispatcher'
 import { InventoryService } from '@/modules/inventory/application/services/inventory.service'
@@ -28,14 +29,13 @@ import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature(
-      [
-        ReturnTypeOrmEntity,
-        InventoryTypeOrmEntity,
-        UserTypeOrmEntity,
-        ProductTypeOrmEntity,
-        ProductModelTypeOrmEntity
-      ]),
+    TypeOrmModule.forFeature([
+      ReturnTypeOrmEntity,
+      InventoryTypeOrmEntity,
+      UserTypeOrmEntity,
+      ProductTypeOrmEntity,
+      ProductModelTypeOrmEntity
+    ]),
     forwardRef(() => AppModule)
   ],
   controllers: [ReturnController],
@@ -51,13 +51,21 @@ import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product
     GetReturnsByResellerIdUseCase,
     ReturnConfirmedHandler,
     EventDispatcher,
+    {
+      provide: 'DataSource',
+      useFactory: (connection: DataSource) => connection,
+      inject: [DataSource]
+    },
     { provide: 'ReturnRepository', useClass: ReturnTypeOrmRepository },
     { provide: 'InventoryService', useClass: InventoryService },
     { provide: 'InventoryRepository', useClass: InventoryTypeOrmRepository },
     { provide: 'CaslAbilityFactory', useClass: CaslAbilityFactory },
     { provide: 'UserRepository', useClass: UserTypeOrmRepository },
     { provide: 'ProductRepository', useClass: ProductTypeOrmRepository },
-    { provide: 'ProductModelRepository', useClass: ProductModelTypeOrmRepository }
+    {
+      provide: 'ProductModelRepository',
+      useClass: ProductModelTypeOrmRepository
+    }
   ]
 })
 export class ReturnModule {}

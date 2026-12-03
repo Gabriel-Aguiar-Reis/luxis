@@ -44,7 +44,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator
 } from '@/components/ui/dropdown-menu'
-import { PhoneNumberUtil } from 'google-libphonenumber'
+import { formatBrPhone } from '@/lib/format-phone'
 import {
   GetAllSalesResponse,
   GetOneSaleResponse,
@@ -66,8 +66,8 @@ type SalesTableProps = {
   onConfirm?: (sale: GetOneSaleResponse) => void
   onMarkInstallmentPaid?: (sale: GetOneSaleResponse) => void
   onDelete?: (sale: GetOneSaleResponse) => void
-  phoneUtil: PhoneNumberUtil
   salesPerPage?: number
+  showReseller?: boolean
 }
 
 export function SalesTable({
@@ -77,17 +77,18 @@ export function SalesTable({
   onConfirm,
   onMarkInstallmentPaid,
   onDelete,
-  phoneUtil,
-  salesPerPage = 10
+  salesPerPage = 10,
+  showReseller = true
 }: SalesTableProps) {
   const locale = useLocale()
   const t = useTranslations('SalesTable')
+  const tList = useTranslations('MobileList')
   const tConfirmation = useTranslations('SaleConfirmation')
   const tReceipt = useTranslations('ReceiptPreview')
   const [filters, setFilters] = useState<SalesFiltersType>({})
   const [isFiltersVisible, setIsFiltersVisible] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
-  const [selectedSale, setSelectedSale] = useState<GetOneSaleResponse | null>(
+  const [_selectedSale, _setSelectedSale] = useState<GetOneSaleResponse | null>(
     null
   )
   const [downloadingSaleId, setDownloadingSaleId] = useState<string | null>(
@@ -112,6 +113,9 @@ export function SalesTable({
       const timeStr = now.toTimeString().slice(0, 8).replace(/:/g, '')
       const fileName = `comprovante-${dateStr}-${timeStr}-luxis.pdf`
 
+      // google-libphonenumber só é carregada quando o PDF é gerado
+      const { PhoneNumberUtil } = await import('google-libphonenumber')
+      const phoneUtil = PhoneNumberUtil.getInstance()
       const blob = await generateSaleReceiptPdf(sale, phoneUtil, locale, {
         title: tReceipt('pdf.title'),
         saleDate: t('saleDate'),
@@ -199,12 +203,12 @@ export function SalesTable({
     (currentPage - 1) * salesPerPage,
     currentPage * salesPerPage
   )
-  const emptyRows = salesPerPage - paginatedSales.length
+  const colCount = showReseller ? 9 : 8
 
   const formatDate = (dateString: string) => {
     try {
       return format(parseISO(dateString), 'P', { locale: dateLocale })
-    } catch (error) {
+    } catch (_error) {
       return t('invalidDate')
     }
   }
@@ -282,6 +286,98 @@ export function SalesTable({
     )
   }
 
+  const renderActions = (sale: GetOneSaleResponse) => (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={t('actions')}>
+          <Ellipsis />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {(onEdit || onEditStatus || onConfirm || onMarkInstallmentPaid) && (
+          <>
+            <DropdownMenuLabel>
+              <div className="flex items-center">
+                <Pencil className="mr-2 h-4 w-4" />
+                {t('edit')}
+              </div>
+            </DropdownMenuLabel>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        {onEdit && (
+          <DropdownMenuItem
+            onClick={() => onEdit(sale)}
+            disabled={sale.status !== 'PENDING'}
+          >
+            <FilePen className="mr-2 h-4 w-4" />
+            {t('info')}
+          </DropdownMenuItem>
+        )}
+        {onEditStatus && (
+          <DropdownMenuItem
+            onClick={() => onEditStatus(sale)}
+            disabled={sale.status === 'INSTALLMENTS_PAID'}
+          >
+            <FilePen className="mr-2 h-4 w-4" />
+            {t('statusAction')}
+          </DropdownMenuItem>
+        )}
+        {onConfirm && (
+          <DropdownMenuItem
+            onClick={() => onConfirm(sale)}
+            disabled={sale.status !== 'PENDING'}
+          >
+            <CheckLine className="mr-2 h-4 w-4" />
+            {t('confirm')}
+          </DropdownMenuItem>
+        )}
+        {onMarkInstallmentPaid && (
+          <DropdownMenuItem
+            onClick={() => onMarkInstallmentPaid(sale)}
+            disabled={
+              sale.status !== 'INSTALLMENTS_PENDING' &&
+              sale.status !== 'INSTALLMENTS_OVERDUE'
+            }
+          >
+            <Coins className="mr-2 h-4 w-4" />
+            {t('confirmInstallment')}
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onClick={() => handleDownloadReceipt(sale)}
+          disabled={downloadingSaleId === sale.id}
+        >
+          {downloadingSaleId === sale.id ? (
+            <>
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              {t('generating')}
+            </>
+          ) : (
+            <>
+              <Download className="mr-2 h-4 w-4" />
+              {t('downloadReceipt')}
+            </>
+          )}
+        </DropdownMenuItem>
+        {onDelete && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="text-text-destructive"
+              onClick={() => onDelete(sale)}
+              disabled={sale.status !== 'PENDING'}
+            >
+              <Trash2 className="mr-2 h-4 w-4" />
+              {t('delete')}
+            </DropdownMenuItem>
+          </>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+
   return (
     <>
       <div className="flex flex-col gap-4">
@@ -313,33 +409,81 @@ export function SalesTable({
                 initialFilters={filters}
               />
             )}
-            <div className="overflow-x-auto rounded-md border">
+            {/* Mobile: cards */}
+            <div className="flex flex-col gap-2 md:hidden">
+              {paginatedSales.length > 0 ? (
+                paginatedSales.map((sale) => (
+                  <div
+                    key={sale.id}
+                    className="flex flex-col gap-2 rounded-lg border p-3"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="truncate font-medium">
+                          {sale.customerName.value}
+                        </div>
+                        <div className="text-muted-foreground text-xs">
+                          {formatDate(sale.saleDate)}
+                          {showReseller && sale.resellerName
+                            ? ` · ${sale.resellerName}`
+                            : ''}
+                        </div>
+                      </div>
+                      {renderActions(sale)}
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-base font-semibold">
+                        {currencyFormatter.format(
+                          Number(sale.totalAmount.value)
+                        )}
+                      </span>
+                      {formatStatus(sale.status)}
+                    </div>
+                    <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs">
+                      {formatPaymentMethod(sale.paymentMethod)}
+                      <span>
+                        {sale.installmentsInterval.value === 0 &&
+                        sale.numberInstallments.value === 1
+                          ? t('cashSale')
+                          : tList('installmentsPaidOfTotal', {
+                              paid: sale.installmentsPaid.value,
+                              total: sale.numberInstallments.value
+                            })}
+                      </span>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <p className="text-muted-foreground py-6 text-center text-sm">
+                  {t('noSalesFound')}
+                </p>
+              )}
+            </div>
+            <div className="hidden overflow-x-auto rounded-md border md:block">
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="min-w-[100px]">
-                      {t('saleDate')}
-                    </TableHead>
-                    <TableHead className="min-w-[120px]">
-                      {t('reseller')}
-                    </TableHead>
-                    <TableHead className="min-w-[150px]">
+                    <TableHead className="min-w-25">{t('saleDate')}</TableHead>
+                    {showReseller && (
+                      <TableHead className="min-w-30">
+                        {t('reseller')}
+                      </TableHead>
+                    )}
+                    <TableHead className="min-w-37.5">
                       {t('customer')}
                     </TableHead>
                     <TableHead className="min-w-20">{t('products')}</TableHead>
-                    <TableHead className="min-w-[100px]">
+                    <TableHead className="min-w-25">
                       {t('paymentMethod')}
                     </TableHead>
-                    <TableHead className="min-w-[120px]">
-                      {t('status')}
-                    </TableHead>
-                    <TableHead className="min-w-[140px]">
+                    <TableHead className="min-w-30">{t('status')}</TableHead>
+                    <TableHead className="min-w-35">
                       {t('installments')}
                     </TableHead>
-                    <TableHead className="min-w-[100px]">
+                    <TableHead className="min-w-25">
                       {t('totalAmount')}
                     </TableHead>
-                    <TableHead className="min-w-[100px] text-right">
+                    <TableHead className="min-w-25 text-right">
                       {t('actions')}
                     </TableHead>
                   </TableRow>
@@ -350,16 +494,13 @@ export function SalesTable({
                       {paginatedSales.map((sale) => (
                         <TableRow key={sale.id}>
                           <TableCell>{formatDate(sale.saleDate)}</TableCell>
-                          <TableCell>{sale.resellerName}</TableCell>
+                          {showReseller && (
+                            <TableCell>{sale.resellerName}</TableCell>
+                          )}
                           <TableCell>
                             <div>{sale.customerName.value}</div>
                             <div className="text-muted-foreground text-xs font-light">
-                              {phoneUtil.formatInOriginalFormat(
-                                phoneUtil.parseAndKeepRawInput(
-                                  sale.customerPhone.value,
-                                  'BR'
-                                )
-                              )}
+                              {formatBrPhone(sale.customerPhone.value)}
                             </div>
                           </TableCell>
                           <TableCell>
@@ -389,114 +530,17 @@ export function SalesTable({
                           </TableCell>
 
                           <TableCell className="text-right">
-                            <DropdownMenu modal={false}>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="sm">
-                                  <Ellipsis />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                {(onEdit ||
-                                  onEditStatus ||
-                                  onConfirm ||
-                                  onMarkInstallmentPaid) && (
-                                  <>
-                                    <DropdownMenuLabel>
-                                      <div className="flex items-center">
-                                        <Pencil className="mr-2 h-4 w-4" />
-                                        {t('edit')}
-                                      </div>
-                                    </DropdownMenuLabel>
-                                    <DropdownMenuSeparator />
-                                  </>
-                                )}
-                                {onEdit && (
-                                  <DropdownMenuItem
-                                    onClick={() => onEdit(sale)}
-                                    disabled={sale.status !== 'PENDING'}
-                                  >
-                                    <FilePen className="mr-2 h-4 w-4" />
-                                    {t('info')}
-                                  </DropdownMenuItem>
-                                )}
-                                {onEditStatus && (
-                                  <DropdownMenuItem
-                                    onClick={() => onEditStatus(sale)}
-                                    disabled={
-                                      sale.status === 'INSTALLMENTS_PAID'
-                                    }
-                                  >
-                                    <FilePen className="mr-2 h-4 w-4" />
-                                    {t('statusAction')}
-                                  </DropdownMenuItem>
-                                )}
-                                {onConfirm && (
-                                  <DropdownMenuItem
-                                    onClick={() => onConfirm(sale)}
-                                    disabled={sale.status !== 'PENDING'}
-                                  >
-                                    <CheckLine className="mr-2 h-4 w-4" />
-                                    {t('confirm')}
-                                  </DropdownMenuItem>
-                                )}
-                                {onMarkInstallmentPaid && (
-                                  <DropdownMenuItem
-                                    onClick={() => onMarkInstallmentPaid(sale)}
-                                    disabled={
-                                      sale.status !== 'INSTALLMENTS_PENDING' &&
-                                      sale.status !== 'INSTALLMENTS_OVERDUE'
-                                    }
-                                  >
-                                    <Coins className="mr-2 h-4 w-4" />
-                                    {t('confirmInstallment')}
-                                  </DropdownMenuItem>
-                                )}
-                                <DropdownMenuSeparator />
-                                <DropdownMenuItem
-                                  onClick={() => handleDownloadReceipt(sale)}
-                                  disabled={downloadingSaleId === sale.id}
-                                >
-                                  {downloadingSaleId === sale.id ? (
-                                    <>
-                                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                      {t('generating')}
-                                    </>
-                                  ) : (
-                                    <>
-                                      <Download className="mr-2 h-4 w-4" />
-                                      {t('downloadReceipt')}
-                                    </>
-                                  )}
-                                </DropdownMenuItem>
-                                {onDelete && (
-                                  <>
-                                    <DropdownMenuSeparator />
-                                    <DropdownMenuItem
-                                      className="text-text-destructive"
-                                      onClick={() => onDelete(sale)}
-                                      disabled={sale.status !== 'PENDING'}
-                                    >
-                                      <Trash2 className="mr-2 h-4 w-4" />
-                                      {t('delete')}
-                                    </DropdownMenuItem>
-                                  </>
-                                )}
-                              </DropdownMenuContent>
-                            </DropdownMenu>
+                            {renderActions(sale)}
                           </TableCell>
-                        </TableRow>
-                      ))}
-                      {Array.from({
-                        length: emptyRows > 0 ? emptyRows : 0
-                      }).map((_, idx) => (
-                        <TableRow key={`empty-${idx}`}>
-                          <TableCell colSpan={9} style={{ height: 53 }} />
                         </TableRow>
                       ))}
                     </>
                   ) : (
                     <TableRow>
-                      <TableCell colSpan={9} className="h-24 text-center">
+                      <TableCell
+                        colSpan={colCount}
+                        className="h-24 text-center"
+                      >
                         {t('noSalesFound')}
                       </TableCell>
                     </TableRow>

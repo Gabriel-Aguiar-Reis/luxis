@@ -1,6 +1,6 @@
 'use client'
 
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
@@ -34,7 +34,6 @@ import {
   PenBox
 } from 'lucide-react'
 import { SupplierCreateDialog } from '@/components/suppliers/supplier-create-dialog'
-import * as React from 'react'
 import { ChevronDownIcon } from 'lucide-react'
 import { Calendar } from '@/components/ui/calendar'
 import { ptBR } from 'date-fns/locale'
@@ -87,12 +86,18 @@ export function BatchCreateForm() {
 
   const form = useForm<BatchFormValues>({
     resolver: zodResolver(batchSchema),
+    mode: 'onBlur',
+    reValidateMode: 'onChange',
     defaultValues: {
       supplier: '',
       arrivalDate: '',
       entries: []
     }
   })
+
+  const supplier = useWatch({ control: form.control, name: 'supplier' })
+  const arrivalDate = useWatch({ control: form.control, name: 'arrivalDate' })
+  const entries = useWatch({ control: form.control, name: 'entries' }) ?? []
 
   const { data: suppliers } = useGetSuppliers()
   const [openSupplier, setOpenSupplier] = useState(false)
@@ -118,8 +123,10 @@ export function BatchCreateForm() {
   const [step, setStep] = useState(1)
 
   const router = useRouter()
+  const editingEntry =
+    typeof editingEntryIdx === 'number' ? entries[editingEntryIdx] : undefined
 
-  function onSubmit(data: BatchFormValues) {
+  async function onSubmit(data: BatchFormValues) {
     const dto: CreateBatchDto = {
       supplierId: data.supplier,
       arrivalDate: new Date(data.arrivalDate).toISOString(),
@@ -133,8 +140,14 @@ export function BatchCreateForm() {
         photoUrl: e.photoUrl
       }))
     }
-    createBatch(dto)
-    router.push('/home/batches')
+    try {
+      // Só navega depois do sucesso; em erro o formulário continua preenchido
+      // (o toast de erro já é exibido pelo hook).
+      await createBatch(dto)
+      router.push('/home/batches')
+    } catch {
+      // mantém a tela e os dados para a pessoa corrigir e tentar de novo
+    }
   }
 
   function handleCreateSupplier(dto: { name: string; phone: string }) {
@@ -166,14 +179,14 @@ export function BatchCreateForm() {
 
   return (
     <>
-      <Card className="max-h-[80vh] min-w-[50%] max-w-[90%] self-center overflow-auto">
+      <Card className="max-h-[80dvh] min-w-[50%] max-w-[90%] self-center overflow-auto">
         <CardHeader>
           <CardTitle className="mb-4 text-2xl">Criar Lote</CardTitle>
           <CardDescription className="mb-6">
             Preencha o formulário abaixo para criar um novo lote de produtos.
           </CardDescription>
         </CardHeader>
-        <CardContent className="max-h-[70vh] overflow-auto">
+        <CardContent className="max-h-[70dvh] overflow-auto">
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
               {step === 1 && (
@@ -317,9 +330,7 @@ export function BatchCreateForm() {
                     <Button
                       type="button"
                       onClick={() => setStep(2)}
-                      disabled={
-                        !form.watch('supplier') || !form.watch('arrivalDate')
-                      }
+                      disabled={!supplier || !arrivalDate}
                     >
                       Próximo
                     </Button>
@@ -395,17 +406,11 @@ export function BatchCreateForm() {
                         dto={{
                           name: selectedModel.name.value,
                           ...(typeof editingEntryIdx === 'number' &&
-                          form.getValues('entries')[editingEntryIdx]
+                          editingEntry
                             ? {
-                                quantity:
-                                  form.getValues('entries')[editingEntryIdx]
-                                    .quantity,
-                                unitCost:
-                                  form.getValues('entries')[editingEntryIdx]
-                                    .unitCost,
-                                salePrice:
-                                  form.getValues('entries')[editingEntryIdx]
-                                    .salePrice
+                                quantity: editingEntry.quantity,
+                                unitCost: editingEntry.unitCost,
+                                salePrice: editingEntry.salePrice
                               }
                             : {})
                         }}
@@ -443,7 +448,7 @@ export function BatchCreateForm() {
                         setSelectedModel={setSelectedModel}
                       />
                     )}
-                    {form.watch('entries').length > 0 && (
+                    {entries.length > 0 && (
                       <div className="mt-6">
                         <h3 className="mb-2 text-lg font-semibold">
                           Modelos adicionados
@@ -461,7 +466,7 @@ export function BatchCreateForm() {
                               </TableRow>
                             </TableHeader>
                             <TableBody>
-                              {form.watch('entries').map((entry, idx) => {
+                              {entries.map((entry, idx) => {
                                 const model = models?.find(
                                   (m) => m.id === entry.modelId
                                 )
@@ -544,7 +549,9 @@ export function BatchCreateForm() {
                     >
                       Voltar
                     </Button>
-                    <Button type="submit">Criar lote</Button>
+                    <Button type="submit" loading={form.formState.isSubmitting}>
+                      Registrar lote
+                    </Button>
                   </div>
                 </>
               )}

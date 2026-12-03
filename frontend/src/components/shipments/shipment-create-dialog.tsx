@@ -6,13 +6,16 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import { useForm } from 'react-hook-form'
-import { Label } from '@/components/ui/label'
+import { useForm, useWatch } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
+import { FieldLabel } from '@/components/ui/field'
 import { useGetUsers } from '@/hooks/use-users'
 import { useGetAvailableProducts } from '@/hooks/use-products'
 import { useGetModels } from '@/hooks/use-product-models'
 import * as React from 'react'
 import { Button } from '@/components/ui/button'
+import { ButtonGroup } from '@/components/ui/button-group'
 import {
   Command,
   CommandEmpty,
@@ -32,6 +35,15 @@ import { CreateShipmentDto } from '@/hooks/use-shipments'
 import { AddShipmentProductDialog } from '@/components/shipments/add-shipment-product-dialog'
 import { useTranslations } from 'next-intl'
 
+const shipmentSchema = z.object({
+  resellerId: z.string().trim().min(1, 'Selecione uma revendedora'),
+  productIds: z
+    .array(z.string().trim().min(1))
+    .min(1, 'Selecione ao menos um produto')
+})
+
+type ShipmentFormValues = z.infer<typeof shipmentSchema>
+
 export function ShipmentCreateDialog({
   isOpen,
   onClose,
@@ -42,7 +54,16 @@ export function ShipmentCreateDialog({
   onCreate: (dto: CreateShipmentDto) => void
 }) {
   const t = useTranslations('ShipmentCreateDialog')
-  const { handleSubmit, reset, setValue, watch } = useForm<CreateShipmentDto>({
+  const {
+    control,
+    handleSubmit,
+    reset,
+    setValue,
+    formState: { errors, isSubmitting }
+  } = useForm<ShipmentFormValues>({
+    resolver: zodResolver(shipmentSchema),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
     defaultValues: {
       resellerId: '',
       productIds: []
@@ -52,8 +73,8 @@ export function ShipmentCreateDialog({
   const [openFrom, setOpenFrom] = React.useState(false)
   const [showProductsDialog, setShowProductsDialog] = React.useState(false)
 
-  const resellerId = watch('resellerId')
-  const productIds = watch('productIds')
+  const resellerId = useWatch({ control, name: 'resellerId' })
+  const productIds = useWatch({ control, name: 'productIds' }) ?? []
 
   const { data: users } = useGetUsers()
   const { data: availableProducts } = useGetAvailableProducts()
@@ -99,19 +120,21 @@ export function ShipmentCreateDialog({
   const [searchProductValue, setSearchProductValue] = useState('')
 
   function toggleProduct(id: string) {
-    const current = productIds || []
+    const current = productIds
     if (current.includes(id)) {
       setValue(
         'productIds',
-        current.filter((p) => p !== id)
+        current.filter((p) => p !== id),
+        { shouldValidate: true }
       )
     } else {
-      setValue('productIds', [...current, id])
+      setValue('productIds', [...current, id], { shouldValidate: true })
     }
   }
 
-  const onSubmit = (data: CreateShipmentDto) => {
-    onCreate(data)
+  const onSubmit = (data: ShipmentFormValues) => {
+    const dto: CreateShipmentDto = data
+    onCreate(dto)
     onClose()
     reset()
   }
@@ -123,7 +146,7 @@ export function ShipmentCreateDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[600px]">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-150">
         <form onSubmit={handleSubmit(onSubmit)}>
           <DialogHeader>
             <DialogTitle className="text-base sm:text-lg">
@@ -138,7 +161,9 @@ export function ShipmentCreateDialog({
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
               {/* Revendedor */}
               <div className="space-y-2">
-                <Label className="text-xs sm:text-sm">{t('reseller')}</Label>
+                <FieldLabel className="text-xs sm:text-sm">
+                  {t('reseller')}
+                </FieldLabel>
                 <Popover open={openFrom} onOpenChange={setOpenFrom}>
                   <PopoverTrigger asChild>
                     <Button
@@ -165,7 +190,7 @@ export function ShipmentCreateDialog({
                         placeholder={t('searchReseller')}
                         value={searchFromValue}
                         onValueChange={setSearchFromValue}
-                        className="text-xs sm:text-sm"
+                        className="text-base md:text-sm"
                       />
                       <CommandList>
                         <CommandEmpty className="text-xs sm:text-sm">
@@ -187,8 +212,12 @@ export function ShipmentCreateDialog({
                                 key={reseller.id}
                                 value={reseller.id}
                                 onSelect={(value) => {
-                                  setValue('resellerId', value)
-                                  setValue('productIds', [])
+                                  setValue('resellerId', value, {
+                                    shouldValidate: true
+                                  })
+                                  setValue('productIds', [], {
+                                    shouldValidate: true
+                                  })
                                   setOpenFrom(false)
                                   setSearchFromValue('')
                                 }}
@@ -209,10 +238,17 @@ export function ShipmentCreateDialog({
                     </Command>
                   </PopoverContent>
                 </Popover>
+                {errors.resellerId && (
+                  <p className="text-destructive text-xs sm:text-sm">
+                    {errors.resellerId.message}
+                  </p>
+                )}
               </div>
               {/* Produtos */}
               <div className="space-y-2 sm:col-span-2">
-                <Label className="text-xs sm:text-sm">{t('products')}</Label>
+                <FieldLabel className="text-xs sm:text-sm">
+                  {t('products')}
+                </FieldLabel>
                 <Button
                   type="button"
                   variant="outline"
@@ -232,25 +268,37 @@ export function ShipmentCreateDialog({
                     {t('selectedProductsCount', { count: productIds.length })}
                   </p>
                 )}
+                {errors.productIds && (
+                  <p className="text-destructive text-xs sm:text-sm">
+                    {errors.productIds.message}
+                  </p>
+                )}
               </div>
             </div>
           </div>
 
           <DialogFooter className="flex-col gap-2 sm:flex-row sm:gap-0">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleClose}
-              className="w-full text-xs sm:w-auto sm:text-sm"
-            >
-              {t('cancel')}
-            </Button>
-            <Button
-              type="submit"
-              className="w-full text-xs sm:w-auto sm:text-sm"
-            >
-              {t('createShipment')}
-            </Button>
+            <ButtonGroup className="w-full justify-end sm:w-fit">
+              <ButtonGroup>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleClose}
+                  className="w-full text-xs sm:w-auto sm:text-sm"
+                >
+                  {t('cancel')}
+                </Button>
+              </ButtonGroup>
+              <ButtonGroup>
+                <Button
+                  type="submit"
+                  loading={isSubmitting}
+                  className="w-full text-xs sm:w-auto sm:text-sm"
+                >
+                  {t('createShipment')}
+                </Button>
+              </ButtonGroup>
+            </ButtonGroup>
           </DialogFooter>
         </form>
       </DialogContent>
@@ -260,7 +308,7 @@ export function ShipmentCreateDialog({
           open={showProductsDialog}
           onOpenChange={setShowProductsDialog}
           inventory={availableInventory}
-          selectedProductIds={productIds || []}
+          selectedProductIds={productIds}
           onToggleProduct={toggleProduct}
           searchValue={searchProductValue}
           onSearchChange={setSearchProductValue}

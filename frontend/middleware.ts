@@ -10,9 +10,7 @@ type JwtPayload = {
 }
 
 const intlMiddleware = createMiddleware({
-  locales: routing.locales,
-  defaultLocale: routing.defaultLocale,
-  localePrefix: 'as-needed',
+  ...routing,
   localeDetection: true
 })
 
@@ -76,11 +74,26 @@ function withLocalePrefix(request: NextRequest, targetPath: string) {
   const locale = routing.locales.includes(maybeLocale as 'en' | 'pt')
     ? maybeLocale
     : routing.defaultLocale
-
-  const localizedPath =
-    locale === routing.defaultLocale ? targetPath : `/${locale}${targetPath}`
+  // Always prefix the locale to target paths to keep redirects
+  // consistent with `localePrefix: 'always'` in routing.ts.
+  const localizedPath = `/${locale}${targetPath}`
 
   return new URL(localizedPath, request.url)
+}
+
+function isMockApiEnabled() {
+  return (
+    process.env.NODE_ENV !== 'production' &&
+    process.env.NEXT_PUBLIC_LUXIS_MOCK_API === 'true'
+  )
+}
+
+// Papéis que entram na área administrativa (/home). ASSISTANT é o "Suporte":
+// entra, mas só vê o que o backend permite (veja lib/permissions.ts).
+const ADMIN_AREA_ROLES = ['ADMIN', 'ASSISTANT']
+
+function isAdminAreaRole(role: string | undefined) {
+  return role !== undefined && ADMIN_AREA_ROLES.includes(role)
 }
 
 interface MiddlewareContext {
@@ -99,7 +112,9 @@ interface RouteStrategy {
 class AdminAreaStrategy implements RouteStrategy {
   matches({ pathname, isAuthenticated, isActive, role }: MiddlewareContext) {
     const isAdminArea = pathname === '/home' || pathname.startsWith('/home/')
-    return isAdminArea && (!isAuthenticated || !isActive || role !== 'ADMIN')
+    return (
+      isAdminArea && (!isAuthenticated || !isActive || !isAdminAreaRole(role))
+    )
   }
 
   handle({ request }: MiddlewareContext) {
@@ -127,7 +142,7 @@ class AdminLoginRedirectStrategy implements RouteStrategy {
       isAuthenticated &&
       isActive &&
       pathname === '/admin-login' &&
-      role === 'ADMIN'
+      isAdminAreaRole(role)
     )
   }
 
@@ -158,12 +173,12 @@ class RootRedirectStrategy implements RouteStrategy {
       isAuthenticated &&
       isActive &&
       isRootPath &&
-      (role === 'ADMIN' || role === 'RESELLER')
+      (isAdminAreaRole(role) || role === 'RESELLER')
     )
   }
 
   handle({ request, role }: MiddlewareContext) {
-    if (role === 'ADMIN') {
+    if (isAdminAreaRole(role)) {
       return Response.redirect(withLocalePrefix(request, '/home'))
     }
     return Response.redirect(withLocalePrefix(request, '/my-space'))
@@ -179,6 +194,10 @@ const strategies: RouteStrategy[] = [
 ]
 
 export function middleware(request: NextRequest) {
+  if (isMockApiEnabled()) {
+    return intlMiddleware(request)
+  }
+
   const pathname = stripLocaleFromPath(request.nextUrl.pathname)
   const rawToken = request.cookies.get(AUTH_TOKEN_COOKIE)?.value
   const token = rawToken ? decodeURIComponent(rawToken) : null
@@ -206,5 +225,9 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/', '/((?!api|trpc|_next|_vercel|.*\\..*).*)', '/:locale/:path*']
+  // '/:locale/:path*' was removed: it has no exclusion for _next/_vercel/api,
+  // so it matched static asset requests (e.g. /_next/static/...) and let
+  // next-intl redirect them to a locale-prefixed path that doesn't exist,
+  // causing 404s on CSS/JS chunks in production.
+  matcher: ['/((?!api|trpc|_next|_vercel|.*\\..*).*)']
 }

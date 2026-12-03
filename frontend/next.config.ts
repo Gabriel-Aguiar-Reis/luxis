@@ -2,7 +2,8 @@ import { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
 
 const nextConfig: NextConfig = {
-  skipMiddlewareUrlNormalize: false,
+  agentRules: false,
+  skipProxyUrlNormalize: false,
   skipTrailingSlashRedirect: true,
   reactStrictMode: true,
   images: {

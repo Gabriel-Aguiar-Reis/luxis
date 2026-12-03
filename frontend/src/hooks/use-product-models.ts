@@ -8,6 +8,7 @@ import type {
   UpdateProductModelDto as OrvalUpdateModelDto
 } from '@/api/model'
 import { queryKeys } from '@/lib/query-keys'
+import { unwrapResponse } from '@/lib/unwrap-response'
 import { QueryClient, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -20,7 +21,7 @@ export function useGetModels() {
   })
   return {
     ...result,
-    data: (result.data as any)?.data as ProductModel[] | undefined
+    data: unwrapResponse<ProductModel[]>(result.data)
   }
 }
 
@@ -29,9 +30,11 @@ export function useChangeProductModel(qClient: QueryClient) {
 
   const mutation = useUpdateProductModelRaw({
     mutation: {
-      onSuccess: () => {
+      onSuccess: async () => {
         toast.success(t('updateSuccess'))
-        qClient.invalidateQueries({ queryKey: queryKeys.productModels.all() })
+        await qClient.invalidateQueries({
+          queryKey: queryKeys.productModels.all()
+        })
       },
       onError: () => {
         toast.error(t('updateError'))
@@ -54,10 +57,12 @@ export function useDeleteProductModel(qClient?: QueryClient) {
 
   const mutation = useDeleteProductModelRaw({
     mutation: {
-      onSuccess: () => {
+      onSuccess: async () => {
         toast.success(t('deleteSuccess'))
         const active = qClient ?? queryClient
-        active.invalidateQueries({ queryKey: queryKeys.productModels.all() })
+        await active.invalidateQueries({
+          queryKey: queryKeys.productModels.all()
+        })
       },
       onError: () => {
         toast.error(t('deleteError'))

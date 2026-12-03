@@ -17,7 +17,6 @@ import {
   Param,
   Delete,
   Get,
-  UseInterceptors,
   HttpCode
 } from '@nestjs/common'
 import { UUID } from 'crypto'
@@ -33,14 +32,12 @@ import {
 } from '@nestjs/swagger'
 import { ApiResponse } from '@nestjs/swagger'
 import { Batch } from '@/modules/batch/domain/entities/batch.entity'
-import { CacheInterceptor, CacheKey, CacheTTL } from '@nestjs/cache-manager'
 import { GetBatchDto } from '@/modules/batch/application/dtos/get-batch.dto'
 
 @ApiTags('Batches')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PoliciesGuard)
 @Controller('batches')
-@UseInterceptors(CacheInterceptor)
 export class BatchController {
   constructor(
     private readonly createBatchUseCase: CreateBatchUseCase,
@@ -59,8 +56,6 @@ export class BatchController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
   @CheckPolicies(new ReadBatchPolicy())
-  @CacheKey('all-batches')
-  @CacheTTL(300)
   @HttpCode(200)
   @Get()
   async getAll(@CurrentUser() user: UserPayload) {

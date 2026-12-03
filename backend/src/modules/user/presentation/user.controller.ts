@@ -29,8 +29,7 @@ import {
   UseGuards,
   Patch,
   Delete,
-  HttpCode,
-  UseInterceptors
+  HttpCode
 } from '@nestjs/common'
 import { UUID } from 'crypto'
 import {
@@ -42,7 +41,6 @@ import {
   ApiBody
 } from '@nestjs/swagger'
 import { User } from '@/modules/user/domain/entities/user.entity'
-import { CacheInterceptor, CacheKey, CacheTTL } from '@nestjs/cache-manager'
 import { UpdateUserStatusDto } from '@/modules/user/application/dtos/update-user-status.dto'
 import { UpdateUserStatusUseCase } from '@/modules/user/application/use-cases/update-user-status.use-case'
 import { GetAllPendingUserUseCase } from '@/modules/user/application/use-cases/get-all-pending-user.use-case'
@@ -51,7 +49,6 @@ import { GetAllPendingUserUseCase } from '@/modules/user/application/use-cases/g
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PoliciesGuard)
 @Controller('users')
-@UseInterceptors(CacheInterceptor)
 export class UserController {
   constructor(
     private readonly createUserUseCase: CreateUserUseCase,
@@ -76,8 +73,6 @@ export class UserController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
   @CheckPolicies(new ReadUserPolicy())
-  @CacheKey('all-users')
-  @CacheTTL(300)
   @HttpCode(200)
   @Get()
   async getAll(@CurrentUser() user: UserPayload) {
@@ -100,8 +95,6 @@ export class UserController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
   @CheckPolicies(new ReadUserPolicy())
-  @CacheKey('all-users')
-  @CacheTTL(300)
   @HttpCode(200)
   @Get('pending')
   async getAllPending(@CurrentUser() user: UserPayload) {
@@ -284,8 +277,6 @@ export class UserController {
   @ApiResponse({ status: 403, description: 'Access denied' })
   @ApiResponse({ status: 404, description: 'User not found' })
   @CheckPolicies(new ReadUserPolicy())
-  @CacheKey('user-products')
-  @CacheTTL(60)
   @HttpCode(200)
   @Get(':id/products')
   async getUserProducts(

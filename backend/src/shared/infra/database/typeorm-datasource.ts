@@ -3,8 +3,10 @@ import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.
 import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product/product.typeorm.entity'
 import { ShipmentTypeOrmEntity } from '@/shared/infra/persistence/typeorm/shipment/shipment.typeorm.entity'
 import { InventoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/inventory/inventory.typeorm.entity'
+import { InventoryProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/inventory/inventory-product.typeorm.entity'
 import { OwnershipTransferTypeOrmEntity } from '@/shared/infra/persistence/typeorm/ownership-transfer/ownership-transfer.typeorm.entity'
 import { SaleTypeOrmEntity } from '@/shared/infra/persistence/typeorm/sale/sale.typeorm.entity'
+import { SaleProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/sale/sale-product.typeorm.entity'
 import { BatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/batch/batch.typeorm.entity'
 import { CategoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/category/category.typeorm.entity'
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
@@ -14,10 +16,17 @@ import { AppConfigService } from '@/shared/config/app-config.service'
 import { ConfigService } from '@nestjs/config'
 import * as dotenv from 'dotenv'
 import { BadRequestException } from '@nestjs/common'
-import * as sqlite3 from 'sqlite3'
 import { Init1749406833692 } from '@/shared/infra/database/migrations/1749406833692-Init'
 import { AddPerformanceIndexes1749500000000 } from '@/shared/infra/database/migrations/1749500000000-AddPerformanceIndexes'
 import { PasswordResetRequestTypeOrmEntity } from '@/shared/infra/persistence/typeorm/auth/password-reset-requests/password-reset-requests.typeorm.entity'
+import { CustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer/customer.typeorm.entity'
+import { CustomerPortfolioTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer-portfolio/customer-portfolio.typeorm.entity'
+import { CustomerPortfolioCustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer-portfolio/customer-portfolio-customer.typeorm.entity'
+import { FixMissingColumnsAndTables1774483200000 } from '@/shared/infra/database/migrations/1774483200000-FixMissingColumnsAndTables'
+import { PersistSaleInstallments1789078500000 } from '@/shared/infra/database/migrations/1789078500000-PersistSaleInstallments'
+import { CreateSaleProducts1789078600000 } from '@/shared/infra/database/migrations/1789078600000-CreateSaleProducts'
+import { CreateInventoryAndPortfolioRelations1789078700000 } from '@/shared/infra/database/migrations/1789078700000-CreateInventoryAndPortfolioRelations'
+import { AddRelationalIndexes1789078800000 } from '@/shared/infra/database/migrations/1789078800000-AddRelationalIndexes'
 dotenv.config({ path: '.env.development' })
 
 const commonConfig = {
@@ -26,16 +35,29 @@ const commonConfig = {
     ProductTypeOrmEntity,
     ShipmentTypeOrmEntity,
     InventoryTypeOrmEntity,
+    InventoryProductTypeOrmEntity,
     OwnershipTransferTypeOrmEntity,
     SaleTypeOrmEntity,
+    SaleProductTypeOrmEntity,
     BatchTypeOrmEntity,
     CategoryTypeOrmEntity,
     ProductModelTypeOrmEntity,
     SupplierTypeOrmEntity,
     ReturnTypeOrmEntity,
-    PasswordResetRequestTypeOrmEntity
+    PasswordResetRequestTypeOrmEntity,
+    CustomerTypeOrmEntity,
+    CustomerPortfolioTypeOrmEntity,
+    CustomerPortfolioCustomerTypeOrmEntity
   ],
-  migrations: [Init1749406833692, AddPerformanceIndexes1749500000000],
+  migrations: [
+    Init1749406833692,
+    AddPerformanceIndexes1749500000000,
+    FixMissingColumnsAndTables1774483200000,
+    PersistSaleInstallments1789078500000,
+    CreateSaleProducts1789078600000,
+    CreateInventoryAndPortfolioRelations1789078700000,
+    AddRelationalIndexes1789078800000
+  ],
   synchronize: false
 }
 
@@ -57,9 +79,9 @@ switch (appConfigService.getNodeEnv()) {
     break
 
   case 'test':
+    // Loaded lazily so production (Postgres) never requires the native sqlite3 binary
     AppDataSource = new DataSource({
-      type: 'sqlite',
-      driver: sqlite3,
+      type: 'better-sqlite3',
       database: 'test.sqlite',
       ...commonConfig
     })

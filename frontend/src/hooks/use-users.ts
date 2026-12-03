@@ -11,13 +11,12 @@ import type {
   User,
   UserProductDto,
   CreateUserDto as OrvalCreateUserDto,
-  UpdateUserRoleDto as OrvalUpdateUserRoleDto,
-  UpdateUserStatusDto as OrvalUpdateUserStatusDto,
   Role,
   UserStatus
 } from '@/api/model'
 import { QueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/lib/query-keys'
+import { unwrapResponse } from '@/lib/unwrap-response'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
@@ -39,9 +38,9 @@ export function useDeleteUser(queryClient: QueryClient) {
 
   const mutation = useDeleteUserRaw({
     mutation: {
-      onSuccess: () => {
+      onSuccess: async () => {
         toast.success(t('deleteSuccess'))
-        queryClient.invalidateQueries({ queryKey: queryKeys.users.all() })
+        await queryClient.invalidateQueries({ queryKey: queryKeys.users.all() })
       },
       onError: () => {
         toast.error(t('deleteError'))
@@ -61,11 +60,11 @@ export function useCreateUser(queryClient: QueryClient) {
 
   const mutation = useCreateUserRaw({
     mutation: {
-      onSuccess: (response) => {
+      onSuccess: async (response) => {
         toast.success(
           t('createSuccess', { email: (response as any)?.data?.email?.value })
         )
-        queryClient.invalidateQueries({ queryKey: queryKeys.users.all() })
+        await queryClient.invalidateQueries({ queryKey: queryKeys.users.all() })
       },
       onError: () => {
         toast.error(t('createError'))
@@ -94,7 +93,7 @@ export function useUpdateUserRole(queryClient: QueryClient) {
 
   const mutation = useUpdateUserRoleRaw({
     mutation: {
-      onSuccess: (response) => {
+      onSuccess: async (response) => {
         const data = (response as any)?.data
         toast.success(
           t('updateRoleSuccess', {
@@ -103,8 +102,10 @@ export function useUpdateUserRole(queryClient: QueryClient) {
             role: userRoles[data?.role as keyof typeof userRoles]
           })
         )
-        queryClient.invalidateQueries({ queryKey: queryKeys.users.all() })
-        queryClient.invalidateQueries({ queryKey: queryKeys.users.pending() })
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: queryKeys.users.all() }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.users.pending() })
+        ])
       },
       onError: () => {
         toast.error(t('updateRoleError'))
@@ -126,13 +127,22 @@ export function useUpdateUserStatus(queryClient: QueryClient) {
 
   const mutation = useUpdateUserStatusRaw({
     mutation: {
-      onSuccess: (response) => {
+      onSuccess: async (response) => {
         const data = (response as any)?.data
+        const fullName =
+          [data?.name?.value, data?.surname?.value].filter(Boolean).join(' ') ||
+          data?.email?.value ||
+          ''
         toast.success(
-          t('updateStatusSuccess', { id: data?.id, status: data?.status })
+          t('updateStatusSuccess', {
+            name: fullName,
+            status: data?.status ? t(`statuses.${data.status}`) : ''
+          })
         )
-        queryClient.invalidateQueries({ queryKey: queryKeys.users.all() })
-        queryClient.invalidateQueries({ queryKey: queryKeys.users.pending() })
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: queryKeys.users.all() }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.users.pending() })
+        ])
       },
       onError: () => {
         toast.error(t('updateStatusError'))
@@ -153,14 +163,14 @@ export function useGetUsers() {
   const result = useGetAllUsersRaw({
     query: { queryKey: queryKeys.users.all(), staleTime: 2 * 60 * 1000 }
   })
-  return { ...result, data: (result.data as any)?.data as User[] | undefined }
+  return { ...result, data: unwrapResponse<User[]>(result.data) }
 }
 
 export function useGetPendingUsers() {
   const result = useGetAllPendingUsersRaw({
     query: { queryKey: queryKeys.users.pending(), staleTime: 2 * 60 * 1000 }
   })
-  return { ...result, data: (result.data as any)?.data as User[] | undefined }
+  return { ...result, data: unwrapResponse<User[]>(result.data) }
 }
 
 export function useGetUserProducts(userId: string) {
@@ -173,6 +183,6 @@ export function useGetUserProducts(userId: string) {
   })
   return {
     ...result,
-    data: (result.data as any)?.data as UserProductDto[] | undefined
+    data: unwrapResponse<UserProductDto[]>(result.data)
   }
 }

@@ -9,6 +9,7 @@ import type {
   UpdateCustomerDto as OrvalUpdateCustomerDto
 } from '@/api/model'
 import { queryKeys } from '@/lib/query-keys'
+import { unwrapResponse } from '@/lib/unwrap-response'
 import { QueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -24,7 +25,7 @@ export function useGetCustomers() {
   })
   return {
     ...result,
-    data: (result.data as any)?.data as Customer[] | undefined
+    data: unwrapResponse<Customer[]>(result.data)
   }
 }
 
@@ -33,8 +34,10 @@ export function useCreateCustomer(queryClient: QueryClient) {
 
   const mutation = useCreateCustomerRaw({
     mutation: {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: queryKeys.customers.all() })
+      onSuccess: async () => {
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.customers.all()
+        })
         toast.success(t('createSuccess'))
       },
       onError: () => {
@@ -63,8 +66,10 @@ export function useUpdateCustomer(queryClient: QueryClient) {
 
   const mutation = useUpdateCustomerRaw({
     mutation: {
-      onSuccess: () => {
-        queryClient.invalidateQueries({ queryKey: queryKeys.customers.all() })
+      onSuccess: async () => {
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.customers.all()
+        })
         toast.success(t('updateSuccess'))
       },
       onError: () => {

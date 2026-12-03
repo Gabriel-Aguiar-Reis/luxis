@@ -7,6 +7,7 @@ import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.
 import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product/product.typeorm.entity'
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
 import { CustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer/customer.typeorm.entity'
+import { onlyBillableSales } from '@/shared/common/utils/sale-kpi.helper'
 import { baseWhere } from '@/shared/common/utils/query-builder.helper'
 import { SaleByResellerIdReturnRawResult } from '@/modules/kpi/admin/application/dtos/sale/sale-types'
 import { SaleReturnProductDto } from '@/modules/kpi/admin/application/dtos/sale/sale-return-product.dto'
@@ -25,7 +26,7 @@ export async function salesByResellerId(
 ): Promise<SalesByResellerDto> {
   const reseller = await userRepo.findOne({
     where: { id: resellerId },
-    select: ['id', 'name', 'surname']
+    select: { id: true, name: true, surname: true }
   })
   if (!reseller) throw new NotFoundException()
   const qb = saleRepo
@@ -43,12 +44,13 @@ export async function salesByResellerId(
       'sale.total_amount as "totalAmount"',
       'sale.payment_method as "paymentMethod"',
       'sale.number_installments as "numberInstallments"',
-      'sale.product_ids as "productIds"',
+      `COALESCE((SELECT array_agg(sale_product.product_id ORDER BY sale_product.position) FROM sale_products sale_product WHERE sale_product.sale_id = sale.id), sale.product_ids) as "productIds"`,
       'sale.status as "status"',
       'sale.customer_id as "customerId"',
       'customer.name as "customerName"',
       'customer.phone as "customerPhone"'
     ])
+  onlyBillableSales(qb)
   const filteredSales = baseWhere(qb, qParams, 'sale.sale_date')
   const resSales =
     await filteredSales.getRawMany<SaleByResellerIdReturnRawResult>()
@@ -72,7 +74,9 @@ export async function salesByResellerId(
       'productModel',
       'productModel.id = product.model_id'
     )
-    .where('product.id IN (:...productIds)', { productIds: allProductIds })
+    .where('product.id IN (:...productIds)', {
+      productIds: allProductIds
+    })
     .select([
       'product.id as "productId"',
       'productModel.id as "productModelId"',

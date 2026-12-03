@@ -29,7 +29,7 @@ export function RecentSalesTable({
 
   if (isLoading) {
     return (
-      <div className="flex h-[350px] w-full items-center justify-center">
+      <div className="flex h-87.5 w-full items-center justify-center">
         <div className="border-primary h-8 w-8 animate-spin rounded-full border-2 border-t-transparent"></div>
       </div>
     )
@@ -37,7 +37,7 @@ export function RecentSalesTable({
 
   if (isError) {
     return (
-      <div className="text-destructive flex h-[350px] w-full items-center justify-center">
+      <div className="text-destructive flex h-87.5 w-full items-center justify-center">
         Erro ao carregar vendas recentes
       </div>
     )
@@ -45,7 +45,7 @@ export function RecentSalesTable({
   const sales = data?.sales || []
   if (!sales || sales.length === 0) {
     return (
-      <div className="text-muted-foreground flex h-[350px] w-full items-center justify-center">
+      <div className="text-muted-foreground flex h-87.5 w-full items-center justify-center">
         Nenhuma venda recente encontrada
       </div>
     )
@@ -83,7 +83,7 @@ export function RecentSalesTable({
           {sale.customerName || sale.customerId}
         </p>
         <p className="text-muted-foreground text-sm">
-          Revendedor: {sale.resellerName || sale.resellerId}
+          Revendedora: {sale.resellerName || sale.resellerId}
         </p>
       </div>
       <div className="ml-auto text-right">
@@ -115,7 +115,7 @@ export function RecentSalesTable({
               <ChevronRight className="h-4 w-4" />
             </Button>
           </DialogTrigger>
-          <DialogContent className="max-h-[80vh] max-w-2xl">
+          <DialogContent className="max-h-[80dvh] max-w-2xl">
             <DialogHeader>
               <DialogTitle>Vendas do Período</DialogTitle>
               <DialogDescription>
@@ -123,7 +123,7 @@ export function RecentSalesTable({
                 {sales.length === 1 ? 'venda' : 'vendas'}
               </DialogDescription>
             </DialogHeader>
-            <ScrollArea className="h-[500px] pr-4">
+            <ScrollArea className="h-125 pr-4">
               <div className="space-y-6">{sales.map(renderSaleItem)}</div>
             </ScrollArea>
           </DialogContent>

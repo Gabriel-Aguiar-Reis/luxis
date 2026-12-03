@@ -7,9 +7,15 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText
+} from '@/components/ui/input-group'
+import { FieldDescription, FieldLabel } from '@/components/ui/field'
 import { useTranslations } from 'next-intl'
+import { fieldHints, onlyPhoneChars } from '@/lib/form-guidance'
 
 type AddCustomerDialogProps = {
   showNewCustomerDialog: boolean
@@ -36,7 +42,7 @@ export function AddCustomerDialog({
         }
       }}
     >
-      <DialogContent className="sm:max-w-[500px]">
+      <DialogContent className="sm:max-w-125">
         <form
           onSubmit={(e) => {
             e.preventDefault()
@@ -49,20 +55,57 @@ export function AddCustomerDialog({
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="space-y-2">
-              <Label htmlFor="customer-name">{t('name')}</Label>
-              <Input
-                id="customer-name"
-                placeholder={t('namePlaceholder')}
-                {...newCustomerForm.register('name')}
-              />
+              <FieldLabel htmlFor="customer-name">{t('name')}</FieldLabel>
+              <InputGroup>
+                <InputGroupInput
+                  id="customer-name"
+                  placeholder={t('namePlaceholder')}
+                  aria-invalid={!!newCustomerForm.formState.errors.name}
+                  aria-describedby="new-customer-name-hint"
+                  {...newCustomerForm.register('name')}
+                />
+                <InputGroupAddon align="inline-end">
+                  <InputGroupText>2-80</InputGroupText>
+                </InputGroupAddon>
+              </InputGroup>
+              <FieldDescription id="new-customer-name-hint" className="text-xs">
+                {fieldHints.name}
+              </FieldDescription>
+              {newCustomerForm.formState.errors.name && (
+                <p className="text-destructive text-sm">
+                  {newCustomerForm.formState.errors.name.message}
+                </p>
+              )}
             </div>
             <div className="space-y-2">
-              <Label htmlFor="customer-phone">{t('phone')}</Label>
-              <Input
-                id="customer-phone"
-                placeholder={t('phonePlaceholder')}
-                {...newCustomerForm.register('phone')}
-              />
+              <FieldLabel htmlFor="customer-phone">{t('phone')}</FieldLabel>
+              <InputGroup>
+                <InputGroupAddon>
+                  <InputGroupText>+55</InputGroupText>
+                </InputGroupAddon>
+                <InputGroupInput
+                  id="customer-phone"
+                  placeholder="(11) 98765-4321"
+                  type="tel"
+                  inputMode="tel"
+                  aria-invalid={!!newCustomerForm.formState.errors.phone}
+                  aria-describedby="new-customer-phone-hint"
+                  {...newCustomerForm.register('phone', {
+                    setValueAs: (value: string) => onlyPhoneChars(value)
+                  })}
+                />
+              </InputGroup>
+              <FieldDescription
+                id="new-customer-phone-hint"
+                className="text-xs"
+              >
+                {fieldHints.phone}
+              </FieldDescription>
+              {newCustomerForm.formState.errors.phone && (
+                <p className="text-destructive text-sm">
+                  {newCustomerForm.formState.errors.phone.message}
+                </p>
+              )}
             </div>
           </div>
           <DialogFooter>
@@ -76,7 +119,12 @@ export function AddCustomerDialog({
             >
               {t('cancel')}
             </Button>
-            <Button type="submit">{t('create')}</Button>
+            <Button
+              type="submit"
+              loading={newCustomerForm.formState.isSubmitting}
+            >
+              {t('create')}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

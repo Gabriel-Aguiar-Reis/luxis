@@ -20,6 +20,9 @@ vi.mock('@/stores/use-auth-store', () => ({
 }))
 
 vi.mock('@/lib/i18n/navigation', () => ({
+  Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
+    <a href={href}>{children}</a>
+  ),
   useRouter: () => ({
     push: pushMock
   })
@@ -98,9 +101,24 @@ describe('LoginForm', () => {
     expect(logoutMock).not.toHaveBeenCalled()
   })
 
-  it('faz logout e bloqueia papel incorreto no login de revendedor', async () => {
+  it('leva administradora que entrou pelo login de revendedora para a área dela', async () => {
     loginMock.mockResolvedValueOnce({
       role: 'ADMIN',
+      status: 'ACTIVE'
+    })
+
+    render(<LoginForm />)
+    fillAndSubmit()
+
+    await waitFor(() => {
+      expect(pushMock).toHaveBeenCalledWith('/home')
+    })
+    expect(logoutMock).not.toHaveBeenCalled()
+  })
+
+  it('faz logout e bloqueia conta sem papel no login de revendedor', async () => {
+    loginMock.mockResolvedValueOnce({
+      role: 'UNASSIGNED',
       status: 'ACTIVE'
     })
 
@@ -111,9 +129,7 @@ describe('LoginForm', () => {
       expect(logoutMock).toHaveBeenCalled()
     })
 
-    expect(toastErrorMock).toHaveBeenCalledWith(
-      'Acesso negado. Este login é exclusivo para revendedores.'
-    )
+    expect(toastErrorMock).toHaveBeenCalledWith('resellerOnly')
     expect(pushMock).not.toHaveBeenCalled()
   })
 

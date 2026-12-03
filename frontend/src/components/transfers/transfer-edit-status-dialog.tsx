@@ -7,6 +7,7 @@ import {
   DialogFooter
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
+import { ButtonGroup } from '@/components/ui/button-group'
 import { OwnershipTransfer, OwnershipTransferStatus } from '@/lib/api-types'
 import {
   Select,
@@ -31,7 +32,7 @@ const statusOptions: {
 }[] = [
   {
     value: 'CANCELLED',
-    label: 'Cancelado',
+    label: 'Cancelada',
     className: 'text-[var(--badge-text-6)]'
   },
   {
@@ -41,12 +42,12 @@ const statusOptions: {
   },
   {
     value: 'APPROVED',
-    label: 'Aprovado',
+    label: 'Aprovada',
     className: 'text-[var(--badge-text-3)]'
   },
   {
     value: 'FINISHED',
-    label: 'Finalizado',
+    label: 'Finalizada',
     className: 'text-[var(--badge-text-4)]'
   }
 ]
@@ -98,18 +99,24 @@ export function TransferEditStatusDialog({
           </Select>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
-            Cancelar
-          </Button>
-          <Button
-            onClick={() => {
-              if (status) onSave(transfer.id, status)
-              onClose()
-            }}
-            disabled={!status || status === transfer.status}
-          >
-            Salvar
-          </Button>
+          <ButtonGroup className="w-full justify-end sm:w-fit">
+            <ButtonGroup>
+              <Button variant="outline" onClick={onClose}>
+                Cancelar
+              </Button>
+            </ButtonGroup>
+            <ButtonGroup>
+              <Button
+                onClick={() => {
+                  if (status) onSave(transfer.id, status)
+                  onClose()
+                }}
+                disabled={!status || status === transfer.status}
+              >
+                Salvar
+              </Button>
+            </ButtonGroup>
+          </ButtonGroup>
         </DialogFooter>
       </DialogContent>
     </Dialog>

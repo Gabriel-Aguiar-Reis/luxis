@@ -5,6 +5,7 @@ import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.
 import { CustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer/customer.typeorm.entity'
 import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product/product.typeorm.entity'
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
+import { onlyBillableSales } from '@/shared/common/utils/sale-kpi.helper'
 import { baseWhere } from '@/shared/common/utils/query-builder.helper'
 import { SaleReturnRawResult } from '@/modules/kpi/admin/application/dtos/sale/sale-types'
 import { SaleReturnProductDto } from '@/modules/kpi/admin/application/dtos/sale/sale-return-product.dto'
@@ -23,7 +24,7 @@ export async function salesInPeriod(
   const qb = saleRepo
     .createQueryBuilder('sale')
     .innerJoin(UserTypeOrmEntity, 'reseller', 'reseller.id = sale.resellerId')
-    .innerJoin(
+    .leftJoin(
       CustomerTypeOrmEntity,
       'customer',
       'customer.id = sale.customerId'
@@ -37,7 +38,7 @@ export async function salesInPeriod(
       'sale.installmentsInterval as "installmentsInterval"',
       'sale.installmentsPaid as "installmentsPaid"',
       'sale.status as "status"',
-      'sale.productIds as "productIds"',
+      `COALESCE((SELECT array_agg(sale_product.product_id ORDER BY sale_product.position) FROM sale_products sale_product WHERE sale_product.sale_id = sale.id), sale.product_ids) as "productIds"`,
       'reseller.id as "resellerId"',
       `CONCAT(reseller.name, ' ', reseller.surname) as "resellerName"`,
       'reseller.phone as "resellerPhone"',
@@ -45,6 +46,7 @@ export async function salesInPeriod(
       'customer.name as "customerName"',
       'customer.phone as "customerPhone"'
     ])
+  onlyBillableSales(qb)
   const filteredSales = baseWhere(qb, qParams, 'sale.sale_date')
   filteredSales.orderBy('sale.saleDate', 'DESC')
   const rawSales = await filteredSales.getRawMany<SaleReturnRawResult>()
@@ -59,7 +61,9 @@ export async function salesInPeriod(
   const allProducts = await productRepo
     .createQueryBuilder('product')
     .innerJoin(ProductModelTypeOrmEntity, 'pm', 'pm.id = product.modelId')
-    .where('product.id IN (:...productIds)', { productIds: allProductIds })
+    .where('product.id IN (:...productIds)', {
+      productIds: allProductIds
+    })
     .select([
       'product.id as "productId"',
       'pm.id as "productModelId"',
@@ -86,7 +90,6 @@ export async function salesInPeriod(
     products: mapProducts(row.productIds, productMap)
   }))
 
-  console.log('[DEBUG] salesInPeriod ', sales)
   return {
     start: qParams.start,
     end: qParams.end,

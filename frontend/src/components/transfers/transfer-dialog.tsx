@@ -6,8 +6,10 @@ import {
   DialogHeader,
   DialogTitle
 } from '@/components/ui/dialog'
-import { useForm } from 'react-hook-form'
-import { Label } from '@/components/ui/label'
+import { useForm, useWatch } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
+import { FieldLabel } from '@/components/ui/field'
 import { UpdateTransferDto } from '@/hooks/use-transfers'
 import { useGetUsers } from '@/hooks/use-users'
 import { useGetInventoryById } from '@/hooks/use-inventory'
@@ -27,12 +29,27 @@ import {
   PopoverTrigger
 } from '@/components/ui/popover'
 import { ChevronsUpDown, Square, SquareCheck } from 'lucide-react'
-import {
-  GetInventoryByIdProduct,
-  User,
-  OwnershipTransfer
-} from '@/lib/api-types'
+import { GetInventoryByIdProduct, OwnershipTransfer } from '@/lib/api-types'
 import { useState } from 'react'
+
+const transferSchema = z
+  .object({
+    productId: z.string().trim().min(1, 'Selecione uma peça'),
+    fromResellerId: z
+      .string()
+      .trim()
+      .min(1, 'Selecione a revendedora de origem'),
+    toResellerId: z
+      .string()
+      .trim()
+      .min(1, 'Selecione para qual revendedora vai a peça')
+  })
+  .refine((data) => data.fromResellerId !== data.toResellerId, {
+    path: ['toResellerId'],
+    message: 'A revendedora de destino deve ser diferente da de origem'
+  })
+
+type TransferFormValues = z.infer<typeof transferSchema>
 
 type TransferDialogProps = {
   isOpen: boolean
@@ -47,7 +64,16 @@ export function TransferDialog({
   onSave,
   transfer
 }: TransferDialogProps) {
-  const { handleSubmit, reset, setValue, watch } = useForm<UpdateTransferDto>({
+  const {
+    control,
+    handleSubmit,
+    reset,
+    setValue,
+    formState: { errors, isSubmitting }
+  } = useForm<TransferFormValues>({
+    resolver: zodResolver(transferSchema),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
     defaultValues: {
       productId: transfer?.productId || '',
       fromResellerId: transfer?.fromResellerId || '',
@@ -59,9 +85,9 @@ export function TransferDialog({
   const [openTo, setOpenTo] = React.useState(false)
   const [openProduct, setOpenProduct] = React.useState(false)
 
-  const fromResellerId = watch('fromResellerId')
-  const toResellerId = watch('toResellerId')
-  const productId = watch('productId')
+  const fromResellerId = useWatch({ control, name: 'fromResellerId' })
+  const toResellerId = useWatch({ control, name: 'toResellerId' })
+  const productId = useWatch({ control, name: 'productId' })
 
   const { data: users } = useGetUsers()
   const resellers = React.useMemo(
@@ -150,9 +176,10 @@ export function TransferDialog({
     onClose()
   }
 
-  const onSubmit = (data: UpdateTransferDto) => {
+  const onSubmit = (data: TransferFormValues) => {
+    const dto: UpdateTransferDto = data
     if (transfer) {
-      onSave(transfer.id, data)
+      onSave(transfer.id, dto)
     }
     onClose()
     reset()
@@ -164,7 +191,7 @@ export function TransferDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[600px]">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-150">
         <form onSubmit={handleSubmit(onSubmit)}>
           <DialogHeader>
             <DialogTitle>Editar Transferência</DialogTitle>
@@ -177,7 +204,7 @@ export function TransferDialog({
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {/* Doador */}
               <div className="space-y-2">
-                <Label>Doador</Label>
+                <FieldLabel>De qual revendedora</FieldLabel>
                 <Popover open={openFrom} onOpenChange={setOpenFrom}>
                   <PopoverTrigger asChild>
                     <Button
@@ -188,19 +215,21 @@ export function TransferDialog({
                     >
                       {fromResellerId
                         ? selectedInventory?.resellerName
-                        : 'Selecionar doador'}
+                        : 'Selecionar revendedora'}
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-full p-0">
                     <Command shouldFilter={false}>
                       <CommandInput
-                        placeholder="Buscar doador..."
+                        placeholder="Buscar revendedora..."
                         value={searchFromValue}
                         onValueChange={setSearchFromValue}
                       />
                       <CommandList>
-                        <CommandEmpty>Nenhum doador encontrado.</CommandEmpty>
+                        <CommandEmpty>
+                          Nenhuma revendedora encontrada.
+                        </CommandEmpty>
                         <CommandGroup>
                           {resellers
                             .filter((reseller) => {
@@ -217,8 +246,17 @@ export function TransferDialog({
                                 key={reseller.id}
                                 value={reseller.id}
                                 onSelect={(value) => {
-                                  setValue('fromResellerId', value)
-                                  setValue('productId', '')
+                                  setValue('fromResellerId', value, {
+                                    shouldValidate: true
+                                  })
+                                  if (value === toResellerId) {
+                                    setValue('toResellerId', '', {
+                                      shouldValidate: true
+                                    })
+                                  }
+                                  setValue('productId', '', {
+                                    shouldValidate: true
+                                  })
                                   setOpenFrom(false)
                                   setSearchFromValue('')
                                 }}
@@ -237,10 +275,15 @@ export function TransferDialog({
                     </Command>
                   </PopoverContent>
                 </Popover>
+                {errors.fromResellerId && (
+                  <p className="text-destructive text-sm">
+                    {errors.fromResellerId.message}
+                  </p>
+                )}
               </div>
               {/* Recebedor */}
               <div className="space-y-2">
-                <Label>Recebedor</Label>
+                <FieldLabel>Para qual revendedora</FieldLabel>
                 <Popover open={openTo} onOpenChange={setOpenTo}>
                   <PopoverTrigger asChild>
                     <Button
@@ -251,20 +294,20 @@ export function TransferDialog({
                     >
                       {toResellerId
                         ? selectedToInventory?.resellerName
-                        : 'Selecionar recebedor'}
+                        : 'Selecionar revendedora'}
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-full p-0">
                     <Command shouldFilter={false}>
                       <CommandInput
-                        placeholder="Buscar recebedor..."
+                        placeholder="Buscar revendedora..."
                         value={searchToValue}
                         onValueChange={setSearchToValue}
                       />
                       <CommandList>
                         <CommandEmpty>
-                          Nenhum recebedor encontrado.
+                          Nenhuma revendedora encontrada.
                         </CommandEmpty>
                         <CommandGroup>
                           {resellers
@@ -281,7 +324,9 @@ export function TransferDialog({
                                 value={reseller.id}
                                 className="flex justify-between"
                                 onSelect={(value) => {
-                                  setValue('toResellerId', value)
+                                  setValue('toResellerId', value, {
+                                    shouldValidate: true
+                                  })
                                   setOpenTo(false)
                                   setSearchToValue('')
                                 }}
@@ -300,10 +345,15 @@ export function TransferDialog({
                     </Command>
                   </PopoverContent>
                 </Popover>
+                {errors.toResellerId && (
+                  <p className="text-destructive text-sm">
+                    {errors.toResellerId.message}
+                  </p>
+                )}
               </div>
               {/* Produto */}
               <div className="space-y-2 sm:col-span-2">
-                <Label>Produto</Label>
+                <FieldLabel>Peça</FieldLabel>
                 <Popover open={openProduct} onOpenChange={setOpenProduct}>
                   <PopoverTrigger asChild>
                     <Button
@@ -315,19 +365,19 @@ export function TransferDialog({
                         !fromResellerId || productsWithModel.length === 0
                       }
                     >
-                      {productId ? selectedProduct : 'Selecionar produto'}
+                      {productId ? selectedProduct : 'Selecionar peça'}
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-full p-0">
                     <Command shouldFilter={false}>
                       <CommandInput
-                        placeholder="Buscar produto..."
+                        placeholder="Buscar peça..."
                         value={searchProductValue}
                         onValueChange={setSearchProductValue}
                       />
                       <CommandList>
-                        <CommandEmpty>Nenhum produto encontrado.</CommandEmpty>
+                        <CommandEmpty>Nenhuma peça encontrada.</CommandEmpty>
                         <CommandGroup>
                           {productsWithModel
                             .filter((product) => {
@@ -344,7 +394,9 @@ export function TransferDialog({
                                 value={product.id}
                                 className="flex justify-between"
                                 onSelect={() => {
-                                  setValue('productId', product.id)
+                                  setValue('productId', product.id, {
+                                    shouldValidate: true
+                                  })
                                   setOpenProduct(false)
                                   setSearchProductValue('')
                                 }}
@@ -362,6 +414,11 @@ export function TransferDialog({
                     </Command>
                   </PopoverContent>
                 </Popover>
+                {errors.productId && (
+                  <p className="text-destructive text-sm">
+                    {errors.productId.message}
+                  </p>
+                )}
               </div>
             </div>
           </div>
@@ -370,7 +427,9 @@ export function TransferDialog({
             <Button type="button" variant="outline" onClick={handleClose}>
               Cancelar
             </Button>
-            <Button type="submit">Salvar Alterações</Button>
+            <Button type="submit" loading={isSubmitting}>
+              Salvar Alterações
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

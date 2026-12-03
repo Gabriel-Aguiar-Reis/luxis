@@ -10,7 +10,8 @@ import {
   Repeat,
   Truck,
   Settings,
-  LogOut
+  LogOut,
+  CircleHelp
 } from 'lucide-react'
 import { Link, usePathname, useRouter } from '@/lib/i18n/navigation'
 
@@ -21,7 +22,8 @@ import {
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
-  SidebarMenuItem
+  SidebarMenuItem,
+  useSidebar
 } from '@/components/ui/sidebar'
 import { Button } from './ui/button'
 import { toast } from 'sonner'
@@ -40,9 +42,13 @@ export function ResellerSidebar({
   const tReturns = useTranslations('Returns')
   const tTransfers = useTranslations('Transfers')
   const tShipments = useTranslations('Shipments')
+  const tHelp = useTranslations('Help')
   const { logout } = useAuthStore()
+  const { setOpenMobile } = useSidebar()
+  const closeMobileMenu = () => setOpenMobile(false)
 
   const handleLogout = () => {
+    closeMobileMenu()
     logout()
     toast.success(t('LogoutSuccess'))
     router.push('/login')
@@ -106,7 +112,7 @@ export function ResellerSidebar({
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
-              <Link href={'/my-space'}>
+              <Link href={'/my-space'} onClick={closeMobileMenu}>
                 <div className="bg-primary text-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
                   <Package className="size-4" />
                 </div>
@@ -126,7 +132,7 @@ export function ResellerSidebar({
           {navItems.map((item) => (
             <SidebarMenuItem key={item.url}>
               <SidebarMenuButton asChild isActive={item.isActive}>
-                <Link href={item.url}>
+                <Link href={item.url} onClick={closeMobileMenu}>
                   <item.icon className="size-4" />
                   <span>{item.title}</span>
                 </Link>
@@ -138,8 +144,19 @@ export function ResellerSidebar({
       <SidebarFooter>
         <SidebarMenu>
           <SidebarMenuItem>
+            <SidebarMenuButton
+              asChild
+              isActive={pathname.includes('/my-space/help')}
+            >
+              <Link href={'/my-space/help'} onClick={closeMobileMenu}>
+                <CircleHelp className="size-4" />
+                <span>{tHelp('title')}</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
             <SidebarMenuButton asChild>
-              <Link href={'/my-space/settings'}>
+              <Link href={'/my-space/settings'} onClick={closeMobileMenu}>
                 <Settings className="size-4" />
                 <span>{t('Settings')}</span>
               </Link>

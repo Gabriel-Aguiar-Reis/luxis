@@ -12,6 +12,7 @@ import type {
   CreateShipmentDto as OrvalCreateShipmentDto
 } from '@/api/model'
 import { queryKeys } from '@/lib/query-keys'
+import { unwrapResponse } from '@/lib/unwrap-response'
 import { QueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -32,7 +33,7 @@ export function useGetShipments() {
   })
   return {
     ...result,
-    data: (result.data as any)?.data as GetShipmentDto[] | undefined
+    data: unwrapResponse<GetShipmentDto[]>(result.data)
   }
 }
 
@@ -43,9 +44,17 @@ export function useUpdateShipment(queryClient: QueryClient) {
     mutation: {
       onSuccess: async () => {
         toast.success(t('updateSuccess'))
-        await queryClient.invalidateQueries({
-          queryKey: queryKeys.shipments.all()
-        })
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.shipments.all()
+          }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.inventory.all()
+          }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.products.available()
+          })
+        ])
       },
       onError: (e: Error) => {
         toast.error(
@@ -71,9 +80,17 @@ export function useDeleteShipment(queryClient: QueryClient) {
     mutation: {
       onSuccess: async () => {
         toast.success(t('deleteSuccess'))
-        await queryClient.invalidateQueries({
-          queryKey: queryKeys.shipments.all()
-        })
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.shipments.all()
+          }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.inventory.all()
+          }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.products.available()
+          })
+        ])
       },
       onError: (e: Error) => {
         toast.error(
@@ -97,9 +114,17 @@ export function useCreateShipment(queryClient: QueryClient) {
     mutation: {
       onSuccess: async () => {
         toast.success(t('createSuccess'))
-        await queryClient.invalidateQueries({
-          queryKey: queryKeys.shipments.all()
-        })
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.shipments.all()
+          }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.inventory.all()
+          }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.products.available()
+          })
+        ])
       },
       onError: (e: Error) => {
         toast.error(
@@ -123,9 +148,17 @@ export function useUpdateShipmentStatus(queryClient: QueryClient) {
     mutation: {
       onSuccess: async () => {
         toast.success(t('updateStatusSuccess'))
-        await queryClient.invalidateQueries({
-          queryKey: queryKeys.shipments.all()
-        })
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.shipments.all()
+          }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.inventory.all()
+          }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.products.available()
+          })
+        ])
       },
       onError: (e: Error) => {
         toast.error(

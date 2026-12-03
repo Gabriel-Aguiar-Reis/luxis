@@ -19,6 +19,7 @@ import type {
 } from '@/api/model'
 import { QueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/lib/query-keys'
+import { unwrapResponse } from '@/lib/unwrap-response'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
@@ -46,9 +47,7 @@ export function useGetAvailableProductsToSell() {
   })
   return {
     ...result,
-    data: (result.data as any)?.data as
-      | GetAvailableProductsToSellDto
-      | undefined
+    data: unwrapResponse<GetAvailableProductsToSellDto>(result.data)
   }
 }
 
@@ -57,9 +56,19 @@ export function useConfirmSale(queryClient: QueryClient) {
 
   const mutation = useConfirmSaleRaw({
     mutation: {
-      onSuccess: async () => {
+      onSuccess: async (_response, variables) => {
         toast.success(t('confirmSuccess'))
-        await queryClient.invalidateQueries({ queryKey: queryKeys.sales.all() })
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: queryKeys.sales.all() }),
+          // confirmar/cancelar/excluir venda mexe no estoque da revendedora
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.inventory.all()
+          }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.products.all() }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.sales.detail(variables.id)
+          })
+        ])
       },
       onError: (e: Error) => {
         toast.error(
@@ -82,7 +91,7 @@ export function useGetSales() {
   })
   return {
     ...result,
-    data: (result.data as any)?.data as GetSaleDto[] | undefined
+    data: unwrapResponse<GetSaleDto[]>(result.data)
   }
 }
 
@@ -97,7 +106,7 @@ export function useGetSale(id: string) {
   })
   return {
     ...result,
-    data: (result.data as any)?.data as GetSaleDto | undefined
+    data: unwrapResponse<GetSaleDto>(result.data)
   }
 }
 
@@ -106,9 +115,19 @@ export function useCreateSale(queryClient: QueryClient) {
 
   const mutation = useCreateSaleRaw({
     mutation: {
-      onSuccess: () => {
+      onSuccess: async () => {
         toast.success(t('createSuccess'))
-        queryClient.invalidateQueries({ queryKey: queryKeys.sales.all() })
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: queryKeys.sales.all() }),
+          // confirmar/cancelar/excluir venda mexe no estoque da revendedora
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.inventory.all()
+          }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.products.all() }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.sales.availableProducts()
+          })
+        ])
       },
       onError: (e: Error) => {
         toast.error(
@@ -138,9 +157,22 @@ export function useDeleteSale(queryClient: QueryClient) {
 
   const mutation = useDeleteSaleRaw({
     mutation: {
-      onSuccess: () => {
+      onSuccess: async (_response, variables) => {
         toast.success(t('deleteSuccess'))
-        queryClient.invalidateQueries({ queryKey: queryKeys.sales.all() })
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: queryKeys.sales.all() }),
+          // confirmar/cancelar/excluir venda mexe no estoque da revendedora
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.inventory.all()
+          }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.products.all() }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.sales.availableProducts()
+          })
+        ])
+        queryClient.removeQueries({
+          queryKey: queryKeys.sales.detail(variables.id)
+        })
       },
       onError: (e: Error) => {
         toast.error(
@@ -162,9 +194,22 @@ export function useUpdateSale(queryClient: QueryClient) {
 
   const mutation = useUpdateSaleRaw({
     mutation: {
-      onSuccess: () => {
+      onSuccess: async (_response, variables) => {
         toast.success(t('updateSuccess'))
-        queryClient.invalidateQueries({ queryKey: queryKeys.sales.all() })
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: queryKeys.sales.all() }),
+          // confirmar/cancelar/excluir venda mexe no estoque da revendedora
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.inventory.all()
+          }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.products.all() }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.sales.detail(variables.id)
+          }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.sales.availableProducts()
+          })
+        ])
       },
       onError: (e: Error) => {
         toast.error(
@@ -188,9 +233,19 @@ export function useUpdateMarkInstallmentPaid(queryClient: QueryClient) {
 
   const mutation = useMarkInstallmentPaidRaw({
     mutation: {
-      onSuccess: () => {
+      onSuccess: async (_response, variables) => {
         toast.success(t('markInstallmentPaidSuccess'))
-        queryClient.invalidateQueries({ queryKey: queryKeys.sales.all() })
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: queryKeys.sales.all() }),
+          // confirmar/cancelar/excluir venda mexe no estoque da revendedora
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.inventory.all()
+          }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.products.all() }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.sales.detail(variables.id)
+          })
+        ])
       },
       onError: (e: Error) => {
         toast.error(
@@ -216,9 +271,19 @@ export function useUpdateSaleStatus(queryClient: QueryClient) {
 
   const mutation = useUpdateSaleStatusRaw({
     mutation: {
-      onSuccess: () => {
+      onSuccess: async (_response, variables) => {
         toast.success(t('updateStatusSuccess'))
-        queryClient.invalidateQueries({ queryKey: queryKeys.sales.all() })
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: queryKeys.sales.all() }),
+          // confirmar/cancelar/excluir venda mexe no estoque da revendedora
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.inventory.all()
+          }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.products.all() }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.sales.detail(variables.id)
+          })
+        ])
       },
       onError: (e: Error) => {
         toast.error(

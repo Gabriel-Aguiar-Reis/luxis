@@ -8,9 +8,10 @@ import { queryKeys } from '@/lib/query-keys'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 
-export function useGetPasswordResetRequests() {
+export function useGetPasswordResetRequests(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: queryKeys.passwordResetRequests.all(),
+    enabled: options?.enabled ?? true,
     queryFn: async () => {
       return await apiFetch<PasswordResetRequest[]>(
         apiPaths.auth.passwordResetRequests.base,
@@ -34,9 +35,9 @@ export function useApprovePasswordResetRequest() {
         'PATCH'
       )
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success(t('approveSuccess'))
-      queryClient.invalidateQueries({
+      await queryClient.invalidateQueries({
         queryKey: queryKeys.passwordResetRequests.all()
       })
     },
@@ -59,9 +60,9 @@ export function useRejectPasswordResetRequest() {
         'PATCH'
       )
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       toast.success(t('rejectSuccess'))
-      queryClient.invalidateQueries({
+      await queryClient.invalidateQueries({
         queryKey: queryKeys.passwordResetRequests.all()
       })
     },
@@ -84,7 +85,7 @@ export function usePasswordResetHelpers() {
       const link = getResetLink(token)
       await navigator.clipboard.writeText(link)
       toast.success(t('copyLinkSuccess'))
-    } catch (error) {
+    } catch (_error) {
       toast.error(t('copyLinkError'))
     }
   }

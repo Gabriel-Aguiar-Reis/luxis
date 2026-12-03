@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -11,6 +11,7 @@ import { Button } from '../ui/button'
 import { z } from 'zod'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
+import { toast } from 'sonner'
 
 const categorySchema = z.object({
   name: z.string().min(2, 'Nome obrigatório')
@@ -40,7 +41,9 @@ export function NewCategoryDialog({
     formState: { errors },
     reset
   } = useForm<CategoryForm>({
-    resolver: zodResolver(categorySchema)
+    resolver: zodResolver(categorySchema),
+    mode: 'onBlur',
+    reValidateMode: 'onChange'
   })
 
   const onSubmit = async (data: CategoryForm) => {
@@ -50,6 +53,12 @@ export function NewCategoryDialog({
       onAdd(newCategory)
       reset()
       onClose()
+    } catch (error) {
+      const message =
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível criar a categoria.'
+      toast.error(message)
     } finally {
       setLoading(false)
     }
@@ -80,7 +89,7 @@ export function NewCategoryDialog({
             >
               Cancelar
             </Button>
-            <Button type="submit" disabled={loading}>
+            <Button type="submit" loading={loading}>
               {loading ? 'Criando...' : 'Criar'}
             </Button>
           </DialogFooter>

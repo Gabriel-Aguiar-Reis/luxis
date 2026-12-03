@@ -8,6 +8,7 @@ import type {
   UpdateProductDto as OrvalUpdateProductDto
 } from '@/api/model'
 import { queryKeys } from '@/lib/query-keys'
+import { unwrapResponse } from '@/lib/unwrap-response'
 import { QueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -15,13 +16,32 @@ import { toast } from 'sonner'
 export type UpdateProductDto = OrvalUpdateProductDto
 export type UpdateProductResponse = Product
 
+function normalizeValue(value: unknown): { value: string } {
+  if (value && typeof value === 'object' && 'value' in value) {
+    return { value: String(value.value) }
+  }
+
+  return { value: String(value ?? '') }
+}
+
+function normalizeProducts(
+  products: Product[] | undefined
+): Product[] | undefined {
+  return products?.map((product) => ({
+    ...product,
+    serialNumber: normalizeValue(product.serialNumber),
+    unitCost: normalizeValue(product.unitCost),
+    salePrice: normalizeValue(product.salePrice)
+  }))
+}
+
 export function useGetProducts() {
   const result = useGetAllProductsRaw({
     query: { queryKey: queryKeys.products.all(), staleTime: 5 * 60 * 1000 }
   })
   return {
     ...result,
-    data: (result.data as any)?.data as Product[] | undefined
+    data: normalizeProducts(unwrapResponse<Product[]>(result.data))
   }
 }
 
@@ -34,7 +54,7 @@ export function useGetAvailableProducts() {
   })
   return {
     ...result,
-    data: (result.data as any)?.data as Product[] | undefined
+    data: normalizeProducts(unwrapResponse<Product[]>(result.data))
   }
 }
 
@@ -43,9 +63,16 @@ export function useChangeProduct(queryClient: QueryClient) {
 
   const mutation = useUpdateProductRaw({
     mutation: {
-      onSuccess: () => {
+      onSuccess: async () => {
         toast.success(t('updateSuccess'))
-        queryClient.invalidateQueries({ queryKey: queryKeys.products.all() })
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.products.all()
+          }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.products.available()
+          })
+        ])
       },
       onError: () => {
         toast.error(t('updateError'))

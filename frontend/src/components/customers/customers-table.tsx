@@ -18,11 +18,11 @@ import {
 } from '@/components/ui/table'
 import {
   Pencil,
-  Trash2,
   ChevronLeft,
   ChevronRight,
   Ellipsis,
   Filter,
+  MessageCircle,
   Phone
 } from 'lucide-react'
 import { useState } from 'react'
@@ -37,21 +37,25 @@ import {
   CustomersFilters,
   CustomersFiltersType
 } from '@/components/customers/customers-filters'
-import { PhoneNumberUtil } from 'google-libphonenumber'
+import { useTranslations } from 'next-intl'
+import {
+  formatBrPhone,
+  phoneTelHref,
+  phoneWhatsappHref
+} from '@/lib/format-phone'
 
 type CustomersTableProps = {
   customers: GetAllCustomersResponse
   onEdit: (customer: GetAllCustomersResponse[0]) => void
   customersPerPage?: number
-  phoneUtil: PhoneNumberUtil
 }
 
 export function CustomersTable({
   customers,
   onEdit,
-  customersPerPage = 10,
-  phoneUtil
+  customersPerPage = 10
 }: CustomersTableProps) {
+  const tList = useTranslations('MobileList')
   const [filters, setFilters] = useState<CustomersFiltersType>({})
   const [isFiltersVisible, setIsFiltersVisible] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
@@ -80,7 +84,6 @@ export function CustomersTable({
     (currentPage - 1) * customersPerPage,
     currentPage * customersPerPage
   )
-  const emptyRows = customersPerPage - paginatedCustomers.length
 
   return (
     <>
@@ -115,7 +118,73 @@ export function CustomersTable({
                 initialFilters={filters}
               />
             )}
-            <div className="overflow-x-auto rounded-md border">
+            {/* Mobile: cards */}
+            <div className="flex flex-col gap-2 md:hidden">
+              {paginatedCustomers.length > 0 ? (
+                paginatedCustomers.map((customer) => {
+                  const tel = phoneTelHref(customer.phone.value)
+                  const wa = phoneWhatsappHref(customer.phone.value)
+                  return (
+                    <div
+                      key={customer.id}
+                      className="flex items-center gap-2 rounded-lg border p-3"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate font-medium">
+                          {customer.name.value}
+                        </div>
+                        <div className="text-muted-foreground text-sm">
+                          {formatBrPhone(customer.phone.value)}
+                        </div>
+                      </div>
+                      {tel && (
+                        <Button
+                          asChild
+                          variant="outline"
+                          size="icon"
+                          aria-label={tList('callAria', {
+                            name: customer.name.value
+                          })}
+                        >
+                          <a href={tel}>
+                            <Phone />
+                          </a>
+                        </Button>
+                      )}
+                      {wa && (
+                        <Button
+                          asChild
+                          variant="outline"
+                          size="icon"
+                          aria-label={tList('whatsappAria', {
+                            name: customer.name.value
+                          })}
+                        >
+                          <a href={wa} target="_blank" rel="noreferrer">
+                            <MessageCircle />
+                          </a>
+                        </Button>
+                      )}
+                      <Button
+                        variant="outline"
+                        size="icon"
+                        onClick={() => onEdit(customer)}
+                        aria-label={tList('editAria', {
+                          name: customer.name.value
+                        })}
+                      >
+                        <Pencil />
+                      </Button>
+                    </div>
+                  )
+                })
+              ) : (
+                <p className="text-muted-foreground py-6 text-center text-sm">
+                  Nenhum cliente encontrado
+                </p>
+              )}
+            </div>
+            <div className="hidden overflow-x-auto rounded-md border md:block">
               <Table>
                 <TableHeader>
                   <TableRow>
@@ -137,12 +206,7 @@ export function CustomersTable({
                           <TableCell>
                             <div className="flex items-center gap-2">
                               <Phone className="text-muted-foreground h-4 w-4" />
-                              {phoneUtil.formatInOriginalFormat(
-                                phoneUtil.parseAndKeepRawInput(
-                                  customer.phone.value,
-                                  'BR'
-                                )
-                              )}
+                              {formatBrPhone(customer.phone.value)}
                             </div>
                           </TableCell>
                           <TableCell className="text-right">
@@ -162,13 +226,6 @@ export function CustomersTable({
                               </DropdownMenuContent>
                             </DropdownMenu>
                           </TableCell>
-                        </TableRow>
-                      ))}
-                      {Array.from({
-                        length: emptyRows > 0 ? emptyRows : 0
-                      }).map((_, idx) => (
-                        <TableRow key={`empty-${idx}`}>
-                          <TableCell colSpan={3} style={{ height: 57 }} />
                         </TableRow>
                       ))}
                     </>

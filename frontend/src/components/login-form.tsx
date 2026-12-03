@@ -1,12 +1,12 @@
 'use client'
-import { cn } from '@/lib/utils'
+import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
-import { useRouter } from '@/lib/i18n/navigation'
+import { useEffect, useState } from 'react'
+import { Link, useRouter } from '@/lib/i18n/navigation'
 import { toast } from 'sonner'
+import { isAdminAreaRole } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
 import { useForm } from 'react-hook-form'
 import {
@@ -15,11 +15,19 @@ import {
   FormItem,
   FormLabel,
   FormControl,
+  FormDescription,
   FormMessage
 } from '@/components/ui/form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Eye, EyeOff } from 'lucide-react'
+import { Eye, EyeOff, Mail } from 'lucide-react'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput
+} from '@/components/ui/input-group'
+import { fieldHints } from '@/lib/form-guidance'
 
 export function LoginForm({
   className,
@@ -31,12 +39,19 @@ export function LoginForm({
   const [showPassword, setShowPassword] = useState(false)
   const { login, logout } = useAuthStore()
 
+  // Acorda o backend (Render free dorme) enquanto a usuária digita.
+  useEffect(() => {
+    fetch('/api/backend/health', { cache: 'no-store' }).catch(() => undefined)
+  }, [])
+
   const loginSchema = z.object({
     email: z.string().email(t('emailInvalid')),
     password: z.string().min(10, t('passwordMinLength'))
   })
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
+    mode: 'onBlur',
+    reValidateMode: 'onChange',
     defaultValues: {
       email: '',
       password: ''
@@ -48,18 +63,24 @@ export function LoginForm({
     try {
       const user = await login(values)
 
-      // Verifica se é revendedor
-      if (user.role !== 'RESELLER') {
-        logout()
-        toast.error('Acesso negado. Este login é exclusivo para revendedores.')
-        setIsLoading(false)
-        return
-      }
-
       // Verifica se a conta está ativa
       if (user.status !== 'ACTIVE') {
         logout()
         toast.error(t('inactiveAccount'))
+        setIsLoading(false)
+        return
+      }
+
+      // Administradora/suporte que entrou por aqui vai direto para a área dela
+      if (isAdminAreaRole(user.role)) {
+        toast.success(t('successMessage'))
+        router.push('/home')
+        return
+      }
+
+      if (user.role !== 'RESELLER') {
+        logout()
+        toast.error(t('resellerOnly'))
         setIsLoading(false)
         return
       }
@@ -102,25 +123,40 @@ export function LoginForm({
                 <FormField
                   control={form.control}
                   name="email"
-                  render={({ field }) => (
+                  render={({ field, fieldState }) => (
                     <FormItem>
                       <FormLabel>{t('email')}</FormLabel>
                       <FormControl>
-                        <Input
-                          {...field}
-                          type="email"
-                          placeholder="email@luxis.com"
-                          autoComplete="email"
-                          autoFocus
-                          aria-label={t('email')}
-                          aria-required="true"
-                          disabled={isLoading}
-                          onBlur={(e) => {
-                            field.onBlur()
-                            form.trigger('email')
-                          }}
-                        />
+                        <InputGroup>
+                          <InputGroupAddon>
+                            <Mail aria-hidden="true" />
+                          </InputGroupAddon>
+                          <InputGroupInput
+                            {...field}
+                            type="email"
+                            placeholder="email@luxis.com"
+                            inputMode="email"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
+                            autoComplete="username"
+                            aria-label={t('email')}
+                            aria-required="true"
+                            disabled={isLoading}
+                            onChange={(e) => {
+                              field.onChange(e)
+                              if (fieldState.error) {
+                                form.trigger('email')
+                              }
+                            }}
+                            onBlur={(e) => {
+                              field.onBlur()
+                              form.trigger('email')
+                            }}
+                          />
+                        </InputGroup>
                       </FormControl>
+                      <FormDescription>{fieldHints.email}</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -129,54 +165,60 @@ export function LoginForm({
                 <FormField
                   control={form.control}
                   name="password"
-                  render={({ field }) => (
+                  render={({ field, fieldState }) => (
                     <FormItem>
                       <div className="relative space-y-2">
                         <div className="flex items-center">
                           <FormLabel>{t('password')}</FormLabel>
-                          <a
+                          <Link
                             href="/forgot-password"
-                            className="ml-auto text-sm underline-offset-2 hover:underline"
+                            className="ml-auto inline-flex min-h-11 items-center text-sm underline-offset-2 hover:underline md:min-h-0"
                           >
                             {t('forgotPassword')}
-                          </a>
+                          </Link>
                         </div>
                         <FormControl>
-                          <div className="relative">
-                            <Input
+                          <InputGroup>
+                            <InputGroupInput
                               {...field}
                               type={showPassword ? 'text' : 'password'}
                               placeholder={t('passwordPlaceholder')}
+                              autoCapitalize="none"
+                              autoCorrect="off"
                               autoComplete="current-password"
                               aria-label={t('password')}
                               aria-required="true"
                               disabled={isLoading}
+                              onChange={(e) => {
+                                field.onChange(e)
+                                if (fieldState.error) {
+                                  form.trigger('password')
+                                }
+                              }}
                               onBlur={(e) => {
                                 field.onBlur()
                                 form.trigger('password')
                               }}
                             />
-                            <button
-                              type="button"
-                              className="absolute top-0 right-0 h-full px-3 py-2 hover:bg-transparent focus:bg-transparent"
-                              aria-label={t('showPassword')}
-                              disabled={isLoading}
-                              onClick={() => setShowPassword((v) => !v)}
-                            >
-                              {showPassword ? (
-                                <Eye className="h-4 w-4" />
-                              ) : (
-                                <EyeOff className="h-4 w-4" />
-                              )}
-                            </button>
-                          </div>
+                            <InputGroupAddon align="inline-end">
+                              <InputGroupButton
+                                size="icon-xs"
+                                aria-label={t('showPassword')}
+                                disabled={isLoading}
+                                onClick={() => setShowPassword((v) => !v)}
+                              >
+                                {showPassword ? <Eye /> : <EyeOff />}
+                              </InputGroupButton>
+                            </InputGroupAddon>
+                          </InputGroup>
                         </FormControl>
+                        <FormDescription>{fieldHints.password}</FormDescription>
                         <FormMessage />
                       </div>
                     </FormItem>
                   )}
                 />
-                <Button type="submit" className="w-full" disabled={isLoading}>
+                <Button type="submit" className="w-full" loading={isLoading}>
                   {isLoading ? t('loading') : t('button')}
                 </Button>
               </div>
@@ -191,6 +233,8 @@ export function LoginForm({
               <img
                 src="/luxis-light.png"
                 alt={t('title')}
+                loading="lazy"
+                decoding="async"
                 className="absolute inset-0 h-full w-full object-cover dark:brightness-[0.9]"
               />
             </div>

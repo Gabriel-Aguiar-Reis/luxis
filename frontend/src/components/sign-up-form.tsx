@@ -1,12 +1,10 @@
 'use client'
-import { cn } from '@/lib/utils'
+import { cn } from 'cn'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { useRouter } from '@/lib/i18n/navigation'
-import { toast } from 'sonner'
-import { ApiError, apiFetch } from '@/lib/api-client'
 import { useForm } from 'react-hook-form'
 import { Form } from '@/components/ui/form'
 import { z } from 'zod'
@@ -103,6 +101,8 @@ export function SignUpForm({
 
   const form = useForm<formValues>({
     resolver: zodResolver(formSchema),
+    mode: 'onBlur',
+    reValidateMode: 'onChange',
     defaultValues: {
       name: '',
       surname: '',
@@ -238,7 +238,7 @@ export function SignUpForm({
                       {t('next')}
                     </Button>
                   ) : (
-                    <Button type="submit" disabled={isLoading}>
+                    <Button type="submit" loading={isLoading}>
                       {isLoading ? t('loading') : t('signUp')}
                     </Button>
                   )}

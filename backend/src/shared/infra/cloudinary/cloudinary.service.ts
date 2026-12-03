@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common'
 import { AppConfigService } from '@/shared/config/app-config.service'
 import { v2 as cloudinary } from 'cloudinary'
 import { Readable } from 'stream'
+import { UploadedFile } from '@/shared/types/uploaded-file'
 
 @Injectable()
 export class CloudinaryService {
@@ -10,18 +11,17 @@ export class CloudinaryService {
     const expiresAt = timestamp + 300
     const paramsToSign = {
       timestamp,
-      folder,
+      folder
     }
     const secret = this.configService.getCloudinaryApiSecret() || ''
-    const signature = cloudinary.utils.api_sign_request(
-      paramsToSign,
-      secret
-    )
+    const signature = cloudinary.utils.api_sign_request(paramsToSign, secret)
     return {
       timestamp,
       folder,
       signature,
-      expiresAt
+      expiresAt,
+      apiKey: this.configService.getCloudinaryApiKey(),
+      cloudName: this.configService.getCloudinaryCloudName()
     }
   }
   constructor(private configService: AppConfigService) {
@@ -32,47 +32,52 @@ export class CloudinaryService {
     })
   }
 
-async uploadImage(
-  file: string | Express.Multer.File,
-  folder: string = 'products-models-images'
-): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const uploadStream = cloudinary.uploader.upload_stream(
-      {
-        folder,
-        resource_type: 'image',
-        transformation: [
-          { width: 500, height: 500, crop: 'fill' },
-          { quality: 'auto:good' },
-          { fetch_format: 'auto' },
-          { compression: 'auto' },
-          { strip: true }
-        ]
-      },
-      (error, result) => {
-        if (error) {
-          reject(error)
-        } else if (result?.secure_url) {
-          resolve(result.secure_url)
-        } else {
-          reject(new BadRequestException('Failed to upload image'))
-        }
-      }
-    )
-
-    if (typeof file === 'string') {
-      // Base64 string
-      const buffer = Buffer.from(file, 'base64')
-      const stream = Readable.from(buffer)
-      stream.pipe(uploadStream)
-    } else {
-      // Multer file
-      const stream = Readable.from(file.buffer)
-      stream.pipe(uploadStream)
+  async uploadImage(
+    file: string | UploadedFile,
+    folder: string = 'products-models-images'
+  ): Promise<string> {
+    // If the caller already provided a remote URL (direct upload), return it unchanged
+    if (typeof file === 'string' && /^https?:\/\//i.test(file)) {
+      return Promise.resolve(file)
     }
-  })
-}
 
+    return new Promise((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        {
+          folder,
+          resource_type: 'image',
+          transformation: [
+            { width: 500, height: 500, crop: 'fill' },
+            { quality: 'auto:good' },
+            { fetch_format: 'auto' },
+            { compression: 'auto' },
+            { strip: true }
+          ]
+        },
+        (error, result) => {
+          if (error) {
+            reject(error)
+          } else if (result?.secure_url) {
+            resolve(result.secure_url)
+          } else {
+            reject(new BadRequestException('Failed to upload image'))
+          }
+        }
+      )
+
+      if (typeof file === 'string') {
+        // Base64 string
+        const buffer = Buffer.from(file, 'base64')
+        Readable.from(buffer).pipe(uploadStream)
+      } else if (file && file.buffer) {
+        Readable.from(file.buffer).pipe(uploadStream)
+      } else if (file && file.stream) {
+        ;(file.stream as NodeJS.ReadableStream).pipe(uploadStream)
+      } else {
+        reject(new BadRequestException('Invalid file input'))
+      }
+    })
+  }
 
   async deleteImage(publicId: string): Promise<void> {
     return new Promise((resolve, reject) => {

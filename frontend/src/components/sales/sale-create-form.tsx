@@ -1,7 +1,7 @@
 'use client'
 
-import React, { useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useMemo, useState } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
 import {
@@ -10,6 +10,7 @@ import {
   FormItem,
   FormLabel,
   FormControl,
+  FormDescription,
   FormMessage
 } from '@/components/ui/form'
 import { Button } from '@/components/ui/button'
@@ -28,7 +29,6 @@ import {
 } from '@/components/ui/command'
 import { ChevronsUpDown, Plus, Square, SquareCheck } from 'lucide-react'
 import { Calendar } from '@/components/ui/calendar'
-import { ptBR } from 'date-fns/locale'
 import {
   Card,
   CardContent,
@@ -43,19 +43,27 @@ import { useGetAvailableProductsToSell, useCreateSale } from '@/hooks/use-sales'
 import {
   useGetCustomers,
   useCreateCustomer,
-  GetAllCustomersResponse
+  GetAllCustomersResponse,
+  CreateCustomerDto
 } from '@/hooks/use-customers'
-import { GetAvailableProductDto } from '@/lib/api-types'
-import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
-import { cn } from '@/lib/utils'
+import { Skeleton } from '@/components/ui/skeleton'
+import { cn } from 'cn'
 import { format } from 'date-fns'
+import { enUS, ptBR } from 'date-fns/locale'
 import { AddCustomerDialog } from '@/components/sales/add-customer-dialog'
 import { AddProductDialog } from '@/components/sales/add-product-dialog'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Label } from '@/components/ui/label'
+import { FieldLabel } from '@/components/ui/field'
 import { useAuthStore } from '@/stores/use-auth-store'
 import { useLocale, useTranslations } from 'next-intl'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText
+} from '@/components/ui/input-group'
+import { fieldHints, phonePattern } from '@/lib/form-guidance'
 
 export type SaleFormValues = {
   productIds: string[]
@@ -64,6 +72,11 @@ export type SaleFormValues = {
   numberInstallments: number
   installmentsInterval: number
   customerId: string
+}
+
+type CustomerFormValues = {
+  name: string
+  phone: string
 }
 
 export function SaleCreateForm() {
@@ -78,11 +91,11 @@ export function SaleCreateForm() {
       saleDate: z.string(),
       paymentMethod: z.enum(['CASH', 'PIX', 'DEBIT', 'CREDIT', 'EXCHANGE']),
       numberInstallments: z
-        .number({ invalid_type_error: t('validation.installmentsRequired') })
+        .number({ error: t('validation.installmentsRequired') })
         .int(t('validation.integerNumber'))
         .min(1, t('validation.minimumOne')),
       installmentsInterval: z
-        .number({ invalid_type_error: t('validation.intervalRequired') })
+        .number({ error: t('validation.intervalRequired') })
         .int(t('validation.integerNumber'))
         .min(0, t('validation.minimumZero')),
       customerId: z.string().uuid({ message: t('validation.selectCustomer') })
@@ -110,9 +123,18 @@ export function SaleCreateForm() {
       }
     })
 
+  const customerSchema = z.object({
+    name: z.string().trim().min(2, 'Nome deve ter pelo menos 2 caracteres'),
+    phone: z
+      .string()
+      .regex(phonePattern, 'Telefone inválido. Use DDD + número.')
+  })
+
   const queryClient = useQueryClient()
-  const { data: res } = useGetAvailableProductsToSell()
-  const { data: customers } = useGetCustomers()
+  const { data: res, isLoading: isLoadingProducts } =
+    useGetAvailableProductsToSell()
+  const { data: customers, isLoading: isLoadingCustomers } = useGetCustomers()
+  const tUx = useTranslations('MobileUx')
   const { mutate: createCustomer } = useCreateCustomer(queryClient)
   const { mutate: createSale, isPending: isSubmitting } =
     useCreateSale(queryClient)
@@ -123,6 +145,8 @@ export function SaleCreateForm() {
 
   const form = useForm<SaleFormValues>({
     resolver: zodResolver(saleSchema),
+    mode: 'onBlur',
+    reValidateMode: 'onChange',
     defaultValues: {
       productIds: [],
       saleDate: new Date().toISOString(),
@@ -131,6 +155,17 @@ export function SaleCreateForm() {
       installmentsInterval: 0,
       customerId: ''
     }
+  })
+
+  const selectedProductIds =
+    useWatch({ control: form.control, name: 'productIds' }) ?? []
+  const selectedCustomerId = useWatch({
+    control: form.control,
+    name: 'customerId'
+  })
+  const paymentMethod = useWatch({
+    control: form.control,
+    name: 'paymentMethod'
   })
 
   const [openCustomer, setOpenCustomer] = useState(false)
@@ -177,53 +212,53 @@ export function SaleCreateForm() {
     }
   }
 
-  const newCustomerForm = useForm<{ name: string; phone: string }>({
+  const newCustomerForm = useForm<CustomerFormValues>({
+    resolver: zodResolver(customerSchema),
+    mode: 'onBlur',
+    reValidateMode: 'onChange',
     defaultValues: { name: '', phone: '' }
   })
 
-  function handleCreateCustomer() {
-    const values = newCustomerForm.getValues()
-    if (!values.name) return
-    createCustomer(
-      { name: values.name, phone: values.phone },
-      {
-        onSuccess: (cust) => {
-          form.setValue('customerId', cust.id, { shouldValidate: true })
-          setShowNewCustomerDialog(false)
-          newCustomerForm.reset()
-        }
+  const handleCreateCustomer = newCustomerForm.handleSubmit((values) => {
+    const dto: CreateCustomerDto = values
+    createCustomer(dto, {
+      onSuccess: (cust) => {
+        form.setValue('customerId', cust.id, { shouldValidate: true })
+        setShowNewCustomerDialog(false)
+        newCustomerForm.reset()
       }
-    )
-  }
-
-  const categories = res?.data || []
-
-  const groupedProducts: [string, GetAvailableProductDto][] = []
-  categories.forEach((c) => {
-    c.models.forEach((m) => {
-      groupedProducts.push([m.modelName.value, m.products])
     })
   })
 
-  // Calcula o total dos produtos selecionados
-  const selectedProductIds = form.watch('productIds')
-  const allProductsFlat = categories.flatMap((c) =>
-    c.models.flatMap((m) => m.products)
-  )
-  const selectedProducts = allProductsFlat.filter((p) =>
-    selectedProductIds.includes(p.id as string)
-  )
-  const totalAmount = selectedProducts.reduce((acc, p) => {
-    const valueRaw: any = (p.salePrice as any).value
-    const numeric =
-      typeof valueRaw === 'string' ? parseFloat(valueRaw) : Number(valueRaw)
-    return acc + (isNaN(numeric) ? 0 : numeric)
-  }, 0)
+  const categories = res?.data || []
 
-  const selectedCustomer = (customers || []).find(
-    (c) => c.id === form.watch('customerId')
+  // Calcula o total dos produtos selecionados
+  const allProductsFlat = useMemo(
+    () => categories.flatMap((c) => c.models.flatMap((m) => m.products)),
+    [categories]
   )
-  const paymentMethod = form.watch('paymentMethod')
+  const selectedProducts = useMemo(
+    () =>
+      allProductsFlat.filter((p) =>
+        selectedProductIds.includes(p.id as string)
+      ),
+    [allProductsFlat, selectedProductIds]
+  )
+  const totalAmount = useMemo(
+    () =>
+      selectedProducts.reduce((acc, p) => {
+        const valueRaw: any = (p.salePrice as any).value
+        const numeric =
+          typeof valueRaw === 'string' ? parseFloat(valueRaw) : Number(valueRaw)
+        return acc + (isNaN(numeric) ? 0 : numeric)
+      }, 0),
+    [selectedProducts]
+  )
+
+  const selectedCustomer = useMemo(
+    () => (customers || []).find((c) => c.id === selectedCustomerId),
+    [customers, selectedCustomerId]
+  )
 
   function getCustomerName(c: GetAllCustomersResponse[0] | undefined) {
     if (!c) return ''
@@ -241,14 +276,14 @@ export function SaleCreateForm() {
           onSubmit={form.handleSubmit(onSubmit)}
           className="flex w-full justify-center px-4"
         >
-          <Card className="flex max-h-[85vh] w-full max-w-2xl flex-col">
+          <Card className="flex w-full max-w-2xl flex-col max-md:overflow-visible md:max-h-[85dvh]">
             <CardHeader className="shrink-0">
               <CardTitle className="mb-2 text-xl sm:text-2xl">
                 {t('title')}
               </CardTitle>
               <CardDescription>{t('description')}</CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6 overflow-auto">
+            <CardContent className="space-y-6 md:overflow-auto">
               <FormField
                 control={form.control}
                 name="saleDate"
@@ -263,11 +298,13 @@ export function SaleCreateForm() {
                         <PopoverTrigger asChild>
                           <Button
                             variant="outline"
-                            className="w-56 justify-between font-normal"
+                            className="w-full justify-between font-normal sm:w-56"
                             type="button"
                           >
                             {field.value
-                              ? format(new Date(field.value), 'P')
+                              ? format(new Date(field.value), 'P', {
+                                  locale: locale === 'en' ? enUS : ptBR
+                                })
                               : t('selectDate')}
                             <ChevronsUpDown className="ml-2 h-4 w-4 opacity-50" />
                           </Button>
@@ -317,7 +354,7 @@ export function SaleCreateForm() {
                               <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                             </Button>
                           </PopoverTrigger>
-                          <PopoverContent className="w-full p-0">
+                          <PopoverContent className="w-(--radix-popover-trigger-width) max-w-[calc(100vw-2rem)] p-0">
                             <Command shouldFilter={false}>
                               <CommandInput
                                 placeholder={t('searchCustomer')}
@@ -325,9 +362,17 @@ export function SaleCreateForm() {
                                 onValueChange={setSearchCustomer}
                               />
                               <CommandList>
-                                <CommandEmpty>
-                                  {t('noCustomersFound')}
-                                </CommandEmpty>
+                                {isLoadingCustomers ? (
+                                  <div className="space-y-2 p-2">
+                                    <Skeleton className="h-8 w-full" />
+                                    <Skeleton className="h-8 w-full" />
+                                    <Skeleton className="h-8 w-full" />
+                                  </div>
+                                ) : (
+                                  <CommandEmpty>
+                                    {t('noCustomersFound')}
+                                  </CommandEmpty>
+                                )}
                                 <CommandGroup>
                                   {(customers || [])
                                     .filter((c) => {
@@ -400,9 +445,9 @@ export function SaleCreateForm() {
                         type="button"
                         onClick={() => setShowProductsDialog(true)}
                       >
-                        {form.watch('productIds').length > 0
+                        {selectedProductIds.length > 0
                           ? t('selectedCount', {
-                              count: form.watch('productIds').length
+                              count: selectedProductIds.length
                             })
                           : t('selectProducts')}
                         <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -538,7 +583,7 @@ export function SaleCreateForm() {
                     checked={isCashPayment}
                     onCheckedChange={() => setIsCashPayment(!isCashPayment)}
                   />
-                  <Label>{t('cashPayment')}</Label>
+                  <FieldLabel>{t('cashPayment')}</FieldLabel>
                 </div>
               )}
               {((paymentMethod === 'CASH' && !isCashPayment) ||
@@ -553,17 +598,28 @@ export function SaleCreateForm() {
                         <FormItem>
                           <FormLabel>{t('numberInstallments')}</FormLabel>
                           <FormControl>
-                            <Input
-                              type="number"
-                              min={1}
-                              step={1}
-                              placeholder={t('installmentsPlaceholder')}
-                              value={field.value?.toString() ?? ''}
-                              onChange={(e) =>
-                                field.onChange(Number(e.target.value))
-                              }
-                            />
+                            <InputGroup>
+                              <InputGroupInput
+                                type="number"
+                                min={1}
+                                step={1}
+                                inputMode="numeric"
+                                placeholder={t('installmentsPlaceholder')}
+                                value={field.value?.toString() ?? ''}
+                                onChange={(e) =>
+                                  field.onChange(Number(e.target.value))
+                                }
+                              />
+                              <InputGroupAddon align="inline-end">
+                                <InputGroupText>
+                                  {tUx('installmentsUnit')}
+                                </InputGroupText>
+                              </InputGroupAddon>
+                            </InputGroup>
                           </FormControl>
+                          <FormDescription>
+                            {fieldHints.installments}
+                          </FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -576,17 +632,28 @@ export function SaleCreateForm() {
                         <FormItem>
                           <FormLabel>{t('installmentsInterval')}</FormLabel>
                           <FormControl>
-                            <Input
-                              type="number"
-                              min={0}
-                              step={1}
-                              placeholder={t('intervalPlaceholder')}
-                              value={field.value?.toString() ?? ''}
-                              onChange={(e) =>
-                                field.onChange(Number(e.target.value))
-                              }
-                            />
+                            <InputGroup>
+                              <InputGroupInput
+                                type="number"
+                                min={0}
+                                step={1}
+                                inputMode="numeric"
+                                placeholder={t('intervalPlaceholder')}
+                                value={field.value?.toString() ?? ''}
+                                onChange={(e) =>
+                                  field.onChange(Number(e.target.value))
+                                }
+                              />
+                              <InputGroupAddon align="inline-end">
+                                <InputGroupText>
+                                  {tUx('daysUnit')}
+                                </InputGroupText>
+                              </InputGroupAddon>
+                            </InputGroup>
                           </FormControl>
+                          <FormDescription>
+                            {fieldHints.installmentInterval}
+                          </FormDescription>
                           <FormMessage />
                         </FormItem>
                       )}
@@ -595,7 +662,7 @@ export function SaleCreateForm() {
                 </>
               )}
             </CardContent>
-            <CardFooter className="flex flex-col gap-2 border-t px-6 py-4 backdrop-blur-sm sm:flex-row sm:justify-end">
+            <CardFooter className="bg-card/95 flex flex-col gap-2 border-t px-6 py-4 backdrop-blur-sm max-md:sticky max-md:bottom-0 max-md:z-10 max-md:pb-[calc(1rem+env(safe-area-inset-bottom))] sm:flex-row sm:justify-end">
               <Button
                 type="button"
                 variant="outline"
@@ -628,6 +695,7 @@ export function SaleCreateForm() {
         showProductsDialog={showProductsDialog}
         setShowProductsDialog={setShowProductsDialog}
         categories={categories}
+        isLoading={isLoadingProducts}
         searchProduct={searchProduct}
         setSearchProduct={setSearchProduct}
         form={form}

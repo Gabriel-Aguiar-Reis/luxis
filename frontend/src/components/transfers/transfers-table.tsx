@@ -30,7 +30,9 @@ import { useState } from 'react'
 import { TransfersFilters, TransfersFiltersType } from './transfers-filters'
 import { Filter } from 'lucide-react'
 import { format, parseISO } from 'date-fns'
-import { ptBR } from 'date-fns/locale'
+import { enUS, ptBR } from 'date-fns/locale'
+import { useLocale, useTranslations } from 'next-intl'
+import { isEditableStatus } from '@/lib/permissions'
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -42,9 +44,9 @@ import {
 
 type TransfersTableProps = {
   transfers: GetAllOwnershipTransferReturn
-  onEdit: (transfer: GetAllOwnershipTransferReturn[0]) => void
-  onEditStatus: (transfer: GetAllOwnershipTransferReturn[0]) => void
-  onDelete: (transfer: GetAllOwnershipTransferReturn[0]) => void
+  onEdit?: (transfer: GetAllOwnershipTransferReturn[0]) => void
+  onEditStatus?: (transfer: GetAllOwnershipTransferReturn[0]) => void
+  onDelete?: (transfer: GetAllOwnershipTransferReturn[0]) => void
   transfersPerPage?: number
 }
 
@@ -55,6 +57,10 @@ export function TransfersTable({
   onDelete,
   transfersPerPage = 10
 }: TransfersTableProps) {
+  const t = useTranslations('TransfersTable')
+  const locale = useLocale()
+  const showActions = Boolean(onEdit || onEditStatus || onDelete)
+  const columnCount = showActions ? 6 : 5
   const [filters, setFilters] = useState<TransfersFiltersType>({})
   const [isFiltersVisible, setIsFiltersVisible] = useState(false)
   const [currentPage, setCurrentPage] = useState(1)
@@ -109,9 +115,11 @@ export function TransfersTable({
 
   const formatDate = (dateString: string) => {
     try {
-      return format(parseISO(dateString), 'dd/MM/yyyy', { locale: ptBR })
-    } catch (error) {
-      return 'Data inválida'
+      return format(parseISO(dateString), 'P', {
+        locale: locale === 'en' ? enUS : ptBR
+      })
+    } catch (_error) {
+      return t('invalidDate')
     }
   }
 
@@ -121,19 +129,19 @@ export function TransfersTable({
       { label: string; className: string }
     > = {
       APPROVED: {
-        label: 'Aprovado',
+        label: t('statuses.APPROVED'),
         className: 'bg-[var(--badge-3)] text-[var(--badge-text-3)]'
       },
       CANCELLED: {
-        label: 'Cancelado',
+        label: t('statuses.CANCELLED'),
         className: 'bg-[var(--badge-6)] text-[var(--badge-text-6)]'
       },
       FINISHED: {
-        label: 'Finalizado',
+        label: t('statuses.FINISHED'),
         className: 'bg-[var(--badge-4)] text-[var(--badge-text-4)]'
       },
       PENDING: {
-        label: 'Pendente',
+        label: t('statuses.PENDING'),
         className: 'bg-[var(--badge-5)] text-[var(--badge-text-5)]'
       }
     }
@@ -157,7 +165,7 @@ export function TransfersTable({
         <CardHeader className="pb-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <CardTitle className="text-lg sm:text-xl">
-              Gerenciamento de Transferências
+              {t('managementTitle')}
             </CardTitle>
             <Button
               variant={isFiltersVisible ? 'secondary' : 'outline'}
@@ -166,12 +174,10 @@ export function TransfersTable({
               className="w-full sm:w-auto"
             >
               <Filter className="mr-2 h-4 w-4" />
-              Filtros
+              {t('filters')}
             </Button>
           </div>
-          <CardDescription>
-            Visualize, crie, edite e exclua transferências do catálogo
-          </CardDescription>
+          <CardDescription>{t('managementDescription')}</CardDescription>
         </CardHeader>
         <CardContent>
           {isFiltersVisible && (
@@ -187,16 +193,16 @@ export function TransfersTable({
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="min-w-[130px]">
-                    Data da transferência
-                  </TableHead>
-                  <TableHead className="min-w-[120px]">Produto</TableHead>
-                  <TableHead className="min-w-[120px]">Doador</TableHead>
-                  <TableHead className="min-w-[120px]">Recebedor</TableHead>
-                  <TableHead className="min-w-[100px]">Status</TableHead>
-                  <TableHead className="min-w-[100px] text-right">
-                    Ações
-                  </TableHead>
+                  <TableHead className="min-w-32.5">{t('date')}</TableHead>
+                  <TableHead className="min-w-30">{t('product')}</TableHead>
+                  <TableHead className="min-w-30">{t('from')}</TableHead>
+                  <TableHead className="min-w-30">{t('to')}</TableHead>
+                  <TableHead className="min-w-25">{t('status')}</TableHead>
+                  {showActions && (
+                    <TableHead className="min-w-25 text-right">
+                      {t('actions')}
+                    </TableHead>
+                  )}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -212,59 +218,90 @@ export function TransfersTable({
                         <TableCell>{transfer.toResellerName}</TableCell>
                         <TableCell>{formatStatus(transfer.status)}</TableCell>
 
-                        <TableCell className="text-right">
-                          <DropdownMenu modal={false}>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="sm">
-                                <Ellipsis />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuLabel>
-                                <div className="flex items-center">
-                                  <Pencil className="mr-2 h-4 w-4" />
-                                  Editar
-                                </div>
-                              </DropdownMenuLabel>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                onClick={() => onEdit(transfer)}
-                                disabled={transfer.status !== 'PENDING'}
-                              >
-                                <FilePen className="mr-2 h-4 w-4" />
-                                Infos
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                onClick={() => onEditStatus(transfer)}
-                              >
-                                <FilePen className="mr-2 h-4 w-4" />
-                                Status
-                              </DropdownMenuItem>
-                              <DropdownMenuSeparator />
-                              <DropdownMenuItem
-                                className="text-text-destructive"
-                                onClick={() => onDelete(transfer)}
-                              >
-                                <Trash2 className="mr-2 h-4 w-4" />
-                                Excluir
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
+                        {showActions && (
+                          <TableCell className="text-right">
+                            <DropdownMenu modal={false}>
+                              <DropdownMenuTrigger asChild>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="min-h-11 min-w-11"
+                                  aria-label={t('actions')}
+                                >
+                                  <Ellipsis />
+                                </Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end">
+                                <DropdownMenuLabel>
+                                  <div className="flex items-center">
+                                    <Pencil className="mr-2 h-4 w-4" />
+                                    {t('edit')}
+                                  </div>
+                                </DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                {onEdit && (
+                                  <DropdownMenuItem
+                                    onClick={() => onEdit(transfer)}
+                                    disabled={
+                                      !isEditableStatus(transfer.status)
+                                    }
+                                  >
+                                    <FilePen className="mr-2 h-4 w-4" />
+                                    {t('info')}
+                                  </DropdownMenuItem>
+                                )}
+                                {onEditStatus && (
+                                  <DropdownMenuItem
+                                    onClick={() => onEditStatus(transfer)}
+                                  >
+                                    <FilePen className="mr-2 h-4 w-4" />
+                                    {t('statusAction')}
+                                  </DropdownMenuItem>
+                                )}
+                                {onDelete && (
+                                  <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                      className="text-text-destructive"
+                                      onClick={() => onDelete(transfer)}
+                                      disabled={
+                                        !isEditableStatus(transfer.status)
+                                      }
+                                    >
+                                      <Trash2 className="mr-2 h-4 w-4" />
+                                      {t('delete')}
+                                    </DropdownMenuItem>
+                                  </>
+                                )}
+                                {!isEditableStatus(transfer.status) && (
+                                  <p className="text-muted-foreground max-w-52 px-2 py-1.5 text-xs">
+                                    {t('onlyPendingHint')}
+                                  </p>
+                                )}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          </TableCell>
+                        )}
                       </TableRow>
                     ))}
                     {Array.from({ length: emptyRows > 0 ? emptyRows : 0 }).map(
                       (_, idx) => (
                         <TableRow key={`empty-${idx}`}>
-                          <TableCell colSpan={6} style={{ height: 57 }} />
+                          <TableCell
+                            colSpan={columnCount}
+                            style={{ height: 57 }}
+                          />
                         </TableRow>
                       )
                     )}
                   </>
                 ) : (
                   <TableRow>
-                    <TableCell colSpan={6} className="h-24 text-center">
-                      Nenhuma transferência encontrada
+                    <TableCell
+                      colSpan={columnCount}
+                      className="h-24 text-center"
+                    >
+                      {t('noTransfersFound')}
                     </TableCell>
                   </TableRow>
                 )}
@@ -274,7 +311,7 @@ export function TransfersTable({
           {totalPages > 1 && (
             <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row sm:justify-end">
               <div className="text-sm">
-                Página {currentPage} de {totalPages}
+                {t('page', { current: currentPage, total: totalPages })}
               </div>
               <div className="flex items-center space-x-2">
                 <Button
@@ -286,7 +323,7 @@ export function TransfersTable({
                   disabled={currentPage === 1}
                 >
                   <ChevronLeft className="h-4 w-4" />
-                  <span className="sr-only">Página anterior</span>
+                  <span className="sr-only">{t('previousPage')}</span>
                 </Button>
                 <Button
                   variant="outline"
@@ -297,7 +334,7 @@ export function TransfersTable({
                   disabled={currentPage === totalPages}
                 >
                   <ChevronRight className="h-4 w-4" />
-                  <span className="sr-only">Próxima página</span>
+                  <span className="sr-only">{t('nextPage')}</span>
                 </Button>
               </div>
             </div>

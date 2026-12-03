@@ -1,10 +1,13 @@
 'use client'
 
 import { useState } from 'react'
-import { Ban, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
+import { ListSkeleton } from '@/components/ui/list-skeleton'
+import { EmptyState } from '@/components/ui/empty-state'
+import { ErrorState } from '@/components/ui/error-state'
 import {
   GetOneSaleResponse,
   useConfirmSale,
@@ -16,12 +19,12 @@ import {
 } from '@/hooks/use-sales'
 import { useRouter } from '@/lib/i18n/navigation'
 import { SalesTable } from '@/components/sales/sales-table'
-import { PhoneNumberUtil } from 'google-libphonenumber'
 import { SaleDeleteDialog } from '@/components/sales/sale-delete-dialog'
 import { SaleEditStatusDialog } from '@/components/sales/sale-edit-status-dialog'
 import { SaleMarkInstallmentPaidDialog } from '@/components/sales/sale-mark-installment-paid-dialog'
 import { SaleDialog } from '@/components/sales/sale-dialog'
 import { SaleConfirmDialog } from '@/components/sales/sale-confirm-dialog'
+import { BusinessRulesHelp } from '@/components/business-rules/business-rules-help'
 
 type SalesPageProps = {
   role?: 'ADMIN' | 'RESELLER'
@@ -29,6 +32,7 @@ type SalesPageProps = {
 
 export function SalesPage({ role = 'ADMIN' }: SalesPageProps) {
   const t = useTranslations('SalesPage')
+  const tEmpty = useTranslations('EmptyStates')
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [isEditStatusDialogOpen, setIsEditStatusDialogOpen] = useState(false)
@@ -42,87 +46,106 @@ export function SalesPage({ role = 'ADMIN' }: SalesPageProps) {
   const router = useRouter()
   const queryClient = useQueryClient()
 
-  const { data: sales, isLoading } = useGetSales()
+  const { data: sales, isLoading, isError, refetch } = useGetSales()
 
   const { mutate: updateSale } = useUpdateSale(queryClient)
   const { mutate: updateSaleStatus } = useUpdateSaleStatus(queryClient)
-  const { mutate: markInstallmentPaid } =
+  const { mutateAsync: markInstallmentPaid } =
     useUpdateMarkInstallmentPaid(queryClient)
   const { mutate: deleteSale } = useDeleteSale(queryClient)
   const { mutate: confirmSale } = useConfirmSale(queryClient)
-
-  const phoneUtil = PhoneNumberUtil.getInstance()
 
   // Permissões baseadas no role
   const canEdit = role === 'ADMIN'
   const canDelete = true
 
-  if (!sales || isLoading) {
-    return (
-      <div className="flex h-[200px] flex-col items-center justify-center rounded-md border border-dashed p-8 text-center">
-        <div className="bg-primary/10 flex h-12 w-12 items-center justify-center rounded-full">
-          <Ban className="text-primary h-6 w-6" />
-        </div>
-        <h3 className="mt-4 text-lg font-semibold">{t('emptyTitle')}</h3>
-        <p className="text-muted-foreground mt-2 text-sm">
-          {t('emptyDescription')}
-        </p>
-      </div>
-    )
-  }
-
   return (
     <div className="flex-1 space-y-4 p-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-3xl font-bold tracking-tight">{t('title')}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-2xl font-bold tracking-tight md:text-3xl">
+          {t('title')}
+        </h2>
 
-        <Button
-          onClick={() =>
-            router.push(
-              `/${role === 'ADMIN' ? 'home' : 'my-space'}/sales/create`
-            )
-          }
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          {t('newSale')}
-        </Button>
+        <div className="flex items-center gap-2">
+          <BusinessRulesHelp topic="sales" />
+          <Button
+            onClick={() =>
+              router.push(
+                `/${role === 'ADMIN' ? 'home' : 'my-space'}/sales/create`
+              )
+            }
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            {t('newSale')}
+          </Button>
+        </div>
       </div>
-      <SalesTable
-        sales={sales}
-        phoneUtil={phoneUtil}
-        onEdit={
-          canEdit
-            ? (sale) => {
-                setSelectedSale(sale)
-                setIsDialogOpen(true)
+
+      {isLoading ? (
+        <ListSkeleton />
+      ) : isError ? (
+        <ErrorState onRetry={() => refetch()} />
+      ) : !sales || sales.length === 0 ? (
+        <EmptyState
+          title={tEmpty(
+            role === 'RESELLER' ? 'salesReseller.title' : 'sales.title'
+          )}
+          description={tEmpty(
+            role === 'RESELLER'
+              ? 'salesReseller.description'
+              : 'sales.description'
+          )}
+          action={
+            <Button
+              onClick={() =>
+                router.push(
+                  `/${role === 'ADMIN' ? 'home' : 'my-space'}/sales/create`
+                )
               }
-            : undefined
-        }
-        onEditStatus={
-          canEdit
-            ? (sale) => {
-                setSelectedSale(sale)
-                setIsEditStatusDialogOpen(true)
-              }
-            : undefined
-        }
-        onDelete={
-          canDelete
-            ? (sale) => {
-                setSelectedSale(sale)
-                setIsDeleteDialogOpen(true)
-              }
-            : undefined
-        }
-        onMarkInstallmentPaid={(sale) => {
-          setSelectedSale(sale)
-          setIsMarkInstallmentPaidDialogOpen(true)
-        }}
-        onConfirm={(sale) => {
-          setSelectedSale(sale)
-          setIsConfirmDialogOpen(true)
-        }}
-      />
+            >
+              <Plus className="mr-2 h-4 w-4" />
+              {tEmpty('sales.action')}
+            </Button>
+          }
+        />
+      ) : (
+        <SalesTable
+          sales={sales}
+          showReseller={role !== 'RESELLER'}
+          onEdit={
+            canEdit
+              ? (sale) => {
+                  setSelectedSale(sale)
+                  setIsDialogOpen(true)
+                }
+              : undefined
+          }
+          onEditStatus={
+            canEdit
+              ? (sale) => {
+                  setSelectedSale(sale)
+                  setIsEditStatusDialogOpen(true)
+                }
+              : undefined
+          }
+          onDelete={
+            canDelete
+              ? (sale) => {
+                  setSelectedSale(sale)
+                  setIsDeleteDialogOpen(true)
+                }
+              : undefined
+          }
+          onMarkInstallmentPaid={(sale) => {
+            setSelectedSale(sale)
+            setIsMarkInstallmentPaidDialogOpen(true)
+          }}
+          onConfirm={(sale) => {
+            setSelectedSale(sale)
+            setIsConfirmDialogOpen(true)
+          }}
+        />
+      )}
 
       <SaleDialog
         isOpen={isDialogOpen}
@@ -136,9 +159,7 @@ export function SalesPage({ role = 'ADMIN' }: SalesPageProps) {
       <SaleMarkInstallmentPaidDialog
         isOpen={isMarkInstallmentPaidDialogOpen}
         onClose={() => setIsMarkInstallmentPaidDialogOpen(false)}
-        onSave={(id, dto) => {
-          markInstallmentPaid({ id, dto })
-        }}
+        onSave={(id, dto) => markInstallmentPaid({ id, dto })}
         sale={selectedSale}
       />
 

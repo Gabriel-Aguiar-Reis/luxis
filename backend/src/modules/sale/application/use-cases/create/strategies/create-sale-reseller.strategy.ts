@@ -1,15 +1,16 @@
-import { Injectable, ForbiddenException, Inject } from '@nestjs/common'
+import { Injectable, Inject } from '@nestjs/common'
 import { CreateSaleDto } from '@/modules/sale/application/dtos/create-sale.dto'
 import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
 import { Sale } from '@/modules/sale/domain/entities/sale.entity'
 import { SaleRepository } from '@/modules/sale/domain/repositories/sale.repository'
+import { CustomerRepository } from '@/modules/customer/domain/repositories/customer.repository'
+import { CustomerPortfolioRepository } from '@/modules/customer-portfolio/domain/repositories/customer-portfolio.repository'
 import { CreateSaleStrategy } from '@/modules/sale/application/use-cases/create/strategies/create-sale.strategy'
 import { ISalePriceCalculator } from '@/modules/sale/domain/services/sale-price-calculator.interface'
 import { IInventoryOwnershipVerifier } from '@/modules/sale/domain/services/inventory-ownership-verify.interface'
 import { SaleStatus } from '@/modules/sale/domain/enums/sale-status.enum'
 import { Unit } from '@/shared/common/value-object/unit.vo'
-import { ProductRepository } from '@/modules/product/domain/repositories/product.repository'
-import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
+import { SaleValidations } from '@/modules/sale/application/services/sale-products.validator'
 
 @Injectable()
 export class CreateSaleResellerStrategy implements CreateSaleStrategy {
@@ -19,7 +20,11 @@ export class CreateSaleResellerStrategy implements CreateSaleStrategy {
     @Inject('SalePriceCalculator')
     private readonly salePriceCalculator: ISalePriceCalculator,
     @Inject('InventoryOwnershipVerifier')
-    private readonly inventoryOwnershipVerifier: IInventoryOwnershipVerifier
+    private readonly inventoryOwnershipVerifier: IInventoryOwnershipVerifier,
+    @Inject('CustomerRepository')
+    private readonly customerRepository: CustomerRepository,
+    @Inject('CustomerPortfolioRepository')
+    private readonly customerPortfolioRepository: CustomerPortfolioRepository
   ) {}
 
   async execute(dto: CreateSaleDto, user: UserPayload): Promise<Sale> {
@@ -27,6 +32,12 @@ export class CreateSaleResellerStrategy implements CreateSaleStrategy {
       user.id,
       dto.productIds,
       user
+    )
+    await SaleValidations.assertCustomerInPortfolio(
+      this.customerPortfolioRepository,
+      this.customerRepository,
+      user.id,
+      dto.customerId
     )
 
     const totalAmount = await this.salePriceCalculator.calculateTotal(

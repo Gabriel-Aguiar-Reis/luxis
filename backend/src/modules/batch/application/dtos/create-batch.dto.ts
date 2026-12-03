@@ -3,7 +3,8 @@ import {
   IsArray,
   IsDate,
   IsNotEmpty,
-  IsUUID
+  IsUUID,
+  ValidateNested
 } from 'class-validator'
 import { UUID } from 'crypto'
 import { ApiProperty } from '@nestjs/swagger'
@@ -49,6 +50,8 @@ export class CreateBatchDto {
     required: true
   })
   @IsArray()
-  @ArrayNotEmpty()
+  @ArrayNotEmpty({ message: 'Informe pelo menos um item no lote.' })
+  @ValidateNested({ each: true })
+  @Type(() => ProductEntryDto)
   entries: ProductEntryDto[]
 }
