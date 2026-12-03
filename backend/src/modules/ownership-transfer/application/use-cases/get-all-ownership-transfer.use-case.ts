@@ -5,6 +5,7 @@ import { OwnershipTransferRepository } from '@/modules/ownership-transfer/domain
 import { Role } from '@/modules/user/domain/enums/user-role.enum'
 import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
 import { Injectable, Inject } from '@nestjs/common'
+import { ProductModelRepository } from '@/modules/product-model/domain/repositories/product-model.repository'
 import { UserRepository } from '@/modules/user/domain/repositories/user.repository'
 
 @Injectable()
@@ -15,7 +16,9 @@ export class GetAllOwnershipTransferUseCase {
     @Inject('ProductRepository')
     private readonly productRepository: ProductRepository,
     @Inject('UserRepository')
-    private readonly userRepository: UserRepository
+    private readonly userRepository: UserRepository,
+    @Inject('ProductModelRepository')
+    private readonly productModelRepository: ProductModelRepository
   ) {}
 
   async execute(user: UserPayload): Promise<OwnershipTransferWithSerialDto[]> {
@@ -37,7 +40,13 @@ export class GetAllOwnershipTransferUseCase {
       this.productRepository.findManyByIds(productIds),
       this.userRepository.findManyByIds(resellerIds)
     ])
+    const modelIds = [...new Set(products.map((p) => p.modelId))]
+    const models =
+      modelIds.length > 0
+        ? await this.productModelRepository.findManyByIds(modelIds)
+        : []
 
+    const modelMap = new Map(models.map((m) => [m.id, m]))
     const productMap = new Map(products.map((p) => [p.id, p]))
     const resellerMap = new Map(resellers.map((r) => [r.id, r]))
 
@@ -59,6 +68,10 @@ export class GetAllOwnershipTransferUseCase {
         id: t.id,
         productId: t.productId,
         serialNumber: product?.serialNumber?.getValue() ?? '',
+        modelName: product
+          ? (modelMap.get(product.modelId)?.name?.getValue() ?? null)
+          : null,
+        salePrice: product?.salePrice?.getValue() ?? null,
         fromResellerId: t.fromResellerId,
         fromResellerName: getFullName(fromReseller),
         toResellerId: t.toResellerId,

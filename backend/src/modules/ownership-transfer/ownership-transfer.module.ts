@@ -13,6 +13,8 @@ import { TypeOrmModule } from '@nestjs/typeorm'
 import { AppModule } from '@/app.module'
 import { UpdateStatusOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/update-status-ownership-transfer.use-case'
 import { ProductTypeOrmRepository } from '@/shared/infra/persistence/typeorm/product/product.typeorm.repository'
+import { ProductModelTypeOrmRepository } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.repository'
+import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
 import { UserTypeOrmRepository } from '@/shared/infra/persistence/typeorm/user/user.typeorm.repository'
 import { EventDispatcher } from '@/shared/events/event-dispatcher'
 import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product/product.typeorm.entity'
@@ -29,6 +31,7 @@ import { InventoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/inven
     TypeOrmModule.forFeature([
       OwnershipTransferTypeOrmEntity,
       ProductTypeOrmEntity,
+      ProductModelTypeOrmEntity,
       UserTypeOrmEntity,
       InventoryTypeOrmEntity
     ]),
@@ -62,6 +65,10 @@ import { InventoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/inven
       useClass: CaslAbilityFactory
     },
     { provide: 'ProductRepository', useClass: ProductTypeOrmRepository },
+    {
+      provide: 'ProductModelRepository',
+      useClass: ProductModelTypeOrmRepository
+    },
     { provide: 'UserRepository', useClass: UserTypeOrmRepository }
   ]
 })
