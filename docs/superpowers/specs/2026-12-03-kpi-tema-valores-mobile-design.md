@@ -27,5 +27,10 @@ Para os dados: (A) campos aditivos nos DTOs de KPI existentes — escolhida; (B)
 4. CSS: tokens `--kpi-*` derivados do tema.
 5. Mobile/forms: grids de formulário `grid-cols-1` por padrão, `sm:` para mais colunas; checar com `dev/mobile-check.mjs`.
 
+## Ajustes feitos na implementação
+- Transferências: o dado de modelo/preço foi para `GET /ownership-transfers` (a listagem usada pela UI). Os endpoints de KPI de transferência só devolvem ids e não foram alterados; também não há `totalValue` de transferências (o total devolve só um número e mudar o tipo quebraria o contrato). O card "Transferências" do admin segue com a contagem.
+- Revendedora: a rota de valor é `POST /kpi/my-space/returns/value` (o `count` já é POST).
+- Agregados de devolução (total e valor) ignoram `limit`/`page`.
+
 ## Deixado ao implementador
 Nomes exatos dos campos de valor no reseller; ajustes finos de espaçamento.
