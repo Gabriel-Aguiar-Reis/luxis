@@ -191,6 +191,14 @@ export class AppConfigService {
     return this.config.get<string>('MAILERSEND_API_KEY')
   }
 
+  getMailersendApiUrl(): string | undefined {
+    return this.config.get<string>('MAILERSEND_API_URL') || undefined
+  }
+
+  getCloudinaryUploadPrefix(): string | undefined {
+    return this.config.get<string>('CLOUDINARY_UPLOAD_PREFIX') || undefined
+  }
+
   getEmailFrom(): string | undefined {
     return this.config.get<string>('EMAIL_FROM')
   }

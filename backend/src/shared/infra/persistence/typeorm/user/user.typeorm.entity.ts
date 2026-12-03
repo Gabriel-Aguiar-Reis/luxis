@@ -1,9 +1,11 @@
-import { Column, Entity, PrimaryColumn } from 'typeorm'
+import { Column, Entity, PrimaryColumn, Index } from 'typeorm'
 import { Role } from '@/modules/user/domain/enums/user-role.enum'
 import { UserStatus } from '@/modules/user/domain/enums/user-status.enum'
 import { UUID } from 'crypto'
 
 @Entity('users')
+@Index('IDX_users_role', ['role'])
+@Index('IDX_users_status', ['status'])
 export class UserTypeOrmEntity {
   @PrimaryColumn('uuid')
   id: UUID

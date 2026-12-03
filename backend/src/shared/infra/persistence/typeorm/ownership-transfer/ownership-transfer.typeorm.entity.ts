@@ -1,8 +1,11 @@
-import { Column, Entity, PrimaryColumn } from 'typeorm'
+import { Column, Entity, PrimaryColumn, Index } from 'typeorm'
 import { OwnershipTransferStatus } from '@/modules/ownership-transfer/domain/enums/ownership-transfer-status.enum'
 import { UUID } from 'crypto'
 
 @Entity('ownership_transfers')
+@Index('IDX_ownership_transfers_from_reseller_id', ['fromResellerId'])
+@Index('IDX_ownership_transfers_to_reseller_id', ['toResellerId'])
+@Index('IDX_ownership_transfers_status', ['status'])
 export class OwnershipTransferTypeOrmEntity {
   @PrimaryColumn('uuid')
   id: UUID

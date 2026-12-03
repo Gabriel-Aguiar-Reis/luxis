@@ -1,7 +1,8 @@
 import { UUID } from 'crypto'
-import { Column, Entity, PrimaryColumn } from 'typeorm'
+import { Column, Entity, PrimaryColumn, Index } from 'typeorm'
 
 @Entity('batches')
+@Index('IDX_batches_supplier_id', ['supplierId'])
 export class BatchTypeOrmEntity {
   @PrimaryColumn('uuid')
   id: UUID

@@ -15,7 +15,8 @@ export class GetOneSaleStrategyFactory {
     switch (role) {
       case Role.RESELLER:
         return this.resellerStrategy
-      case Role.ADMIN || Role.ASSISTANT:
+      case Role.ADMIN:
+      case Role.ASSISTANT:
         return this.adminOrAssistantStrategy
       default:
         throw new BadRequestException(`No strategy defined for role ${role}`)

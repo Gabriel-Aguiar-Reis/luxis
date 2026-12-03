@@ -1,8 +1,9 @@
 import { ProductModelStatus } from '@/modules/product-model/domain/enums/product-model-status.enum'
 import { UUID } from 'crypto'
-import { Column, Entity, PrimaryColumn } from 'typeorm'
+import { Column, Entity, PrimaryColumn, Index } from 'typeorm'
 
 @Entity('product_models')
+@Index('IDX_product_models_category_id', ['categoryId'])
 export class ProductModelTypeOrmEntity {
   @PrimaryColumn('uuid')
   id: UUID
