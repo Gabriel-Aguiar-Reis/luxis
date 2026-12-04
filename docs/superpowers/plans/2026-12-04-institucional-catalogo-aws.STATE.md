@@ -61,7 +61,7 @@ STATUS: IN_PROGRESS
 | 1.7 | Admin do catálogo + relatório de saúde | S + H | DONE | merge (task/1.7-admin-catalogo) | Diálogo de catálogo (publicar bloqueado sem foto, destaque, ordem, slug só leitura), galeria até 10 com subir/descer/remover (Cloudinary), relatório de saúde **calculado no cliente** (sem endpoint novo; mover ao backend se o catálogo crescer), só ADMIN. 228 testes frontend. **Não verificado a 390 px nem no navegador** (entra na 1.10/1.11) ||
 | 1.8 | Catálogo no site + SEO | S | DONE | merge (task/1.8-catalogo-site) | `/catalogo` (grupo de rota `(lista)` para o 404 correto da peça), `/catalogo/[slug]` (WhatsApp, Open Graph, JSON-LD escapado), `sitemap.xml`, `robots.txt`; parâmetros da URL validados; backend fora do ar → 200 com mensagem. Rotas dinâmicas (cache 60 s vem do `fetch`, não de ISR: `generateStaticParams` dava 500). Erro do backend na peça pode ficar em cache até 60 s. 111 testes do site. Contraste/foco/Lighthouse na 1.10 ||
 | 1.9 | Seed de desenvolvimento | S/H | DONE | merge (task/1.9-seed-catalogo) | `catalog.seed.ts` idempotente: 8 modelos visíveis, 4 destaques, 1 agendado, 1 não publicado, 1 sem estoque; `site_settings` fora do TRUNCATE (edições da admin sobrevivem ao `dev:reset`); imagens `placehold.co` (H6 substitui). 340 testes backend ||
-| 1.10 | Verificação mobile e Lighthouse | S | PENDING | | |
+| 1.10 | Verificação mobile e Lighthouse | S | IN_PROGRESS (2026-12-04) | | |
 | 1.11 | **Portão da Fase 1** + tag `fase-1-pronta` | O | PENDING | | |
 
 ### Fase 2 — Contas, carteira e leads
