@@ -3,7 +3,7 @@
 import * as React from 'react'
 import {
   ArrowLeftRight,
-  BarChart3,
+  House,
   Box,
   CircleHelp,
   Cog,
@@ -98,7 +98,7 @@ export function AdminSidebar({
         {
           title: t('Dashboard'),
           url: '/home',
-          icon: BarChart3,
+          icon: House,
           isActive: pathname === '/home' || pathname.endsWith('/home')
         }
       ]

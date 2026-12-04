@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 import {
-  BarChart3,
+  House,
   Package,
   Users,
   ShoppingBag,
@@ -68,7 +68,7 @@ export function ResellerSidebar({
       title: t('Dashboard'),
       routeKey: 'my-space',
       url: '/my-space',
-      icon: BarChart3,
+      icon: House,
       isActive: pathname === '/my-space' || pathname.endsWith('/my-space')
     },
     {
