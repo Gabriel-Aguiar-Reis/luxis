@@ -21,7 +21,10 @@ import {
   ProductHoldersQueryDto
 } from '@/modules/product/application/dtos/product-holders.dto'
 import { GetProductsSummaryUseCase } from '@/modules/product/application/use-cases/get-products-summary.use-case'
-import { ProductSummaryRowDto } from '@/modules/product/application/dtos/product-summary.dto'
+import {
+  ProductCategorySummaryRowDto,
+  ProductSummaryRowDto
+} from '@/modules/product/application/dtos/product-summary.dto'
 import {
   Controller,
   Body,
@@ -131,6 +134,21 @@ export class ProductController {
   @Get('summary')
   async getSummary(@CurrentUser() user: UserPayload) {
     return this.getProductsSummaryUseCase.execute(user)
+  }
+
+  @ApiOperation({
+    summary:
+      'Count and sums of products per category and status (database aggregate)',
+    operationId: 'getProductsSummaryByCategory'
+  })
+  @ApiResponse({ status: 200, type: [ProductCategorySummaryRowDto] })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ReadProductPolicy())
+  @HttpCode(200)
+  @Get('summary/by-category')
+  async getSummaryByCategory(@CurrentUser() user: UserPayload) {
+    return this.getProductsSummaryUseCase.executeByCategory(user)
   }
 
   @ApiOperation({

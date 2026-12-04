@@ -138,6 +138,8 @@ export * from './paymentMethod';
 export * from './phoneNumber';
 export * from './postalCode';
 export * from './product';
+export * from './productCategorySummaryRowDto';
+export * from './productCategorySummaryRowDtoStatus';
 export * from './productEntryDto';
 export * from './productHolderDto';
 export * from './productInInventoryDto';

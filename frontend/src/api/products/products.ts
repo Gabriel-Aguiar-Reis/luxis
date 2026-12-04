@@ -27,6 +27,7 @@ import type {
 import type {
   GetProductHoldersParams,
   GetProductsPageParams,
+  ProductCategorySummaryRowDto,
   ProductHolderDto,
   ProductPageResponseDto,
   ProductResponseDto,
@@ -438,6 +439,130 @@ export function useGetProductsSummary<TData = Awaited<ReturnType<typeof getProdu
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetProductsSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type getProductsSummaryByCategoryResponse200 = {
+  data: ProductCategorySummaryRowDto[]
+  status: 200
+}
+
+export type getProductsSummaryByCategoryResponse401 = {
+  data: void
+  status: 401
+}
+
+export type getProductsSummaryByCategoryResponse403 = {
+  data: void
+  status: 403
+}
+
+export type getProductsSummaryByCategoryResponseSuccess = (getProductsSummaryByCategoryResponse200) & {
+  headers: Headers;
+};
+export type getProductsSummaryByCategoryResponseError = (getProductsSummaryByCategoryResponse401 | getProductsSummaryByCategoryResponse403) & {
+  headers: Headers;
+};
+
+export type getProductsSummaryByCategoryResponse = (getProductsSummaryByCategoryResponseSuccess | getProductsSummaryByCategoryResponseError)
+
+export const getGetProductsSummaryByCategoryUrl = () => {
+
+
+
+
+  return `/products/summary/by-category`
+}
+
+/**
+ * @summary Count and sums of products per category and status (database aggregate)
+ */
+export const getProductsSummaryByCategory = async ( options?: Parameters<typeof customInstance>[1]): Promise<getProductsSummaryByCategoryResponse> => {
+
+  return customInstance<getProductsSummaryByCategoryResponse>(getGetProductsSummaryByCategoryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProductsSummaryByCategoryQueryKey = () => {
+    return [
+    `/products/summary/by-category`
+    ] as const;
+    }
+
+
+export const getGetProductsSummaryByCategoryQueryOptions = <TData = Awaited<ReturnType<typeof getProductsSummaryByCategory>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductsSummaryByCategory>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProductsSummaryByCategoryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProductsSummaryByCategory>>> = ({ signal }) => getProductsSummaryByCategory({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProductsSummaryByCategory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetProductsSummaryByCategoryQueryResult = NonNullable<Awaited<ReturnType<typeof getProductsSummaryByCategory>>>
+export type GetProductsSummaryByCategoryQueryError = ErrorType<void>
+
+
+export function useGetProductsSummaryByCategory<TData = Awaited<ReturnType<typeof getProductsSummaryByCategory>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductsSummaryByCategory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductsSummaryByCategory>>,
+          TError,
+          Awaited<ReturnType<typeof getProductsSummaryByCategory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductsSummaryByCategory<TData = Awaited<ReturnType<typeof getProductsSummaryByCategory>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductsSummaryByCategory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductsSummaryByCategory>>,
+          TError,
+          Awaited<ReturnType<typeof getProductsSummaryByCategory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductsSummaryByCategory<TData = Awaited<ReturnType<typeof getProductsSummaryByCategory>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductsSummaryByCategory>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Count and sums of products per category and status (database aggregate)
+ */
+
+export function useGetProductsSummaryByCategory<TData = Awaited<ReturnType<typeof getProductsSummaryByCategory>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductsSummaryByCategory>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetProductsSummaryByCategoryQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

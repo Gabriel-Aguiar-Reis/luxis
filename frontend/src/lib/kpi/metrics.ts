@@ -328,7 +328,12 @@ export type ProductSummaryRow = {
 }
 
 /** Mesmo resultado de `stockMetrics`, a partir do resumo (sem baixar peça por peça). */
-export function stockMetricsFromSummary(rows: ProductSummaryRow[]) {
+export function stockMetricsFromSummary(
+  rows: Pick<
+    ProductSummaryRow,
+    'status' | 'count' | 'totalCost' | 'totalSalePrice'
+  >[]
+) {
   const of = (status: string) => rows.filter((r) => r.status === status)
   const inStock = of('IN_STOCK')
   const stockValue = sum(inStock, (r) => amount(r.totalSalePrice))
@@ -370,6 +375,35 @@ export function stockByCategoryFromSummary(
   return [...groups.values()].sort(
     (a, b) => b.value - a.value || b.count - a.count
   )
+}
+
+/** Linha de `GET /products/summary/by-category`. */
+export type ProductCategorySummaryRow = {
+  categoryId: string
+  status: string
+  count: number
+  totalCost: unknown
+  totalSalePrice: unknown
+}
+
+/** Peças por categoria num status, a partir do resumo por categoria. */
+export function stockByCategoryFromCategorySummary(
+  rows: ProductCategorySummaryRow[],
+  categories: CategoryLike[],
+  status = 'IN_STOCK'
+) {
+  const names = new Map(categories.map((c) => [c.id, text(c.name)]))
+  return rows
+    .filter((row) => row.status === status)
+    .map(
+      (row): Ranked => ({
+        id: row.categoryId,
+        label: names.get(row.categoryId) || '—',
+        value: row.count,
+        count: row.count
+      })
+    )
+    .sort((a, b) => b.value - a.value || b.count - a.count)
 }
 
 /** Peças por situação de cada modelo (para a lista de modelos). */

@@ -1,7 +1,10 @@
 import { Product } from '@/modules/product/domain/entities/product.entity'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
 import { ProductPageQueryDto } from '@/modules/product/application/dtos/product-page-query.dto'
-import { ProductSummaryRowDto } from '@/modules/product/application/dtos/product-summary.dto'
+import {
+  ProductCategorySummaryRowDto,
+  ProductSummaryRowDto
+} from '@/modules/product/application/dtos/product-summary.dto'
 import { UUID } from 'crypto'
 
 export type ProductPage = {
@@ -27,6 +30,9 @@ export abstract class ProductRepository {
     ids: UUID[]
   ): Promise<{ productId: string; name: string; since: string }[]>
   abstract summarize(scopeIds?: UUID[]): Promise<ProductSummaryRowDto[]>
+  abstract summarizeByCategory(
+    scopeIds?: UUID[]
+  ): Promise<ProductCategorySummaryRowDto[]>
   abstract findByStatus(status: ProductStatus): Promise<Product[]>
   abstract findById(id: UUID): Promise<Product | null>
   abstract findManyByIds(

@@ -1,7 +1,7 @@
 import {
-  useGetAllProducts as useGetAllProductsRaw,
   useGetProductsPage as useGetProductsPageRaw,
   useGetProductsSummary as useGetProductsSummaryRaw,
+  useGetProductsSummaryByCategory as useGetProductsSummaryByCategoryRaw,
   useGetProductHolders as useGetProductHoldersRaw,
   useGetAvailableProducts as useGetAvailableProductsRaw,
   useUpdateProduct as useUpdateProductRaw
@@ -12,6 +12,7 @@ import type {
   ProductPageResponseDto,
   ProductHolderDto,
   ProductSummaryRowDto,
+  ProductCategorySummaryRowDto,
   UpdateProductDto as OrvalUpdateProductDto
 } from '@/api/model'
 import { queryKeys } from '@/lib/query-keys'
@@ -42,16 +43,6 @@ function normalizeProducts(
   }))
 }
 
-export function useGetProducts() {
-  const result = useGetAllProductsRaw({
-    query: { queryKey: queryKeys.products.all(), staleTime: 5 * 60 * 1000 }
-  })
-  return {
-    ...result,
-    data: normalizeProducts(unwrapResponse<Product[]>(result.data))
-  }
-}
-
 /**
  * Contagem e somas por modelo e status, agregadas no banco: alimenta os KPIs e
  * a lista de modelos sem baixar peça por peça. Sob a chave de produtos, toda
@@ -72,6 +63,21 @@ export function useProductsSummary(enabled = true) {
 }
 
 /** Uma página de produtos (busca, filtros e ordenação no banco). */
+/** Estoque por categoria e status: leve, para KPIs e avisos (sem a lista de modelos). */
+export function useProductsSummaryByCategory(enabled = true) {
+  const result = useGetProductsSummaryByCategoryRaw({
+    query: {
+      enabled,
+      queryKey: [...queryKeys.products.all(), 'summary-by-category'],
+      staleTime: 60 * 1000
+    }
+  })
+  return {
+    ...result,
+    data: unwrapResponse<ProductCategorySummaryRowDto[]>(result.data)
+  }
+}
+
 export function useProductsPage(params: GetProductsPageParams, enabled = true) {
   const result = useGetProductsPageRaw(params, {
     query: {

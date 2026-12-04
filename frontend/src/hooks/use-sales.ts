@@ -1,5 +1,4 @@
 import {
-  useGetAllSales as useGetAllSalesRaw,
   useGetSalesPage as useGetSalesPageRaw,
   useGetAvailableProductsToSell as useGetAvailableProductsToSellRaw,
   useGetOneSale as useGetOneSaleRaw,
@@ -109,16 +108,6 @@ export function useConfirmSale(queryClient: QueryClient) {
     ...mutation,
     mutate: (id: string) => mutation.mutate({ id }),
     mutateAsync: (id: string) => mutation.mutateAsync({ id })
-  }
-}
-
-export function useGetSales() {
-  const result = useGetAllSalesRaw({
-    query: { queryKey: queryKeys.sales.all(), staleTime: 5 * 60 * 1000 }
-  })
-  return {
-    ...result,
-    data: unwrapResponse<GetSaleDto[]>(result.data)
   }
 }
 

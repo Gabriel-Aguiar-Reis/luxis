@@ -1,6 +1,9 @@
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common'
 import { ProductRepository } from '@/modules/product/domain/repositories/product.repository'
-import { ProductSummaryRowDto } from '@/modules/product/application/dtos/product-summary.dto'
+import {
+  ProductCategorySummaryRowDto,
+  ProductSummaryRowDto
+} from '@/modules/product/application/dtos/product-summary.dto'
 import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
 import { Role } from '@/modules/user/domain/enums/user-role.enum'
 import { IInventoryService } from '@/modules/inventory/domain/services/inventory.interface'
@@ -15,13 +18,26 @@ export class GetProductsSummaryUseCase {
   ) {}
 
   async execute(user: UserPayload): Promise<ProductSummaryRowDto[]> {
+    const scope = await this.scopeFor(user)
+    return this.productRepo.summarize(scope)
+  }
+
+  /** Mesmo resumo, agrupado por categoria (bem menor que por modelo). */
+  async executeByCategory(
+    user: UserPayload
+  ): Promise<ProductCategorySummaryRowDto[]> {
+    const scope = await this.scopeFor(user)
+    return this.productRepo.summarizeByCategory(scope)
+  }
+
+  /** Admin/assistente veem tudo (undefined); a revendedora só o próprio estoque. */
+  private async scopeFor(user: UserPayload) {
     if (user.role === Role.ADMIN || user.role === Role.ASSISTANT) {
-      return this.productRepo.summarize()
+      return undefined
     }
     if (user.role === Role.RESELLER) {
-      // A revendedora só resume as peças do próprio estoque.
       const inventory = await this.inventoryService.getInventory(user.id, user)
-      return this.productRepo.summarize(inventory?.products ?? [])
+      return inventory?.products ?? []
     }
     throw new ForbiddenException(
       'Você não tem permissão para consultar as peças.'

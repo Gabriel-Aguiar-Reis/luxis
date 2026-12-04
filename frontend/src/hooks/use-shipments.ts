@@ -1,5 +1,4 @@
 import {
-  useGetAllShipments as useGetAllShipmentsRaw,
   useGetShipmentsPage as useGetShipmentsPageRaw,
   useGetLogisticsSummary as useGetLogisticsSummaryRaw,
   useUpdateShipment as useUpdateShipmentRaw,
@@ -53,16 +52,6 @@ export function useShipmentsPage(
   return {
     ...result,
     data: unwrapResponse<ShipmentPageResponseDto>(result.data)
-  }
-}
-
-export function useGetShipments() {
-  const result = useGetAllShipmentsRaw({
-    query: { queryKey: queryKeys.shipments.all(), staleTime: 5 * 60 * 1000 }
-  })
-  return {
-    ...result,
-    data: unwrapResponse<GetShipmentDto[]>(result.data)
   }
 }
 

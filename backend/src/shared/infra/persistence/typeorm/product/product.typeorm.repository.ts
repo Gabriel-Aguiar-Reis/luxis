@@ -15,7 +15,10 @@ import { BatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/batch/bat
 import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product/product.typeorm.entity'
 import { ProductMapper } from '@/shared/infra/persistence/typeorm/product/mappers/product.mapper'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
-import { ProductSummaryRowDto } from '@/modules/product/application/dtos/product-summary.dto'
+import {
+  ProductCategorySummaryRowDto,
+  ProductSummaryRowDto
+} from '@/modules/product/application/dtos/product-summary.dto'
 import { UUID } from 'crypto'
 
 /** Colunas permitidas na ordenação (lista branca; nunca texto livre). */
@@ -87,6 +90,37 @@ export class ProductTypeOrmRepository implements ProductRepository {
     }>()
     return rows.map((row) => ({
       modelId: row.modelId,
+      status: row.status,
+      count: Number(row.count),
+      totalCost: Number(row.totalCost).toFixed(2),
+      totalSalePrice: Number(row.totalSalePrice).toFixed(2)
+    }))
+  }
+
+  async summarizeByCategory(
+    scopeIds?: UUID[]
+  ): Promise<ProductCategorySummaryRowDto[]> {
+    if (scopeIds && scopeIds.length === 0) return []
+    const qb = this.repository
+      .createQueryBuilder('p')
+      .innerJoin('product_models', 'm', 'm.id = p.model_id')
+      .select('m.category_id', 'categoryId')
+      .addSelect('p.status', 'status')
+      .addSelect('COUNT(*)', 'count')
+      .addSelect('COALESCE(SUM(p.unit_cost), 0)', 'totalCost')
+      .addSelect('COALESCE(SUM(p.sale_price), 0)', 'totalSalePrice')
+      .groupBy('m.category_id')
+      .addGroupBy('p.status')
+    if (scopeIds) qb.where('p.id IN (:...scopeIds)', { scopeIds })
+    const rows = await qb.getRawMany<{
+      categoryId: UUID
+      status: string
+      count: string
+      totalCost: string
+      totalSalePrice: string
+    }>()
+    return rows.map((row) => ({
+      categoryId: row.categoryId,
       status: row.status,
       count: Number(row.count),
       totalCost: Number(row.totalCost).toFixed(2),

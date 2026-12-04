@@ -1247,6 +1247,42 @@
         ]
       }
     },
+    "/products/summary/by-category": {
+      "get": {
+        "operationId": "getProductsSummaryByCategory",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductCategorySummaryRowDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Count and sums of products per category and status (database aggregate)",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
     "/products/holders": {
       "get": {
         "operationId": "getProductHolders",
@@ -8875,6 +8911,40 @@
         },
         "required": [
           "modelId",
+          "status",
+          "count",
+          "totalCost",
+          "totalSalePrice"
+        ]
+      },
+      "ProductCategorySummaryRowDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "IN_STOCK",
+              "ASSIGNED",
+              "SOLD"
+            ]
+          },
+          "count": {
+            "type": "number"
+          },
+          "totalCost": {
+            "type": "string",
+            "example": "1250.00"
+          },
+          "totalSalePrice": {
+            "type": "string",
+            "example": "2500.00"
+          }
+        },
+        "required": [
+          "categoryId",
           "status",
           "count",
           "totalCost",
