@@ -50,7 +50,7 @@ export function SaleDialog({ isOpen, onClose, onSave, sale }: SaleDialogProps) {
   })
   const { reset } = form
 
-  const { data: res, isLoading } = useGetAvailableProductsToSell()
+  const { data: res, isLoading } = useGetAvailableProductsToSell(isOpen)
 
   // Ao trocar de venda, os produtos dela viram o valor inicial (não "sujo").
   useEffect(() => {

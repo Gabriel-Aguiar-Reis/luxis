@@ -5370,6 +5370,51 @@
         ]
       }
     },
+    "/kpi/admin/products/in-stock/for-more-than/{days}/by-model": {
+      "get": {
+        "operationId": "getStaleStockByModel",
+        "parameters": [
+          {
+            "name": "days",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stale stock grouped by model returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StaleStockByModelDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get Products In Stock For More Than X Days, grouped by model",
+        "tags": [
+          "Admins KPIs - Products"
+        ]
+      }
+    },
     "/kpi/admin/products/in-stock/for-more-than/{days}/total": {
       "get": {
         "operationId": "getTotalProductsInStockForMoreThanXDays",
@@ -9205,12 +9250,6 @@
             "example": "2026-11-20",
             "description": "Dia da venda."
           },
-          "resellerId": {
-            "type": "string"
-          },
-          "resellerName": {
-            "type": "string"
-          },
           "count": {
             "type": "number"
           },
@@ -9225,11 +9264,33 @@
         },
         "required": [
           "day",
-          "resellerId",
-          "resellerName",
           "count",
           "totalAmount",
           "pieces"
+        ]
+      },
+      "SaleResellerRowDto": {
+        "type": "object",
+        "properties": {
+          "resellerId": {
+            "type": "string"
+          },
+          "resellerName": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "totalAmount": {
+            "type": "string",
+            "example": "1224.00"
+          }
+        },
+        "required": [
+          "resellerId",
+          "resellerName",
+          "count",
+          "totalAmount"
         ]
       },
       "SaleStatusRowDto": {
@@ -9301,10 +9362,17 @@
         "type": "object",
         "properties": {
           "daily": {
-            "description": "Vendas que valem (sem pendentes nem canceladas), por dia e revendedora, nos últimos 6 meses.",
+            "description": "Vendas que valem (sem pendentes nem canceladas), por dia, nos últimos 6 meses.",
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SaleDailyRowDto"
+            }
+          },
+          "byReseller": {
+            "description": "Faturamento do mês corrente por revendedora, maior primeiro (ranking).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleResellerRowDto"
             }
           },
           "byStatus": {
@@ -9324,75 +9392,61 @@
         },
         "required": [
           "daily",
+          "byReseller",
           "byStatus",
           "topOverdue"
         ]
       },
-      "CustomerPurchaseDto": {
+      "BuyersByMonthDto": {
         "type": "object",
         "properties": {
-          "customerId": {
-            "type": "string"
-          },
-          "first": {
+          "month": {
             "type": "string",
-            "example": "2026-01-10"
+            "example": "2026-11"
           },
-          "last": {
-            "type": "string",
-            "example": "2026-11-20"
-          },
-          "count": {
-            "type": "number"
-          },
-          "total": {
-            "type": "string",
-            "example": "1224.00"
+          "buyers": {
+            "type": "number",
+            "description": "Compradoras distintas no mês."
           }
         },
         "required": [
-          "customerId",
-          "first",
-          "last",
-          "count",
-          "total"
-        ]
-      },
-      "RecentPurchaseDto": {
-        "type": "object",
-        "properties": {
-          "customerId": {
-            "type": "string"
-          },
-          "day": {
-            "type": "string",
-            "example": "2026-11-20"
-          }
-        },
-        "required": [
-          "customerId",
-          "day"
+          "month",
+          "buyers"
         ]
       },
       "CustomerPurchaseFactsDto": {
         "type": "object",
         "properties": {
-          "customers": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CustomerPurchaseDto"
-            }
+          "newThisMonth": {
+            "type": "number",
+            "description": "Clientes com a 1ª compra neste mês."
           },
-          "recent": {
+          "recurring": {
+            "type": "number",
+            "description": "Clientes com 2 ou mais compras."
+          },
+          "buyersThisMonth": {
+            "type": "number",
+            "description": "Compradoras distintas no mês, do dia 1 até hoje."
+          },
+          "buyersPreviousMonth": {
+            "type": "number",
+            "description": "Compradoras distintas no mês anterior, do dia 1 até o mesmo dia."
+          },
+          "buyersByMonth": {
+            "description": "Compradoras distintas por mês, últimos 6 meses.",
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RecentPurchaseDto"
+              "$ref": "#/components/schemas/BuyersByMonthDto"
             }
           }
         },
         "required": [
-          "customers",
-          "recent"
+          "newThisMonth",
+          "recurring",
+          "buyersThisMonth",
+          "buyersPreviousMonth",
+          "buyersByMonth"
         ]
       },
       "SalePageTotalsDto": {
@@ -11868,6 +11922,32 @@
           "batchId",
           "unitCost",
           "salePrice"
+        ]
+      },
+      "StaleStockByModelDto": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "string"
+          },
+          "modelName": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number",
+            "description": "Peças paradas do modelo."
+          },
+          "value": {
+            "type": "string",
+            "example": "1224.00",
+            "description": "Preço de venda somado."
+          }
+        },
+        "required": [
+          "modelId",
+          "modelName",
+          "count",
+          "value"
         ]
       },
       "SaleReturnProductDto": {

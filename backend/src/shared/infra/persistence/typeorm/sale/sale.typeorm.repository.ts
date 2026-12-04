@@ -48,17 +48,28 @@ export class SaleTypeOrmRepository implements SaleRepository {
     const params: unknown[] = scopeResellerId ? [scopeResellerId] : []
     const and = scopeResellerId ? 'AND s.reseller_id = $1' : ''
     const outstanding = SaleTypeOrmRepository.OUTSTANDING_SQL
-    const [daily, byStatus, overdue] = await Promise.all([
+    const [daily, byReseller, byStatus, overdue] = await Promise.all([
       this.repository.query(
-        `SELECT to_char(s.sale_date, 'YYYY-MM-DD') AS day, s.reseller_id AS "resellerId",
-                TRIM(CONCAT(u.name, ' ', u.surname)) AS "resellerName",
+        `SELECT to_char(s.sale_date, 'YYYY-MM-DD') AS day,
                 COUNT(*)::int AS count,
                 COALESCE(SUM(s.total_amount), 0)::text AS "totalAmount",
                 COALESCE(SUM((SELECT COUNT(*) FROM sale_products sp WHERE sp.sale_id = s.id)), 0)::int AS pieces
-           FROM sales s LEFT JOIN users u ON u.id = s.reseller_id
+           FROM sales s
           WHERE s.status NOT IN ('PENDING', 'CANCELLED')
             AND s.sale_date >= date_trunc('month', CURRENT_DATE - interval '5 months')::date ${and}
-          GROUP BY 1, 2, 3 ORDER BY 1`,
+          GROUP BY 1 ORDER BY 1`,
+        params
+      ),
+      this.repository.query(
+        `SELECT s.reseller_id AS "resellerId",
+                TRIM(CONCAT(u.name, ' ', u.surname)) AS "resellerName",
+                COUNT(*)::int AS count,
+                COALESCE(SUM(s.total_amount), 0)::text AS "totalAmount"
+           FROM sales s LEFT JOIN users u ON u.id = s.reseller_id
+          WHERE s.status NOT IN ('PENDING', 'CANCELLED')
+            AND s.sale_date >= date_trunc('month', CURRENT_DATE)::date
+            AND s.sale_date <= CURRENT_DATE ${and}
+          GROUP BY 1, 2 ORDER BY SUM(s.total_amount) DESC, COUNT(*) DESC`,
         params
       ),
       this.repository.query(
@@ -84,34 +95,52 @@ export class SaleTypeOrmRepository implements SaleRepository {
         params
       )
     ])
-    return { daily, byStatus, topOverdue: overdue }
+    return { daily, byReseller, byStatus, topOverdue: overdue }
   }
 
   async customerFacts(scopeResellerId?: UUID): Promise<CustomerPurchaseFacts> {
     const params: unknown[] = scopeResellerId ? [scopeResellerId] : []
     const scope = scopeResellerId ? 'AND s.reseller_id = $1' : ''
-    const [customers, recent] = await Promise.all([
+    const valid = `s.status <> 'CANCELLED' AND s.customer_id IS NOT NULL ${scope}`
+    const monthStart = `date_trunc('month', CURRENT_DATE)::date`
+    const previousStart = `(date_trunc('month', CURRENT_DATE) - interval '1 month')::date`
+    const [totals, windows, byMonth] = await Promise.all([
       this.repository.query(
-        `SELECT s.customer_id AS "customerId",
-                to_char(MIN(s.sale_date), 'YYYY-MM-DD') AS first,
-                to_char(MAX(s.sale_date), 'YYYY-MM-DD') AS last,
-                COUNT(*)::int AS count,
-                COALESCE(SUM(s.total_amount), 0)::text AS total
-           FROM sales s
-          WHERE s.status <> 'CANCELLED' AND s.customer_id IS NOT NULL ${scope}
-          GROUP BY s.customer_id`,
+        `SELECT COUNT(*) FILTER (WHERE first_sale >= ${monthStart})::int AS "newThisMonth",
+                COUNT(*) FILTER (WHERE purchases >= 2)::int AS recurring
+           FROM (SELECT MIN(s.sale_date) AS first_sale, COUNT(*) AS purchases
+                   FROM sales s WHERE ${valid} GROUP BY s.customer_id) c`,
         params
       ),
       this.repository.query(
-        `SELECT DISTINCT s.customer_id AS "customerId", to_char(s.sale_date, 'YYYY-MM-DD') AS day
+        `SELECT
+           COUNT(DISTINCT s.customer_id) FILTER (
+             WHERE s.sale_date >= ${monthStart} AND s.sale_date <= CURRENT_DATE)::int AS "buyersThisMonth",
+           COUNT(DISTINCT s.customer_id) FILTER (
+             WHERE s.sale_date >= ${previousStart}
+               AND s.sale_date <= LEAST(
+                 ${previousStart} + (EXTRACT(DAY FROM CURRENT_DATE)::int - 1),
+                 ${monthStart} - 1))::int AS "buyersPreviousMonth"
+           FROM sales s WHERE ${valid}`,
+        params
+      ),
+      this.repository.query(
+        `SELECT to_char(s.sale_date, 'YYYY-MM') AS month,
+                COUNT(DISTINCT s.customer_id)::int AS buyers
            FROM sales s
-          WHERE s.status <> 'CANCELLED' AND s.customer_id IS NOT NULL
-            AND s.sale_date >= date_trunc('month', CURRENT_DATE - interval '5 months')::date ${scope}
-          ORDER BY day`,
+          WHERE ${valid}
+            AND s.sale_date >= date_trunc('month', CURRENT_DATE - interval '5 months')::date
+          GROUP BY 1 ORDER BY 1`,
         params
       )
     ])
-    return { customers, recent }
+    return {
+      newThisMonth: totals[0]?.newThisMonth ?? 0,
+      recurring: totals[0]?.recurring ?? 0,
+      buyersThisMonth: windows[0]?.buyersThisMonth ?? 0,
+      buyersPreviousMonth: windows[0]?.buyersPreviousMonth ?? 0,
+      buyersByMonth: byMonth
+    }
   }
 
   async update(sale: Sale): Promise<Sale> {

@@ -8,6 +8,17 @@ export class SaleDailyRowDto {
   })
   day: string
 
+  @ApiProperty({ type: 'number' })
+  count: number
+
+  @ApiProperty({ type: String, example: '1224.00' })
+  totalAmount: string
+
+  @ApiProperty({ type: 'number', description: 'Peças vendidas.' })
+  pieces: number
+}
+
+export class SaleResellerRowDto {
   @ApiProperty({ type: String })
   resellerId: string
 
@@ -19,9 +30,6 @@ export class SaleDailyRowDto {
 
   @ApiProperty({ type: String, example: '1224.00' })
   totalAmount: string
-
-  @ApiProperty({ type: 'number', description: 'Peças vendidas.' })
-  pieces: number
 }
 
 export class SaleStatusRowDto {
@@ -73,9 +81,16 @@ export class SaleSummaryDto {
   @ApiProperty({
     type: [SaleDailyRowDto],
     description:
-      'Vendas que valem (sem pendentes nem canceladas), por dia e revendedora, nos últimos 6 meses.'
+      'Vendas que valem (sem pendentes nem canceladas), por dia, nos últimos 6 meses.'
   })
   daily: SaleDailyRowDto[]
+
+  @ApiProperty({
+    type: [SaleResellerRowDto],
+    description:
+      'Faturamento do mês corrente por revendedora, maior primeiro (ranking).'
+  })
+  byReseller: SaleResellerRowDto[]
 
   @ApiProperty({
     type: [SaleStatusRowDto],
@@ -90,36 +105,44 @@ export class SaleSummaryDto {
   topOverdue: SaleOverdueItemDto[]
 }
 
-export class CustomerPurchaseDto {
-  @ApiProperty({ type: String })
-  customerId: string
+export class BuyersByMonthDto {
+  @ApiProperty({ type: String, example: '2026-11' })
+  month: string
 
-  @ApiProperty({ type: String, example: '2026-01-10' })
-  first: string
-
-  @ApiProperty({ type: String, example: '2026-11-20' })
-  last: string
-
-  @ApiProperty({ type: 'number' })
-  count: number
-
-  @ApiProperty({ type: String, example: '1224.00' })
-  total: string
+  @ApiProperty({ type: 'number', description: 'Compradoras distintas no mês.' })
+  buyers: number
 }
 
-export class RecentPurchaseDto {
-  @ApiProperty({ type: String })
-  customerId: string
-
-  @ApiProperty({ type: String, example: '2026-11-20' })
-  day: string
-}
-
-/** Compras por cliente (sem canceladas) e compradoras por dia nos últimos 6 meses. */
+/** Compras agregadas por cliente (sem canceladas), em números prontos. */
 export class CustomerPurchaseFactsDto {
-  @ApiProperty({ type: [CustomerPurchaseDto] })
-  customers: CustomerPurchaseDto[]
+  @ApiProperty({
+    type: 'number',
+    description: 'Clientes com a 1ª compra neste mês.'
+  })
+  newThisMonth: number
 
-  @ApiProperty({ type: [RecentPurchaseDto] })
-  recent: RecentPurchaseDto[]
+  @ApiProperty({
+    type: 'number',
+    description: 'Clientes com 2 ou mais compras.'
+  })
+  recurring: number
+
+  @ApiProperty({
+    type: 'number',
+    description: 'Compradoras distintas no mês, do dia 1 até hoje.'
+  })
+  buyersThisMonth: number
+
+  @ApiProperty({
+    type: 'number',
+    description:
+      'Compradoras distintas no mês anterior, do dia 1 até o mesmo dia.'
+  })
+  buyersPreviousMonth: number
+
+  @ApiProperty({
+    type: [BuyersByMonthDto],
+    description: 'Compradoras distintas por mês, últimos 6 meses.'
+  })
+  buyersByMonth: BuyersByMonthDto[]
 }

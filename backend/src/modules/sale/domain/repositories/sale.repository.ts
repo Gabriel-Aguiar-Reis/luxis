@@ -13,11 +13,17 @@ export type SalePage = {
 export type SaleDailyRow = {
   /** Dia da venda, `AAAA-MM-DD`. */
   day: string
+  count: number
+  totalAmount: string
+  pieces: number
+}
+
+/** Faturamento do mês corrente por revendedora (para o ranking). */
+export type SaleResellerRow = {
   resellerId: string
   resellerName: string
   count: number
   totalAmount: string
-  pieces: number
 }
 
 /** Totais por status, sem recorte de data (a receber, atrasadas, a confirmar). */
@@ -42,22 +48,24 @@ export type SaleOverdueItem = {
 
 export type SaleSummary = {
   daily: SaleDailyRow[]
+  byReseller: SaleResellerRow[]
   byStatus: SaleStatusRow[]
   /** As atrasadas de maior saldo (para o card de KPI). */
   topOverdue: SaleOverdueItem[]
 }
 
+/** Compras agregadas por cliente (sem canceladas), já em números prontos. */
 export type CustomerPurchaseFacts = {
-  /** Compras por cliente, sem canceladas. */
-  customers: {
-    customerId: string
-    first: string
-    last: string
-    count: number
-    total: string
-  }[]
-  /** Cliente e dia de compra (distintos), nos últimos 6 meses. */
-  recent: { customerId: string; day: string }[]
+  /** Clientes cuja primeira compra foi neste mês. */
+  newThisMonth: number
+  /** Clientes com 2 ou mais compras. */
+  recurring: number
+  /** Compradoras distintas no mês corrente, do dia 1 até hoje. */
+  buyersThisMonth: number
+  /** Compradoras distintas no mês anterior, do dia 1 até o mesmo dia. */
+  buyersPreviousMonth: number
+  /** Compradoras distintas por mês, nos últimos 6 meses. */
+  buyersByMonth: { month: string; buyers: number }[]
 }
 
 export abstract class SaleRepository {

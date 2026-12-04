@@ -10,6 +10,7 @@ import {
 } from '@/lib/kpi/metrics'
 import {
   customersMetricsFromFacts,
+  EMPTY_SALES_SUMMARY,
   piecesSoldFromSummary,
   returnsMetricsFromSummary,
   revenueByResellerFromSummary,
@@ -123,16 +124,24 @@ function salesSummary(sales: Sale[]) {
         s.numberInstallments
       : 0
   return {
-    daily: groupBy(counted, (s) => `${s.saleDate}|${s.resellerId}`).map(
-      ([, g]) => ({
-        day: g[0].saleDate,
-        resellerId: g[0].resellerId,
-        resellerName: g[0].resellerName,
-        count: g.length,
-        totalAmount: sumBy(g, (s) => Number(s.totalAmount)).toFixed(2),
-        pieces: sumBy(g, (s) => s.products.length)
-      })
-    ),
+    daily: groupBy(counted, (s) => s.saleDate).map(([, g]) => ({
+      day: g[0].saleDate,
+      count: g.length,
+      totalAmount: sumBy(g, (s) => Number(s.totalAmount)).toFixed(2),
+      pieces: sumBy(g, (s) => s.products.length)
+    })),
+    // ranking do mês corrente (sem datas futuras), como o banco devolve
+    byReseller: groupBy(
+      counted.filter(
+        (s) => s.saleDate.startsWith('2026-12') && s.saleDate <= '2026-12-15'
+      ),
+      (s) => s.resellerId
+    ).map(([, g]) => ({
+      resellerId: g[0].resellerId,
+      resellerName: g[0].resellerName,
+      count: g.length,
+      totalAmount: sumBy(g, (s) => Number(s.totalAmount)).toFixed(2)
+    })),
     byStatus: groupBy(sales, (s) => s.status).map(([status, g]) => ({
       status,
       count: g.length,
@@ -187,10 +196,7 @@ describe('KPIs de vendas a partir do resumo', () => {
   })
 
   it('sem dados: tudo zerado, sem quebrar', () => {
-    const m = salesMetricsFromSummary(
-      { daily: [], byStatus: [], topOverdue: [] },
-      NOW
-    )
+    const m = salesMetricsFromSummary(EMPTY_SALES_SUMMARY, NOW)
     expect(m.revenue).toBe(0)
     expect(m.ticket).toBe(0)
     expect(m.overdueList).toEqual([])
@@ -207,34 +213,41 @@ describe('KPIs de clientes a partir dos fatos de compra', () => {
   const sales = SALES.map((s) => ({ ...s }))
   sales.push(sale({ id: 's10', customerId: 'c3', saleDate: '2026-08-01' }))
   const valid = sales.filter((s) => s.status !== 'CANCELLED')
+  const byCustomer = groupBy(valid, (s) => s.customerId)
+  const buyersIn = (from: string, to: string) =>
+    new Set(
+      valid
+        .filter((s) => s.saleDate >= from && s.saleDate <= to)
+        .map((s) => s.customerId)
+    ).size
   const facts = {
-    customers: groupBy(valid, (s) => s.customerId).map(([customerId, g]) => ({
-      customerId,
-      first: g.map((s) => s.saleDate).sort()[0],
-      last: g
-        .map((s) => s.saleDate)
-        .sort()
-        .at(-1) as string,
-      count: g.length,
-      total: sumBy(g, (s) => Number(s.totalAmount)).toFixed(2)
-    })),
-    recent: groupBy(valid, (s) => `${s.customerId}|${s.saleDate}`).map(
-      ([, g]) => ({
-        customerId: g[0].customerId,
-        day: g[0].saleDate
-      })
-    )
+    newThisMonth: byCustomer.filter(
+      ([, g]) => g.map((s) => s.saleDate).sort()[0] >= '2026-12-01'
+    ).length,
+    recurring: byCustomer.filter(([, g]) => g.length >= 2).length,
+    buyersThisMonth: buyersIn('2026-12-01', '2026-12-15'),
+    buyersPreviousMonth: buyersIn('2026-11-01', '2026-11-15'),
+    buyersByMonth: [...new Set(valid.map((s) => s.saleDate.slice(0, 7)))]
+      .sort()
+      .map((month) => ({
+        month,
+        buyers: buyersIn(`${month}-01`, `${month}-31`)
+      }))
   }
 
   it('dá o mesmo resultado que a lista de vendas', () => {
     const old = customersMetrics(customers, sales, NOW)
     const rows = customers.map((c) => {
-      const f = facts.customers.find((x) => x.customerId === c.id)
+      const mine = valid.filter((x) => x.customerId === c.id)
       return {
         id: c.id,
         name: c.name,
-        totalSpent: f?.total ?? '0.00',
-        lastPurchase: f?.last ?? null
+        totalSpent: sumBy(mine, (x) => Number(x.totalAmount)).toFixed(2),
+        lastPurchase:
+          mine
+            .map((x) => x.saleDate)
+            .sort()
+            .at(-1) ?? null
       }
     })
     const next = customersMetricsFromFacts(

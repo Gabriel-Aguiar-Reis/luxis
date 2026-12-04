@@ -19,6 +19,7 @@ import { OwnershipTransferReadTypeormRepository } from '@/shared/infra/persisten
 import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.typeorm.entity'
 import { GetProductsInStockUseCase } from '@/modules/kpi/admin/application/use-cases/product/get-products-in-stock-kpi.use-case'
 import { GetTotalProductsInStockUseCase } from '@/modules/kpi/admin/application/use-cases/product/get-total-products-in-stock-kpi.use-case'
+import { GetStaleStockByModelUseCase } from '@/modules/kpi/admin/application/use-cases/product/get-stale-stock-by-model-kpi.use-case'
 import { GetProductsInStockForMoreThanXDaysUseCase } from '@/modules/kpi/admin/application/use-cases/product/get-products-in-stock-for-more-than-x-days-kpi.use-case'
 import { GetTotalProductsInStockForMoreThanXDaysUseCase } from '@/modules/kpi/admin/application/use-cases/product/get-total-products-in-stock-for-more-than-x-days-kpi.use-case'
 import { GetTotalProductWithResellersUseCase } from '@/modules/kpi/admin/application/use-cases/product/get-total-products-with-resellers-kpi.use-case'
@@ -73,6 +74,7 @@ import { GetSalesAggregatedByDayUseCase } from '@/modules/kpi/admin/application/
     GetProductsInStockUseCase,
     GetTotalProductsInStockUseCase,
     GetProductsInStockForMoreThanXDaysUseCase,
+    GetStaleStockByModelUseCase,
     GetTotalProductsInStockForMoreThanXDaysUseCase,
     GetTotalProductWithResellersUseCase,
     GetSalesByResellerIdUseCase,

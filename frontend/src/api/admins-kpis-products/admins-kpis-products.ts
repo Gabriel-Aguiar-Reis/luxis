@@ -29,7 +29,8 @@ import type {
   GetTotalProductsWithResellersParams,
   ParamsDto,
   ProductInStockDto,
-  ProductWithResellerDto
+  ProductWithResellerDto,
+  StaleStockByModelDto
 } from '../model';
 
 import { customInstance } from '../../lib/orval-mutator';
@@ -812,6 +813,130 @@ export function useGetProductsInStockForMoreThanXDays<TData = Awaited<ReturnType
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetProductsInStockForMoreThanXDaysQueryOptions(days,paramsDto,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type getStaleStockByModelResponse200 = {
+  data: StaleStockByModelDto[]
+  status: 200
+}
+
+export type getStaleStockByModelResponse401 = {
+  data: void
+  status: 401
+}
+
+export type getStaleStockByModelResponse403 = {
+  data: void
+  status: 403
+}
+
+export type getStaleStockByModelResponseSuccess = (getStaleStockByModelResponse200) & {
+  headers: Headers;
+};
+export type getStaleStockByModelResponseError = (getStaleStockByModelResponse401 | getStaleStockByModelResponse403) & {
+  headers: Headers;
+};
+
+export type getStaleStockByModelResponse = (getStaleStockByModelResponseSuccess | getStaleStockByModelResponseError)
+
+export const getGetStaleStockByModelUrl = (days: number,) => {
+
+
+
+
+  return `/kpi/admin/products/in-stock/for-more-than/${days}/by-model`
+}
+
+/**
+ * @summary Get Products In Stock For More Than X Days, grouped by model
+ */
+export const getStaleStockByModel = async (days: number, options?: Parameters<typeof customInstance>[1]): Promise<getStaleStockByModelResponse> => {
+
+  return customInstance<getStaleStockByModelResponse>(getGetStaleStockByModelUrl(days),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetStaleStockByModelQueryKey = (days: number,) => {
+    return [
+    `/kpi/admin/products/in-stock/for-more-than/${days}/by-model`
+    ] as const;
+    }
+
+
+export const getGetStaleStockByModelQueryOptions = <TData = Awaited<ReturnType<typeof getStaleStockByModel>>, TError = ErrorType<void>>(days: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStaleStockByModel>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetStaleStockByModelQueryKey(days);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStaleStockByModel>>> = ({ signal }) => getStaleStockByModel(days, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: days !== null && days !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStaleStockByModel>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetStaleStockByModelQueryResult = NonNullable<Awaited<ReturnType<typeof getStaleStockByModel>>>
+export type GetStaleStockByModelQueryError = ErrorType<void>
+
+
+export function useGetStaleStockByModel<TData = Awaited<ReturnType<typeof getStaleStockByModel>>, TError = ErrorType<void>>(
+ days: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStaleStockByModel>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStaleStockByModel>>,
+          TError,
+          Awaited<ReturnType<typeof getStaleStockByModel>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetStaleStockByModel<TData = Awaited<ReturnType<typeof getStaleStockByModel>>, TError = ErrorType<void>>(
+ days: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStaleStockByModel>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStaleStockByModel>>,
+          TError,
+          Awaited<ReturnType<typeof getStaleStockByModel>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetStaleStockByModel<TData = Awaited<ReturnType<typeof getStaleStockByModel>>, TError = ErrorType<void>>(
+ days: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStaleStockByModel>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get Products In Stock For More Than X Days, grouped by model
+ */
+
+export function useGetStaleStockByModel<TData = Awaited<ReturnType<typeof getStaleStockByModel>>, TError = ErrorType<void>>(
+ days: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStaleStockByModel>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetStaleStockByModelQueryOptions(days,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

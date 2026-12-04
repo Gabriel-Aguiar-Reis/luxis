@@ -6,7 +6,9 @@
  * OpenAPI spec version: 1.0
  */
 
-export interface RecentPurchaseDto {
-  customerId: string;
-  day: string;
+export interface SaleResellerRowDto {
+  resellerId: string;
+  resellerName: string;
+  count: number;
+  totalAmount: string;
 }

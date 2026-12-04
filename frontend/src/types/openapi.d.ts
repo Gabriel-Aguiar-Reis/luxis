@@ -1389,6 +1389,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/kpi/admin/products/in-stock/for-more-than/{days}/by-model": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Products In Stock For More Than X Days, grouped by model */
+        get: operations["getStaleStockByModel"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/kpi/admin/products/in-stock/for-more-than/{days}/total": {
         parameters: {
             query?: never;
@@ -2688,13 +2705,18 @@ export interface components {
              * @example 2026-11-20
              */
             day: string;
-            resellerId: string;
-            resellerName: string;
             count: number;
             /** @example 1224.00 */
             totalAmount: string;
             /** @description Peças vendidas. */
             pieces: number;
+        };
+        SaleResellerRowDto: {
+            resellerId: string;
+            resellerName: string;
+            count: number;
+            /** @example 1224.00 */
+            totalAmount: string;
         };
         SaleStatusRowDto: {
             status: string;
@@ -2720,31 +2742,32 @@ export interface components {
             outstanding: string;
         };
         SaleSummaryDto: {
-            /** @description Vendas que valem (sem pendentes nem canceladas), por dia e revendedora, nos últimos 6 meses. */
+            /** @description Vendas que valem (sem pendentes nem canceladas), por dia, nos últimos 6 meses. */
             daily: components["schemas"]["SaleDailyRowDto"][];
+            /** @description Faturamento do mês corrente por revendedora, maior primeiro (ranking). */
+            byReseller: components["schemas"]["SaleResellerRowDto"][];
             /** @description Totais por status, sem recorte de data. */
             byStatus: components["schemas"]["SaleStatusRowDto"][];
             /** @description As 20 atrasadas de maior saldo. */
             topOverdue: components["schemas"]["SaleOverdueItemDto"][];
         };
-        CustomerPurchaseDto: {
-            customerId: string;
-            /** @example 2026-01-10 */
-            first: string;
-            /** @example 2026-11-20 */
-            last: string;
-            count: number;
-            /** @example 1224.00 */
-            total: string;
-        };
-        RecentPurchaseDto: {
-            customerId: string;
-            /** @example 2026-11-20 */
-            day: string;
+        BuyersByMonthDto: {
+            /** @example 2026-11 */
+            month: string;
+            /** @description Compradoras distintas no mês. */
+            buyers: number;
         };
         CustomerPurchaseFactsDto: {
-            customers: components["schemas"]["CustomerPurchaseDto"][];
-            recent: components["schemas"]["RecentPurchaseDto"][];
+            /** @description Clientes com a 1ª compra neste mês. */
+            newThisMonth: number;
+            /** @description Clientes com 2 ou mais compras. */
+            recurring: number;
+            /** @description Compradoras distintas no mês, do dia 1 até hoje. */
+            buyersThisMonth: number;
+            /** @description Compradoras distintas no mês anterior, do dia 1 até o mesmo dia. */
+            buyersPreviousMonth: number;
+            /** @description Compradoras distintas por mês, últimos 6 meses. */
+            buyersByMonth: components["schemas"]["BuyersByMonthDto"][];
         };
         SalePageTotalsDto: {
             /** @example 2417.80 */
@@ -4013,6 +4036,17 @@ export interface components {
              * @example 150.00
              */
             salePrice: string;
+        };
+        StaleStockByModelDto: {
+            modelId: string;
+            modelName: string;
+            /** @description Peças paradas do modelo. */
+            count: number;
+            /**
+             * @description Preço de venda somado.
+             * @example 1224.00
+             */
+            value: string;
         };
         SaleReturnProductDto: {
             /**
@@ -8613,6 +8647,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductInStockDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getStaleStockByModel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                days: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Stale stock grouped by model returned successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaleStockByModelDto"][];
                 };
             };
             /** @description Unauthorized */

@@ -92,10 +92,11 @@ export function useProductsPage(params: GetProductsPageParams, enabled = true) {
   }
 }
 
-export function useGetAvailableProducts() {
+export function useGetAvailableProducts(enabled = true) {
   const result = useGetAvailableProductsRaw({
     query: {
       queryKey: queryKeys.products.available(),
+      enabled,
       staleTime: 1 * 60 * 1000
     }
   })

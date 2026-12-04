@@ -17,7 +17,7 @@ import { useGetCategories } from '@/hooks/use-categories'
 import {
   useCurrentInventory,
   useLongestTimeInInventory,
-  useProductsInStockForMoreThanXDays,
+  useStaleStockByModel,
   useTotalProductsInStockForMoreThanXDays
 } from '@/hooks/use-kpis'
 import { useGetModels } from '@/hooks/use-product-models'
@@ -26,10 +26,12 @@ import { useSalesSummary } from '@/hooks/use-sales'
 import {
   stockByCategoryFromSummary,
   stockMetricsFromSummary,
-  byModel,
   daysBetween
 } from '@/lib/kpi/metrics'
-import { piecesSoldFromSummary } from '@/lib/kpi/summary-metrics'
+import {
+  EMPTY_SALES_SUMMARY,
+  piecesSoldFromSummary
+} from '@/lib/kpi/summary-metrics'
 
 const STALLED_DAYS = 30
 
@@ -41,7 +43,7 @@ export function ProductsKpis() {
   const models = useGetModels()
   const categories = useGetCategories()
   const stalledTotal = useTotalProductsInStockForMoreThanXDays(STALLED_DAYS)
-  const stalled = useProductsInStockForMoreThanXDays(STALLED_DAYS)
+  const stalled = useStaleStockByModel(STALLED_DAYS)
   const isLoading =
     summary.isLoading || models.isLoading || categories.isLoading
 
@@ -60,15 +62,17 @@ export function ProductsKpis() {
   )
   const stalledItems = useMemo(
     () =>
-      byModel(stalled.data ?? []).map((g) => ({
-        id: g.id,
-        label: g.label,
-        hint: f.currency(g.value),
+      (stalled.data ?? []).map((g) => ({
+        id: g.modelId,
+        label: g.modelName,
+        hint: f.currency(Number(g.value)),
         value: t('units.pieces', { count: g.count })
       })),
     [stalled.data, f, t]
   )
-  const stalledCount = stalledTotal.data ?? stalled.data?.length ?? 0
+  const stalledCount =
+    stalledTotal.data ??
+    (stalled.data ?? []).reduce((acc, g) => acc + g.count, 0)
 
   return (
     <KpiStrip
@@ -156,11 +160,7 @@ export function InventoryKpis() {
   const longest = useLongestTimeInInventory()
   const sales = useSalesSummary()
   const sold = useMemo(
-    () =>
-      piecesSoldFromSummary(
-        sales.data ?? { daily: [], byStatus: [], topOverdue: [] },
-        now
-      ),
+    () => piecesSoldFromSummary(sales.data ?? EMPTY_SALES_SUMMARY, now),
     [sales.data, now]
   )
   const isLoading =

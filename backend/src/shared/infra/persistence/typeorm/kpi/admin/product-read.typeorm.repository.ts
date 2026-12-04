@@ -1,3 +1,5 @@
+import { StaleStockByModelDto } from '@/modules/kpi/admin/application/dtos/product/stale-stock-by-model.dto'
+import { productsInStockForMoreThanXDaysByModel } from '@/shared/infra/persistence/typeorm/kpi/admin/product-read-methods/products-in-stock-for-more-than-x-days-by-model'
 import { ParamsDto } from '@/shared/common/dtos/params.dto'
 import { ProductInStockDto } from '@/modules/kpi/admin/application/dtos/product/product-in-stock.dto'
 import { ProductWithResellerDto } from '@/modules/kpi/admin/application/dtos/product/product-with-reseller.dto'
@@ -34,6 +36,10 @@ export class ProductReadTypeormRepository implements ProductReadRepository {
 
   async totalProductsInStock(qParams: ParamsDto): Promise<number> {
     return totalProductsInStock(this.productRepo, qParams)
+  }
+
+  async staleStockByModel(days: number): Promise<StaleStockByModelDto[]> {
+    return productsInStockForMoreThanXDaysByModel(this.productRepo, days)
   }
 
   async productsInStockForMoreThanXDays(

@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { queryKeys } from '@/lib/query-keys'
 import { unwrapResponse } from '@/lib/unwrap-response'
+import { useGetStaleStockByModel as useGetStaleStockByModelRaw } from '@/api/admins-kpis-products/admins-kpis-products'
+import type { StaleStockByModelDto } from '@/api/model'
 import type {
   ParamsWithMandatoryPeriodDto,
   ParamsDto,
@@ -612,4 +614,21 @@ export function useReturnCount(params?: ParamsDto) {
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000
   })
+}
+
+/** Peças paradas agrupadas por modelo (agregado no banco, sem baixar a lista). */
+export function useStaleStockByModel(days: number) {
+  const result = useGetStaleStockByModelRaw(days, {
+    query: {
+      queryKey: [
+        ...queryKeys.kpis.admin.productsInStockForMoreThan(days),
+        'by-model'
+      ],
+      enabled: !!days
+    }
+  })
+  return {
+    ...result,
+    data: unwrapResponse<StaleStockByModelDto[]>(result.data)
+  }
 }

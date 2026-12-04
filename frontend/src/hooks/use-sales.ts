@@ -64,10 +64,11 @@ export function useSalesPage(params: GetSalesPageParams, enabled = true) {
   }
 }
 
-export function useGetAvailableProductsToSell() {
+export function useGetAvailableProductsToSell(enabled = true) {
   const result = useGetAvailableProductsToSellRaw({
     query: {
       queryKey: queryKeys.sales.availableProducts(),
+      enabled,
       staleTime: 5 * 60 * 1000
     }
   })

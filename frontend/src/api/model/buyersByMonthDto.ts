@@ -6,10 +6,8 @@
  * OpenAPI spec version: 1.0
  */
 
-export interface CustomerPurchaseDto {
-  customerId: string;
-  first: string;
-  last: string;
-  count: number;
-  total: string;
+export interface BuyersByMonthDto {
+  month: string;
+  /** Compradoras distintas no mês. */
+  buyers: number;
 }

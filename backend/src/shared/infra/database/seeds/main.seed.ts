@@ -8,6 +8,9 @@
  *   pedidos de senha) são ajustadas por SQL, porque os casos de uso gravam
  *   "agora" e queremos histórico espalhado nos últimos ~90 dias.
  *
+ * Depois do cenário curado, roda a fase de volume (`bulk.seed.ts`); controle
+ * por `SEED_SCALE=small|large` (padrão large) e `SEED_FACTOR`.
+ *
  * Uso: `npm run seed:dev`  (ou `npm run seed:dev:dist` com o código compilado)
  */
 import { NestFactory } from '@nestjs/core'
@@ -44,6 +47,7 @@ import { ShipmentStatus } from '@/modules/shipment/domain/enums/shipment-status.
 import { ReturnStatus } from '@/modules/return/domain/enums/return-status.enum'
 import { OwnershipTransferStatus } from '@/modules/ownership-transfer/domain/enums/ownership-transfer-status.enum'
 import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
+import { bulkFactor, seedBulk } from '@/shared/infra/database/seeds/bulk.seed'
 
 export const DEV_PASSWORD = 'Luxis@2026dev'
 
@@ -730,6 +734,31 @@ async function run(app: AppContext) {
   await makeTransfer('renata', 'julia', 25, OwnershipTransferStatus.FINISHED)
   await makeTransfer('marina', 'julia', 1, OwnershipTransferStatus.PENDING)
 
+  // ---- 8. Volume (padrão; `SEED_SCALE=small` pula) -------------------------
+  const factor = bulkFactor()
+  if (factor > 0) {
+    await seedBulk(
+      {
+        get: (token) => app.get(token),
+        ds,
+        password: DEV_PASSWORD,
+        admin,
+        bootstrapAdmin,
+        baseResellers: resellers.map((key) => ({
+          id: ids[key],
+          payload: payloads[key]
+        })),
+        used,
+        supplierIds,
+        categoryIds,
+        photo,
+        slug,
+        daysAgo
+      },
+      factor
+    )
+  }
+
   await printSummary(ds)
 }
 
@@ -742,8 +771,10 @@ async function printSummary(ds: DataSource) {
   console.log('\n=========== SEED DE DESENVOLVIMENTO CONCLUÍDO ===========')
   console.log(`Senha de todas as usuárias: ${DEV_PASSWORD}`)
   const users: { email: string; role: string; status: string }[] =
-    await ds.query(`SELECT email, role, status FROM users ORDER BY role, email`)
-  console.log('\nUsuárias:')
+    await ds.query(
+      `SELECT email, role, status FROM users WHERE email LIKE '%@luxis.dev' AND email NOT SIMILAR TO '%[0-9]+@luxis.dev' ORDER BY role, email`
+    )
+  console.log('\nUsuárias com nome fixo (login rápido):')
   for (const u of users) {
     console.log(`  ${u.email.padEnd(22)} ${u.role.padEnd(10)} ${u.status}`)
   }
@@ -771,6 +802,10 @@ async function printSummary(ds: DataSource) {
     [
       'Pedidos de senha',
       `SELECT status k, count(*) n FROM password_reset_requests GROUP BY status ORDER BY 1`
+    ],
+    [
+      'Usuárias',
+      `SELECT role || '/' || status k, count(*) n FROM users GROUP BY 1 ORDER BY 1`
     ],
     [
       'Cadastros',

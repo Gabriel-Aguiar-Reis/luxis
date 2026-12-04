@@ -199,7 +199,7 @@ Scripts do backend:
 - `migration:generate -- <nome>` cria uma migracao TypeORM.
 - `migration:run` executa migracoes pendentes.
 - `migration:revert` reverte a ultima migracao.
-- `seed:dev` apaga os dados e recria o cenario de teste (recusa rodar em producao).
+- `seed:dev` apaga os dados e recria o cenario de teste (recusa rodar em producao). Alem das contas de demonstracao, gera uma fase de volume (~7 mil vendas, 140 lotes, centenas de revendedoras, clientes, devolucoes e transferencias; ~70 s) para estressar as otimizacoes. `SEED_SCALE=small` pula a fase de volume; `SEED_FACTOR=<n>` multiplica a quantidade (padrao 1).
 - `seed:superuser` cria o administrador inicial.
 
 Sempre revise a migracao gerada antes de executa-la em producao. O banco de testes de integracao usa SQLite em `test.sqlite` quando aplicavel.

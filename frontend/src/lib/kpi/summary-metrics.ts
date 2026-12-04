@@ -38,11 +38,15 @@ const series = <T extends Daily>(
 
 export type SaleDailyRow = {
   day: string
+  count: number
+  totalAmount: string
+  pieces: number
+}
+export type SaleResellerRow = {
   resellerId: string
   resellerName: string
   count: number
   totalAmount: string
-  pieces: number
 }
 export type SaleStatusRow = {
   status: string
@@ -61,8 +65,16 @@ export type SaleOverdueItem = {
 }
 export type SalesSummaryData = {
   daily: SaleDailyRow[]
+  byReseller: SaleResellerRow[]
   byStatus: SaleStatusRow[]
   topOverdue: SaleOverdueItem[]
+}
+
+export const EMPTY_SALES_SUMMARY: SalesSummaryData = {
+  daily: [],
+  byReseller: [],
+  byStatus: [],
+  topOverdue: []
 }
 
 const OPEN = new Set(['INSTALLMENTS_PENDING', 'INSTALLMENTS_OVERDUE'])
@@ -119,39 +131,37 @@ export function piecesSoldFromSummary(data: SalesSummaryData, now: Date) {
   return { value, comparison: compare(value, pieces(previous)) }
 }
 
+/** Ranking do mês corrente, já agrupado e ordenado pelo banco. */
 export function revenueByResellerFromSummary(
   data: SalesSummaryData,
-  now: Date
+  _now?: Date
 ): Ranked[] {
-  const { current } = monthWindows(now)
-  const groups = new Map<string, Ranked>()
-  for (const row of inside(data.daily, current)) {
-    const group = groups.get(row.resellerId) ?? {
+  return data.byReseller
+    .map((row) => ({
       id: row.resellerId,
       label: row.resellerName,
-      value: 0,
-      count: 0
-    }
-    group.value += amount(row.totalAmount)
-    group.count += row.count
-    groups.set(row.resellerId, group)
-  }
-  return [...groups.values()].sort(
-    (a, b) => b.value - a.value || b.count - a.count
-  )
+      value: amount(row.totalAmount),
+      count: row.count
+    }))
+    .sort((a, b) => b.value - a.value || b.count - a.count)
 }
 
 // --- Clientes --------------------------------------------------------------
 
+export const EMPTY_CUSTOMER_FACTS: CustomerFactsData = {
+  newThisMonth: 0,
+  recurring: 0,
+  buyersThisMonth: 0,
+  buyersPreviousMonth: 0,
+  buyersByMonth: []
+}
+
 export type CustomerFactsData = {
-  customers: {
-    customerId: string
-    first: string
-    last: string
-    count: number
-    total: string
-  }[]
-  recent: { customerId: string; day: string }[]
+  newThisMonth: number
+  recurring: number
+  buyersThisMonth: number
+  buyersPreviousMonth: number
+  buyersByMonth: { month: string; buyers: number }[]
 }
 
 /** Cliente sem compra (ou sem compra recente) como a lista paginada devolve. */
@@ -175,40 +185,14 @@ export function customersMetricsFromFacts(
   now: Date,
   inactiveDays = 60
 ) {
-  const { current, previous } = monthWindows(now)
-  const byCustomer = new Map(
-    facts.customers.map((c) => [
-      c.customerId,
-      {
-        first: toDate(c.first).getTime(),
-        last: toDate(c.last).getTime(),
-        count: c.count,
-        total: amount(c.total)
-      }
-    ])
-  )
-  const buyers = (window: Window) =>
-    new Set(
-      facts.recent
-        .filter((r) => inWindow(r.day, window))
-        .map((r) => r.customerId)
-    ).size
-  const buyersThisMonth = buyers(current)
-
   // Compradoras distintas por mês (cada cliente conta uma vez no mês).
-  const perMonth = new Map<string, Set<string>>()
-  for (const r of facts.recent) {
-    const date = toDate(r.day)
-    const key = `${date.getFullYear()}-${date.getMonth()}`
-    const set = perMonth.get(key) ?? new Set<string>()
-    set.add(r.customerId)
-    perMonth.set(key, set)
-  }
+  const perMonth = new Map(facts.buyersByMonth.map((m) => [m.month, m.buyers]))
   const buyersSeries = monthlySeries([], now).map((point) => ({
     ...point,
     value:
-      perMonth.get(`${point.month.getFullYear()}-${point.month.getMonth()}`)
-        ?.size ?? 0
+      perMonth.get(
+        `${point.month.getFullYear()}-${String(point.month.getMonth() + 1).padStart(2, '0')}`
+      ) ?? 0
   }))
 
   const inactive = input.inactive
@@ -225,14 +209,12 @@ export function customersMetricsFromFacts(
     .filter((c) => c.days === undefined || c.days > inactiveDays)
     .sort((a, b) => b.total - a.total || (b.days ?? 1e9) - (a.days ?? 1e9))
 
-  const entries = [...byCustomer.values()]
   return {
     total: input.total,
-    buyersThisMonth,
-    buyersComparison: compare(buyersThisMonth, buyers(previous)),
-    newThisMonth: entries.filter((e) => inWindow(new Date(e.first), current))
-      .length,
-    recurring: entries.filter((e) => e.count >= 2).length,
+    buyersThisMonth: facts.buyersThisMonth,
+    buyersComparison: compare(facts.buyersThisMonth, facts.buyersPreviousMonth),
+    newThisMonth: facts.newThisMonth,
+    recurring: facts.recurring,
     inactive,
     inactiveCount: input.inactiveTotal,
     buyersSeries
