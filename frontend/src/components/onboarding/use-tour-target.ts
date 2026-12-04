@@ -69,8 +69,8 @@ function prefersReducedMotion() {
 }
 
 /** Rola o contêiner do alvo até ele ficar livre do cabeçalho e do sheet. */
-function reveal(el: Element, bottomInset: number) {
-  const delta = scrollDeltaToReveal(toRect(el), viewportSize(), {
+function reveal(el: Element, rect: Rect, bottomInset: number) {
+  const delta = scrollDeltaToReveal(rect, viewportSize(), {
     topInset: 64,
     bottomInset
   })
@@ -208,7 +208,7 @@ export function useTourTarget(
         found = el
         if (!revealed) {
           revealed = true
-          reveal(el, insetRef.current)
+          reveal(el, measure(el), insetRef.current)
         }
         const current = measure(el)
         stableCount = last && sameRect(last, current) ? stableCount + 1 : 0
