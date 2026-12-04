@@ -19,6 +19,7 @@ import { CategoriesDialog } from '@/components/models/categories-dialog'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
+import { HeaderMenuItem } from '@/components/layout/header-menu'
 import { HeaderActions } from '@/components/layout/page-shell'
 import { useRouter } from '@/lib/i18n/navigation'
 import { can } from '@/lib/permissions'
@@ -74,6 +75,7 @@ export function ModelsPage() {
         <Button
           size="sm"
           variant="outline"
+          className="hidden md:inline-flex"
           onClick={() => setIsCategoriesOpen(true)}
         >
           <Tags />
@@ -81,6 +83,11 @@ export function ModelsPage() {
         </Button>
         {registerBatchButton}
       </HeaderActions>
+      <HeaderMenuItem
+        icon={Tags}
+        label={t('categories')}
+        onSelect={() => setIsCategoriesOpen(true)}
+      />
 
       <ModelsKpis />
       <KpiStripBody>

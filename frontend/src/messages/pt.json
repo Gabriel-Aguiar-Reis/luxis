@@ -2497,6 +2497,12 @@
     "searchButton": "Buscar…",
     "toggleTheme": "Alternar tema claro/escuro"
   },
+  "HeaderMenu": {
+    "open": "Mais opções",
+    "title": "Menu",
+    "notifications": "Central de notificações",
+    "help": "Dúvidas"
+  },
   "Kpi": {
     "moreInfo": "Mais informações",
     "seeMore": "Ver mais",

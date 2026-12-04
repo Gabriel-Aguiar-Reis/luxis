@@ -2492,6 +2492,12 @@
     "searchButton": "Search…",
     "toggleTheme": "Toggle light/dark theme"
   },
+  "HeaderMenu": {
+    "open": "More options",
+    "title": "Menu",
+    "notifications": "Notification center",
+    "help": "Questions"
+  },
   "Kpi": {
     "moreInfo": "More information",
     "seeMore": "See more",
