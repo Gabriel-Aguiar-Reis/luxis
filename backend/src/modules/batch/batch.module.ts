@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm'
 import { BatchController } from '@/modules/batch/presentation/batch.controller'
 import { CreateBatchUseCase } from '@/modules/batch/application/use-cases/create-batch.use-case'
 import { DeleteBatchUseCase } from '@/modules/batch/application/use-cases/delete-batch.use-case'
+import { GetBatchPageUseCase } from '@/modules/batch/application/use-cases/get-batch-page.use-case'
 import { GetAllBatchUseCase } from '@/modules/batch/application/use-cases/get-all-batch.use-case'
 import { GetOneBatchUseCase } from '@/modules/batch/application/use-cases/get-one-batch.use-case'
 import { BatchTypeOrmRepository } from '@/shared/infra/persistence/typeorm/batch/batch.typeorm.repository'
@@ -40,6 +41,7 @@ import { SupplierTypeOrmEntity } from '@/shared/infra/persistence/typeorm/suppli
     AppConfigService,
     CreateBatchUseCase,
     GetAllBatchUseCase,
+    GetBatchPageUseCase,
     GetBatchQtyByMonthUseCase,
     GetOneBatchUseCase,
     DeleteBatchUseCase,

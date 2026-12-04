@@ -22,6 +22,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/batches/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List batches, paginated (search, sort and filters in the database) */
+        get: operations["getBatchesPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/batches/{id}": {
         parameters: {
             query?: never;
@@ -1929,6 +1946,13 @@ export interface components {
             totalCost: components["schemas"]["Currency"];
             /** @description The items in the batch */
             items: components["schemas"]["GetBatchProductDto"][];
+        };
+        BatchPageResponseDto: {
+            items: components["schemas"]["GetBatchDto"][];
+            /** @description Total que atende aos filtros. */
+            total: number;
+            page: number;
+            limit: number;
         };
         ProductEntryDto: {
             /**
@@ -4264,6 +4288,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Batch"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getBatchesPage: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description Busca pelo nome do fornecedor. */
+                search?: string;
+                /** @description Ordenação "campo:asc|desc". Campos: arrivalDate, supplierName, totalItems, totalCost. */
+                sort?: string;
+                arrivalFrom?: string;
+                arrivalTo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchPageResponseDto"];
                 };
             };
             /** @description Unauthorized */

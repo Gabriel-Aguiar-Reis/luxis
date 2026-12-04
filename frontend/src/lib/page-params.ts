@@ -1,5 +1,6 @@
 import type { DataTableServerQuery } from '@/components/data-table/data-table'
 import type {
+  GetBatchesPageParams,
   GetCustomersPageParams,
   GetOwnershipTransfersPageParams,
   GetReturnsPageParams,
@@ -184,5 +185,22 @@ export function toCustomersPageParams(
   const last = filterOf(query, 'lastPurchase') as Range
   if (last?.from) params.lastPurchaseFrom = last.from
   if (last?.to) params.lastPurchaseTo = last.to
+  return params
+}
+
+export const BATCH_SORT_MAP = {
+  arrivalDate: 'arrivalDate',
+  supplierName: 'supplierName',
+  totalItems: 'totalItems',
+  cost: 'totalCost'
+}
+
+export function toBatchesPageParams(
+  query: DataTableServerQuery
+): GetBatchesPageParams {
+  const params: GetBatchesPageParams = baseParams(query, BATCH_SORT_MAP)
+  const arrival = filterOf(query, 'arrivalDate') as Range
+  if (arrival?.from) params.arrivalFrom = arrival.from
+  if (arrival?.to) params.arrivalTo = arrival.to
   return params
 }

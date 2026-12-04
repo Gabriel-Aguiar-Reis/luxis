@@ -78,6 +78,99 @@
         ]
       }
     },
+    "/batches/page": {
+      "get": {
+        "operationId": "getBatchesPage",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Busca pelo nome do fornecedor.",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Ordenação \"campo:asc|desc\". Campos: arrivalDate, supplierName, totalItems, totalCost.",
+            "schema": {
+              "example": "arrivalDate:desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "arrivalFrom",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "arrivalTo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchPageResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List batches, paginated (search, sort and filters in the database)",
+        "tags": [
+          "Batches"
+        ]
+      }
+    },
     "/batches/{id}": {
       "get": {
         "operationId": "getOneBatch",
@@ -7684,6 +7777,33 @@
           "totalItems",
           "totalCost",
           "items"
+        ]
+      },
+      "BatchPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GetBatchDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "Total que atende aos filtros."
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
         ]
       },
       "ProductEntryDto": {

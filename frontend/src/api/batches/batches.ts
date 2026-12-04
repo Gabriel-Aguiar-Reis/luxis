@@ -26,8 +26,10 @@ import type {
 
 import type {
   Batch,
+  BatchPageResponseDto,
   CreateBatchDto,
-  GetBatchDto
+  GetBatchDto,
+  GetBatchesPageParams
 } from '../model';
 
 import { customInstance } from '../../lib/orval-mutator';
@@ -288,7 +290,138 @@ export const useCreateBatch = <TError = ErrorType<void>,
       > => {
       return useMutation(getCreateBatchMutationOptions(options), queryClient);
     }
-    export type getOneBatchResponse200 = {
+    export type getBatchesPageResponse200 = {
+  data: BatchPageResponseDto
+  status: 200
+}
+
+export type getBatchesPageResponse401 = {
+  data: void
+  status: 401
+}
+
+export type getBatchesPageResponse403 = {
+  data: void
+  status: 403
+}
+
+export type getBatchesPageResponseSuccess = (getBatchesPageResponse200) & {
+  headers: Headers;
+};
+export type getBatchesPageResponseError = (getBatchesPageResponse401 | getBatchesPageResponse403) & {
+  headers: Headers;
+};
+
+export type getBatchesPageResponse = (getBatchesPageResponseSuccess | getBatchesPageResponseError)
+
+export const getGetBatchesPageUrl = (params?: GetBatchesPageParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/batches/page?${stringifiedParams}` : `/batches/page`
+}
+
+/**
+ * @summary List batches, paginated (search, sort and filters in the database)
+ */
+export const getBatchesPage = async (params?: GetBatchesPageParams, options?: Parameters<typeof customInstance>[1]): Promise<getBatchesPageResponse> => {
+
+  return customInstance<getBatchesPageResponse>(getGetBatchesPageUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetBatchesPageQueryKey = (params?: GetBatchesPageParams,) => {
+    return [
+    `/batches/page`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetBatchesPageQueryOptions = <TData = Awaited<ReturnType<typeof getBatchesPage>>, TError = ErrorType<void>>(params?: GetBatchesPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBatchesPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetBatchesPageQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getBatchesPage>>> = ({ signal }) => getBatchesPage(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getBatchesPage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetBatchesPageQueryResult = NonNullable<Awaited<ReturnType<typeof getBatchesPage>>>
+export type GetBatchesPageQueryError = ErrorType<void>
+
+
+export function useGetBatchesPage<TData = Awaited<ReturnType<typeof getBatchesPage>>, TError = ErrorType<void>>(
+ params: undefined |  GetBatchesPageParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBatchesPage>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBatchesPage>>,
+          TError,
+          Awaited<ReturnType<typeof getBatchesPage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetBatchesPage<TData = Awaited<ReturnType<typeof getBatchesPage>>, TError = ErrorType<void>>(
+ params?: GetBatchesPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBatchesPage>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBatchesPage>>,
+          TError,
+          Awaited<ReturnType<typeof getBatchesPage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetBatchesPage<TData = Awaited<ReturnType<typeof getBatchesPage>>, TError = ErrorType<void>>(
+ params?: GetBatchesPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBatchesPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List batches, paginated (search, sort and filters in the database)
+ */
+
+export function useGetBatchesPage<TData = Awaited<ReturnType<typeof getBatchesPage>>, TError = ErrorType<void>>(
+ params?: GetBatchesPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBatchesPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetBatchesPageQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type getOneBatchResponse200 = {
   data: GetBatchDto
   status: 200
 }

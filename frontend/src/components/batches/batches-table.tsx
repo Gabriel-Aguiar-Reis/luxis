@@ -1,12 +1,12 @@
 'use client'
 
 import { useMemo } from 'react'
+import { useServerPage } from '@/hooks/use-server-page'
+import { useBatchesPage } from '@/hooks/use-batches'
+import { toBatchesPageParams } from '@/lib/page-params'
 import { Boxes, PackageOpen, Store, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import type {
-  GetAllBatchesResponse,
-  GetOneBatchResponse
-} from '@/hooks/use-batches'
+import type { GetOneBatchResponse } from '@/hooks/use-batches'
 import { useFormatters } from '@/lib/use-formatters'
 import { useRouter } from '@/lib/i18n/navigation'
 import { cn } from '@/lib/utils'
@@ -42,7 +42,6 @@ export type BatchRow = GetOneBatchResponse & {
 }
 
 type BatchesTableProps = {
-  batches: GetAllBatchesResponse
   isLoading?: boolean
   emptyState?: React.ReactNode
   onDelete?: (batch: GetOneBatchResponse) => void
@@ -56,8 +55,9 @@ const PRODUCT_STATUS_BADGE: Record<string, string> = {
 
 const helper = createDataTableColumnHelper<BatchRow>()
 
+const INITIAL_PARAMS = { page: 1, limit: 50, sort: 'arrivalDate:desc' }
+
 export function BatchesTable({
-  batches,
   isLoading,
   emptyState,
   onDelete
@@ -66,6 +66,16 @@ export function BatchesTable({
   const tStatus = useTranslations('ProductsTable.statuses')
   const f = useFormatters()
   const router = useRouter()
+
+  const {
+    items: batches,
+    server,
+    isLoading: isLoadingPage
+  } = useServerPage({
+    translate: toBatchesPageParams,
+    initial: INITIAL_PARAMS,
+    usePage: useBatchesPage
+  })
 
   const rows = useMemo<BatchRow[]>(
     () =>
@@ -123,7 +133,7 @@ export function BatchesTable({
         helper.accessor('supplierName', {
           header: t('supplier'),
           size: 240,
-          meta: { label: t('supplier'), filter: { variant: 'select' } },
+          meta: { label: t('supplier') },
           cell: ({ getValue }) => {
             const name = getValue() ?? '—'
             return (
@@ -139,6 +149,7 @@ export function BatchesTable({
         helper.accessor('modelCount', {
           header: t('models'),
           size: 110,
+          enableSorting: false,
           meta: {
             label: t('models'),
             align: 'end',
@@ -158,14 +169,13 @@ export function BatchesTable({
             label: t('items'),
             align: 'end',
             export: { format: 'integer' },
-            filter: { variant: 'range' },
-            footerSum: true,
             format: (v) => f.number(v)
           }
         }),
         helper.accessor('averageCost', {
           header: t('averageCost'),
           size: 140,
+          enableSorting: false,
           meta: {
             label: t('averageCost'),
             align: 'end',
@@ -181,11 +191,11 @@ export function BatchesTable({
         helper.accessor('saleValue', {
           header: t('saleValue'),
           size: 150,
+          enableSorting: false,
           meta: {
             label: t('saleValue'),
             align: 'end',
             export: { format: 'currency' },
-            footerSum: true,
             format: f.currency
           },
           cell: ({ getValue }) => (
@@ -201,8 +211,6 @@ export function BatchesTable({
             label: t('totalCost'),
             align: 'end',
             export: { format: 'currency' },
-            filter: { variant: 'range', format: f.currencyCompact },
-            footerSum: true,
             format: f.currency
           },
           cell: ({ getValue }) => (
@@ -247,7 +255,8 @@ export function BatchesTable({
       getRowId={(row) => row.id}
       storageKey="admin-batches"
       exportFileName={t('exportFileName')}
-      isLoading={isLoading}
+      isLoading={isLoading || isLoadingPage}
+      server={server}
       emptyState={emptyState}
       searchPlaceholder={t('search')}
       initialSorting={[{ id: 'arrivalDate', desc: true }]}

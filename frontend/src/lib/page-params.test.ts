@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   toReturnsPageParams,
   toShipmentsPageParams,
+  toBatchesPageParams,
   toCustomersPageParams,
   toTransfersPageParams,
   toUsersPageParams
@@ -159,5 +160,36 @@ describe('clientes', () => {
       maxSpent: 500,
       lastPurchaseFrom: '2026-11-01'
     })
+  })
+})
+
+describe('lotes', () => {
+  it('traduz busca, ordenação (custo → totalCost) e período de chegada', () => {
+    expect(
+      toBatchesPageParams({
+        ...base,
+        globalFilter: 'ouro',
+        sorting: [{ id: 'cost', desc: true }],
+        columnFilters: [
+          { id: 'arrivalDate', value: { from: '2026-10-01', to: '2026-11-30' } }
+        ]
+      })
+    ).toEqual({
+      page: 2,
+      limit: 25,
+      search: 'ouro',
+      sort: 'totalCost:desc',
+      arrivalFrom: '2026-10-01',
+      arrivalTo: '2026-11-30'
+    })
+  })
+
+  it('colunas calculadas no cliente não viram ordenação do servidor', () => {
+    expect(
+      toBatchesPageParams({
+        ...base,
+        sorting: [{ id: 'saleValue', desc: true }]
+      }).sort
+    ).toBeUndefined()
   })
 })

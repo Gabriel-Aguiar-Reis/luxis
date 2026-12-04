@@ -8,12 +8,7 @@ import { can } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ErrorState } from '@/components/ui/error-state'
-import {
-  type GetOneBatchResponse,
-  useDeleteBatch,
-  useGetBatches
-} from '@/hooks/use-batches'
+import { type GetOneBatchResponse, useDeleteBatch } from '@/hooks/use-batches'
 import { BatchesTable } from '@/components/batches/batches-table'
 import { BatchDeleteDialog } from '@/components/batches/batch-delete-dialog'
 import { HeaderActions } from '@/components/layout/page-shell'
@@ -21,8 +16,6 @@ import { useCreateIntent } from '@/components/layout/command-menu'
 import { useRouter } from '@/lib/i18n/navigation'
 import { BatchesKpis } from '@/components/kpi/screens/logistics-kpis'
 import { KpiStripBody } from '@/components/kpi/kpi-strip'
-
-const EMPTY: never[] = []
 
 export function BatchesPage() {
   const t = useTranslations('BatchesPage')
@@ -34,7 +27,6 @@ export function BatchesPage() {
   const [selectedBatch, setSelectedBatch] =
     useState<GetOneBatchResponse | null>(null)
 
-  const { data: batches, isLoading, isError, refetch } = useGetBatches()
   const { mutate: deleteBatch } = useDeleteBatch(useQueryClient())
   const router = useRouter()
 
@@ -54,14 +46,8 @@ export function BatchesPage() {
 
       <BatchesKpis />
       <KpiStripBody>
-        {isError ? (
-          <div className="p-4">
-            <ErrorState onRetry={() => refetch()} />
-          </div>
-        ) : (
+        {
           <BatchesTable
-            batches={batches ?? EMPTY}
-            isLoading={isLoading}
             emptyState={
               <EmptyState
                 title={tEmpty('batches.title')}
@@ -94,7 +80,7 @@ export function BatchesPage() {
                 : undefined
             }
           />
-        )}
+        }
       </KpiStripBody>
 
       <BatchDeleteDialog
