@@ -19,6 +19,9 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -48,6 +51,7 @@ export function ResellerSidebar({
   const tShipments = useTranslations('Shipments')
   const tHelp = useTranslations('Help')
   const tResize = useTranslations('SidebarResize')
+  const tGroups = useTranslations('ResellerSidebar')
   const { logout } = useAuthStore()
   const { setOpenMobile } = useSidebar()
   const closeMobileMenu = () => setOpenMobile(false)
@@ -115,6 +119,24 @@ export function ResellerSidebar({
     }
   ]
 
+  const byKey = (...keys: string[]) =>
+    keys
+      .map((key) => navItems.find((item) => item.routeKey === key))
+      .filter((item): item is (typeof navItems)[number] => !!item)
+  const groups = [
+    { key: 'home', label: undefined, items: byKey('my-space') },
+    {
+      key: 'stock',
+      label: tGroups('groupStock'),
+      items: byKey('inventory', 'shipments', 'transfers', 'returns')
+    },
+    {
+      key: 'sales',
+      label: tGroups('groupSales'),
+      items: byKey('sales', 'customers')
+    }
+  ]
+
   return (
     <Sidebar variant="inset" {...props}>
       <SidebarHeader>
@@ -137,29 +159,38 @@ export function ResellerSidebar({
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarMenu>
-          {navItems.map((item) => (
-            <SidebarMenuItem key={item.url}>
-              <SidebarMenuButton
-                asChild
-                isActive={item.isActive}
-                className="min-h-11 md:min-h-8"
-              >
-                <Link
-                  href={item.url}
-                  onClick={closeMobileMenu}
-                  className="flex justify-between"
-                >
-                  <span className="flex min-w-0 items-center gap-2">
-                    <item.icon className="size-4 shrink-0" />
-                    <span className="truncate">{item.title}</span>
-                  </span>
-                  <SidebarSignals signals={signals[item.routeKey]} />
-                </Link>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
+        {groups.map((group) => (
+          <SidebarGroup key={group.key} className="py-1">
+            {group.label && (
+              <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+            )}
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {group.items.map((item) => (
+                  <SidebarMenuItem key={item.url}>
+                    <SidebarMenuButton
+                      asChild
+                      isActive={item.isActive}
+                      className="min-h-11 md:min-h-8"
+                    >
+                      <Link
+                        href={item.url}
+                        onClick={closeMobileMenu}
+                        className="flex justify-between"
+                      >
+                        <span className="flex min-w-0 items-center gap-2">
+                          <item.icon className="size-4 shrink-0" />
+                          <span className="truncate">{item.title}</span>
+                        </span>
+                        <SidebarSignals signals={signals[item.routeKey]} />
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        ))}
       </SidebarContent>
       <SidebarFooter>
         <SidebarMenu>

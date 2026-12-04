@@ -102,3 +102,10 @@ Textos da casca em `Forms.*` (`messages/*.json`).
    salva". Listas mudadas por `setValue` devem passar `shouldDirty: true`.
 4. Falta converter: produtos, modelos, fornecedores, clientes, usuários,
    configurações, login/cadastro/esqueci a senha.
+
+## Apresentação no celular
+
+O padrão é a folha que sobe de baixo (`drawer`). Quando não servir (formulário
+muito longo, seletor que precisa de espaço), use `mobilePresentation="fullscreen"`
+no `FormShell` ou `variant="page"`. Diálogos avulsos (`DialogContent`) também
+viram folha de baixo abaixo de 640px.

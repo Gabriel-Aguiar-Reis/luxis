@@ -242,13 +242,9 @@ describe('sales forms', () => {
     renderWithQueryClient(<SaleCreateForm />)
 
     fireEvent.click(screen.getByText('Cliente Teste'))
-    // Seletor de peças: marca a SER-001 (R$ 100,00) e mostra o total
-    fireEvent.click(
-      screen
-        .getByText('SER-001')
-        .closest('label')
-        ?.querySelector('button') as HTMLElement
-    )
+    // Seletor de peças: o cartão do modelo adiciona a próxima peça (SER-001,
+    // R$ 100,00) e mostra o total
+    fireEvent.click(screen.getAllByRole('button', { name: 'addOne' })[0])
     await waitFor(() =>
       expect(screen.getAllByText(/100,00/).length).toBeGreaterThan(0)
     )

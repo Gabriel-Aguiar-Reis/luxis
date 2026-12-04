@@ -422,6 +422,44 @@ export function ProductsTable({
           filter: (row: ProductRow) => row.status === status
         }))
       ]}
+      renderGallery={(row) => (
+        <div className="flex h-full flex-col">
+          <div className="relative">
+            {row.photoUrl ? (
+              <img
+                src={cloudinaryThumb(row.photoUrl, 480)}
+                alt={row.modelName}
+                loading="lazy"
+                decoding="async"
+                className="aspect-square w-full object-cover"
+              />
+            ) : (
+              <span className="bg-muted text-muted-foreground flex aspect-square w-full items-center justify-center">
+                <ImageOff className="size-8" />
+              </span>
+            )}
+            <span
+              className={cn(
+                'absolute top-2 left-2 rounded-full px-2 py-0.5 text-xs font-medium shadow-sm',
+                STATUS_STYLES[row.status]?.badge
+              )}
+            >
+              {statusLabel(row.status)}
+            </span>
+          </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5 p-3">
+            <div className="truncate text-sm font-semibold">
+              {row.modelName}
+            </div>
+            <div className="text-muted-foreground truncate text-xs tabular">
+              {row.serial}
+            </div>
+            <div className="mt-1 text-base font-bold tabular">
+              {f.currency(row.price)}
+            </div>
+          </div>
+        </div>
+      )}
       renderMobileItem={(row) => (
         <div className="flex items-center gap-3">
           <ProductThumb row={row} className="size-11" />

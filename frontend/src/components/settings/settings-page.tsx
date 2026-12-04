@@ -1,5 +1,6 @@
 'use client'
 
+import { useScrollNudge } from '@/hooks/use-scroll-nudge'
 import { type ReactNode, Suspense, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -73,6 +74,7 @@ function SettingsTabs() {
     parseSettingsSection(tabParam)
   )
   const listRef = useRef<HTMLDivElement>(null)
+  useScrollNudge(listRef, 'settings-tabs')
   const panelsRef = useRef<HTMLDivElement>(null)
 
   // Link externo para outra aba (ex.: busca do Ctrl+K) com a página aberta

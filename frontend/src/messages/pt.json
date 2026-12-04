@@ -2314,7 +2314,8 @@
     "totalSelection": "Total da seleção",
     "close": "Fechar",
     "previousRecord": "Registro anterior",
-    "nextRecord": "Próximo registro"
+    "nextRecord": "Próximo registro",
+    "layoutGallery": "Ver como galeria"
   },
   "PageIndex": {
     "admin": {
@@ -3421,7 +3422,10 @@
       "noSerial": "Sem serial",
       "empty": "Nenhuma peça disponível.",
       "noResults": "Nenhuma peça encontrada para essa busca.",
-      "unknownModel": "Modelo desconhecido"
+      "unknownModel": "Modelo desconhecido",
+      "addOne": "Adicionar mais uma de {group}",
+      "removeOne": "Remover uma de {group}",
+      "serials": "Seriais"
     }
   },
   "BatchCreateForm": {
@@ -3476,5 +3480,9 @@
       "salePrice": "Preço de venda obrigatório",
       "entries": "Adicione pelo menos um modelo ao lote"
     }
+  },
+  "ResellerSidebar": {
+    "groupStock": "Estoque",
+    "groupSales": "Vendas e clientes"
   }
 }

@@ -22,6 +22,7 @@ import {
   useTable
 } from '@tanstack/react-table'
 import { AnimatePresence, motion } from 'motion/react'
+import { useScrollNudge } from '@/hooks/use-scroll-nudge'
 import {
   ChevronRight,
   ClipboardCopy,
@@ -128,6 +129,8 @@ export type DataTableProps<TData extends RowData> = {
   /** Item da lista no mobile (e card no modo grade). */
   renderMobileItem?: (row: TData) => ReactNode
   renderCard?: (row: TData) => ReactNode
+  /** Cartão grande com imagem (modo galeria; no celular, padrão da lista). */
+  renderGallery?: (row: TData) => ReactNode
   views?: DataTableView<TData>[]
   toolbarEnd?: ReactNode
   emptyState?: ReactNode
@@ -142,7 +145,13 @@ type Prefs = {
   pageSize: number
   density: DataTableDensity
   layout: DataTableLayout
+  /** Lista de cards no celular: lista compacta ou galeria de imagens. */
+  mobileLayout: 'list' | 'gallery'
 }
+
+/** Galeria: 2 colunas no celular, cartões largos no desktop. */
+const GALLERY_GRID =
+  'grid grid-cols-2 gap-3 p-3 md:grid-cols-[repeat(auto-fill,minmax(230px,1fr))] md:gap-4 md:p-4'
 
 const NO_ROW_CLICK =
   'button, a, input, textarea, select, label, [role="checkbox"], [role="menuitem"], [data-no-row-click]'
@@ -230,6 +239,7 @@ export function DataTable<TData extends RowData>({
   detailLabel,
   renderMobileItem,
   renderCard,
+  renderGallery,
   views,
   toolbarEnd,
   emptyState,
@@ -255,7 +265,8 @@ export function DataTable<TData extends RowData>({
       },
       pageSize: 50,
       density: 'compact',
-      layout: 'table'
+      layout: 'table',
+      mobileLayout: 'gallery'
     }),
     [
       initialColumnVisibility,
@@ -291,6 +302,8 @@ export function DataTable<TData extends RowData>({
   const [grouping, setGrouping] = useState<GroupingState>([])
   const [pageIndex, setPageIndex] = useState(0)
   const [viewId, setViewId] = useState(views?.[0]?.id)
+  const viewsRef = useRef<HTMLDivElement>(null)
+  useScrollNudge(viewsRef, 'table-views', [views?.length])
   const [detailId, setDetailId] = useState<string | null>(() =>
     typeof window === 'undefined'
       ? null
@@ -657,7 +670,21 @@ export function DataTable<TData extends RowData>({
   const filteredCount = table.getFilteredRowModel().rows.length
   const showEmpty = !isLoading && data.length === 0 && emptyState
   const cardRenderer = renderCard ?? renderMobileItem
-  const layout: DataTableLayout = cardRenderer ? prefs.layout : 'table'
+  const galleryAvailable = !!renderGallery
+  const showGallery = isMobile
+    ? galleryAvailable && prefs.mobileLayout !== 'list'
+    : galleryAvailable && prefs.layout === 'gallery'
+  const layout: DataTableLayout = isMobile
+    ? showGallery
+      ? 'gallery'
+      : 'table'
+    : prefs.layout === 'gallery'
+      ? galleryAvailable
+        ? 'gallery'
+        : 'table'
+      : cardRenderer
+        ? prefs.layout
+        : 'table'
 
   const renderHeaderCell = (header: DataTableHeader<TData>) => {
     const column = header.column
@@ -987,7 +1014,9 @@ export function DataTable<TData extends RowData>({
     </table>
   )
 
-  const renderCards = (asList: boolean) => {
+  const renderCards = (mode: 'list' | 'grid' | 'gallery') => {
+    const asList = mode === 'list'
+    const gallery = mode === 'gallery'
     const rows = leafRows(table.getRowModel().rows)
     if (isLoading) {
       return (
@@ -996,11 +1025,16 @@ export function DataTable<TData extends RowData>({
             'gap-2 p-3',
             asList
               ? 'flex flex-col'
-              : 'grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] p-4'
+              : gallery
+                ? GALLERY_GRID
+                : 'grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] p-4'
           )}
         >
           {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="h-24 rounded-xl" />
+            <Skeleton
+              key={i}
+              className={cn('rounded-xl', gallery ? 'aspect-[4/5]' : 'h-24')}
+            />
           ))}
         </div>
       )
@@ -1019,7 +1053,9 @@ export function DataTable<TData extends RowData>({
         className={cn(
           asList
             ? 'flex flex-col gap-2 p-3'
-            : 'grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3 p-4'
+            : gallery
+              ? GALLERY_GRID
+              : 'grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3 p-4'
         )}
       >
         {rows.map((row) => (
@@ -1033,12 +1069,15 @@ export function DataTable<TData extends RowData>({
               if (e.key === 'Enter') openDetail(row.id)
             }}
             className={cn(
-              'bg-card hover:border-primary/40 relative rounded-xl border p-3 text-left shadow-xs transition-all active:scale-[0.99]',
+              'bg-card hover:border-primary/40 relative rounded-xl border text-left shadow-xs transition-all active:scale-[0.99]',
+              gallery ? 'overflow-hidden p-0' : 'p-3',
               row.getIsSelected() && 'border-primary/50 bg-primary/[0.04]',
               detailId === row.id && 'border-primary ring-primary/20 ring-2'
             )}
           >
-            {cardRenderer?.(row.original)}
+            {gallery
+              ? renderGallery?.(row.original)
+              : cardRenderer?.(row.original)}
           </div>
         ))}
       </div>
@@ -1054,7 +1093,10 @@ export function DataTable<TData extends RowData>({
   return (
     <div className="flex h-full min-h-0 flex-col">
       {views && views.length > 1 && (
-        <div className="scrollbar-thin flex h-11 shrink-0 items-end gap-1 overflow-x-auto border-b px-3 md:px-4 md:h-10">
+        <div
+          ref={viewsRef}
+          className="scrollbar-thin flex h-11 shrink-0 items-end gap-1 overflow-x-auto border-b px-3 md:px-4 md:h-10"
+        >
           {views.map((view) => (
             <button
               key={view.id}
@@ -1096,8 +1138,26 @@ export function DataTable<TData extends RowData>({
           density={prefs.density}
           onDensityChange={setPref('density')}
           layout={layout}
+          layoutOptions={
+            isMobile
+              ? ['table', 'gallery']
+              : [
+                  'table',
+                  ...(cardRenderer ? (['grid'] as const) : []),
+                  ...(galleryAvailable ? (['gallery'] as const) : [])
+                ]
+          }
           onLayoutChange={
-            cardRenderer && !isMobile ? setPref('layout') : undefined
+            isMobile
+              ? galleryAvailable
+                ? (next) =>
+                    setPref('mobileLayout')(
+                      next === 'gallery' ? 'gallery' : 'list'
+                    )
+                : undefined
+              : cardRenderer || galleryAvailable
+                ? setPref('layout')
+                : undefined
           }
           onExport={exportScope}
           onResetLayout={() => {
@@ -1128,11 +1188,15 @@ export function DataTable<TData extends RowData>({
                     onContextMenuCapture={onContextMenuCapture}
                     className="scrollbar-thin relative min-h-0 flex-1 overflow-auto outline-none"
                   >
-                    {isMobile && renderMobileItem
-                      ? renderCards(true)
-                      : layout === 'grid'
-                        ? renderCards(false)
-                        : renderTable()}
+                    {isMobile && showGallery
+                      ? renderCards('gallery')
+                      : isMobile && renderMobileItem
+                        ? renderCards('list')
+                        : layout === 'gallery'
+                          ? renderCards('gallery')
+                          : layout === 'grid'
+                            ? renderCards('grid')
+                            : renderTable()}
                   </div>
                 </ContextMenuTrigger>
                 <DataTableContextMenu

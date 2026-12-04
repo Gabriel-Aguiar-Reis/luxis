@@ -4,11 +4,13 @@ import {
   Children,
   type ReactNode,
   useCallback,
+  useRef,
   useSyncExternalStore
 } from 'react'
 import { ChartColumnBig } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { useScrollNudge } from '@/hooks/use-scroll-nudge'
 import { Button } from '@/components/ui/button'
 import {
   Tooltip,
@@ -90,6 +92,8 @@ export function KpiStrip({
   const t = useTranslations('Kpi')
   const [collapsed, setCollapsed] = useKpiStripCollapsed(id)
   const regionId = `kpi-strip-${id}`
+  const scrollerRef = useRef<HTMLDivElement>(null)
+  useScrollNudge(scrollerRef, 'kpi-strip', [collapsed])
   const label = collapsed ? t('showStrip') : t('hideStrip')
 
   return (
@@ -127,6 +131,7 @@ export function KpiStrip({
         <div className="min-h-0 overflow-hidden">
           <KpiStripContext.Provider value>
             <div
+              ref={scrollerRef}
               className={cn(
                 'flex snap-x [scrollbar-width:none] md:[scrollbar-width:thin] snap-mandatory scroll-px-3 gap-3 overflow-x-auto overscroll-x-contain px-3 py-3',
                 'md:grid md:snap-none md:auto-cols-[minmax(170px,230px)] md:grid-flow-col md:px-4',

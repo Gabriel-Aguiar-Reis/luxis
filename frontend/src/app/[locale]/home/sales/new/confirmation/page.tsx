@@ -57,18 +57,18 @@ export default function SaleConfirmationPage() {
       backHref="/home/sales"
       mode="scroll"
     >
-      <div className="flex flex-1 flex-col items-center justify-center gap-6 p-6">
+      <div className="flex flex-1 flex-col items-center gap-6 p-4 md:justify-center md:p-6">
         <div className="w-full max-w-4xl space-y-6">
           {/* Card de resumo da venda */}
           <SaleConfirmationCard sale={sale} phoneUtil={phoneUtil} />
 
           {/* Botões de ação */}
-          <div className="flex flex-wrap justify-center gap-4">
+          <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:justify-center sm:gap-4">
             <Button
               onClick={handleNewSale}
               variant="default"
               size="lg"
-              className="min-w-[200px]"
+              className="h-11 w-full sm:h-9 sm:w-auto sm:min-w-[200px]"
             >
               <Plus className="mr-2 h-5 w-5" />
               {t('createNewSale')}
@@ -78,7 +78,7 @@ export default function SaleConfirmationPage() {
               onClick={handlePreview}
               variant="outline"
               size="lg"
-              className="min-w-[200px]"
+              className="h-11 w-full sm:h-9 sm:w-auto sm:min-w-[200px]"
             >
               <Eye className="mr-2 h-5 w-5" />
               {t('previewReceipt')}
@@ -90,7 +90,7 @@ export default function SaleConfirmationPage() {
               <Button
                 variant="outline"
                 size="lg"
-                className="min-w-[200px]"
+                className="h-11 w-full sm:h-9 sm:w-auto sm:min-w-[200px]"
                 disabled
               >
                 <Receipt className="mr-2 h-5 w-5" />
@@ -102,7 +102,7 @@ export default function SaleConfirmationPage() {
               onClick={handleGoBack}
               variant="secondary"
               size="lg"
-              className="min-w-[200px]"
+              className="h-11 w-full sm:h-9 sm:w-auto sm:min-w-[200px]"
             >
               <ArrowLeft className="mr-2 h-5 w-5" />
               {t('back')}

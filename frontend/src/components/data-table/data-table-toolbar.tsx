@@ -6,6 +6,7 @@ import {
   Columns3,
   Download,
   FileSpreadsheet,
+  GalleryVertical,
   LayoutGrid,
   ListFilter,
   Rows3,
@@ -53,7 +54,7 @@ import {
 } from '@/components/data-table/features'
 
 export type DataTableDensity = 'compact' | 'comfortable'
-export type DataTableLayout = 'table' | 'grid'
+export type DataTableLayout = 'table' | 'grid' | 'gallery'
 
 type ToolbarProps<TData extends RowData> = {
   table: DataTableInstance<TData>
@@ -62,6 +63,8 @@ type ToolbarProps<TData extends RowData> = {
   onDensityChange: (density: DataTableDensity) => void
   layout: DataTableLayout
   onLayoutChange?: (layout: DataTableLayout) => void
+  /** Modos oferecidos no seletor (padrão: tabela e cards). */
+  layoutOptions?: DataTableLayout[]
   onExport: (scope: 'all' | 'selection' | 'page') => void
   onResetLayout: () => void
   isMobile: boolean
@@ -249,6 +252,7 @@ export function DataTableToolbar<TData extends RowData>({
   onDensityChange,
   layout,
   onLayoutChange,
+  layoutOptions = ['table', 'grid'],
   onExport,
   onResetLayout,
   isMobile,
@@ -313,6 +317,20 @@ export function DataTableToolbar<TData extends RowData>({
           </Drawer>
         )}
         {toolbarEnd}
+        {onLayoutChange && layoutOptions.includes('gallery') && (
+          <Button
+            variant="outline"
+            size="icon"
+            aria-label={
+              layout === 'gallery' ? t('layoutTable') : t('layoutGallery')
+            }
+            onClick={() =>
+              onLayoutChange(layout === 'gallery' ? 'table' : 'gallery')
+            }
+          >
+            {layout === 'gallery' ? <Rows3 /> : <GalleryVertical />}
+          </Button>
+        )}
         <ExportMenu table={table} onExport={onExport} compact />
       </div>
     )
@@ -381,12 +399,21 @@ export function DataTableToolbar<TData extends RowData>({
               value && onLayoutChange(value as DataTableLayout)
             }
           >
-            <ToggleGroupItem value="table" aria-label={t('layoutTable')}>
-              <Rows3 />
-            </ToggleGroupItem>
-            <ToggleGroupItem value="grid" aria-label={t('layoutGrid')}>
-              <LayoutGrid />
-            </ToggleGroupItem>
+            {layoutOptions.includes('table') && (
+              <ToggleGroupItem value="table" aria-label={t('layoutTable')}>
+                <Rows3 />
+              </ToggleGroupItem>
+            )}
+            {layoutOptions.includes('grid') && (
+              <ToggleGroupItem value="grid" aria-label={t('layoutGrid')}>
+                <LayoutGrid />
+              </ToggleGroupItem>
+            )}
+            {layoutOptions.includes('gallery') && (
+              <ToggleGroupItem value="gallery" aria-label={t('layoutGallery')}>
+                <GalleryVertical />
+              </ToggleGroupItem>
+            )}
           </ToggleGroup>
         )}
       </div>

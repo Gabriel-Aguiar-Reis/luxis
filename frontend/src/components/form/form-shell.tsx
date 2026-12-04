@@ -103,6 +103,12 @@ export type FormShellProps<T extends FieldValues> = {
   confirmDiscard?: boolean
   /** Largura do painel no desktop. */
   size?: 'md' | 'lg'
+  /**
+   * Como o painel aparece no celular: `drawer` (padrão, folha que sobe de
+   * baixo) ou `fullscreen` (tela cheia, para formulários longos ou com
+   * seletores que precisam de espaço).
+   */
+  mobilePresentation?: 'drawer' | 'fullscreen'
   className?: string
 }
 
@@ -136,6 +142,7 @@ export function FormShell<T extends FieldValues>({
   isDirty: isDirtyProp,
   confirmDiscard = true,
   size = 'md',
+  mobilePresentation = 'drawer',
   className
 }: FormShellProps<T>) {
   const t = useTranslations('Forms')
@@ -523,7 +530,7 @@ export function FormShell<T extends FieldValues>({
     }
 
     const header = (
-      <header className="flex shrink-0 items-start gap-3 border-b px-5 py-4 md:px-6">
+      <header className="flex shrink-0 items-start gap-3 border-b px-4 pt-5 pb-3 md:px-6 md:py-4">
         <div className="min-w-0 flex-1">
           {variant === 'dialog' && !isMobile ? (
             <>
@@ -579,11 +586,11 @@ export function FormShell<T extends FieldValues>({
         )}
         <div
           ref={bodyRef}
-          className="scrollbar-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 md:px-6"
+          className="scrollbar-thin min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-3 md:px-6 md:py-5"
         >
           {body}
         </div>
-        <footer className="bg-background/95 shrink-0 border-t px-5 py-3 md:px-6">
+        <footer className="bg-background/95 shrink-0 border-t px-4 py-3 md:px-6">
           {footer}
         </footer>
         {discard}
@@ -627,14 +634,16 @@ export function FormShell<T extends FieldValues>({
       )
     }
 
+    const drawerLike =
+      variant === 'dialog' || (isMobile && mobilePresentation === 'drawer')
     return (
       <Sheet open={open} onOpenChange={(next) => !next && requestClose()}>
         <SheetContent
-          side={isMobile || variant === 'dialog' ? 'bottom' : 'right'}
+          side={drawerLike ? 'bottom' : 'right'}
           showCloseButton={false}
           className={cn(
             'bg-background gap-0 p-0',
-            isMobile || variant === 'dialog'
+            drawerLike
               ? cn(
                   'max-h-[92dvh] rounded-t-2xl',
                   // Passo a passo: altura fixa para a folha não pular entre etapas.
@@ -649,7 +658,7 @@ export function FormShell<T extends FieldValues>({
           )}
           {...guardProps}
         >
-          {isMobile && (
+          {isMobile && drawerLike && (
             <span
               aria-hidden
               className="bg-muted-foreground/30 absolute top-2 left-1/2 z-10 h-1 w-10 -translate-x-1/2 rounded-full"

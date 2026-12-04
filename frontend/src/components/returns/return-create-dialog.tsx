@@ -49,7 +49,7 @@ export function ReturnCreateDialog({
     reValidateMode: 'onChange',
     defaultValues: { resellerId: '', items: [] }
   })
-  const { reset, setValue, resetField } = form
+  const { reset, setValue } = form
   const [resellerId, items = []] = useWatch({
     control: form.control,
     name: ['resellerId', 'items']
@@ -61,9 +61,10 @@ export function ReturnCreateDialog({
   const isReseller = currentUser?.role === 'RESELLER'
   useEffect(() => {
     if (isOpen && isReseller && currentUser?.id) {
-      resetField('resellerId', { defaultValue: currentUser.id })
+      // `reset` (não `resetField`): o campo nem é renderizado para a revendedora.
+      reset({ resellerId: currentUser.id, items: [] })
     }
-  }, [isOpen, isReseller, currentUser?.id, resetField])
+  }, [isOpen, isReseller, currentUser?.id, reset])
 
   const { data: users, isLoading: isLoadingUsers } = useGetUsers()
   const resellers = useMemo(() => resellerOptions(users), [users])

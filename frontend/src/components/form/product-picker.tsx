@@ -2,9 +2,11 @@
 
 import { type ReactNode, type Ref, useMemo, useState } from 'react'
 import {
+  Check,
   ChevronDown,
   Gem,
   ListChecks,
+  Minus,
   PackageOpen,
   Plus,
   Search,
@@ -417,7 +419,7 @@ function ProductPickerOverlay(props: OverlayProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="flex h-[min(46rem,calc(100dvh-3rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl"
+        className="flex h-[min(50rem,calc(100dvh-3rem))] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl"
         onOpenAutoFocus={(event) => {
           // Desktop: já abre pronto para buscar.
           event.preventDefault()
@@ -446,15 +448,7 @@ function PickerBody({
   const { currency } = useFormatters()
   const [search, setSearch] = useState('')
   const [onlySelected, setOnlySelected] = useState(false)
-  const [expanded, setExpanded] = useState<Set<string>>(() => {
-    const selected = new Set(value)
-    const initial = groups
-      .filter(
-        (g) => groups.length <= 2 || g.items.some((i) => selected.has(i.id))
-      )
-      .map((g) => g.id)
-    return new Set(initial)
-  })
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
   const selected = useMemo(() => new Set(value), [value])
   const query = normalizeSearch(search)
 
@@ -561,106 +555,183 @@ function PickerBody({
         ) : filtered.length === 0 ? (
           <EmptyList text={t('noResults')} />
         ) : (
-          <ul className="flex flex-col gap-1.5">
+          <ul className="grid grid-cols-2 gap-3 p-1 md:grid-cols-3">
             {filtered.map((group) => {
-              const isOpen = !!query || onlySelected || expanded.has(group.id)
               const groupSelected = group.items.filter((i) =>
                 selected.has(i.id)
               ).length
-              const allSelected = groupSelected === group.items.length
-              const listId = `picker-group-${group.id}`
+              const total = group.items.length
+              const multi = total > 1
+              const isOpen = multi && (!!query || expanded.has(group.id))
+              const prices = group.items
+                .map((i) => i.price)
+                .filter((p): p is number => p !== undefined)
+              const minPrice = prices.length ? Math.min(...prices) : undefined
+              const addNext = () => {
+                const next = group.items.find((i) => !selected.has(i.id))
+                if (next) onChange([...value, next.id])
+              }
+              const removeLast = () => {
+                const last = [...group.items]
+                  .reverse()
+                  .find((i) => selected.has(i.id))
+                if (last) onChange(value.filter((v) => v !== last.id))
+              }
               return (
                 <li
                   key={group.id}
                   className={cn(
-                    'rounded-xl border transition-colors',
+                    'bg-card overflow-hidden rounded-2xl border transition-colors',
                     groupSelected > 0
-                      ? 'border-primary/30 bg-primary/3'
-                      : 'border-border'
+                      ? 'border-primary ring-primary/30 ring-2'
+                      : 'border-border',
+                    isOpen && 'col-span-full'
                   )}
                 >
-                  <div className="flex items-center gap-2 py-1.5 pr-1.5 pl-3">
-                    <Checkbox
-                      checked={
-                        allSelected
-                          ? true
-                          : groupSelected > 0
-                            ? 'indeterminate'
-                            : false
-                      }
-                      onCheckedChange={() => toggleGroup(group.items)}
-                      aria-label={t('selectGroup', { group: group.title })}
-                    />
+                  <div className={cn(isOpen && 'md:flex md:items-stretch')}>
                     <button
                       type="button"
-                      onClick={() => toggleExpanded(group.id)}
-                      aria-expanded={isOpen}
-                      aria-controls={listId}
-                      className="hover:bg-muted/50 flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-lg px-2 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                      onClick={() => {
+                        if (!multi) toggleItem(group.items[0].id)
+                        else if (groupSelected === total)
+                          toggleGroup(group.items)
+                        else addNext()
+                      }}
+                      aria-pressed={groupSelected > 0}
+                      aria-label={
+                        multi
+                          ? t('addOne', { group: group.title })
+                          : t('selectGroup', { group: group.title })
+                      }
+                      className={cn(
+                        'relative block w-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
+                        isOpen && 'md:w-48 md:shrink-0'
+                      )}
                     >
-                      <Thumb src={group.imageUrl} alt={group.title} size="md" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-medium">
-                          {group.title}
-                        </span>
-                        <span className="text-muted-foreground block truncate text-xs">
-                          {group.subtitle ? `${group.subtitle} · ` : ''}
-                          {t('available', { count: group.items.length })}
-                        </span>
-                      </span>
+                      <PickerImage src={group.imageUrl} alt={group.title} />
                       <span
+                        aria-hidden
                         className={cn(
-                          'tabular shrink-0 rounded-full px-2 py-0.5 text-xs font-medium',
+                          'absolute top-2 right-2 flex size-7 items-center justify-center rounded-full border-2 text-xs font-semibold shadow-sm transition-colors',
                           groupSelected > 0
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-muted text-muted-foreground'
+                            ? 'border-primary bg-primary text-primary-foreground'
+                            : 'border-white/80 bg-black/30 text-transparent'
                         )}
                       >
-                        {groupSelected}/{group.items.length}
-                      </span>
-                      <ChevronDown
-                        className={cn(
-                          'text-muted-foreground size-4 shrink-0 transition-transform',
-                          isOpen && 'rotate-180'
+                        {groupSelected > 0 ? (
+                          multi ? (
+                            groupSelected
+                          ) : (
+                            <Check className="size-4" />
+                          )
+                        ) : (
+                          '·'
                         )}
-                        aria-hidden
-                      />
+                      </span>
                     </button>
-                  </div>
-                  {isOpen && (
-                    <ul id={listId} className="flex flex-col px-1.5 pb-1.5">
-                      {group.items.map((item) => {
-                        const checked = selected.has(item.id)
-                        return (
-                          <li key={item.id}>
-                            <label
-                              className={cn(
-                                'hover:bg-muted/60 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3 text-sm md:min-h-9',
-                                checked && 'bg-muted/70'
-                              )}
+                    <div className="flex min-w-0 flex-1 flex-col gap-2 p-3">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-semibold">
+                          {group.title}
+                        </p>
+                        <p className="text-muted-foreground truncate text-xs">
+                          {group.subtitle ? `${group.subtitle} · ` : ''}
+                          {t('available', { count: total })}
+                        </p>
+                        {showPrices && minPrice !== undefined && (
+                          <p className="tabular mt-1 text-sm font-semibold">
+                            {currency(minPrice)}
+                          </p>
+                        )}
+                      </div>
+                      {multi && (
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-1">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon-sm"
+                              className="max-md:size-10"
+                              disabled={groupSelected === 0}
+                              onClick={removeLast}
+                              aria-label={t('removeOne', {
+                                group: group.title
+                              })}
                             >
-                              <Checkbox
-                                checked={checked}
-                                onCheckedChange={() => toggleItem(item.id)}
-                              />
-                              <span className="truncate font-mono text-xs tracking-tight">
-                                {item.label || t('noSerial')}
-                              </span>
-                              <span
-                                aria-hidden
-                                className="divider-dashed min-w-4 flex-1"
-                              />
-                              {showPrices && item.price !== undefined && (
-                                <span className="tabular shrink-0 font-medium">
-                                  {currency(item.price)}
-                                </span>
+                              <Minus />
+                            </Button>
+                            <span className="tabular min-w-10 text-center text-sm font-medium">
+                              {groupSelected}/{total}
+                            </span>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon-sm"
+                              className="max-md:size-10"
+                              disabled={groupSelected === total}
+                              onClick={addNext}
+                              aria-label={t('addOne', { group: group.title })}
+                            >
+                              <Plus />
+                            </Button>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => toggleExpanded(group.id)}
+                            aria-expanded={isOpen}
+                            aria-controls={`picker-group-${group.id}`}
+                            className="text-primary inline-flex min-h-10 items-center gap-1 text-xs font-medium underline-offset-2 outline-none hover:underline focus-visible:underline md:min-h-0"
+                          >
+                            {t('serials')}
+                            <ChevronDown
+                              className={cn(
+                                'size-3.5 transition-transform',
+                                isOpen && 'rotate-180'
                               )}
-                            </label>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  )}
+                              aria-hidden
+                            />
+                          </button>
+                        </div>
+                      )}
+                      {isOpen && (
+                        <ul
+                          id={`picker-group-${group.id}`}
+                          className="flex flex-col"
+                        >
+                          {group.items.map((item) => {
+                            const checked = selected.has(item.id)
+                            return (
+                              <li key={item.id}>
+                                <label
+                                  className={cn(
+                                    'hover:bg-muted/60 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm md:min-h-9',
+                                    checked && 'bg-muted/70'
+                                  )}
+                                >
+                                  <Checkbox
+                                    checked={checked}
+                                    onCheckedChange={() => toggleItem(item.id)}
+                                  />
+                                  <span className="truncate font-mono text-xs tracking-tight">
+                                    {item.label || t('noSerial')}
+                                  </span>
+                                  <span
+                                    aria-hidden
+                                    className="divider-dashed min-w-4 flex-1"
+                                  />
+                                  {showPrices && item.price !== undefined && (
+                                    <span className="tabular shrink-0 font-medium">
+                                      {currency(item.price)}
+                                    </span>
+                                  )}
+                                </label>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      )}
+                    </div>
+                  </div>
                 </li>
               )
             })}
@@ -693,6 +764,26 @@ function PickerBody({
         </Button>
       </footer>
     </div>
+  )
+}
+
+/** Imagem grande do modelo (quadrada), base dos cartões do seletor. */
+function PickerImage({ src, alt }: { src?: string; alt: string }) {
+  if (!src) {
+    return (
+      <span className="bg-muted text-muted-foreground flex aspect-square w-full items-center justify-center">
+        <Gem className="size-10 opacity-60" aria-hidden />
+      </span>
+    )
+  }
+  return (
+    <img
+      src={cloudinaryThumb(src, 480)}
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      className="aspect-square w-full object-cover"
+    />
   )
 }
 

@@ -12,7 +12,12 @@ import {
   FormLabel,
   FormMessage
 } from '@/components/ui/form'
-import { Label } from '@/components/ui/label'
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel
+} from '@/components/ui/field'
 import { cn } from '@/lib/utils'
 
 function RequiredMark() {
@@ -141,21 +146,19 @@ export function FormFieldLayout({
   const errorId = error ? `${id}-error` : undefined
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined
   return (
-    <div
+    <Field
       data-slot="form-field"
-      className={cn('flex min-w-0 flex-col gap-1.5', className)}
+      data-invalid={!!error}
+      className={cn('min-w-0 gap-1.5', className)}
     >
       {(label || labelAction) && (
         <div className="flex min-h-5 items-center justify-between gap-2">
           {label && (
-            <Label
-              htmlFor={id}
-              className={cn(labelClass, error && 'text-destructive')}
-            >
+            <FieldLabel htmlFor={id} className={cn(labelClass, 'w-auto')}>
               {label}
               {required && <RequiredMark />}
               {optional && <OptionalMark />}
-            </Label>
+            </FieldLabel>
           )}
           {labelAction}
         </div>
@@ -166,15 +169,15 @@ export function FormFieldLayout({
         'aria-describedby': describedBy
       })}
       {hint && (
-        <p id={hintId} className="text-muted-foreground text-xs leading-snug">
+        <FieldDescription id={hintId} className="text-xs leading-snug">
           {hint}
-        </p>
+        </FieldDescription>
       )}
       {error && (
-        <p id={errorId} className="text-destructive text-[0.8rem] leading-snug">
+        <FieldError id={errorId} className="text-[0.8rem] leading-snug">
           {error}
-        </p>
+        </FieldError>
       )}
-    </div>
+    </Field>
   )
 }

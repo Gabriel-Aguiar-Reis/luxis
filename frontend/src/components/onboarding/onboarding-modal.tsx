@@ -168,6 +168,13 @@ function Tour({ role, allSteps }: { role: TourRole; allSteps: TourStep[] }) {
     isNarrow ? cardSize.height : 0
   )
   const asSheet = isMobile || isNarrow
+  // Alvo na metade de baixo (ex.: "Ajuda" no rodapé do menu): o cartão sobe
+  // para o topo em vez de cobrir o que está sendo destacado.
+  const dockTop =
+    asSheet &&
+    !!rect &&
+    rect.top + rect.height / 2 > viewport.height / 2 &&
+    rect.top > cardSize.height + 16
   useIsolateFromModalLayers(root)
 
   // Mede o cartão para posicionar (e para saber quanto o sheet cobre).
@@ -331,13 +338,18 @@ function Tour({ role, allSteps }: { role: TourRole; allSteps: TourStep[] }) {
         className={cn(
           'bg-popover text-popover-foreground fixed border shadow-2xl outline-none',
           asSheet
-            ? 'inset-x-0 bottom-0 max-h-[85dvh] overflow-y-auto rounded-t-3xl pb-[env(safe-area-inset-bottom)]'
+            ? cn(
+                'inset-x-0 max-h-[85dvh] overflow-y-auto transition-[top,bottom] duration-200',
+                dockTop
+                  ? 'top-0 rounded-b-3xl pt-[env(safe-area-inset-top)]'
+                  : 'bottom-0 rounded-t-3xl pb-[env(safe-area-inset-bottom)]'
+              )
             : 'rounded-2xl transition-[top,left,opacity] duration-300 ease-out motion-reduce:transition-none',
           searching && !asSheet ? 'opacity-0' : 'opacity-100'
         )}
         style={cardStyle}
       >
-        {asSheet && (
+        {asSheet && !dockTop && (
           <div className="flex justify-center pt-2.5" aria-hidden="true">
             <span className="bg-muted-foreground/30 h-1 w-10 rounded-full" />
           </div>

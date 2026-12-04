@@ -58,14 +58,19 @@ export function TransferCreateDialog({
     reValidateMode: 'onChange',
     defaultValues: { productId: '', fromResellerId: '', toResellerId: '' }
   })
-  const { reset, setValue, resetField } = form
+  const { reset, setValue } = form
 
   // Origem da revendedora = ela mesma; entra como valor inicial.
   useEffect(() => {
     if (isOpen && isReseller && currentUser?.id) {
-      resetField('fromResellerId', { defaultValue: currentUser.id })
+      // `reset` (não `resetField`): o campo nem é renderizado para a revendedora.
+      reset({
+        productId: '',
+        fromResellerId: currentUser.id,
+        toResellerId: ''
+      })
     }
-  }, [isOpen, isReseller, currentUser?.id, resetField])
+  }, [isOpen, isReseller, currentUser?.id, reset])
 
   const [fromResellerId, toResellerId] = useWatch({
     control: form.control,

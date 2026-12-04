@@ -2309,7 +2309,8 @@
     "totalSelection": "Selection total",
     "close": "Close",
     "previousRecord": "Previous record",
-    "nextRecord": "Next record"
+    "nextRecord": "Next record",
+    "layoutGallery": "View as gallery"
   },
   "PageIndex": {
     "admin": {
@@ -3416,7 +3417,10 @@
       "noSerial": "No serial",
       "empty": "No pieces available.",
       "noResults": "No pieces match this search.",
-      "unknownModel": "Unknown model"
+      "unknownModel": "Unknown model",
+      "addOne": "Add one more {group}",
+      "removeOne": "Remove one {group}",
+      "serials": "Serials"
     }
   },
   "BatchCreateForm": {
@@ -3471,5 +3475,9 @@
       "salePrice": "Sale price is required",
       "entries": "Add at least one model to the batch"
     }
+  },
+  "ResellerSidebar": {
+    "groupStock": "Stock",
+    "groupSales": "Sales & customers"
   }
 }

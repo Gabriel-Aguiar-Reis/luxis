@@ -3,25 +3,18 @@
 import { useEffect, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
+import { Hash, Mail, MapPin, Pencil, Phone, UserRound } from 'lucide-react'
 import * as z from 'zod'
-import { Button } from '@/components/ui/button'
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage
-} from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { toast } from 'sonner'
-import { useAuthStore } from '@/stores/use-auth-store'
-import { apiFetch } from '@/lib/api-client'
-import { FederativeUnit, User } from '@/lib/api-types'
-import { apiPaths } from '@/lib/api-paths'
-import { UpdateUser } from '@/lib/api-types'
+import {
+  FormField,
+  FormInput,
+  FormRow,
+  FormShell,
+  FormSummary
+} from '@/components/form'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Select,
   SelectContent,
@@ -29,13 +22,41 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText
-} from '@/components/ui/input-group'
+import { useAuthStore } from '@/stores/use-auth-store'
+import { apiFetch } from '@/lib/api-client'
+import { apiPaths } from '@/lib/api-paths'
+import type { FederativeUnit, UpdateUser, User } from '@/lib/api-types'
 import { fieldHints, onlyPhoneChars, phonePattern } from '@/lib/form-guidance'
+
+const FEDERATIVE_UNITS = [
+  'AC',
+  'AL',
+  'AP',
+  'AM',
+  'BA',
+  'CE',
+  'DF',
+  'ES',
+  'GO',
+  'MA',
+  'MT',
+  'MS',
+  'MG',
+  'PA',
+  'PB',
+  'PR',
+  'PE',
+  'PI',
+  'RJ',
+  'RN',
+  'RS',
+  'RO',
+  'RR',
+  'SC',
+  'SP',
+  'SE',
+  'TO'
+] as FederativeUnit[]
 
 const profileFormSchema = z.object({
   name: z
@@ -76,63 +97,53 @@ const profileFormSchema = z.object({
 type ProfileFormValues = z.infer<typeof profileFormSchema>
 type updateUserDto = UpdateUser['requestBody']['content']['application/json']
 
+const EMPTY: ProfileFormValues = {
+  name: '',
+  surname: '',
+  email: '',
+  phone: '',
+  street: '',
+  number: '',
+  complement: '',
+  neighborhood: '',
+  city: '',
+  state: 'SP',
+  zipCode: '',
+  country: ''
+}
+
+function valuesFrom(data: User | null): ProfileFormValues {
+  if (!data) return EMPTY
+  const address = data.residence?.address
+  return {
+    name: data.name?.value || '',
+    surname: data.surname?.value || '',
+    email: data.email?.value || '',
+    phone: data.phone?.value || '',
+    street: address?.street || '',
+    number: address?.number?.toString() || '',
+    complement: address?.complement || '',
+    neighborhood: address?.neighborhood || '',
+    city: address?.city || '',
+    state: address?.federativeUnit || '',
+    zipCode: address?.postalCode?.value?.toString() || '',
+    country: address?.country || ''
+  }
+}
+
 export function ProfileForm() {
   const [data, setData] = useState<User | null>(null)
   const { user } = useAuthStore()
-  const [isLoading, setIsLoading] = useState(false)
-  const [isEditing, setIsEditing] = useState(false)
-  const FederativeUnits = [
-    'AC',
-    'AL',
-    'AP',
-    'AM',
-    'BA',
-    'CE',
-    'DF',
-    'ES',
-    'GO',
-    'MA',
-    'MT',
-    'MS',
-    'MG',
-    'PA',
-    'PB',
-    'PR',
-    'PE',
-    'PI',
-    'RJ',
-    'RN',
-    'RS',
-    'RO',
-    'RR',
-    'SC',
-    'SP',
-    'SE',
-    'TO'
-  ] as FederativeUnit[]
+  const [isOpen, setIsOpen] = useState(false)
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
     mode: 'onBlur',
     reValidateMode: 'onChange',
-    defaultValues: {
-      name: '',
-      surname: '',
-      email: '',
-      phone: '',
-      street: '',
-      number: '',
-      complement: '',
-      neighborhood: '',
-      city: '',
-      state: 'SP' as FederativeUnit,
-      zipCode: '',
-      country: ''
-    }
+    defaultValues: EMPTY
   })
 
   const handleSubmit = async (values: ProfileFormValues) => {
-    setIsLoading(true)
     try {
       if (!user) {
         toast.error('Usuário não encontrado.')
@@ -152,23 +163,21 @@ export function ProfileForm() {
         postalCode: values.zipCode,
         country: 'Brasil'
       }
-
       await apiFetch(
         apiPaths.users.byId(user.id),
         {
           body: JSON.stringify(payload),
-          headers: {
-            'Content-Type': 'application/json'
-          }
+          headers: { 'Content-Type': 'application/json' }
         },
         true,
         'PATCH'
       )
       toast.success('Perfil atualizado com sucesso!')
+      // Reflete o que foi salvo no resumo sem refazer a requisição.
+      setData((prev) => (prev ? applyValues(prev, values) : prev))
+      setIsOpen(false)
     } catch (_error) {
       toast.error('Erro ao atualizar perfil!')
-    } finally {
-      setIsLoading(false)
     }
   }
 
@@ -180,12 +189,7 @@ export function ProfileForm() {
     if (!userId) return
     const fetchUserData = async () => {
       try {
-        const response = await apiFetch<User>(
-          apiPaths.users.byId(userId),
-          {},
-          true
-        )
-        setData(response)
+        setData(await apiFetch<User>(apiPaths.users.byId(userId), {}, true))
       } catch (_error) {
         toast.error('Erro ao carregar os dados do usuário.')
       }
@@ -193,135 +197,55 @@ export function ProfileForm() {
     fetchUserData()
   }, [userId])
 
+  const current = valuesFrom(data)
   useEffect(() => {
-    if (data) {
-      form.reset({
-        name: data?.name?.value || '',
-        surname: data?.surname?.value || '',
-        email: data?.email?.value || '',
-        phone: data?.phone?.value || '',
-        street: data?.residence?.address?.street || '',
-        number: data?.residence?.address?.number?.toString() || '',
-        complement: data?.residence?.address?.complement || '',
-        neighborhood: data?.residence?.address?.neighborhood || '',
-        city: data?.residence?.address?.city || '',
-        state: data?.residence?.address?.federativeUnit || '',
-        zipCode: data?.residence?.address?.postalCode?.value?.toString() || '',
-        country: data?.residence?.address?.country || ''
-      })
-    }
+    form.reset(valuesFrom(data))
   }, [data, form])
 
+  const fullAddress = [
+    [current.street, current.number].filter(Boolean).join(', '),
+    current.complement,
+    current.neighborhood,
+    [current.city, current.state].filter(Boolean).join(' - '),
+    current.zipCode
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
   return (
-    <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
+    <>
+      <div className="space-y-4">
         <Card>
-          <CardHeader>
-            <CardTitle>Dados Pessoais</CardTitle>
+          <CardHeader className="flex-row items-center justify-between gap-2">
+            <CardTitle>Dados pessoais</CardTitle>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="max-md:min-h-11"
+              disabled={!data}
+              onClick={() => setIsOpen(true)}
+            >
+              <Pencil data-icon="inline-start" />
+              Editar perfil
+            </Button>
           </CardHeader>
           <CardContent>
-            <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="name"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Nome</FormLabel>
-                    <FormControl>
-                      <InputGroup>
-                        <InputGroupInput
-                          placeholder="Seu nome"
-                          {...field}
-                          disabled={!isEditing}
-                        />
-                        <InputGroupAddon align="inline-end">
-                          <InputGroupText>2-50</InputGroupText>
-                        </InputGroupAddon>
-                      </InputGroup>
-                    </FormControl>
-                    <FormDescription>{fieldHints.personName}</FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="surname"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Sobrenome</FormLabel>
-                    <FormControl>
-                      <InputGroup>
-                        <InputGroupInput
-                          placeholder="Seu sobrenome"
-                          {...field}
-                          disabled={!isEditing}
-                        />
-                        <InputGroupAddon align="inline-end">
-                          <InputGroupText>2-50</InputGroupText>
-                        </InputGroupAddon>
-                      </InputGroup>
-                    </FormControl>
-                    <FormDescription>{fieldHints.personName}</FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <FormField
-                control={form.control}
-                name="email"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Email</FormLabel>
-                    <FormControl>
-                      <InputGroup>
-                        <InputGroupInput
-                          type="email"
-                          placeholder="seu.email@exemplo.com"
-                          {...field}
-                          disabled={!isEditing}
-                        />
-                      </InputGroup>
-                    </FormControl>
-                    <FormDescription>{fieldHints.email}</FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="phone"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Telefone</FormLabel>
-                    <FormControl>
-                      <InputGroup>
-                        <InputGroupAddon>
-                          <InputGroupText>+55</InputGroupText>
-                        </InputGroupAddon>
-                        <InputGroupInput
-                          type="tel"
-                          inputMode="tel"
-                          placeholder="(11) 98765-4321"
-                          {...field}
-                          disabled={!isEditing}
-                          onChange={(e) =>
-                            field.onChange(onlyPhoneChars(e.target.value))
-                          }
-                        />
-                      </InputGroup>
-                    </FormControl>
-                    <FormDescription>{fieldHints.phone}</FormDescription>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+            <FormSummary
+              items={[
+                {
+                  label: 'Nome',
+                  value: [current.name, current.surname]
+                    .filter(Boolean)
+                    .join(' ')
+                },
+                { label: 'Email', value: current.email },
+                {
+                  label: 'Telefone',
+                  value: current.phone ? `+55 ${current.phone}` : ''
+                }
+              ]}
+            />
           </CardContent>
         </Card>
         <Card>
@@ -329,167 +253,288 @@ export function ProfileForm() {
             <CardTitle>Endereço</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-                <div className="lg:col-span-2">
+            <FormSummary items={[{ label: 'Endereço', value: fullAddress }]} />
+          </CardContent>
+        </Card>
+      </div>
+
+      <FormShell
+        variant="sheet"
+        open={isOpen}
+        onClose={() => {
+          form.reset(valuesFrom(data))
+          setIsOpen(false)
+        }}
+        form={form}
+        onSubmit={handleSubmit}
+        title="Editar perfil"
+        description="Atualize seus dados pessoais e o endereço."
+        submitLabel="Salvar alterações"
+        cancelLabel="Cancelar"
+        sections={[
+          {
+            id: 'personal',
+            title: 'Dados pessoais',
+            stepLabel: 'Você',
+            icon: UserRound,
+            fields: ['name', 'surname', 'email', 'phone'],
+            content: (
+              <>
+                <FormRow>
                   <FormField
                     control={form.control}
-                    name="street"
+                    name="name"
+                    label="Nome"
+                    hint={fieldHints.personName}
+                    required
                     render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Rua</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="Rua"
-                            {...field}
-                            disabled={!isEditing}
-                          />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
+                      <FormInput
+                        {...field}
+                        icon={UserRound}
+                        autoComplete="given-name"
+                        placeholder="Seu nome"
+                        maxLength={50}
+                      />
                     )}
                   />
-                </div>
+                  <FormField
+                    control={form.control}
+                    name="surname"
+                    label="Sobrenome"
+                    hint={fieldHints.personName}
+                    required
+                    render={({ field }) => (
+                      <FormInput
+                        {...field}
+                        autoComplete="family-name"
+                        placeholder="Seu sobrenome"
+                        maxLength={50}
+                      />
+                    )}
+                  />
+                </FormRow>
                 <FormField
                   control={form.control}
-                  name="number"
+                  name="email"
+                  label="Email"
+                  hint={fieldHints.email}
+                  required
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Número</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="Número"
-                          inputMode="numeric"
-                          {...field}
-                          disabled={!isEditing}
-                        />
-                      </FormControl>
-                      <FormDescription>
-                        {fieldHints.addressNumber}
-                      </FormDescription>
-                      <FormMessage />
-                    </FormItem>
+                    <FormInput
+                      {...field}
+                      icon={Mail}
+                      type="email"
+                      inputMode="email"
+                      autoComplete="email"
+                      placeholder="seu.email@exemplo.com"
+                    />
                   )}
                 />
-              </div>
-
-              <FormField
-                control={form.control}
-                name="complement"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Complemento</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Complemento"
-                        {...field}
-                        disabled={!isEditing}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+                <FormField
+                  control={form.control}
+                  name="phone"
+                  label="Telefone"
+                  hint={fieldHints.phone}
+                  required
+                  render={({ field }) => (
+                    <FormInput
+                      {...field}
+                      icon={Phone}
+                      prefix="+55"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel-national"
+                      placeholder="(11) 98765-4321"
+                      onChange={(e) =>
+                        field.onChange(onlyPhoneChars(e.target.value))
+                      }
+                    />
+                  )}
+                />
+              </>
+            ),
+            summary: (
+              <FormSummary
+                items={[
+                  {
+                    label: 'Nome',
+                    value: [
+                      form.getValues('name'),
+                      form.getValues('surname')
+                    ].join(' ')
+                  },
+                  { label: 'Email', value: form.getValues('email') },
+                  { label: 'Telefone', value: form.getValues('phone') }
+                ]}
               />
-
-              <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+            )
+          },
+          {
+            id: 'address',
+            title: 'Endereço',
+            stepLabel: 'Endereço',
+            icon: MapPin,
+            fields: [
+              'street',
+              'number',
+              'complement',
+              'zipCode',
+              'neighborhood',
+              'city',
+              'state'
+            ],
+            content: (
+              <>
                 <FormField
                   control={form.control}
                   name="zipCode"
+                  label="CEP"
+                  hint={fieldHints.postalCode}
+                  required
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>CEP</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="01234567"
-                          {...field}
-                          disabled={!isEditing}
-                        />
-                      </FormControl>
-                      <FormDescription>{fieldHints.postalCode}</FormDescription>
-                      <FormMessage />
-                    </FormItem>
+                    <FormInput
+                      {...field}
+                      icon={MapPin}
+                      inputMode="numeric"
+                      autoComplete="postal-code"
+                      placeholder="01234567"
+                    />
                   )}
                 />
-
                 <FormField
                   control={form.control}
-                  name="city"
+                  name="street"
+                  label="Rua"
+                  required
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Cidade</FormLabel>
-                      <FormControl>
-                        <Input
-                          placeholder="Sua cidade"
-                          {...field}
-                          disabled={!isEditing}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
+                    <FormInput
+                      {...field}
+                      autoComplete="address-line1"
+                      placeholder="Rua"
+                    />
                   )}
                 />
-
+                <FormRow>
+                  <FormField
+                    control={form.control}
+                    name="number"
+                    label="Número"
+                    hint={fieldHints.addressNumber}
+                    required
+                    render={({ field }) => (
+                      <FormInput
+                        {...field}
+                        icon={Hash}
+                        inputMode="numeric"
+                        placeholder="Número"
+                      />
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="complement"
+                    label="Complemento"
+                    optional
+                    render={({ field }) => (
+                      <FormInput
+                        {...field}
+                        autoComplete="address-line2"
+                        placeholder="Complemento"
+                      />
+                    )}
+                  />
+                </FormRow>
                 <FormField
                   control={form.control}
-                  name="state"
+                  name="neighborhood"
+                  label="Bairro"
+                  required
                   render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Estado</FormLabel>
-                      <FormControl>
-                        <Select
-                          value={field.value}
-                          onValueChange={field.onChange}
-                          disabled={!isEditing}
+                    <FormInput {...field} placeholder="Bairro" />
+                  )}
+                />
+                <FormRow>
+                  <FormField
+                    control={form.control}
+                    name="city"
+                    label="Cidade"
+                    required
+                    render={({ field }) => (
+                      <FormInput
+                        {...field}
+                        autoComplete="address-level2"
+                        placeholder="Sua cidade"
+                      />
+                    )}
+                  />
+                  <FormField
+                    control={form.control}
+                    name="state"
+                    label="Estado"
+                    required
+                    render={({ field }) => (
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger
+                          id={field.name}
+                          className="h-11 w-full md:h-9"
                         >
-                          <SelectTrigger>
-                            <SelectValue placeholder="Selecione um estado" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {FederativeUnits.map((unit) => (
-                              <SelectItem key={unit} value={unit}>
-                                {unit}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-          <Button
-            type="button"
-            variant="destructive"
-            onClick={() => setIsEditing(false)}
-            disabled={!isEditing}
-            className="w-full sm:w-auto"
-          >
-            Cancelar
-          </Button>
-          <Button
-            type="button"
-            variant={isEditing ? 'ghost' : 'secondary'}
-            onClick={() => setIsEditing(true)}
-            disabled={isEditing}
-            className="w-full sm:w-auto"
-          >
-            Editar
-          </Button>
-          <Button
-            type="submit"
-            loading={isLoading}
-            disabled={!isEditing}
-            className="w-full sm:w-auto"
-          >
-            {isLoading ? 'Salvando...' : 'Salvar alterações'}
-          </Button>
-        </div>
-      </form>
-    </Form>
+                          <SelectValue placeholder="Selecione um estado" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {FEDERATIVE_UNITS.map((unit) => (
+                            <SelectItem key={unit} value={unit}>
+                              {unit}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    )}
+                  />
+                </FormRow>
+              </>
+            ),
+            summary: (
+              <FormSummary
+                items={[
+                  {
+                    label: 'Endereço',
+                    value: `${form.getValues('street')}, ${form.getValues('number')} · ${form.getValues('city')} - ${form.getValues('state')}`
+                  }
+                ]}
+              />
+            )
+          }
+        ]}
+      />
+    </>
   )
+}
+
+function applyValues(user: User, values: ProfileFormValues): User {
+  return {
+    ...user,
+    name: { ...user.name, value: values.name },
+    surname: { ...user.surname, value: values.surname },
+    email: { ...user.email, value: values.email },
+    phone: { ...user.phone, value: values.phone },
+    residence: {
+      ...user.residence,
+      address: {
+        ...user.residence?.address,
+        street: values.street,
+        number: Number(values.number),
+        complement: values.complement,
+        neighborhood: values.neighborhood,
+        city: values.city,
+        federativeUnit: values.state as FederativeUnit,
+        postalCode: {
+          ...user.residence?.address?.postalCode,
+          value: values.zipCode
+        }
+      }
+    }
+  } as User
 }
