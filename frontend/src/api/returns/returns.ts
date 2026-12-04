@@ -26,12 +26,11 @@ import type {
 
 import type {
   CreateReturnDto,
+  DecideItemsDto,
   GetAllReturnDto,
-  GetOneReturnDto,
   GetReturnsPageParams,
   Return,
   ReturnPageResponseDto,
-  UpdateReturnDto,
   UpdateReturnStatusDto
 } from '../model';
 
@@ -438,7 +437,7 @@ export function useGetReturnsPage<TData = Awaited<ReturnType<typeof getReturnsPa
 
 
 export type getOneReturnResponse200 = {
-  data: GetOneReturnDto
+  data: GetAllReturnDto
   status: 200
 }
 
@@ -566,119 +565,7 @@ export function useGetOneReturn<TData = Awaited<ReturnType<typeof getOneReturn>>
 
 
 
-export type updateReturnResponse200 = {
-  data: Return
-  status: 200
-}
-
-export type updateReturnResponse401 = {
-  data: void
-  status: 401
-}
-
-export type updateReturnResponse403 = {
-  data: void
-  status: 403
-}
-
-export type updateReturnResponseSuccess = (updateReturnResponse200) & {
-  headers: Headers;
-};
-export type updateReturnResponseError = (updateReturnResponse401 | updateReturnResponse403) & {
-  headers: Headers;
-};
-
-export type updateReturnResponse = (updateReturnResponseSuccess | updateReturnResponseError)
-
-export const getUpdateReturnUrl = (id: string,) => {
-
-
-
-
-  return `/returns/${id}`
-}
-
-/**
- * @summary Update a return
- */
-export const updateReturn = async (id: string,
-    updateReturnDto: UpdateReturnDto, options?: Parameters<typeof customInstance>[1]): Promise<updateReturnResponse> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<updateReturnResponse>(getUpdateReturnUrl(id),
-  {
-    ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(updateReturnDto)
-  }
-);}
-
-
-
-
-
-export const getUpdateReturnMutationKey = () => ['updateReturn'] as const;
-
-export const getUpdateReturnMutationOptions = <TError = ErrorType<void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateReturn>>, TError,UpdateReturnMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof updateReturn>>, TError,UpdateReturnMutationVariables, TContext> => {
-
-const mutationKey = getUpdateReturnMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateReturn>>, UpdateReturnMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  updateReturn(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type UpdateReturnMutationResult = NonNullable<Awaited<ReturnType<typeof updateReturn>>>
-    export type UpdateReturnMutationBody = UpdateReturnDto
-    export type UpdateReturnMutationError = ErrorType<void>
-    export type UpdateReturnMutationVariables = {id: string;data: UpdateReturnDto}
-
-    /**
- * @summary Update a return
- */
-export const useUpdateReturn = <TError = ErrorType<void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateReturn>>, TError,UpdateReturnMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof updateReturn>>,
-        TError,
-        UpdateReturnMutationVariables,
-        TContext
-      > => {
-      return useMutation(getUpdateReturnMutationOptions(options), queryClient);
-    }
-    export type deleteReturnResponse204 = {
+export type deleteReturnResponse204 = {
   data: Return
   status: 204
 }
@@ -775,8 +662,227 @@ export const useDeleteReturn = <TError = ErrorType<void>,
       > => {
       return useMutation(getDeleteReturnMutationOptions(options), queryClient);
     }
+    export type decideReturnItemsResponse200 = {
+  data: GetAllReturnDto
+  status: 200
+}
+
+export type decideReturnItemsResponse400 = {
+  data: void
+  status: 400
+}
+
+export type decideReturnItemsResponse403 = {
+  data: void
+  status: 403
+}
+
+export type decideReturnItemsResponse404 = {
+  data: void
+  status: 404
+}
+
+export type decideReturnItemsResponseSuccess = (decideReturnItemsResponse200) & {
+  headers: Headers;
+};
+export type decideReturnItemsResponseError = (decideReturnItemsResponse400 | decideReturnItemsResponse403 | decideReturnItemsResponse404) & {
+  headers: Headers;
+};
+
+export type decideReturnItemsResponse = (decideReturnItemsResponseSuccess | decideReturnItemsResponseError)
+
+export const getDecideReturnItemsUrl = (id: string,) => {
+
+
+
+
+  return `/returns/${id}/items`
+}
+
+/**
+ * @summary Accept, reject or cancel pieces of a return (rules depend on who asks)
+ */
+export const decideReturnItems = async (id: string,
+    decideItemsDto: DecideItemsDto, options?: Parameters<typeof customInstance>[1]): Promise<decideReturnItemsResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<decideReturnItemsResponse>(getDecideReturnItemsUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(decideItemsDto)
+  }
+);}
+
+
+
+
+
+export const getDecideReturnItemsMutationKey = () => ['decideReturnItems'] as const;
+
+export const getDecideReturnItemsMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideReturnItems>>, TError,DecideReturnItemsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof decideReturnItems>>, TError,DecideReturnItemsMutationVariables, TContext> => {
+
+const mutationKey = getDecideReturnItemsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof decideReturnItems>>, DecideReturnItemsMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  decideReturnItems(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DecideReturnItemsMutationResult = NonNullable<Awaited<ReturnType<typeof decideReturnItems>>>
+    export type DecideReturnItemsMutationBody = DecideItemsDto
+    export type DecideReturnItemsMutationError = ErrorType<void>
+    export type DecideReturnItemsMutationVariables = {id: string;data: DecideItemsDto}
+
+    /**
+ * @summary Accept, reject or cancel pieces of a return (rules depend on who asks)
+ */
+export const useDecideReturnItems = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideReturnItems>>, TError,DecideReturnItemsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof decideReturnItems>>,
+        TError,
+        DecideReturnItemsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDecideReturnItemsMutationOptions(options), queryClient);
+    }
+    export type cancelReturnResponse200 = {
+  data: GetAllReturnDto
+  status: 200
+}
+
+export type cancelReturnResponse400 = {
+  data: void
+  status: 400
+}
+
+export type cancelReturnResponse403 = {
+  data: void
+  status: 403
+}
+
+export type cancelReturnResponse404 = {
+  data: void
+  status: 404
+}
+
+export type cancelReturnResponseSuccess = (cancelReturnResponse200) & {
+  headers: Headers;
+};
+export type cancelReturnResponseError = (cancelReturnResponse400 | cancelReturnResponse403 | cancelReturnResponse404) & {
+  headers: Headers;
+};
+
+export type cancelReturnResponse = (cancelReturnResponseSuccess | cancelReturnResponseError)
+
+export const getCancelReturnUrl = (id: string,) => {
+
+
+
+
+  return `/returns/${id}/cancel`
+}
+
+/**
+ * @summary Cancel the whole return (its creator or an admin)
+ */
+export const cancelReturn = async (id: string, options?: Parameters<typeof customInstance>[1]): Promise<cancelReturnResponse> => {
+
+  return customInstance<cancelReturnResponse>(getCancelReturnUrl(id),
+  {
+    ...options,
+    method: 'PATCH'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelReturnMutationKey = () => ['cancelReturn'] as const;
+
+export const getCancelReturnMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelReturn>>, TError,CancelReturnMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelReturn>>, TError,CancelReturnMutationVariables, TContext> => {
+
+const mutationKey = getCancelReturnMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelReturn>>, CancelReturnMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  cancelReturn(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelReturnMutationResult = NonNullable<Awaited<ReturnType<typeof cancelReturn>>>
+
+    export type CancelReturnMutationError = ErrorType<void>
+    export type CancelReturnMutationVariables = {id: string}
+
+    /**
+ * @summary Cancel the whole return (its creator or an admin)
+ */
+export const useCancelReturn = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelReturn>>, TError,CancelReturnMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelReturn>>,
+        TError,
+        CancelReturnMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelReturnMutationOptions(options), queryClient);
+    }
     export type updateReturnStatusResponse200 = {
-  data: Return
+  data: GetAllReturnDto
   status: 200
 }
 

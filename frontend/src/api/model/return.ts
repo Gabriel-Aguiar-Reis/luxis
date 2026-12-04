@@ -5,6 +5,7 @@
  * System API for Luxis
  * OpenAPI spec version: 1.0
  */
+import type { ReturnItem } from './returnItem';
 import type { ReturnStatus } from './returnStatus';
 
 export interface Return {
@@ -12,8 +13,8 @@ export interface Return {
   id: string;
   /** The ID of the reseller */
   resellerId: string;
-  /** The IDs of the products being returned */
-  productIds: string[];
+  /** The pieces being returned, each with its own decision */
+  items: ReturnItem[];
   /** The status of the return */
   status: ReturnStatus;
   /** The creation date of the return */

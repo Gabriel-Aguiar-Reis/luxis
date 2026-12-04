@@ -144,8 +144,41 @@ export interface paths {
         delete: operations["deleteOwnershipTransfer"];
         options?: never;
         head?: never;
-        /** Update a ownership transfer */
-        patch: operations["updateOwnershipTransfer"];
+        patch?: never;
+        trace?: never;
+    };
+    "/ownership-transfers/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Accept, reject or cancel pieces of a transfer (rules depend on who asks) */
+        patch: operations["decideOwnershipTransferItems"];
+        trace?: never;
+    };
+    "/ownership-transfers/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cancel the whole transfer (its creator or an admin) */
+        patch: operations["cancelOwnershipTransfer"];
         trace?: never;
     };
     "/ownership-transfers/{id}/status": {
@@ -724,8 +757,41 @@ export interface paths {
         delete: operations["deleteReturn"];
         options?: never;
         head?: never;
-        /** Update a return */
-        patch: operations["updateReturn"];
+        patch?: never;
+        trace?: never;
+    };
+    "/returns/{id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Accept, reject or cancel pieces of a return (rules depend on who asks) */
+        patch: operations["decideReturnItems"];
+        trace?: never;
+    };
+    "/returns/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Cancel the whole return (its creator or an admin) */
+        patch: operations["cancelReturn"];
         trace?: never;
     };
     "/returns/{id}/status": {
@@ -1956,9 +2022,7 @@ export interface components {
              */
             description?: string;
         };
-        OwnershipTransferWithSerialDto: {
-            /** @description The ID of the ownership transfer */
-            id: string;
+        OwnershipTransferItemDto: {
             /** @description The ID of the product */
             productId: string;
             /** @description The serial number of the product */
@@ -1970,13 +2034,26 @@ export interface components {
              * @example 150.00
              */
             salePrice: string | null;
+            /**
+             * @description The decision taken on this piece
+             * @enum {string}
+             */
+            status: "PENDING" | "ACCEPTED" | "REJECTED" | "CANCELLED" | "DONE";
+            /** @description Why the piece was rejected or cancelled */
+            reason: string | null;
+        };
+        OwnershipTransferWithSerialDto: {
+            /** @description The ID of the ownership transfer */
+            id: string;
+            /** @description The pieces of the transfer, each with its own status */
+            products: components["schemas"]["OwnershipTransferItemDto"][];
             /** @description The ID of the from reseller */
             fromResellerId: string;
             /** @description The name of the from reseller */
             fromResellerName: string;
             /** @description The ID of the to reseller */
             toResellerId: string;
-            /** @description The name of the from reseller */
+            /** @description The name of the to reseller */
             toResellerName: string;
             /**
              * Format: date-time
@@ -1984,10 +2061,14 @@ export interface components {
              */
             transferDate: string;
             /**
-             * @description The status of the ownership transfer
+             * @description The status of the ownership transfer (calculated)
              * @enum {string}
              */
-            status: "PENDING" | "APPROVED" | "FINISHED" | "CANCELLED";
+            status: "PENDING" | "APPROVED" | "PARTIALLY_ACCEPTED" | "REJECTED" | "FINISHED" | "CANCELLED";
+            /** @description The finished transfer this one corrects (if any) */
+            correctsId: string | null;
+            /** @description The transfer that corrected this one (if any) */
+            correctedById: string | null;
         };
         OwnershipTransferPageResponseDto: {
             items: components["schemas"]["OwnershipTransferWithSerialDto"][];
@@ -2002,10 +2083,12 @@ export interface components {
         };
         CreateOwnershipTransferDto: {
             /**
-             * @description The ID of the product
-             * @example 123e4567-e89b-12d3-a456-426614174000
+             * @description The IDs of the products to transfer (one or more)
+             * @example [
+             *       "123e4567-e89b-12d3-a456-426614174000"
+             *     ]
              */
-            productId: string;
+            productIds: string[];
             /**
              * @description The ID of the from reseller
              * @example 123e4567-e89b-12d3-a456-426614174000
@@ -2022,6 +2105,18 @@ export interface components {
              * @example 2023-10-01T12:00:00Z
              */
             transferDate?: string;
+            /** @description A finished transfer this one corrects (the pieces go back to who gave them) */
+            correctsId?: string;
+        };
+        TransferItem: {
+            /** @description The ID of the product */
+            productId: string;
+            /** @enum {string} */
+            status: "PENDING" | "ACCEPTED" | "REJECTED" | "CANCELLED" | "DONE";
+            reason: string | null;
+            decidedBy: string | null;
+            /** Format: date-time */
+            decidedAt: string | null;
         };
         OwnershipTransfer: {
             /**
@@ -2029,11 +2124,8 @@ export interface components {
              * @example 123e4567-e89b-12d3-a456-426614174000
              */
             id: string;
-            /**
-             * @description The ID of the product
-             * @example 123e4567-e89b-12d3-a456-426614174000
-             */
-            productId: string;
+            /** @description The pieces of the transfer, each with its own decision */
+            items: components["schemas"]["TransferItem"][];
             /**
              * @description The ID of the from reseller
              * @example 123e4567-e89b-12d3-a456-426614174000
@@ -2051,40 +2143,30 @@ export interface components {
              */
             transferDate: string;
             /**
-             * @description The status of the ownership transfer
+             * @description The status of the ownership transfer (calculated from the pieces)
              * @example PENDING
              * @enum {string}
              */
-            status: "PENDING" | "APPROVED" | "FINISHED" | "CANCELLED";
+            status: "PENDING" | "APPROVED" | "PARTIALLY_ACCEPTED" | "REJECTED" | "FINISHED" | "CANCELLED";
+            /** @description The finished transfer this one corrects (if any) */
+            correctsId: string | null;
         };
-        UpdateOwnershipTransferDto: {
-            /**
-             * @description The ID of the product
-             * @example 123e4567-e89b-12d3-a456-426614174000
-             */
-            productId?: string;
-            /**
-             * @description The ID of the from reseller
-             * @example 123e4567-e89b-12d3-a456-426614174000
-             */
-            fromResellerId?: string;
-            /**
-             * @description The ID of the to reseller
-             * @example 123e4567-e89b-12d3-a456-426614174000
-             */
-            toResellerId?: string;
-            /**
-             * Format: date-time
-             * @description The transfer date
-             * @example 2021-01-01
-             */
-            transferDate?: string;
+        /** @enum {string} */
+        ItemDecisionStatus: "ACCEPTED" | "REJECTED" | "CANCELLED";
+        ItemDecisionDto: {
+            /** @description The product the decision is about */
+            productId: string;
+            status: components["schemas"]["ItemDecisionStatus"];
+            reason?: string;
+        };
+        DecideItemsDto: {
+            decisions: components["schemas"]["ItemDecisionDto"][];
         };
         /**
          * @description The new status of the ownership transfer
          * @enum {string}
          */
-        OwnershipTransferStatus: "PENDING" | "APPROVED" | "FINISHED" | "CANCELLED";
+        OwnershipTransferStatus: "PENDING" | "APPROVED" | "PARTIALLY_ACCEPTED" | "REJECTED" | "FINISHED" | "CANCELLED";
         UpdateOwnershipTransferStatusDto: {
             /**
              * @description The new status of the ownership transfer
@@ -3075,6 +3157,16 @@ export interface components {
              */
             items?: string[];
         };
+        ReturnItem: {
+            /** @description The ID of the product */
+            productId: string;
+            /** @enum {string} */
+            status: "PENDING" | "ACCEPTED" | "REJECTED" | "CANCELLED" | "DONE";
+            reason: string | null;
+            decidedBy: string | null;
+            /** Format: date-time */
+            decidedAt: string | null;
+        };
         Return: {
             /**
              * @description The ID of the return
@@ -3086,20 +3178,14 @@ export interface components {
              * @example 123e4567-e89b-12d3-a456-426614174000
              */
             resellerId: string;
-            /**
-             * @description The IDs of the products being returned
-             * @example [
-             *       "123e4567-e89b-12d3-a456-426614174000",
-             *       "123e4567-e89b-12d3-a456-426614174001"
-             *     ]
-             */
-            productIds: string[];
+            /** @description The pieces being returned, each with its own decision */
+            items: components["schemas"]["ReturnItem"][];
             /**
              * @description The status of the return
              * @example PENDING
              * @enum {string}
              */
-            status: "PENDING" | "APPROVED" | "RETURNED" | "CANCELLED";
+            status: "PENDING" | "APPROVED" | "PARTIALLY_ACCEPTED" | "REJECTED" | "RETURNED" | "CANCELLED";
             /**
              * Format: date-time
              * @description The creation date of the return
@@ -3123,6 +3209,13 @@ export interface components {
              * @example SN123456
              */
             serialNumber: components["schemas"]["SerialNumber"];
+            /**
+             * @description The decision taken on this piece
+             * @enum {string}
+             */
+            status: "PENDING" | "ACCEPTED" | "REJECTED" | "CANCELLED" | "DONE";
+            /** @description Why the piece was rejected or cancelled */
+            reason: string | null;
         };
         GetAllReturnDto: {
             /**
@@ -3159,7 +3252,7 @@ export interface components {
              * @example PENDING
              * @enum {string}
              */
-            status: "PENDING" | "APPROVED" | "RETURNED" | "CANCELLED";
+            status: "PENDING" | "APPROVED" | "PARTIALLY_ACCEPTED" | "REJECTED" | "RETURNED" | "CANCELLED";
             /**
              * Format: date-time
              * @description The creation date of the return
@@ -3178,71 +3271,13 @@ export interface components {
                 [key: string]: number;
             };
         };
-        GetOneReturnDto: {
-            /**
-             * @description The ID of the return
-             * @example 123e4567-e89b-12d3-a456-426614174000
-             */
-            id: string;
-            /**
-             * @description The ID of the reseller
-             * @example 123e4567-e89b-12d3-a456-426614174000
-             */
-            resellerId: string;
-            /**
-             * @description The name of the reseller
-             * @example Reseller XYZ
-             */
-            resellerName: string;
-            /**
-             * @description The IDs of the products being returned
-             * @example [
-             *       {
-             *         "productId": "123e4567-e89b-12d3-a456-426614174000",
-             *         "productModelName": "Model XYZ"
-             *       },
-             *       {
-             *         "productId": "123e4567-e89b-12d3-a456-426614174001",
-             *         "productModelName": "Model ABC"
-             *       }
-             *     ]
-             */
-            products: components["schemas"]["ReturnProductDto"][];
-            /**
-             * @description The status of the return
-             * @example PENDING
-             * @enum {string}
-             */
-            status: "PENDING" | "APPROVED" | "RETURNED" | "CANCELLED";
-            /**
-             * Format: date-time
-             * @description The creation date of the return
-             * @example 2024-01-01
-             */
-            createdAt: string;
-        };
-        UpdateReturnDto: {
-            /**
-             * @description The ID of the reseller
-             * @example 123e4567-e89b-12d3-a456-426614174000
-             */
-            resellerId?: string;
-            /**
-             * @description The IDs of the items
-             * @example [
-             *       "123e4567-e89b-12d3-a456-426614174000",
-             *       "123e4567-e89b-12d3-a456-426614174001"
-             *     ]
-             */
-            items?: string[];
-        };
         UpdateReturnStatusDto: {
             /**
              * @description The status of the return
              * @example CANCELLED
              * @enum {string}
              */
-            status: "PENDING" | "APPROVED" | "RETURNED" | "CANCELLED";
+            status: "PENDING" | "APPROVED" | "PARTIALLY_ACCEPTED" | "REJECTED" | "RETURNED" | "CANCELLED";
         };
         CreateCustomerDto: {
             /**
@@ -4567,9 +4602,9 @@ export interface operations {
                 limit?: number;
                 /** @description Busca por número de série, modelo ou nome das revendedoras. */
                 search?: string;
-                /** @description Ordenação "campo:asc|desc". Campos: transferDate, status, fromResellerName, toResellerName, serialNumber, salePrice. */
+                /** @description Ordenação "campo:asc|desc". Campos: transferDate, status, fromResellerName, toResellerName. */
                 sort?: string;
-                status?: ("PENDING" | "APPROVED" | "FINISHED" | "CANCELLED")[];
+                status?: ("PENDING" | "APPROVED" | "PARTIALLY_ACCEPTED" | "REJECTED" | "FINISHED" | "CANCELLED")[];
                 /** @description Ids de revendedoras. */
                 fromResellerId?: string[];
                 /** @description Ids de revendedoras. */
@@ -4694,7 +4729,7 @@ export interface operations {
             };
         };
     };
-    updateOwnershipTransfer: {
+    decideOwnershipTransferItems: {
         parameters: {
             query?: never;
             header?: never;
@@ -4706,11 +4741,11 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateOwnershipTransferDto"];
+                "application/json": components["schemas"]["DecideItemsDto"];
             };
         };
         responses: {
-            /** @description Ownership transfer updated successfully */
+            /** @description Decisions applied */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -4719,8 +4754,8 @@ export interface operations {
                     "application/json": components["schemas"]["OwnershipTransferWithSerialDto"];
                 };
             };
-            /** @description Unauthorized */
-            401: {
+            /** @description Invalid decision */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4728,6 +4763,57 @@ export interface operations {
             };
             /** @description Access denied */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ownership transfer not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancelOwnershipTransfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Ownership transfer ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Transfer cancelled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnershipTransferWithSerialDto"];
+                };
+            };
+            /** @description Nothing left to cancel */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ownership transfer not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4756,7 +4842,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["OwnershipTransferWithSerialDto"];
+                };
             };
             /** @description Unauthorized */
             401: {
@@ -6664,7 +6752,7 @@ export interface operations {
                 search?: string;
                 /** @description Ordenação "campo:asc|desc". Campos: createdAt, status, resellerName, itemCount. */
                 sort?: string;
-                status?: ("PENDING" | "APPROVED" | "RETURNED" | "CANCELLED")[];
+                status?: ("PENDING" | "APPROVED" | "PARTIALLY_ACCEPTED" | "REJECTED" | "RETURNED" | "CANCELLED")[];
                 /** @description Ids de revendedoras. */
                 resellerId?: string[];
                 createdFrom?: string;
@@ -6726,7 +6814,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["GetOneReturnDto"];
+                    "application/json": components["schemas"]["GetAllReturnDto"];
                 };
             };
             /** @description Unauthorized */
@@ -6789,7 +6877,7 @@ export interface operations {
             };
         };
     };
-    updateReturn: {
+    decideReturnItems: {
         parameters: {
             query?: never;
             header?: never;
@@ -6801,21 +6889,21 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateReturnDto"];
+                "application/json": components["schemas"]["DecideItemsDto"];
             };
         };
         responses: {
-            /** @description Return updated successfully */
+            /** @description Decisions applied */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Return"];
+                    "application/json": components["schemas"]["GetAllReturnDto"];
                 };
             };
-            /** @description Unauthorized */
-            401: {
+            /** @description Invalid decision */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6823,6 +6911,57 @@ export interface operations {
             };
             /** @description Access denied */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Return not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancelReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Return ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Return cancelled */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GetAllReturnDto"];
+                };
+            };
+            /** @description Nothing left to cancel */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Return not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6852,7 +6991,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Return"];
+                    "application/json": components["schemas"]["GetAllReturnDto"];
                 };
             };
             /** @description Unauthorized */

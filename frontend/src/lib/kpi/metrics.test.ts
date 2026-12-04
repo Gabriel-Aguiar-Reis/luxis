@@ -387,19 +387,19 @@ describe('romaneios, devoluções e transferências', () => {
           id: '1',
           createdAt: '2026-12-01T12:00:00Z',
           status: 'PENDING',
-          products: [1, 2]
+          products: [{}, {}]
         },
         {
           id: '2',
           createdAt: '2026-12-02T12:00:00Z',
           status: 'APPROVED',
-          products: [1]
+          products: [{}]
         },
         {
           id: '3',
           createdAt: '2026-12-02T12:00:00Z',
           status: 'CANCELLED',
-          products: [1]
+          products: [{}]
         }
       ],
       NOW
@@ -412,7 +412,11 @@ describe('romaneios, devoluções e transferências', () => {
   })
 
   it('transferências finalizadas, recebidas e enviadas', () => {
-    const base = { salePrice: '100', fromResellerId: 'me', toResellerId: 'x' }
+    const base = {
+      products: [{ status: 'DONE', salePrice: '100' }],
+      fromResellerId: 'me',
+      toResellerId: 'x'
+    }
     const m = transfersMetrics(
       [
         { id: '1', transferDate: '2026-12-08', status: 'FINISHED', ...base },
@@ -475,5 +479,61 @@ describe('usuárias e clientes', () => {
     expect(m.inactive.map((c) => c.id)).toEqual(['c'])
     expect(m.buyersSeries.at(-1)?.value).toBe(2)
     expect(m.buyersSeries.at(-5)?.value).toBe(1)
+  })
+
+  it('transferência parcial: o valor só soma peças feitas', () => {
+    const m = transfersMetrics(
+      [
+        {
+          id: '1',
+          transferDate: '2026-12-08',
+          status: 'FINISHED',
+          fromResellerId: 'a',
+          toResellerId: 'b',
+          products: [
+            { status: 'DONE', salePrice: '100' },
+            { status: 'REJECTED', salePrice: '70' }
+          ]
+        },
+        {
+          id: '2',
+          transferDate: '2026-12-09',
+          status: 'PARTIALLY_ACCEPTED',
+          fromResellerId: 'a',
+          toResellerId: 'b',
+          products: [{ status: 'ACCEPTED', salePrice: '50' }]
+        }
+      ],
+      NOW
+    )
+    expect(m.finishedThisMonth).toBe(1)
+    expect(m.valueThisMonth).toBe(100)
+    expect(m.approved).toBe(1)
+  })
+
+  it('devoluções: peças recusadas ou canceladas não contam e recusada inteira sai', () => {
+    const m = returnsMetrics(
+      [
+        {
+          id: '1',
+          createdAt: '2026-12-01T12:00:00Z',
+          status: 'PARTIALLY_ACCEPTED',
+          products: [
+            { status: 'ACCEPTED' },
+            { status: 'REJECTED' },
+            { status: 'CANCELLED' }
+          ]
+        },
+        {
+          id: '2',
+          createdAt: '2026-12-02T12:00:00Z',
+          status: 'REJECTED',
+          products: [{ status: 'REJECTED' }]
+        }
+      ],
+      NOW
+    )
+    expect(m.piecesThisMonth).toBe(1)
+    expect(m.approved).toBe(1)
   })
 })

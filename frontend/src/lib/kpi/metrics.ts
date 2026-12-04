@@ -445,19 +445,28 @@ export type ReturnLike = {
   id: string
   createdAt: string
   status: string
-  products: unknown[]
+  products: { status?: string }[]
 }
+
+/** Peças que seguem valendo: recusadas e canceladas não contam. */
+const livePieces = (r: { products?: { status?: string }[] }) =>
+  (r.products ?? []).filter(
+    (p) => p.status !== 'REJECTED' && p.status !== 'CANCELLED'
+  ).length
 
 export function returnsMetrics(returns: ReturnLike[], now: Date) {
   const { current, previous } = monthWindows(now)
-  const valid = returns.filter((r) => r.status !== 'CANCELLED')
-  const pieces = (list: ReturnLike[]) =>
-    sum(list, (r) => r.products?.length ?? 0)
+  const valid = returns.filter(
+    (r) => r.status !== 'CANCELLED' && r.status !== 'REJECTED'
+  )
+  const pieces = (list: ReturnLike[]) => sum(list, livePieces)
   const piecesThisMonth = pieces(
     valid.filter((r) => inWindow(r.createdAt, current))
   )
   const pending = returns.filter((r) => r.status === 'PENDING')
-  const approved = returns.filter((r) => r.status === 'APPROVED')
+  const approved = returns.filter(
+    (r) => r.status === 'APPROVED' || r.status === 'PARTIALLY_ACCEPTED'
+  )
   return {
     piecesThisMonth,
     piecesComparison: compare(
@@ -469,7 +478,7 @@ export function returnsMetrics(returns: ReturnLike[], now: Date) {
     approved: approved.length,
     approvedPieces: pieces(approved),
     piecesSeries: monthlySeries(
-      valid.map((r) => ({ date: r.createdAt, value: r.products?.length ?? 0 })),
+      valid.map((r) => ({ date: r.createdAt, value: livePieces(r) })),
       now
     )
   }
@@ -481,7 +490,7 @@ export type TransferLike = {
   id: string
   transferDate: string
   status: string
-  salePrice: unknown
+  products: { status?: string; salePrice: unknown }[]
   fromResellerId: string
   toResellerId: string
 }
@@ -502,9 +511,17 @@ export function transfersMetrics(
       finishedThisMonth.length,
       finished.filter((t) => inWindow(t.transferDate, previous)).length
     ),
-    valueThisMonth: sum(finishedThisMonth, (t) => amount(t.salePrice)),
+    // só vale o que foi de fato transferido (peças feitas)
+    valueThisMonth: sum(finishedThisMonth, (t) =>
+      sum(
+        t.products.filter((p) => p.status === 'DONE'),
+        (p) => amount(p.salePrice)
+      )
+    ),
     pending: transfers.filter((t) => t.status === 'PENDING').length,
-    approved: transfers.filter((t) => t.status === 'APPROVED').length,
+    approved: transfers.filter(
+      (t) => t.status === 'APPROVED' || t.status === 'PARTIALLY_ACCEPTED'
+    ).length,
     received: me ? finished.filter((t) => t.toResellerId === me).length : 0,
     sent: me ? finished.filter((t) => t.fromResellerId === me).length : 0,
     finishedSeries: monthlySeries(

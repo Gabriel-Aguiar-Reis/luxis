@@ -57,15 +57,19 @@ const SHIPMENT_STATUSES = [
   'DELIVERED',
   'CANCELLED'
 ] as const
-const RETURN_STATUSES = [
+export const RETURN_STATUSES = [
   'PENDING',
   'APPROVED',
+  'PARTIALLY_ACCEPTED',
+  'REJECTED',
   'RETURNED',
   'CANCELLED'
 ] as const
-const TRANSFER_STATUSES = [
+export const TRANSFER_STATUSES = [
   'PENDING',
   'APPROVED',
+  'PARTIALLY_ACCEPTED',
+  'REJECTED',
   'FINISHED',
   'CANCELLED'
 ] as const
@@ -83,9 +87,7 @@ export const TRANSFER_SORT_MAP = {
   transferDate: 'transferDate',
   status: 'status',
   fromResellerName: 'fromResellerName',
-  toResellerName: 'toResellerName',
-  product: 'serialNumber',
-  salePrice: 'salePrice'
+  toResellerName: 'toResellerName'
 }
 
 export function toShipmentsPageParams(

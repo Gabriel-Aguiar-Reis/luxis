@@ -63,13 +63,28 @@ describe.each([
 })
 
 describe('transferências', () => {
-  it('mapeia a coluna de peça para o número de série', () => {
+  it('ordena por colunas do registro e ignora as de peça (várias por registro)', () => {
+    expect(
+      toTransfersPageParams({
+        ...base,
+        sorting: [{ id: 'toResellerName', desc: true }]
+      }).sort
+    ).toBe('toResellerName:desc')
     expect(
       toTransfersPageParams({
         ...base,
         sorting: [{ id: 'product', desc: false }]
       }).sort
-    ).toBe('serialNumber:asc')
+    ).toBeUndefined()
+  })
+
+  it('aceita as abas de status novas', () => {
+    expect(
+      toTransfersPageParams({ ...base, viewId: 'partially_accepted' }).status
+    ).toEqual(['PARTIALLY_ACCEPTED'])
+    expect(
+      toTransfersPageParams({ ...base, viewId: 'rejected' }).status
+    ).toEqual(['REJECTED'])
   })
 
   it('traduz origem, destino, status e datas', () => {

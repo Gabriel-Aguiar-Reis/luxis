@@ -5,35 +5,34 @@
  * System API for Luxis
  * OpenAPI spec version: 1.0
  */
+import type { OwnershipTransferItemDto } from './ownershipTransferItemDto';
 import type { OwnershipTransferWithSerialDtoStatus } from './ownershipTransferWithSerialDtoStatus';
 
 export interface OwnershipTransferWithSerialDto {
   /** The ID of the ownership transfer */
   id: string;
-  /** The ID of the product */
-  productId: string;
-  /** The serial number of the product */
-  serialNumber: string;
-  /**
-     * The name of the product model (null if the model was removed)
-     * @nullable
-     */
-  modelName: string | null;
-  /**
-     * The sale price of the product (null if the product was removed)
-     * @nullable
-     */
-  salePrice: string | null;
+  /** The pieces of the transfer, each with its own status */
+  products: OwnershipTransferItemDto[];
   /** The ID of the from reseller */
   fromResellerId: string;
   /** The name of the from reseller */
   fromResellerName: string;
   /** The ID of the to reseller */
   toResellerId: string;
-  /** The name of the from reseller */
+  /** The name of the to reseller */
   toResellerName: string;
   /** The transfer date */
   transferDate: string;
-  /** The status of the ownership transfer */
+  /** The status of the ownership transfer (calculated) */
   status: OwnershipTransferWithSerialDtoStatus;
+  /**
+     * The finished transfer this one corrects (if any)
+     * @nullable
+     */
+  correctsId: string | null;
+  /**
+     * The transfer that corrected this one (if any)
+     * @nullable
+     */
+  correctedById: string | null;
 }

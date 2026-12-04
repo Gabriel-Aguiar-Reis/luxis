@@ -64,12 +64,15 @@ function AdminProducts({
       }
     }
     for (const transfer of transfers ?? []) {
-      if (transfer.status !== 'FINISHED') continue
-      register(
-        transfer.productId,
-        transfer.toResellerName,
-        transfer.transferDate
-      )
+      // só as peças de fato transferidas mudam de titular
+      for (const piece of transfer.products) {
+        if (piece.status !== 'DONE') continue
+        register(
+          piece.productId,
+          transfer.toResellerName,
+          transfer.transferDate
+        )
+      }
     }
     return map
   }, [shipments, transfers])

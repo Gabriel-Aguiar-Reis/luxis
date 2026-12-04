@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0
  */
 import type { ModelName } from './modelName';
+import type { ReturnProductDtoStatus } from './returnProductDtoStatus';
 import type { SerialNumber } from './serialNumber';
 
 export interface ReturnProductDto {
@@ -15,4 +16,11 @@ export interface ReturnProductDto {
   productModelName: ModelName;
   /** The serial number of the product being returned */
   serialNumber: SerialNumber;
+  /** The decision taken on this piece */
+  status: ReturnProductDtoStatus;
+  /**
+     * Why the piece was rejected or cancelled
+     * @nullable
+     */
+  reason: string | null;
 }

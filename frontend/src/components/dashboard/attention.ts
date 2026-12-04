@@ -39,8 +39,12 @@ export type ReturnLike = {
 export type TransferLike = {
   id: string
   status: string
-  productId?: string
-  modelName?: string | null
+  /** Peças do registro; só as concluídas (DONE) mudaram de revendedora. */
+  products?: {
+    productId?: string
+    status?: string
+    modelName?: string | null
+  }[]
   fromResellerId?: string
   fromResellerName?: string
   toResellerId?: string
@@ -158,9 +162,13 @@ export function countStalePieces(
     }
   }
   for (const transfer of input.transfers) {
-    if (transfer.status !== 'FINISHED' || !transfer.productId) continue
+    if (transfer.status !== 'FINISHED') continue
     if (userId && transfer.toResellerId !== userId) continue
-    register(transfer.productId, transfer.transferDate)
+    for (const piece of transfer.products ?? []) {
+      if (piece.status === 'DONE' && piece.productId) {
+        register(piece.productId, transfer.transferDate)
+      }
+    }
   }
   const limit = now.getTime() - days * DAY
   return input.products.filter((product) => {
@@ -186,7 +194,10 @@ export function computeAttentionCounts(
     shipmentsPending: countWhere(input.shipments, byStatus('PENDING')),
     shipmentsInTransit: countWhere(input.shipments, byStatus('APPROVED')),
     returnsPending: countWhere(input.returns, byStatus('PENDING')),
-    returnsApproved: countWhere(input.returns, byStatus('APPROVED')),
+    returnsApproved: countWhere(
+      input.returns,
+      byStatus('APPROVED', 'PARTIALLY_ACCEPTED')
+    ),
     transfersPending: countWhere(input.transfers, byStatus('PENDING')),
     customers: sizeOf(input.customers),
     suppliers: sizeOf(input.suppliers),
@@ -747,7 +758,7 @@ export function deriveNotifications(
       getId: (t) => t.id,
       getStatus: (t) => t.status,
       getSubject: (t) => t.fromResellerName,
-      getDetail: (t) => t.modelName ?? undefined,
+      getDetail: (t) => t.products?.[0]?.modelName ?? undefined,
       getDate: (t) => t.transferDate
     })
     add({
@@ -759,7 +770,7 @@ export function deriveNotifications(
       getId: (t) => t.id,
       getStatus: (t) => t.status,
       getSubject: (t) => t.toResellerName,
-      getDetail: (t) => t.modelName ?? undefined,
+      getDetail: (t) => t.products?.[0]?.modelName ?? undefined,
       getDate: (t) => t.transferDate
     })
     add({

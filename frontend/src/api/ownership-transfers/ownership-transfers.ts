@@ -26,11 +26,11 @@ import type {
 
 import type {
   CreateOwnershipTransferDto,
+  DecideItemsDto,
   GetOwnershipTransfersPageParams,
   OwnershipTransfer,
   OwnershipTransferPageResponseDto,
   OwnershipTransferWithSerialDto,
-  UpdateOwnershipTransferDto,
   UpdateOwnershipTransferStatusDto
 } from '../model';
 
@@ -565,119 +565,7 @@ export function useGetOneOwnershipTransfer<TData = Awaited<ReturnType<typeof get
 
 
 
-export type updateOwnershipTransferResponse200 = {
-  data: OwnershipTransferWithSerialDto
-  status: 200
-}
-
-export type updateOwnershipTransferResponse401 = {
-  data: void
-  status: 401
-}
-
-export type updateOwnershipTransferResponse403 = {
-  data: void
-  status: 403
-}
-
-export type updateOwnershipTransferResponseSuccess = (updateOwnershipTransferResponse200) & {
-  headers: Headers;
-};
-export type updateOwnershipTransferResponseError = (updateOwnershipTransferResponse401 | updateOwnershipTransferResponse403) & {
-  headers: Headers;
-};
-
-export type updateOwnershipTransferResponse = (updateOwnershipTransferResponseSuccess | updateOwnershipTransferResponseError)
-
-export const getUpdateOwnershipTransferUrl = (id: string,) => {
-
-
-
-
-  return `/ownership-transfers/${id}`
-}
-
-/**
- * @summary Update a ownership transfer
- */
-export const updateOwnershipTransfer = async (id: string,
-    updateOwnershipTransferDto: UpdateOwnershipTransferDto, options?: Parameters<typeof customInstance>[1]): Promise<updateOwnershipTransferResponse> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<updateOwnershipTransferResponse>(getUpdateOwnershipTransferUrl(id),
-  {
-    ...options,
-    method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(updateOwnershipTransferDto)
-  }
-);}
-
-
-
-
-
-export const getUpdateOwnershipTransferMutationKey = () => ['updateOwnershipTransfer'] as const;
-
-export const getUpdateOwnershipTransferMutationOptions = <TError = ErrorType<void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOwnershipTransfer>>, TError,UpdateOwnershipTransferMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof updateOwnershipTransfer>>, TError,UpdateOwnershipTransferMutationVariables, TContext> => {
-
-const mutationKey = getUpdateOwnershipTransferMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOwnershipTransfer>>, UpdateOwnershipTransferMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  updateOwnershipTransfer(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type UpdateOwnershipTransferMutationResult = NonNullable<Awaited<ReturnType<typeof updateOwnershipTransfer>>>
-    export type UpdateOwnershipTransferMutationBody = UpdateOwnershipTransferDto
-    export type UpdateOwnershipTransferMutationError = ErrorType<void>
-    export type UpdateOwnershipTransferMutationVariables = {id: string;data: UpdateOwnershipTransferDto}
-
-    /**
- * @summary Update a ownership transfer
- */
-export const useUpdateOwnershipTransfer = <TError = ErrorType<void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOwnershipTransfer>>, TError,UpdateOwnershipTransferMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof updateOwnershipTransfer>>,
-        TError,
-        UpdateOwnershipTransferMutationVariables,
-        TContext
-      > => {
-      return useMutation(getUpdateOwnershipTransferMutationOptions(options), queryClient);
-    }
-    export type deleteOwnershipTransferResponse204 = {
+export type deleteOwnershipTransferResponse204 = {
   data: void
   status: 204
 }
@@ -774,8 +662,227 @@ export const useDeleteOwnershipTransfer = <TError = ErrorType<void>,
       > => {
       return useMutation(getDeleteOwnershipTransferMutationOptions(options), queryClient);
     }
-    export type updateOwnershipTransferStatusResponse200 = {
+    export type decideOwnershipTransferItemsResponse200 = {
+  data: OwnershipTransferWithSerialDto
+  status: 200
+}
+
+export type decideOwnershipTransferItemsResponse400 = {
   data: void
+  status: 400
+}
+
+export type decideOwnershipTransferItemsResponse403 = {
+  data: void
+  status: 403
+}
+
+export type decideOwnershipTransferItemsResponse404 = {
+  data: void
+  status: 404
+}
+
+export type decideOwnershipTransferItemsResponseSuccess = (decideOwnershipTransferItemsResponse200) & {
+  headers: Headers;
+};
+export type decideOwnershipTransferItemsResponseError = (decideOwnershipTransferItemsResponse400 | decideOwnershipTransferItemsResponse403 | decideOwnershipTransferItemsResponse404) & {
+  headers: Headers;
+};
+
+export type decideOwnershipTransferItemsResponse = (decideOwnershipTransferItemsResponseSuccess | decideOwnershipTransferItemsResponseError)
+
+export const getDecideOwnershipTransferItemsUrl = (id: string,) => {
+
+
+
+
+  return `/ownership-transfers/${id}/items`
+}
+
+/**
+ * @summary Accept, reject or cancel pieces of a transfer (rules depend on who asks)
+ */
+export const decideOwnershipTransferItems = async (id: string,
+    decideItemsDto: DecideItemsDto, options?: Parameters<typeof customInstance>[1]): Promise<decideOwnershipTransferItemsResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<decideOwnershipTransferItemsResponse>(getDecideOwnershipTransferItemsUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(decideItemsDto)
+  }
+);}
+
+
+
+
+
+export const getDecideOwnershipTransferItemsMutationKey = () => ['decideOwnershipTransferItems'] as const;
+
+export const getDecideOwnershipTransferItemsMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideOwnershipTransferItems>>, TError,DecideOwnershipTransferItemsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof decideOwnershipTransferItems>>, TError,DecideOwnershipTransferItemsMutationVariables, TContext> => {
+
+const mutationKey = getDecideOwnershipTransferItemsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof decideOwnershipTransferItems>>, DecideOwnershipTransferItemsMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  decideOwnershipTransferItems(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DecideOwnershipTransferItemsMutationResult = NonNullable<Awaited<ReturnType<typeof decideOwnershipTransferItems>>>
+    export type DecideOwnershipTransferItemsMutationBody = DecideItemsDto
+    export type DecideOwnershipTransferItemsMutationError = ErrorType<void>
+    export type DecideOwnershipTransferItemsMutationVariables = {id: string;data: DecideItemsDto}
+
+    /**
+ * @summary Accept, reject or cancel pieces of a transfer (rules depend on who asks)
+ */
+export const useDecideOwnershipTransferItems = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideOwnershipTransferItems>>, TError,DecideOwnershipTransferItemsMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof decideOwnershipTransferItems>>,
+        TError,
+        DecideOwnershipTransferItemsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDecideOwnershipTransferItemsMutationOptions(options), queryClient);
+    }
+    export type cancelOwnershipTransferResponse200 = {
+  data: OwnershipTransferWithSerialDto
+  status: 200
+}
+
+export type cancelOwnershipTransferResponse400 = {
+  data: void
+  status: 400
+}
+
+export type cancelOwnershipTransferResponse403 = {
+  data: void
+  status: 403
+}
+
+export type cancelOwnershipTransferResponse404 = {
+  data: void
+  status: 404
+}
+
+export type cancelOwnershipTransferResponseSuccess = (cancelOwnershipTransferResponse200) & {
+  headers: Headers;
+};
+export type cancelOwnershipTransferResponseError = (cancelOwnershipTransferResponse400 | cancelOwnershipTransferResponse403 | cancelOwnershipTransferResponse404) & {
+  headers: Headers;
+};
+
+export type cancelOwnershipTransferResponse = (cancelOwnershipTransferResponseSuccess | cancelOwnershipTransferResponseError)
+
+export const getCancelOwnershipTransferUrl = (id: string,) => {
+
+
+
+
+  return `/ownership-transfers/${id}/cancel`
+}
+
+/**
+ * @summary Cancel the whole transfer (its creator or an admin)
+ */
+export const cancelOwnershipTransfer = async (id: string, options?: Parameters<typeof customInstance>[1]): Promise<cancelOwnershipTransferResponse> => {
+
+  return customInstance<cancelOwnershipTransferResponse>(getCancelOwnershipTransferUrl(id),
+  {
+    ...options,
+    method: 'PATCH'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelOwnershipTransferMutationKey = () => ['cancelOwnershipTransfer'] as const;
+
+export const getCancelOwnershipTransferMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelOwnershipTransfer>>, TError,CancelOwnershipTransferMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelOwnershipTransfer>>, TError,CancelOwnershipTransferMutationVariables, TContext> => {
+
+const mutationKey = getCancelOwnershipTransferMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelOwnershipTransfer>>, CancelOwnershipTransferMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  cancelOwnershipTransfer(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelOwnershipTransferMutationResult = NonNullable<Awaited<ReturnType<typeof cancelOwnershipTransfer>>>
+
+    export type CancelOwnershipTransferMutationError = ErrorType<void>
+    export type CancelOwnershipTransferMutationVariables = {id: string}
+
+    /**
+ * @summary Cancel the whole transfer (its creator or an admin)
+ */
+export const useCancelOwnershipTransfer = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelOwnershipTransfer>>, TError,CancelOwnershipTransferMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelOwnershipTransfer>>,
+        TError,
+        CancelOwnershipTransferMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCancelOwnershipTransferMutationOptions(options), queryClient);
+    }
+    export type updateOwnershipTransferStatusResponse200 = {
+  data: OwnershipTransferWithSerialDto
   status: 200
 }
 

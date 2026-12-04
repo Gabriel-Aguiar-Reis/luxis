@@ -12,6 +12,8 @@ export type GetOwnershipTransfersPageStatusItem = typeof GetOwnershipTransfersPa
 export const GetOwnershipTransfersPageStatusItem = {
   PENDING: 'PENDING',
   APPROVED: 'APPROVED',
+  PARTIALLY_ACCEPTED: 'PARTIALLY_ACCEPTED',
+  REJECTED: 'REJECTED',
   FINISHED: 'FINISHED',
   CANCELLED: 'CANCELLED',
 } as const;

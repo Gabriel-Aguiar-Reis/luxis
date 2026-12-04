@@ -15,6 +15,8 @@ export type UpdateReturnStatusDtoStatus = typeof UpdateReturnStatusDtoStatus[key
 export const UpdateReturnStatusDtoStatus = {
   PENDING: 'PENDING',
   APPROVED: 'APPROVED',
+  PARTIALLY_ACCEPTED: 'PARTIALLY_ACCEPTED',
+  REJECTED: 'REJECTED',
   RETURNED: 'RETURNED',
   CANCELLED: 'CANCELLED',
 } as const;

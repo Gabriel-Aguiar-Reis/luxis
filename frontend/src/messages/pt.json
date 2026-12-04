@@ -669,33 +669,6 @@
       "products": "Selecione ao menos um produto"
     }
   },
-  "ReturnEditStatusDialog": {
-    "title": "Editar status da devolução",
-    "selectStatus": "Selecione o status",
-    "cancel": "Cancelar",
-    "save": "Salvar",
-    "statuses": {
-      "CANCELLED": "Cancelada",
-      "PENDING": "Pendente",
-      "APPROVED": "Aprovada",
-      "RETURNED": "Devolvida"
-    }
-  },
-  "ReturnDialog": {
-    "title": "Editar devolução",
-    "description": "Edite os detalhes da devolução selecionada.",
-    "reseller": "Revendedora",
-    "selectReseller": "Selecionar revendedora",
-    "searchReseller": "Buscar revendedora...",
-    "noResellersFound": "Nenhuma revendedora encontrada.",
-    "products": "Produtos",
-    "selectProducts": "Selecionar produtos",
-    "selectedProductsCount": "{count} produto(s) selecionado(s)",
-    "searchProduct": "Buscar produto...",
-    "noProductsFound": "Nenhum produto encontrado.",
-    "cancel": "Cancelar",
-    "saveChanges": "Salvar alterações"
-  },
   "ShipmentsTable": {
     "managementTitle": "Gerenciamento de romaneios",
     "managementDescription": "Visualize, crie, edite e exclua romaneios do catálogo",
@@ -771,16 +744,14 @@
   },
   "ReturnsTable": {
     "managementTitle": "Gerenciamento de devoluções",
-    "managementDescription": "Visualize, crie, edite e exclua devoluções do catálogo",
+    "managementDescription": "Visualize, crie e acompanhe as devoluções",
     "filters": "Filtros",
     "returnDate": "Data da devolução",
     "reseller": "Revendedora",
     "products": "Produtos",
     "status": "Status",
     "actions": "Ações",
-    "edit": "Editar",
     "info": "Infos",
-    "statusAction": "Status",
     "delete": "Excluir",
     "noReturnsFound": "Nenhuma devolução encontrada",
     "page": "Página {current} de {total}",
@@ -789,11 +760,13 @@
     "invalidDate": "Data inválida",
     "statuses": {
       "PENDING": "Pendente",
-      "APPROVED": "Aprovada",
+      "APPROVED": "Aceita",
+      "PARTIALLY_ACCEPTED": "Parcialmente aceita",
+      "REJECTED": "Recusada",
       "RETURNED": "Devolvida",
       "CANCELLED": "Cancelada"
     },
-    "onlyPendingHint": "Só é possível editar ou excluir enquanto está Pendente.",
+    "onlyPendingHint": "Só é possível excluir enquanto está Pendente.",
     "records": "Devoluções",
     "overline": "Devolução",
     "code": "Código",
@@ -811,20 +784,29 @@
     "views": {
       "all": "Todas",
       "PENDING": "Pendentes",
-      "APPROVED": "Aprovadas",
+      "APPROVED": "Aceitas",
+      "PARTIALLY_ACCEPTED": "Parcialmente aceitas",
+      "REJECTED": "Recusadas",
       "RETURNED": "Devolvidas",
       "CANCELLED": "Canceladas"
     },
     "nextAction": {
-      "APPROVED": "Aprovar devolução",
-      "RETURNED": "Marcar como devolvida"
+      "APPROVED": "Aceitar tudo",
+      "RETURNED": "Concluir devolução"
     },
     "stampDescriptions": {
-      "PENDING": "Aguardando aprovação",
-      "APPROVED": "Aprovada, aguardando recebimento",
-      "RETURNED": "Peças de volta à loja",
+      "PENDING": "Aguardando a decisão da administradora",
+      "APPROVED": "Todas as peças aceitas, aguardando recebimento",
+      "PARTIALLY_ACCEPTED": "Algumas peças ficaram de fora; as aceitas aguardam recebimento",
+      "REJECTED": "Todas as peças foram recusadas",
+      "RETURNED": "As peças aceitas voltaram à loja",
       "CANCELLED": "Devolução cancelada"
-    }
+    },
+    "rejectAll": "Recusar tudo",
+    "cancelAll": "Cancelar devolução",
+    "doneLabel": "Devolvida",
+    "decisionsHint": "Cada peça tem a própria decisão. Peça recusada ou cancelada não volta: registre uma nova devolução com a peça certa.",
+    "pendingPieces": "Decida todas as peças para poder concluir."
   },
   "ReturnsPage": {
     "title": "Devoluções",
@@ -1020,10 +1002,12 @@
       "createError": "Falha ao criar devolução: {message}",
       "deleteSuccess": "Devolução excluída com sucesso!",
       "deleteError": "Falha ao excluir devolução: {message}",
-      "updateSuccess": "Devolução atualizada com sucesso!",
-      "updateError": "Falha ao atualizar devolução: {message}",
       "updateStatusSuccess": "Status da devolução atualizado com sucesso!",
-      "updateStatusError": "Falha ao atualizar status da devolução: {message}"
+      "updateStatusError": "Falha ao atualizar status da devolução: {message}",
+      "decideSuccess": "Decisão registrada!",
+      "decideError": "Falha ao registrar a decisão: {message}",
+      "cancelSuccess": "Devolução cancelada!",
+      "cancelError": "Falha ao cancelar a devolução: {message}"
     },
     "settings": {
       "userIdUnavailable": "ID do usuário não está disponível",
@@ -1055,10 +1039,12 @@
       "createError": "Falha ao criar transferência: {message}",
       "deleteSuccess": "Transferência excluída com sucesso!",
       "deleteError": "Falha ao excluir transferência: {message}",
-      "updateSuccess": "Transferência atualizada com sucesso!",
-      "updateError": "Falha ao atualizar transferência: {message}",
       "updateStatusSuccess": "Status da transferência atualizado com sucesso!",
-      "updateStatusError": "Falha ao atualizar status da transferência: {message}"
+      "updateStatusError": "Falha ao atualizar status da transferência: {message}",
+      "decideSuccess": "Decisão registrada!",
+      "decideError": "Falha ao registrar a decisão: {message}",
+      "cancelSuccess": "Transferência cancelada!",
+      "cancelError": "Falha ao cancelar a transferência: {message}"
     },
     "cloudinary": {
       "uploadError": "Erro ao fazer upload"
@@ -2109,16 +2095,18 @@
         "PENDING": "Voltar para Pendente não muda o estoque."
       },
       "return": {
-        "RETURNED": "Ao concluir a devolução, as peças voltam ao estoque central e saem do estoque da revendedora.",
+        "RETURNED": "Ao concluir, as peças aceitas voltam ao estoque central e saem do estoque da revendedora. As recusadas ou canceladas continuam com ela.",
         "CANCELLED": "Ao cancelar, nada muda no estoque e a devolução é encerrada.",
-        "APPROVED": "Aprovar não muda o estoque. As peças só voltam ao estoque central quando a devolução for Devolvida.",
-        "PENDING": "Voltar para Pendente não muda o estoque."
+        "APPROVED": "Aceitar não muda o estoque. As peças só voltam ao estoque central quando a devolução for concluída.",
+        "PENDING": "Voltar para Pendente não muda o estoque.",
+        "REJECTED": "Ao recusar tudo, nenhuma peça volta ao estoque central e a devolução é encerrada como Recusada."
       },
       "transfer": {
-        "FINISHED": "Ao concluir a transferência, a peça sai do estoque de {from} e entra no de {to}.",
+        "FINISHED": "Ao concluir, as peças aceitas saem do estoque de {from} e entram no de {to}. As peças recusadas ou canceladas continuam com {from}.",
         "CANCELLED": "Ao cancelar, nada muda no estoque e a transferência é encerrada.",
-        "APPROVED": "Aprovar não muda o estoque. A peça só troca de revendedora quando a transferência for Finalizada.",
-        "PENDING": "Voltar para Pendente não muda o estoque."
+        "APPROVED": "Aceitar não muda o estoque. As peças só trocam de revendedora quando a transferência for concluída.",
+        "PENDING": "Voltar para Pendente não muda o estoque.",
+        "REJECTED": "Ao recusar tudo, nenhuma peça muda de revendedora e a transferência é encerrada como Recusada."
       }
     },
     "deleteBatchTitle": "Excluir lote",
@@ -2151,14 +2139,11 @@
   },
   "TransfersTable": {
     "date": "Data da transferência",
-    "product": "Peça",
+    "product": "Peças",
     "from": "De",
     "to": "Para",
     "status": "Status",
     "actions": "Ações",
-    "edit": "Editar",
-    "info": "Infos",
-    "statusAction": "Status",
     "delete": "Excluir",
     "managementTitle": "Gerenciamento de transferências",
     "managementDescription": "Acompanhe as peças passadas entre revendedoras",
@@ -2170,13 +2155,15 @@
     "invalidDate": "Data inválida",
     "statuses": {
       "PENDING": "Pendente",
-      "APPROVED": "Aprovada",
-      "FINISHED": "Finalizada",
+      "APPROVED": "Aceita",
+      "PARTIALLY_ACCEPTED": "Parcialmente aceita",
+      "REJECTED": "Recusada",
+      "FINISHED": "Transferida",
       "CANCELLED": "Cancelada"
     },
     "createTitle": "Nova transferência",
-    "createDescription": "Passe uma peça do seu estoque para outra revendedora.",
-    "createDescriptionAdmin": "Escolha de qual revendedora sai a peça, para qual vai e qual peça é.",
+    "createDescription": "Passe uma ou mais peças do seu estoque para outra revendedora.",
+    "createDescriptionAdmin": "Escolha de qual revendedora saem as peças, para qual vão e quais são.",
     "donor": "De qual revendedora",
     "selectDonor": "Selecionar revendedora",
     "searchDonor": "Buscar revendedora...",
@@ -2185,25 +2172,22 @@
     "selectReceiver": "Selecionar revendedora",
     "searchReceiver": "Buscar revendedora...",
     "noReceiverFound": "Nenhuma revendedora encontrada.",
-    "selectProduct": "Selecionar peça do estoque",
+    "selectProduct": "Selecionar peças do estoque",
     "searchProduct": "Buscar peça...",
     "noProductFound": "Nenhuma peça encontrada.",
     "noStockHint": "Você não tem peças no estoque para transferir.",
     "pickDonorFirst": "Escolha primeiro de qual revendedora sai a peça.",
-    "errProduct": "Selecione uma peça",
+    "errProduct": "Selecione pelo menos uma peça",
     "errDonor": "Selecione a revendedora de origem",
     "errReceiver": "Selecione para qual revendedora vai a peça",
     "errSame": "A revendedora de destino deve ser diferente da de origem",
     "create": "Criar transferência",
     "cancel": "Cancelar",
-    "editStatusTitle": "Editar status da transferência",
-    "selectStatus": "Selecione o status",
-    "save": "Salvar",
     "deleteTitle": "Excluir transferência",
     "deleteWarning": "A transferência será excluída permanentemente.",
-    "deleteQuestion": "Tem certeza que deseja excluir a transferência da peça {serial} de {from} para {to}?",
+    "deleteQuestion": "Tem certeza que deseja excluir a transferência de {count, plural, one {# peça} other {# peças}} ({label}) de {from} para {to}?",
     "delete2": "Excluir",
-    "onlyPendingHint": "Só é possível editar ou excluir enquanto está Pendente.",
+    "onlyPendingHint": "Só é possível excluir enquanto está Pendente.",
     "records": "Transferências",
     "overline": "Transferência",
     "code": "Código",
@@ -2214,30 +2198,47 @@
     "pieceSubtitle": "De {from} para {to}",
     "totalItems": "Total de peças",
     "exportFileName": "transferencias",
-    "search": "Buscar revendedora ou nº de série…",
+    "search": "Buscar revendedora, modelo ou nº de série…",
     "views": {
       "all": "Todas",
       "PENDING": "Pendentes",
-      "APPROVED": "Aprovadas",
-      "FINISHED": "Finalizadas",
+      "APPROVED": "Aceitas",
+      "PARTIALLY_ACCEPTED": "Parcialmente aceitas",
+      "REJECTED": "Recusadas",
+      "FINISHED": "Transferidas",
       "CANCELLED": "Canceladas"
     },
     "nextAction": {
-      "APPROVED": "Aprovar transferência",
-      "FINISHED": "Finalizar transferência"
+      "APPROVED": "Aceitar tudo",
+      "FINISHED": "Concluir transferência"
     },
     "stampDescriptions": {
-      "PENDING": "Aguardando aprovação",
-      "APPROVED": "Aprovada, aguardando conclusão",
-      "FINISHED": "Peça já está com a nova revendedora",
+      "PENDING": "Aguardando a decisão da administradora",
+      "APPROVED": "Todas as peças aceitas, aguardando conclusão",
+      "PARTIALLY_ACCEPTED": "Algumas peças ficaram de fora; as aceitas aguardam conclusão",
+      "REJECTED": "Todas as peças foram recusadas",
+      "FINISHED": "As peças aceitas já estão com a nova revendedora",
       "CANCELLED": "Transferência cancelada"
     },
-    "price": "Preço",
+    "price": "Valor",
     "pieceRemoved": "Peça removida",
     "sectionWho": "Transferência",
-    "editTitle": "Editar transferência",
-    "editDescription": "Edite os detalhes da transferência selecionada.",
-    "saveChanges": "Salvar alterações"
+    "pieceCount": "{count, plural, =0 {Nenhuma peça} one {# peça} other {# peças}}",
+    "moreItems": "+{count}",
+    "pieces": "Peças",
+    "doneLabel": "Transferida",
+    "rejectAll": "Recusar tudo",
+    "cancelAll": "Cancelar transferência",
+    "correct": "Corrigir",
+    "correctsOf": "Corrige a transferência #{code}",
+    "correctedBy": "Corrigida pela transferência #{code}",
+    "correctTitle": "Corrigir transferência",
+    "correctDescription": "Devolva a {name} as peças que chegaram erradas. A administradora aceita e conclui como nas demais.",
+    "correctPiecesHint": "Só as peças recebidas nesta transferência podem ser devolvidas.",
+    "decisionsHint": "Cada peça tem a própria decisão. Peça recusada ou cancelada não volta: registre uma nova transferência com a peça certa.",
+    "pendingPieces": "Decida todas as peças para poder concluir.",
+    "partialSummary": "{done} de {total} peças transferidas",
+    "info": "Detalhes"
   },
   "DataTable": {
     "search": "Buscar…",
@@ -2664,8 +2665,8 @@
         }
       },
       "approved": {
-        "hint": "Aprovadas",
-        "info": "Devoluções aprovadas aguardando a chegada das peças."
+        "hint": "Aceitas",
+        "info": "Devoluções aceitas (inteiras ou em parte) aguardando a chegada das peças."
       },
       "value": {
         "hint": "Valor devolvido",
@@ -2692,8 +2693,8 @@
         }
       },
       "approved": {
-        "hint": "Aprovadas",
-        "info": "Transferências aprovadas que ainda não foram finalizadas."
+        "hint": "Aceitas",
+        "info": "Transferências aceitas (inteiras ou em parte) que ainda não foram concluídas."
       },
       "received": {
         "hint": "Recebidas",
@@ -3485,5 +3486,31 @@
   "ResellerSidebar": {
     "groupStock": "Estoque",
     "groupSales": "Vendas e clientes"
+  },
+  "ItemDecisions": {
+    "statuses": {
+      "PENDING": "Aguardando",
+      "ACCEPTED": "Aceita",
+      "REJECTED": "Recusada",
+      "CANCELLED": "Cancelada"
+    },
+    "accept": "Aceitar",
+    "reject": "Recusar",
+    "cancel": "Cancelar peça",
+    "back": "Voltar",
+    "reason": "Motivo: {reason}",
+    "reasonPlaceholder": "Motivo (opcional)",
+    "ask": {
+      "REJECTED": {
+        "title": "Recusar esta peça?",
+        "description": "A peça fica de fora do registro e não pode ser reaberta. Para corrigir, registre um novo pedido com a peça certa.",
+        "confirm": "Recusar peça"
+      },
+      "CANCELLED": {
+        "title": "Cancelar esta peça?",
+        "description": "A peça fica de fora do registro e não pode ser reaberta. Para corrigir, registre um novo pedido com a peça certa.",
+        "confirm": "Cancelar peça"
+      }
+    }
   }
 }

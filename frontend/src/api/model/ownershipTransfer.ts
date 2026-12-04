@@ -6,18 +6,24 @@
  * OpenAPI spec version: 1.0
  */
 import type { OwnershipTransferStatusProperty } from './ownershipTransferStatusProperty';
+import type { TransferItem } from './transferItem';
 
 export interface OwnershipTransfer {
   /** The ID of the ownership transfer */
   id: string;
-  /** The ID of the product */
-  productId: string;
+  /** The pieces of the transfer, each with its own decision */
+  items: TransferItem[];
   /** The ID of the from reseller */
   fromResellerId: string;
   /** The ID of the to reseller */
   toResellerId: string;
   /** The transfer date */
   transferDate: string;
-  /** The status of the ownership transfer */
+  /** The status of the ownership transfer (calculated from the pieces) */
   status: OwnershipTransferStatusProperty;
+  /**
+     * The finished transfer this one corrects (if any)
+     * @nullable
+     */
+  correctsId: string | null;
 }

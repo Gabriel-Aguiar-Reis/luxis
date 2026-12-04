@@ -149,7 +149,10 @@ describe('countStalePieces', () => {
           {
             id: 't1',
             status: 'FINISHED',
-            productId: 'moved',
+            products: [
+              { productId: 'moved', status: 'DONE' },
+              { productId: 'refused', status: 'REJECTED' }
+            ],
             toResellerId: ME,
             transferDate: '2026-11-30'
           }
@@ -311,7 +314,9 @@ describe('deriveNotifications', () => {
             status: 'PENDING',
             toResellerId: ME,
             fromResellerName: 'Renata',
-            modelName: 'Anel'
+            products: [
+              { productId: 'p1', status: 'PENDING', modelName: 'Anel' }
+            ]
           }
         ],
         shipments: [{ id: 's1', status: 'APPROVED', products: [{ id: 'x' }] }]

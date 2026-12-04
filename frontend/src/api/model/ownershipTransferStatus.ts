@@ -15,6 +15,8 @@ export type OwnershipTransferStatus = typeof OwnershipTransferStatus[keyof typeo
 export const OwnershipTransferStatus = {
   PENDING: 'PENDING',
   APPROVED: 'APPROVED',
+  PARTIALLY_ACCEPTED: 'PARTIALLY_ACCEPTED',
+  REJECTED: 'REJECTED',
   FINISHED: 'FINISHED',
   CANCELLED: 'CANCELLED',
 } as const;

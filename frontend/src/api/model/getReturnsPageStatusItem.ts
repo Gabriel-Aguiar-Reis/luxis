@@ -12,6 +12,8 @@ export type GetReturnsPageStatusItem = typeof GetReturnsPageStatusItem[keyof typ
 export const GetReturnsPageStatusItem = {
   PENDING: 'PENDING',
   APPROVED: 'APPROVED',
+  PARTIALLY_ACCEPTED: 'PARTIALLY_ACCEPTED',
+  REJECTED: 'REJECTED',
   RETURNED: 'RETURNED',
   CANCELLED: 'CANCELLED',
 } as const;

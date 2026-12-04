@@ -7,12 +7,14 @@
  */
 
 export interface CreateOwnershipTransferDto {
-  /** The ID of the product */
-  productId: string;
+  /** The IDs of the products to transfer (one or more) */
+  productIds: string[];
   /** The ID of the from reseller */
   fromResellerId?: string;
   /** The ID of the to reseller */
   toResellerId: string;
   /** The transfer date */
   transferDate?: string;
+  /** A finished transfer this one corrects (the pieces go back to who gave them) */
+  correctsId?: string;
 }

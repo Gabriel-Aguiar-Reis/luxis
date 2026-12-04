@@ -23,7 +23,7 @@ limit?: number;
  */
 search?: string;
 /**
- * Ordenação "campo:asc|desc". Campos: transferDate, status, fromResellerName, toResellerName, serialNumber, salePrice.
+ * Ordenação "campo:asc|desc". Campos: transferDate, status, fromResellerName, toResellerName.
  */
 sort?: string;
 status?: GetOwnershipTransfersPageStatusItem[];

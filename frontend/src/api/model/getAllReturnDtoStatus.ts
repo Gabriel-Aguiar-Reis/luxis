@@ -15,6 +15,8 @@ export type GetAllReturnDtoStatus = typeof GetAllReturnDtoStatus[keyof typeof Ge
 export const GetAllReturnDtoStatus = {
   PENDING: 'PENDING',
   APPROVED: 'APPROVED',
+  PARTIALLY_ACCEPTED: 'PARTIALLY_ACCEPTED',
+  REJECTED: 'REJECTED',
   RETURNED: 'RETURNED',
   CANCELLED: 'CANCELLED',
 } as const;

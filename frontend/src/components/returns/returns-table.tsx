@@ -4,15 +4,8 @@ import { type ReactNode, useMemo } from 'react'
 import { useServerPage } from '@/hooks/use-server-page'
 import { useResellerOptions } from '@/hooks/use-users'
 import { useReturnsPage } from '@/hooks/use-returns'
-import { toReturnsPageParams } from '@/lib/page-params'
-import {
-  CheckCircle2,
-  FilePen,
-  ListChecks,
-  PackageCheck,
-  Trash2,
-  Undo2
-} from 'lucide-react'
+import { RETURN_STATUSES, toReturnsPageParams } from '@/lib/page-params'
+import { Ban, CheckCircle2, PackageCheck, Trash2, Undo2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type {
   GetAllReturnsResponse,
@@ -34,16 +27,18 @@ import {
   DetailDivider,
   DetailFooter,
   DetailHeader,
-  DetailList,
-  DetailListItem,
   DetailPanel,
   DetailRow,
   DetailSection,
   DetailStamp,
   DetailStats,
-  DetailTotal,
-  IconAction
+  DetailTotal
 } from '@/components/data-table/detail-panel'
+import {
+  type ItemDecisionInput,
+  ItemDecisionList,
+  type ItemPermissions
+} from '@/components/common/item-decisions'
 import { useRegisterCommandRecords } from '@/components/layout/command-menu'
 
 export type ReturnRow = GetOneReturnResponse & {
@@ -59,19 +54,21 @@ type ReturnsTableProps = {
   emptyState?: ReactNode
   /** Área da revendedora: esconde a coluna de revendedora e usa outra chave. */
   isReseller?: boolean
-  onEdit?: (ret: GetOneReturnResponse) => void
-  onEditStatus?: (ret: GetOneReturnResponse) => void
-  /** Atalho para o próximo status (passa pela confirmação de efeito). */
+  /** Administradora: aceita, recusa em bloco, conclui e exclui. */
+  isAdmin?: boolean
+  /** Id de quem está logada: a revendedora criadora cancela peças e o registro. */
+  userId?: string
+  busy?: boolean
+  /** Ação em bloco com confirmação de efeito (aceitar tudo, recusar tudo, concluir, cancelar). */
   onChangeStatus?: (ret: GetOneReturnResponse, status: ReturnStatus) => void
+  /** Decisão sobre uma peça (as regras de quem pode o quê são do servidor). */
+  onDecide?: (ret: GetOneReturnResponse, decision: ItemDecisionInput) => void
+  /** Cancela a devolução inteira (revendedora criadora, com confirmação). */
+  onCancel?: (ret: GetOneReturnResponse) => void
   onDelete?: (ret: GetOneReturnResponse) => void
 }
 
-const STATUSES: ReturnStatus[] = [
-  'PENDING',
-  'APPROVED',
-  'RETURNED',
-  'CANCELLED'
-]
+const STATUSES = RETURN_STATUSES as unknown as ReturnStatus[]
 
 const returnStatusStyles: Record<
   ReturnStatus,
@@ -91,23 +88,31 @@ const returnStatusStyles: Record<
     dot: 'bg-badge-text-3',
     tone: 'info'
   },
+  PARTIALLY_ACCEPTED: {
+    badge: 'bg-badge-2 text-badge-text-2',
+    dot: 'bg-badge-text-2',
+    tone: 'info'
+  },
+  REJECTED: {
+    badge: 'bg-badge-6 text-badge-text-6',
+    dot: 'bg-badge-text-6',
+    tone: 'danger'
+  },
   RETURNED: {
     badge: 'bg-badge-4 text-badge-text-4',
     dot: 'bg-badge-text-4',
     tone: 'success'
   },
   CANCELLED: {
-    badge: 'bg-badge-6 text-badge-text-6',
-    dot: 'bg-badge-text-6',
+    badge: 'bg-muted text-muted-foreground',
+    dot: 'bg-muted-foreground',
     tone: 'danger'
   }
 }
 
-/** Próximo passo natural de cada status (pendente → aprovada → devolvida). */
-const NEXT_STATUS: Partial<Record<ReturnStatus, ReturnStatus>> = {
-  PENDING: 'APPROVED',
-  APPROVED: 'RETURNED'
-}
+/** Peça que segue valendo: recusadas e canceladas ficam de fora da contagem. */
+const isLive = (status: string) =>
+  status !== 'REJECTED' && status !== 'CANCELLED'
 
 const INITIAL_PAGE = { page: 1, limit: 50 }
 
@@ -131,9 +136,12 @@ export function ReturnsTable({
   isLoading,
   emptyState,
   isReseller,
-  onEdit,
-  onEditStatus,
+  isAdmin,
+  userId,
+  busy,
   onChangeStatus,
+  onDecide,
+  onCancel,
   onDelete
 }: ReturnsTableProps) {
   const {
@@ -162,7 +170,7 @@ export function ReturnsTable({
       returns.map((ret) => ({
         ...ret,
         code: ret.id.slice(0, 8).toUpperCase(),
-        itemCount: ret.products.length,
+        itemCount: ret.products.filter((p) => isLive(p.status)).length,
         modelCount: new Set(ret.products.map((p) => p.productModelName.value))
           .size,
         models: [
@@ -302,34 +310,62 @@ export function ReturnsTable({
     [t]
   )
 
+  const isOwner = (row: ReturnRow) => !!userId && row.resellerId === userId
+
+  const permissionsOf = (row: ReturnRow): ItemPermissions => ({
+    accept: isAdmin,
+    reject: isAdmin,
+    cancel: isAdmin || isOwner(row)
+  })
+
   const rowActions = (row: ReturnRow): DataTableAction[] => {
-    const editable = isEditableStatus(row.status)
-    const next = NEXT_STATUS[row.status]
     const actions: DataTableAction[] = []
-    if (onChangeStatus && next) {
-      actions.push({
-        id: 'next-status',
-        label: t(`nextAction.${next}`),
-        icon: next === 'APPROVED' ? CheckCircle2 : PackageCheck,
-        primary: true,
-        onSelect: () => onChangeStatus(row, next)
-      })
+    const hasPending = row.products.some((p) => p.status === 'PENDING')
+    const hasOpen = row.products.some(
+      (p) => p.status === 'PENDING' || p.status === 'ACCEPTED'
+    )
+    const hasAccepted = row.products.some((p) => p.status === 'ACCEPTED')
+
+    if (isAdmin && onChangeStatus) {
+      if (hasPending) {
+        actions.push({
+          id: 'accept-all',
+          label: t('nextAction.APPROVED'),
+          icon: CheckCircle2,
+          primary: true,
+          disabled: busy,
+          onSelect: () => onChangeStatus(row, 'APPROVED')
+        })
+      } else if (hasAccepted) {
+        actions.push({
+          id: 'finish',
+          label: t('nextAction.RETURNED'),
+          icon: PackageCheck,
+          primary: true,
+          disabled: busy,
+          onSelect: () => onChangeStatus(row, 'RETURNED')
+        })
+      }
+      if (hasOpen) {
+        actions.push({
+          id: 'reject-all',
+          label: t('rejectAll'),
+          icon: Ban,
+          disabled: busy,
+          onSelect: () => onChangeStatus(row, 'REJECTED')
+        })
+      }
     }
-    if (onEdit) {
+    if (hasOpen && (isAdmin ? onChangeStatus : isOwner(row) && onCancel)) {
       actions.push({
-        id: 'edit',
-        label: t('info'),
-        icon: FilePen,
-        disabled: !editable,
-        onSelect: () => onEdit(row)
-      })
-    }
-    if (onEditStatus) {
-      actions.push({
-        id: 'status',
-        label: t('statusAction'),
-        icon: ListChecks,
-        onSelect: () => onEditStatus(row)
+        id: 'cancel',
+        label: t('cancelAll'),
+        icon: Undo2,
+        disabled: busy,
+        onSelect: () =>
+          isAdmin && onChangeStatus
+            ? onChangeStatus(row, 'CANCELLED')
+            : onCancel?.(row)
       })
     }
     if (onDelete) {
@@ -339,7 +375,7 @@ export function ReturnsTable({
         icon: Trash2,
         destructive: true,
         separator: true,
-        disabled: !editable,
+        disabled: !isEditableStatus(row.status),
         onSelect: () => onDelete(row)
       })
     }
@@ -394,14 +430,6 @@ export function ReturnsTable({
             onClose={ctx.close}
             onNext={ctx.next}
             onPrevious={ctx.previous}
-            actions={
-              onEdit &&
-              isEditableStatus(row.status) && (
-                <IconAction label={t('info')} onClick={() => onEdit(row)}>
-                  <FilePen />
-                </IconAction>
-              )
-            }
           />
           <DetailStats
             items={[
@@ -413,29 +441,34 @@ export function ReturnsTable({
           />
           <DetailDivider />
           <DetailBody>
-            <DetailSection
-              title={t('products')}
-              aside={<span>{t('qty')}</span>}
-            >
+            <DetailSection title={t('products')}>
               {row.products.length === 0 ? (
                 <p className="text-muted-foreground py-6 text-center text-sm">
                   {t('noItems')}
                 </p>
               ) : (
-                <DetailList>
-                  {row.products.map((product) => (
-                    <DetailListItem
-                      key={product.productId}
-                      title={product.productModelName.value}
-                      subtitle={
+                <>
+                  <ItemDecisionList
+                    doneLabel={t('doneLabel')}
+                    busy={busy}
+                    permissions={onDecide ? permissionsOf(row) : {}}
+                    onDecide={(decision) => onDecide?.(row, decision)}
+                    items={row.products.map((product) => ({
+                      productId: product.productId,
+                      title: product.productModelName.value,
+                      subtitle: (
                         <span className="font-mono">
                           {product.serialNumber.value}
                         </span>
-                      }
-                      quantity={1}
-                    />
-                  ))}
-                </DetailList>
+                      ),
+                      status: product.status,
+                      reason: product.reason
+                    }))}
+                  />
+                  <p className="text-muted-foreground mt-3 text-xs">
+                    {t('decisionsHint')}
+                  </p>
+                </>
               )}
             </DetailSection>
           </DetailBody>

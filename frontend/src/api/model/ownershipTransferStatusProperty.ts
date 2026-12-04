@@ -7,7 +7,7 @@
  */
 
 /**
- * The status of the ownership transfer
+ * The status of the ownership transfer (calculated from the pieces)
  */
 export type OwnershipTransferStatusProperty = typeof OwnershipTransferStatusProperty[keyof typeof OwnershipTransferStatusProperty];
 
@@ -15,6 +15,8 @@ export type OwnershipTransferStatusProperty = typeof OwnershipTransferStatusProp
 export const OwnershipTransferStatusProperty = {
   PENDING: 'PENDING',
   APPROVED: 'APPROVED',
+  PARTIALLY_ACCEPTED: 'PARTIALLY_ACCEPTED',
+  REJECTED: 'REJECTED',
   FINISHED: 'FINISHED',
   CANCELLED: 'CANCELLED',
 } as const;

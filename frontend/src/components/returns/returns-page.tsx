@@ -4,21 +4,20 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import {
   GetOneReturnResponse,
+  useCancelReturn,
   useCreateReturn,
+  useDecideReturnItems,
   useDeleteReturn,
-  useUpdateReturn,
   useUpdateReturnStatus
 } from '@/hooks/use-returns'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ReturnsTable } from '@/components/returns/returns-table'
-import { ReturnEditStatusDialog } from '@/components/returns/return-edit-status-dialog'
 import { ReturnDeleteDialog } from '@/components/returns/return-delete-dialog'
-import { ReturnDialog } from '@/components/returns/return-dialog'
 import { ReturnCreateDialog } from '@/components/returns/return-create-dialog'
 import { StatusChangeConfirmDialog } from '@/components/common/status-change-confirm-dialog'
-import { UpdateReturnStatusDto } from '@/lib/api-types'
+import type { ReturnStatus } from '@/lib/api-types'
 import { useTranslations } from 'next-intl'
 import { HeaderActions } from '@/components/layout/page-shell'
 import { useCreateIntent } from '@/components/layout/command-menu'
@@ -32,33 +31,34 @@ export function ReturnsPage() {
   const tEmpty = useTranslations('EmptyStates')
   const tConfirm = useTranslations('Confirm')
   const tStatuses = useTranslations('ReturnsTable.statuses')
-  const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
-  const [isEditStatusDialogOpen, setIsEditStatusDialogOpen] = useState(false)
   const [selectedReturn, setSelectedReturn] =
     useState<GetOneReturnResponse | null>(null)
   const [pendingStatusChange, setPendingStatusChange] = useState<{
     id: string
-    dto: UpdateReturnStatusDto
+    status: ReturnStatus
   } | null>(null)
 
   const queryClient = useQueryClient()
   const role = useAuthStore((state) => state.user?.role)
+  const userId = useAuthStore((state) => state.user?.id)
 
-  const { mutate: updateReturn } = useUpdateReturn(queryClient)
+  const { mutate: decideItems, isPending: isDeciding } =
+    useDecideReturnItems(queryClient)
+  const { mutate: cancelReturn } = useCancelReturn(queryClient)
   const { mutate: updateReturnStatus } = useUpdateReturnStatus(queryClient)
   const { mutate: deleteReturn } = useDeleteReturn(queryClient)
   const { mutate: createReturn } = useCreateReturn(queryClient)
 
-  // Permissões espelham as regras do backend (lib/permissions.ts):
-  // a revendedora só cria e lê; editar/excluir/mudar status é da administradora.
+  // Permissões espelham as regras do backend: a administradora decide e conclui;
+  // a revendedora cria e cancela peças ou a devolução que pediu.
   const canCreate = can(role, 'create', 'return')
-  const canEdit = can(role, 'update', 'return')
+  const isAdmin = can(role, 'update', 'return')
   const canDelete = can(role, 'delete', 'return')
   const isReseller = role === 'RESELLER'
 
-  const pendingStatus = pendingStatusChange?.dto.status
+  const pendingStatus = pendingStatusChange?.status
 
   useCreateIntent(canCreate ? () => setIsCreateDialogOpen(true) : undefined)
 
@@ -93,29 +93,19 @@ export function ReturnsPage() {
                 action={createButton}
               />
             }
-            onEdit={
-              canEdit
-                ? (ret) => {
-                    setSelectedReturn(ret)
-                    setIsDialogOpen(true)
-                  }
-                : undefined
-            }
-            onEditStatus={
-              canEdit
-                ? (ret) => {
-                    setSelectedReturn(ret)
-                    setIsEditStatusDialogOpen(true)
-                  }
-                : undefined
-            }
-            onChangeStatus={
-              canEdit
-                ? (ret, status) => {
-                    setSelectedReturn(ret)
-                    setPendingStatusChange({ id: ret.id, dto: { status } })
-                  }
-                : undefined
+            userId={userId}
+            isAdmin={isAdmin}
+            busy={isDeciding}
+            onChangeStatus={(ret, status) => {
+              setSelectedReturn(ret)
+              setPendingStatusChange({ id: ret.id, status })
+            }}
+            onCancel={(ret) => {
+              setSelectedReturn(ret)
+              setPendingStatusChange({ id: ret.id, status: 'CANCELLED' })
+            }}
+            onDecide={(ret, decision) =>
+              decideItems({ id: ret.id, dto: { decisions: [decision] } })
             }
             onDelete={
               canDelete
@@ -129,23 +119,6 @@ export function ReturnsPage() {
         }
       </KpiStripBody>
 
-      <ReturnDialog
-        isOpen={isDialogOpen}
-        onClose={() => setIsDialogOpen(false)}
-        onSave={(id, dto) => {
-          updateReturn({ id, dto })
-        }}
-        ret={selectedReturn}
-      />
-      <ReturnEditStatusDialog
-        isOpen={isEditStatusDialogOpen}
-        onClose={() => setIsEditStatusDialogOpen(false)}
-        onSave={(id, dto) => {
-          // Antes de mudar, explica o efeito no estoque.
-          setPendingStatusChange({ id, dto })
-        }}
-        ret={selectedReturn}
-      />
       <StatusChangeConfirmDialog
         open={pendingStatusChange !== null}
         title={tConfirm('statusChangeTitle', {
@@ -157,7 +130,10 @@ export function ReturnsPage() {
         onCancel={() => setPendingStatusChange(null)}
         onConfirm={() => {
           if (pendingStatusChange) {
-            updateReturnStatus(pendingStatusChange)
+            const { id, status } = pendingStatusChange
+            // A criadora cancela pelo próprio endpoint; a administradora, pelo status.
+            if (status === 'CANCELLED' && !isAdmin) cancelReturn(id)
+            else updateReturnStatus({ id, dto: { status } })
           }
           setPendingStatusChange(null)
         }}

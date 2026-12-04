@@ -15,6 +15,8 @@ export type ReturnStatus = typeof ReturnStatus[keyof typeof ReturnStatus];
 export const ReturnStatus = {
   PENDING: 'PENDING',
   APPROVED: 'APPROVED',
+  PARTIALLY_ACCEPTED: 'PARTIALLY_ACCEPTED',
+  REJECTED: 'REJECTED',
   RETURNED: 'RETURNED',
   CANCELLED: 'CANCELLED',
 } as const;

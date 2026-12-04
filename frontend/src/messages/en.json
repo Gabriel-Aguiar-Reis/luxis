@@ -669,33 +669,6 @@
       "products": "Select at least one product"
     }
   },
-  "ReturnEditStatusDialog": {
-    "title": "Edit return status",
-    "selectStatus": "Select the status",
-    "cancel": "Cancel",
-    "save": "Save",
-    "statuses": {
-      "CANCELLED": "Cancelled",
-      "PENDING": "Pending",
-      "APPROVED": "Approved",
-      "RETURNED": "Returned"
-    }
-  },
-  "ReturnDialog": {
-    "title": "Edit return",
-    "description": "Edit the selected return details.",
-    "reseller": "Reseller",
-    "selectReseller": "Select reseller",
-    "searchReseller": "Search reseller...",
-    "noResellersFound": "No resellers found.",
-    "products": "Products",
-    "selectProducts": "Select products",
-    "selectedProductsCount": "{count} selected product(s)",
-    "searchProduct": "Search product...",
-    "noProductsFound": "No products found.",
-    "cancel": "Cancel",
-    "saveChanges": "Save changes"
-  },
   "ShipmentsTable": {
     "managementTitle": "Shipment management",
     "managementDescription": "View, create, edit, and delete catalog shipments",
@@ -771,16 +744,14 @@
   },
   "ReturnsTable": {
     "managementTitle": "Returns management",
-    "managementDescription": "View, create, edit, and delete catalog returns",
+    "managementDescription": "View, create and follow returns",
     "filters": "Filters",
     "returnDate": "Return date",
     "reseller": "Reseller",
     "products": "Products",
     "status": "Status",
     "actions": "Actions",
-    "edit": "Edit",
     "info": "Info",
-    "statusAction": "Status",
     "delete": "Delete",
     "noReturnsFound": "No returns found",
     "page": "Page {current} of {total}",
@@ -789,11 +760,13 @@
     "invalidDate": "Invalid date",
     "statuses": {
       "PENDING": "Pending",
-      "APPROVED": "Approved",
+      "APPROVED": "Accepted",
+      "PARTIALLY_ACCEPTED": "Partially accepted",
+      "REJECTED": "Rejected",
       "RETURNED": "Returned",
       "CANCELLED": "Cancelled"
     },
-    "onlyPendingHint": "You can only edit or delete while it is Pending.",
+    "onlyPendingHint": "You can only delete while it is Pending.",
     "records": "Returns",
     "overline": "Return",
     "code": "Code",
@@ -811,20 +784,29 @@
     "views": {
       "all": "All",
       "PENDING": "Pending",
-      "APPROVED": "Approved",
+      "APPROVED": "Accepted",
+      "PARTIALLY_ACCEPTED": "Partially accepted",
+      "REJECTED": "Rejected",
       "RETURNED": "Returned",
       "CANCELLED": "Cancelled"
     },
     "nextAction": {
-      "APPROVED": "Approve return",
-      "RETURNED": "Mark as returned"
+      "APPROVED": "Accept all",
+      "RETURNED": "Complete return"
     },
     "stampDescriptions": {
-      "PENDING": "Awaiting approval",
-      "APPROVED": "Approved, awaiting receipt",
-      "RETURNED": "Items back at the store",
+      "PENDING": "Waiting for the admin's decision",
+      "APPROVED": "All pieces accepted, awaiting receipt",
+      "PARTIALLY_ACCEPTED": "Some pieces were left out; the accepted ones await receipt",
+      "REJECTED": "All pieces were rejected",
+      "RETURNED": "The accepted pieces are back at the store",
       "CANCELLED": "Return cancelled"
-    }
+    },
+    "rejectAll": "Reject all",
+    "cancelAll": "Cancel return",
+    "doneLabel": "Returned",
+    "decisionsHint": "Each piece has its own decision. A rejected or cancelled piece does not come back: register a new return with the right piece.",
+    "pendingPieces": "Decide every piece before completing."
   },
   "ReturnsPage": {
     "title": "Returns",
@@ -1020,10 +1002,12 @@
       "createError": "Failed to create return: {message}",
       "deleteSuccess": "Return deleted successfully!",
       "deleteError": "Failed to delete return: {message}",
-      "updateSuccess": "Return updated successfully!",
-      "updateError": "Failed to update return: {message}",
       "updateStatusSuccess": "Return status updated successfully!",
-      "updateStatusError": "Failed to update return status: {message}"
+      "updateStatusError": "Failed to update return status: {message}",
+      "decideSuccess": "Decision saved!",
+      "decideError": "Failed to save the decision: {message}",
+      "cancelSuccess": "Return cancelled!",
+      "cancelError": "Failed to cancel the return: {message}"
     },
     "settings": {
       "userIdUnavailable": "User ID is not available",
@@ -1055,10 +1039,12 @@
       "createError": "Failed to create transfer: {message}",
       "deleteSuccess": "Transfer deleted successfully!",
       "deleteError": "Failed to delete transfer: {message}",
-      "updateSuccess": "Transfer updated successfully!",
-      "updateError": "Failed to update transfer: {message}",
       "updateStatusSuccess": "Transfer status updated successfully!",
-      "updateStatusError": "Failed to update transfer status: {message}"
+      "updateStatusError": "Failed to update transfer status: {message}",
+      "decideSuccess": "Decision saved!",
+      "decideError": "Failed to save the decision: {message}",
+      "cancelSuccess": "Transfer cancelled!",
+      "cancelError": "Failed to cancel the transfer: {message}"
     },
     "cloudinary": {
       "uploadError": "Error uploading image"
@@ -2104,16 +2090,18 @@
         "PENDING": "Going back to Pending does not change stock."
       },
       "return": {
-        "RETURNED": "Completing the return sends the pieces back to central stock and removes them from the reseller's stock.",
+        "RETURNED": "Completing sends the accepted pieces back to central stock and removes them from the reseller's stock. Rejected or cancelled ones stay with her.",
         "CANCELLED": "Cancelling changes nothing in stock and closes the return.",
-        "APPROVED": "Approving does not change stock. Pieces only go back to central stock when the return is Returned.",
-        "PENDING": "Going back to Pending does not change stock."
+        "APPROVED": "Accepting does not change stock. Pieces only go back to central stock when the return is completed.",
+        "PENDING": "Going back to Pending does not change stock.",
+        "REJECTED": "Rejecting everything sends no piece back and closes the return as Rejected."
       },
       "transfer": {
-        "FINISHED": "Completing the transfer moves the piece from {from}'s stock to {to}'s.",
+        "FINISHED": "Completing moves the accepted pieces from {from}'s stock to {to}'s. Rejected or cancelled pieces stay with {from}.",
         "CANCELLED": "Cancelling changes nothing in stock and closes the transfer.",
-        "APPROVED": "Approving does not change stock. The piece only changes reseller when the transfer is Finished.",
-        "PENDING": "Going back to Pending does not change stock."
+        "APPROVED": "Accepting does not change stock. Pieces only change reseller when the transfer is completed.",
+        "PENDING": "Going back to Pending does not change stock.",
+        "REJECTED": "Rejecting everything moves no piece and closes the transfer as Rejected."
       }
     },
     "deleteBatchTitle": "Delete batch",
@@ -2146,14 +2134,11 @@
   },
   "TransfersTable": {
     "date": "Transfer date",
-    "product": "Piece",
+    "product": "Pieces",
     "from": "From",
     "to": "To",
     "status": "Status",
     "actions": "Actions",
-    "edit": "Edit",
-    "info": "Details",
-    "statusAction": "Status",
     "delete": "Delete",
     "managementTitle": "Transfer management",
     "managementDescription": "Follow the pieces passed between resellers",
@@ -2165,13 +2150,15 @@
     "invalidDate": "Invalid date",
     "statuses": {
       "PENDING": "Pending",
-      "APPROVED": "Approved",
-      "FINISHED": "Finished",
+      "APPROVED": "Accepted",
+      "PARTIALLY_ACCEPTED": "Partially accepted",
+      "REJECTED": "Rejected",
+      "FINISHED": "Transferred",
       "CANCELLED": "Cancelled"
     },
     "createTitle": "New transfer",
-    "createDescription": "Pass a piece from your stock to another reseller.",
-    "createDescriptionAdmin": "Choose which reseller the piece leaves, which one it goes to and which piece it is.",
+    "createDescription": "Pass one or more pieces from your stock to another reseller.",
+    "createDescriptionAdmin": "Choose which reseller the pieces leave, which one they go to and which pieces they are.",
     "donor": "From which reseller",
     "selectDonor": "Select reseller",
     "searchDonor": "Search reseller...",
@@ -2180,25 +2167,22 @@
     "selectReceiver": "Select reseller",
     "searchReceiver": "Search reseller...",
     "noReceiverFound": "No reseller found.",
-    "selectProduct": "Select a piece from stock",
+    "selectProduct": "Select pieces from stock",
     "searchProduct": "Search piece...",
     "noProductFound": "No piece found.",
     "noStockHint": "You have no pieces in stock to transfer.",
     "pickDonorFirst": "First choose which reseller the piece leaves.",
-    "errProduct": "Select a piece",
+    "errProduct": "Select at least one piece",
     "errDonor": "Select the origin reseller",
     "errReceiver": "Select which reseller gets the piece",
     "errSame": "The destination reseller must differ from the origin",
     "create": "Create transfer",
     "cancel": "Cancel",
-    "editStatusTitle": "Edit transfer status",
-    "selectStatus": "Select the status",
-    "save": "Save",
     "deleteTitle": "Delete transfer",
     "deleteWarning": "The transfer will be permanently deleted.",
-    "deleteQuestion": "Are you sure you want to delete the transfer of piece {serial} from {from} to {to}?",
+    "deleteQuestion": "Are you sure you want to delete the transfer of {count, plural, one {# piece} other {# pieces}} ({label}) from {from} to {to}?",
     "delete2": "Delete",
-    "onlyPendingHint": "You can only edit or delete while it is Pending.",
+    "onlyPendingHint": "You can only delete while it is Pending.",
     "records": "Transfers",
     "overline": "Transfer",
     "code": "Code",
@@ -2209,30 +2193,47 @@
     "pieceSubtitle": "From {from} to {to}",
     "totalItems": "Total items",
     "exportFileName": "transfers",
-    "search": "Search reseller or serial number…",
+    "search": "Search reseller, model or serial number…",
     "views": {
       "all": "All",
       "PENDING": "Pending",
-      "APPROVED": "Approved",
-      "FINISHED": "Finished",
+      "APPROVED": "Accepted",
+      "PARTIALLY_ACCEPTED": "Partially accepted",
+      "REJECTED": "Rejected",
+      "FINISHED": "Transferred",
       "CANCELLED": "Cancelled"
     },
     "nextAction": {
-      "APPROVED": "Approve transfer",
-      "FINISHED": "Finish transfer"
+      "APPROVED": "Accept all",
+      "FINISHED": "Complete transfer"
     },
     "stampDescriptions": {
-      "PENDING": "Awaiting approval",
-      "APPROVED": "Approved, awaiting completion",
-      "FINISHED": "Item now belongs to the new reseller",
+      "PENDING": "Waiting for the admin's decision",
+      "APPROVED": "All pieces accepted, awaiting completion",
+      "PARTIALLY_ACCEPTED": "Some pieces were left out; the accepted ones await completion",
+      "REJECTED": "All pieces were rejected",
+      "FINISHED": "The accepted pieces now belong to the new reseller",
       "CANCELLED": "Transfer cancelled"
     },
-    "price": "Price",
+    "price": "Value",
     "pieceRemoved": "Removed piece",
     "sectionWho": "Transfer",
-    "editTitle": "Edit transfer",
-    "editDescription": "Edit the details of the selected transfer.",
-    "saveChanges": "Save changes"
+    "pieceCount": "{count, plural, =0 {No pieces} one {# piece} other {# pieces}}",
+    "moreItems": "+{count}",
+    "pieces": "Pieces",
+    "doneLabel": "Transferred",
+    "rejectAll": "Reject all",
+    "cancelAll": "Cancel transfer",
+    "correct": "Correct",
+    "correctsOf": "Corrects transfer #{code}",
+    "correctedBy": "Corrected by transfer #{code}",
+    "correctTitle": "Correct transfer",
+    "correctDescription": "Send back to {name} the pieces that arrived wrong. The admin accepts and completes it like any other.",
+    "correctPiecesHint": "Only pieces received in this transfer can be sent back.",
+    "decisionsHint": "Each piece has its own decision. A rejected or cancelled piece does not come back: register a new transfer with the right piece.",
+    "pendingPieces": "Decide every piece before completing.",
+    "partialSummary": "{done} of {total} pieces transferred",
+    "info": "Details"
   },
   "DataTable": {
     "search": "Search…",
@@ -2659,8 +2660,8 @@
         }
       },
       "approved": {
-        "hint": "Approved",
-        "info": "Approved returns waiting for the pieces to arrive."
+        "hint": "Accepted",
+        "info": "Returns accepted (fully or in part) awaiting the pieces."
       },
       "value": {
         "hint": "Returned value",
@@ -2687,8 +2688,8 @@
         }
       },
       "approved": {
-        "hint": "Approved",
-        "info": "Approved transfers not finished yet."
+        "hint": "Accepted",
+        "info": "Transfers accepted (fully or in part) not yet completed."
       },
       "received": {
         "hint": "Received",
@@ -3480,5 +3481,31 @@
   "ResellerSidebar": {
     "groupStock": "Stock",
     "groupSales": "Sales & customers"
+  },
+  "ItemDecisions": {
+    "statuses": {
+      "PENDING": "Waiting",
+      "ACCEPTED": "Accepted",
+      "REJECTED": "Rejected",
+      "CANCELLED": "Cancelled"
+    },
+    "accept": "Accept",
+    "reject": "Reject",
+    "cancel": "Cancel piece",
+    "back": "Back",
+    "reason": "Reason: {reason}",
+    "reasonPlaceholder": "Reason (optional)",
+    "ask": {
+      "REJECTED": {
+        "title": "Reject this piece?",
+        "description": "The piece stays out of the record and cannot be reopened. To fix it, register a new request with the right piece.",
+        "confirm": "Reject piece"
+      },
+      "CANCELLED": {
+        "title": "Cancel this piece?",
+        "description": "The piece stays out of the record and cannot be reopened. To fix it, register a new request with the right piece.",
+        "confirm": "Cancel piece"
+      }
+    }
   }
 }

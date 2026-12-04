@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { ArrowRightLeft, UserRound } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import type { OwnershipTransferWithSerialDto } from '@/api/model'
 import { CreateTransferDto } from '@/hooks/use-transfers'
 import { useGetUsers } from '@/hooks/use-users'
 import { useGetInventoryById } from '@/hooks/use-inventory'
@@ -19,7 +20,7 @@ import {
 } from '@/components/form'
 
 type TransferFormValues = {
-  productId: string
+  productIds: string[]
   fromResellerId: string
   toResellerId: string
 }
@@ -27,11 +28,14 @@ type TransferFormValues = {
 export function TransferCreateDialog({
   isOpen,
   onClose,
-  onCreate
+  onCreate,
+  correction
 }: {
   isOpen: boolean
   onClose: () => void
   onCreate: (dto: CreateTransferDto) => void
+  /** Transferência concluída que esta nova corrige (a volta das peças erradas). */
+  correction?: OwnershipTransferWithSerialDto | null
 }) {
   const t = useTranslations('TransfersTable')
   const tPicker = useTranslations('Forms.picker')
@@ -43,7 +47,7 @@ export function TransferCreateDialog({
     () =>
       z
         .object({
-          productId: z.string().trim().min(1, t('errProduct')),
+          productIds: z.array(z.string()).min(1, t('errProduct')),
           fromResellerId: z.string().trim().min(1, t('errDonor')),
           toResellerId: z.string().trim().min(1, t('errReceiver'))
         })
@@ -58,7 +62,7 @@ export function TransferCreateDialog({
     resolver: zodResolver(transferSchema),
     mode: 'onSubmit',
     reValidateMode: 'onChange',
-    defaultValues: { productId: '', fromResellerId: '', toResellerId: '' }
+    defaultValues: { productIds: [], fromResellerId: '', toResellerId: '' }
   })
   const { reset, setValue } = form
 
@@ -67,12 +71,13 @@ export function TransferCreateDialog({
     if (isOpen && isReseller && currentUser?.id) {
       // `reset` (não `resetField`): o campo nem é renderizado para a revendedora.
       reset({
-        productId: '',
+        productIds: [],
         fromResellerId: currentUser.id,
-        toResellerId: ''
+        // na correção, as peças voltam para quem as transferiu
+        toResellerId: correction?.fromResellerId ?? ''
       })
     }
-  }, [isOpen, isReseller, currentUser?.id, reset])
+  }, [isOpen, isReseller, currentUser?.id, correction?.fromResellerId, reset])
 
   const [fromResellerId, toResellerId] = useWatch({
     control: form.control,
@@ -92,14 +97,29 @@ export function TransferCreateDialog({
     return fromInventory
   }, [fromResellerId, fromInventory])
 
+  // Na correção só valem as peças recebidas (e já transferidas) no registro original.
+  const correctable = useMemo(
+    () =>
+      correction
+        ? new Set(
+            correction.products
+              .filter((p) => p.status === 'DONE')
+              .map((p) => p.productId)
+          )
+        : null,
+    [correction]
+  )
+
   const groups = useMemo(
     () =>
       groupProductsByModel(
-        selectedInventory?.products,
+        correctable
+          ? selectedInventory?.products?.filter((p) => correctable.has(p.id))
+          : selectedInventory?.products,
         selectedInventory?.productModels,
         tPicker('unknownModel')
       ),
-    [selectedInventory, tPicker]
+    [selectedInventory, tPicker, correctable]
   )
   const receivers = useMemo(
     () => resellers.filter((r) => r.value !== fromResellerId),
@@ -113,9 +133,12 @@ export function TransferCreateDialog({
 
   const onSubmit = (data: TransferFormValues) => {
     // O backend usa o usuário logado como origem quando é revendedora.
-    const dto: CreateTransferDto = isReseller
-      ? { productId: data.productId, toResellerId: data.toResellerId }
-      : data
+    const dto: CreateTransferDto = {
+      productIds: data.productIds,
+      toResellerId: data.toResellerId,
+      ...(isReseller ? {} : { fromResellerId: data.fromResellerId }),
+      ...(correction ? { correctsId: correction.id } : {})
+    }
     onCreate(dto)
     onClose()
     reset()
@@ -129,7 +152,7 @@ export function TransferCreateDialog({
   const productField = (
     <FormField
       control={form.control}
-      name="productId"
+      name="productIds"
       label={t('product')}
       required
       render={({ field }) => (
@@ -137,9 +160,8 @@ export function TransferCreateDialog({
           name={field.name}
           ref={field.ref}
           onBlur={field.onBlur}
-          single
-          value={field.value ? [field.value] : []}
-          onChange={(ids) => field.onChange(ids[0] ?? '')}
+          value={field.value}
+          onChange={field.onChange}
           groups={groups}
           loading={!!fromResellerId && isLoadingInventory}
           disabled={!fromResellerId || noStock}
@@ -153,7 +175,7 @@ export function TransferCreateDialog({
     />
   )
 
-  const receiverField = (
+  const receiverField = correction ? null : (
     <FormField
       control={form.control}
       name="toResellerId"
@@ -180,9 +202,13 @@ export function TransferCreateDialog({
       onClose={handleClose}
       form={form}
       onSubmit={onSubmit}
-      title={t('createTitle')}
+      title={correction ? t('correctTitle') : t('createTitle')}
       description={
-        isReseller ? t('createDescription') : t('createDescriptionAdmin')
+        correction
+          ? `${t('correctDescription', { name: correction.fromResellerName })} ${t('correctPiecesHint')}`
+          : isReseller
+            ? t('createDescription')
+            : t('createDescriptionAdmin')
       }
       submitLabel={t('create')}
       cancelLabel={t('cancel')}
@@ -191,7 +217,7 @@ export function TransferCreateDialog({
           id: 'transfer',
           title: t('sectionWho'),
           icon: ArrowRightLeft,
-          fields: ['fromResellerId', 'toResellerId', 'productId'],
+          fields: ['fromResellerId', 'toResellerId', 'productIds'],
           content: (
             <>
               {isReseller ? (
@@ -211,7 +237,7 @@ export function TransferCreateDialog({
                           if (value === toResellerId) {
                             setValue('toResellerId', '')
                           }
-                          setValue('productId', '')
+                          setValue('productIds', [])
                         }}
                         icon={UserRound}
                         options={resellers}

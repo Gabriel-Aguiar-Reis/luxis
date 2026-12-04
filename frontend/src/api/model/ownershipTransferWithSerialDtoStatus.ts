@@ -7,7 +7,7 @@
  */
 
 /**
- * The status of the ownership transfer
+ * The status of the ownership transfer (calculated)
  */
 export type OwnershipTransferWithSerialDtoStatus = typeof OwnershipTransferWithSerialDtoStatus[keyof typeof OwnershipTransferWithSerialDtoStatus];
 
@@ -15,6 +15,8 @@ export type OwnershipTransferWithSerialDtoStatus = typeof OwnershipTransferWithS
 export const OwnershipTransferWithSerialDtoStatus = {
   PENDING: 'PENDING',
   APPROVED: 'APPROVED',
+  PARTIALLY_ACCEPTED: 'PARTIALLY_ACCEPTED',
+  REJECTED: 'REJECTED',
   FINISHED: 'FINISHED',
   CANCELLED: 'CANCELLED',
 } as const;

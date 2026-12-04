@@ -3,7 +3,8 @@ import {
   useGetOwnershipTransfersPage as useGetOwnershipTransfersPageRaw,
   useCreateOwnershipTransfer as useCreateOwnershipTransferRaw,
   useDeleteOwnershipTransfer as useDeleteOwnershipTransferRaw,
-  useUpdateOwnershipTransfer as useUpdateOwnershipTransferRaw,
+  useDecideOwnershipTransferItems as useDecideOwnershipTransferItemsRaw,
+  useCancelOwnershipTransfer as useCancelOwnershipTransferRaw,
   useUpdateOwnershipTransferStatus as useUpdateOwnershipTransferStatusRaw
 } from '@/api/ownership-transfers/ownership-transfers'
 import type {
@@ -11,7 +12,7 @@ import type {
   OwnershipTransferPageResponseDto,
   OwnershipTransferWithSerialDto,
   CreateOwnershipTransferDto as OrvalCreateTransferDto,
-  UpdateOwnershipTransferDto as OrvalUpdateTransferDto,
+  DecideItemsDto as OrvalDecideItemsDto,
   UpdateOwnershipTransferStatusDto as OrvalUpdateTransferStatusDto
 } from '@/api/model'
 import { queryKeys } from '@/lib/query-keys'
@@ -21,7 +22,7 @@ import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
 export type CreateTransferDto = OrvalCreateTransferDto
-export type UpdateTransferDto = OrvalUpdateTransferDto
+export type DecideTransferItemsDto = OrvalDecideItemsDto
 export type UpdateTransferStatusDto = OrvalUpdateTransferStatusDto
 export type UpdateOwnershipTransferStatusDto = OrvalUpdateTransferStatusDto
 
@@ -114,23 +115,28 @@ export function useDeleteTransfer(queryClient: QueryClient) {
   }
 }
 
-export function useUpdateTransfer(queryClient: QueryClient) {
-  const t = useTranslations('HookFeedback.transfers')
+function useInvalidateTransfers(queryClient: QueryClient) {
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.transfers.all() }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() })
+    ])
+}
 
-  const mutation = useUpdateOwnershipTransferRaw({
+/** Aceitar, recusar ou cancelar peças (as regras de quem pode o quê são do servidor). */
+export function useDecideTransferItems(queryClient: QueryClient) {
+  const t = useTranslations('HookFeedback.transfers')
+  const invalidate = useInvalidateTransfers(queryClient)
+
+  const mutation = useDecideOwnershipTransferItemsRaw({
     mutation: {
       onSuccess: async () => {
-        toast.success(t('updateSuccess'))
-        await Promise.all([
-          queryClient.invalidateQueries({
-            queryKey: queryKeys.transfers.all()
-          }),
-          queryClient.invalidateQueries({ queryKey: queryKeys.inventory.all() })
-        ])
+        toast.success(t('decideSuccess'))
+        await invalidate()
       },
       onError: (e: Error) => {
         toast.error(
-          t('updateError', { message: e.message || t('unexpectedError') })
+          t('decideError', { message: e.message || t('unexpectedError') })
         )
       }
     }
@@ -138,10 +144,36 @@ export function useUpdateTransfer(queryClient: QueryClient) {
 
   return {
     ...mutation,
-    mutate: ({ id, dto }: { id: string; dto: UpdateTransferDto }) =>
+    mutate: ({ id, dto }: { id: string; dto: DecideTransferItemsDto }) =>
       mutation.mutate({ id, data: dto }),
-    mutateAsync: ({ id, dto }: { id: string; dto: UpdateTransferDto }) =>
+    mutateAsync: ({ id, dto }: { id: string; dto: DecideTransferItemsDto }) =>
       mutation.mutateAsync({ id, data: dto })
+  }
+}
+
+/** Cancela o registro inteiro (a criadora ou a administradora). */
+export function useCancelTransfer(queryClient: QueryClient) {
+  const t = useTranslations('HookFeedback.transfers')
+  const invalidate = useInvalidateTransfers(queryClient)
+
+  const mutation = useCancelOwnershipTransferRaw({
+    mutation: {
+      onSuccess: async () => {
+        toast.success(t('cancelSuccess'))
+        await invalidate()
+      },
+      onError: (e: Error) => {
+        toast.error(
+          t('cancelError', { message: e.message || t('unexpectedError') })
+        )
+      }
+    }
+  })
+
+  return {
+    ...mutation,
+    mutate: (id: string) => mutation.mutate({ id }),
+    mutateAsync: (id: string) => mutation.mutateAsync({ id })
   }
 }
 
