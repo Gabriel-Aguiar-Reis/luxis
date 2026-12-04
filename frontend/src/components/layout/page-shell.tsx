@@ -24,6 +24,7 @@ import { useTheme } from '@/components/theme-provider'
 import { Link } from '@/lib/i18n/navigation'
 import { useCommandMenu } from '@/components/layout/command-menu'
 import type { PageArea } from '@/components/layout/page-index'
+import { NotificationBell } from '@/components/notifications/notification-center'
 import {
   BusinessRulesHelp,
   type BusinessRulesTopic
@@ -166,6 +167,7 @@ export function PageShell({
               <BusinessRulesHelp topic={helpTopic} variant="icon" />
             )}
             <ThemeButton />
+            <NotificationBell area={area} />
           </div>
           <div
             ref={setSlot}

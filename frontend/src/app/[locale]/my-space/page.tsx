@@ -1,10 +1,10 @@
-import { ResellerDashboard } from '@/components/dashboard/reseller-dashboard'
+import { HomeView } from '@/components/dashboard/home-view'
 import { PageShell } from '@/components/layout/page-shell'
 
-export default function ResellerDashboardPage() {
+export default function ResellerHomePage() {
   return (
     <PageShell area="reseller" pageId="dashboard">
-      <ResellerDashboard />
+      <HomeView area="reseller" />
     </PageShell>
   )
 }

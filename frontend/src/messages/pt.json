@@ -221,7 +221,7 @@
     "SessionExpired": "Sessão expirada",
     "Settings": "Configurações",
     "Logout": "Sair",
-    "Dashboard": "Painel",
+    "Dashboard": "Início",
     "back": "Voltar",
     "retry": "Tentar novamente",
     "loadErrorTitle": "Falha ao carregar dados",
@@ -2260,9 +2260,9 @@
   "PageIndex": {
     "admin": {
       "dashboard": {
-        "title": "Painel",
-        "description": "Indicadores de vendas, estoque, devoluções e transferências",
-        "keywords": "painel dashboard indicadores kpi resumo faturamento visão geral início"
+        "title": "Início",
+        "description": "Acesso rápido às telas e ao que precisa da sua atenção",
+        "keywords": "início painel dashboard acesso rápido atalhos notificações pendências resumo"
       },
       "suppliers": {
         "title": "Fornecedores",
@@ -2349,9 +2349,9 @@
     },
     "reseller": {
       "dashboard": {
-        "title": "Painel",
-        "description": "Suas vendas, estoque e produtos mais vendidos",
-        "keywords": "painel dashboard indicadores resumo início"
+        "title": "Início",
+        "description": "Acesso rápido às telas e ao que precisa da sua atenção",
+        "keywords": "início painel dashboard acesso rápido atalhos notificações pendências resumo"
       },
       "inventory": {
         "title": "Meu estoque",
@@ -3097,5 +3097,226 @@
         "info": "Quantidade de peças por modelo no seu estoque, com o valor de venda somado."
       }
     }
+  },
+  "Attention": {
+    "signals": {
+      "salesOverdue": "{count, plural, one {# com parcela atrasada} other {# com parcelas atrasadas}}",
+      "salesPending": "{count, plural, one {# aguardando confirmação} other {# aguardando confirmação}}",
+      "salesToConfirm": "{count, plural, one {# para você confirmar} other {# para você confirmar}}",
+      "salesOpenInstallments": "{count, plural, one {# com parcelas em aberto} other {# com parcelas em aberto}}",
+      "shipmentsPending": "{count, plural, one {# aguardando aprovação} other {# aguardando aprovação}}",
+      "shipmentsInTransit": "{count, plural, one {# a caminho} other {# a caminho}}",
+      "shipmentsIncoming": "{count, plural, one {# a receber} other {# a receber}}",
+      "returnsPending": "{count, plural, one {# aguardando aprovação} other {# aguardando aprovação}}",
+      "returnsApproved": "{count, plural, one {# a receber de volta} other {# a receber de volta}}",
+      "returnsInProgress": "{count, plural, one {# em andamento} other {# em andamento}}",
+      "transfersPending": "{count, plural, one {# aguardando aprovação} other {# aguardando aprovação}}",
+      "transfersIncoming": "{count, plural, one {# chegando para você} other {# chegando para você}}",
+      "usersPending": "{count, plural, one {# cadastro pendente} other {# cadastros pendentes}}",
+      "passwordResetsPending": "{count, plural, one {# pedido de nova senha} other {# pedidos de nova senha}}",
+      "staleStock": "{count, plural, one {# parada há +30 dias} other {# paradas há +30 dias}}",
+      "productsWithResellers": "{count, plural, one {# com revendedoras} other {# com revendedoras}}"
+    }
+  },
+  "QuickAccess": {
+    "views": {
+      "label": "Modo de exibição da tela inicial",
+      "quickAccess": "Acesso rápido",
+      "notifications": "Notificações"
+    },
+    "greeting": "Olá, {name}",
+    "greetingFallback": "Olá!",
+    "summaryPending": "{count, plural, one {Uma coisa precisa da sua atenção.} other {# coisas precisam da sua atenção.}}",
+    "summaryClear": "Tudo em dia por aqui. Escolha por onde começar.",
+    "allClear": "Em dia",
+    "open": "Abrir {page}",
+    "more": "Mais",
+    "metrics": {
+      "suppliers": "{count, plural, one {fornecedor} other {fornecedores}}",
+      "models": "{count, plural, one {modelo} other {modelos}}",
+      "batches": "{count, plural, one {lote} other {lotes}}",
+      "productsInStock": "em estoque",
+      "shipmentsTotal": "{count, plural, one {romaneio} other {romaneios}}",
+      "salesTotal": "{count, plural, one {venda} other {vendas}}",
+      "returnsTotal": "{count, plural, one {devolução} other {devoluções}}",
+      "transfersTotal": "{count, plural, one {transferência} other {transferências}}",
+      "usersActive": "{count, plural, one {revendedora ativa} other {revendedoras ativas}}",
+      "piecesWithMe": "{count, plural, one {peça com você} other {peças com você}}",
+      "customers": "{count, plural, one {cliente} other {clientes}}"
+    },
+    "blurbs": {
+      "admin": {
+        "sales": "Confirme vendas e acompanhe as parcelas",
+        "shipments": "Envie peças para as revendedoras",
+        "returns": "Receba peças de volta no estoque",
+        "transfers": "Peças passadas entre revendedoras",
+        "products": "Todas as peças, do estoque à venda",
+        "users": "Revendedoras, cadastros e acessos",
+        "batches": "Registre a chegada de peças novas",
+        "models": "Catálogo com fotos, preços e categorias",
+        "suppliers": "Quem vende as peças para você",
+        "help": "Guias, regras e o tour do sistema",
+        "settings": "Perfil, segurança e aparência"
+      },
+      "reseller": {
+        "sales": "Registre vendas e acompanhe as parcelas",
+        "inventory": "As peças que estão com você",
+        "customers": "Suas clientes e os contatos delas",
+        "shipments": "Peças enviadas para você",
+        "transfers": "Passe peças para outra revendedora",
+        "returns": "Devolva peças à administradora",
+        "help": "Guias e regras do sistema",
+        "settings": "Perfil, segurança e aparência"
+      }
+    }
+  },
+  "Notifications": {
+    "title": "Notificações",
+    "bell": "Notificações",
+    "bellUnread": "{count, plural, one {Notificações: # nova} other {Notificações: # novas}}",
+    "markAllRead": "Marcar todas como lidas",
+    "markRead": "Marcar como lida",
+    "dismiss": "Dispensar",
+    "restore": "{count, plural, one {Mostrar # dispensada} other {Mostrar # dispensadas}}",
+    "seeAll": "Ver todas",
+    "new": "Nova",
+    "loading": "Carregando notificações…",
+    "emptyTitle": "Tudo em dia!",
+    "emptyDescription": "Nada precisa da sua atenção agora. Quando algo chegar, avisamos aqui.",
+    "groups": {
+      "urgent": "Atrasadas",
+      "action": "Precisam de você",
+      "info": "Para acompanhar"
+    },
+    "actions": {
+      "open": "Abrir",
+      "view": "Ver",
+      "approve": "Aprovar",
+      "confirm": "Confirmar",
+      "charge": "Cobrar",
+      "review": "Responder"
+    },
+    "admin": {
+      "saleOverdue": {
+        "title": "Parcela atrasada: {subject}",
+        "titleMany": "{count, plural, one {# venda com parcela atrasada} other {# vendas com parcelas atrasadas}}",
+        "detail": "Venda de {detail}",
+        "hint": "Combine a cobrança com a revendedora"
+      },
+      "salePending": {
+        "title": "Venda de {subject} aguardando confirmação",
+        "titleMany": "{count, plural, one {# venda aguardando confirmação} other {# vendas aguardando confirmação}}",
+        "detail": "Cliente: {detail}",
+        "hint": "Confirme para baixar as peças do estoque"
+      },
+      "passwordReset": {
+        "title": "{subject} pediu uma nova senha",
+        "titleMany": "{count, plural, one {# pedido de nova senha} other {# pedidos de nova senha}}",
+        "detail": "{detail}",
+        "hint": "Aprove ou recuse em Usuárias › Esqueci a senha"
+      },
+      "userPending": {
+        "title": "Cadastro de {subject} aguardando aprovação",
+        "titleMany": "{count, plural, one {# cadastro aguardando aprovação} other {# cadastros aguardando aprovação}}",
+        "detail": "{detail}",
+        "hint": "Aprove para liberar o acesso"
+      },
+      "shipmentPending": {
+        "title": "Romaneio para {subject} aguardando aprovação",
+        "titleMany": "{count, plural, one {# romaneio aguardando aprovação} other {# romaneios aguardando aprovação}}",
+        "detail": "{detail}",
+        "hint": "Aprove para enviar as peças"
+      },
+      "returnPending": {
+        "title": "Devolução de {subject} aguardando aprovação",
+        "titleMany": "{count, plural, one {# devolução aguardando aprovação} other {# devoluções aguardando aprovação}}",
+        "detail": "{detail}",
+        "hint": "Aprove para a revendedora mandar as peças"
+      },
+      "transferPending": {
+        "title": "Transferência de {subject} aguardando aprovação",
+        "titleMany": "{count, plural, one {# transferência aguardando aprovação} other {# transferências aguardando aprovação}}",
+        "detail": "Para {detail}",
+        "hint": "Aprove para a peça mudar de revendedora"
+      },
+      "transferIncoming": {
+        "title": "Transferência de {subject}",
+        "titleMany": "{count, plural, one {# transferência} other {# transferências}}",
+        "detail": "{detail}",
+        "hint": "Aguardando aprovação"
+      },
+      "shipmentInTransit": {
+        "title": "Romaneio de {subject} a caminho",
+        "titleMany": "{count, plural, one {# romaneio a caminho} other {# romaneios a caminho}}",
+        "detail": "{detail}",
+        "hint": "Marque como entregue quando chegar"
+      },
+      "returnApproved": {
+        "title": "Devolução de {subject} a receber",
+        "titleMany": "{count, plural, one {# devolução a receber} other {# devoluções a receber}}",
+        "detail": "{detail}",
+        "hint": "Confirme quando as peças voltarem ao estoque"
+      },
+      "staleStock": {
+        "title": "{subject}",
+        "titleMany": "{count, plural, one {# peça parada} other {# peças paradas}} há mais de 30 dias",
+        "detail": "{detail}",
+        "hint": "Envie para uma revendedora ou faça uma promoção"
+      }
+    },
+    "reseller": {
+      "saleOverdue": {
+        "title": "Parcela atrasada: {subject}",
+        "titleMany": "{count, plural, one {# venda com parcela atrasada} other {# vendas com parcelas atrasadas}}",
+        "detail": "{detail}",
+        "hint": "Fale com a cliente e registre o pagamento"
+      },
+      "salePending": {
+        "title": "Venda para {subject} aguardando sua confirmação",
+        "titleMany": "{count, plural, one {# venda aguardando sua confirmação} other {# vendas aguardando sua confirmação}}",
+        "detail": "{detail}",
+        "hint": "Confirme para a venda valer e sair do seu estoque"
+      },
+      "transferIncoming": {
+        "title": "{subject} vai passar uma peça para você",
+        "titleMany": "{count, plural, one {# peça chegando por transferência} other {# peças chegando por transferência}}",
+        "detail": "{detail} · aguardando aprovação",
+        "hint": "Aguardando aprovação da administradora"
+      },
+      "transferPending": {
+        "title": "Transferência para {subject} aguardando aprovação",
+        "titleMany": "{count, plural, one {# transferência aguardando aprovação} other {# transferências aguardando aprovação}}",
+        "detail": "{detail}",
+        "hint": "A administradora vai analisar"
+      },
+      "shipmentInTransit": {
+        "title": "{subject}",
+        "titleMany": "{count, plural, one {Um romaneio a caminho} other {# romaneios a caminho}}",
+        "detail": "{detail}",
+        "hint": "Confira as peças quando chegarem"
+      },
+      "returnPending": {
+        "title": "{subject}",
+        "titleMany": "{count, plural, one {Uma devolução aguardando aprovação} other {# devoluções aguardando aprovação}}",
+        "detail": "{detail}",
+        "hint": "A administradora vai analisar"
+      },
+      "returnApproved": {
+        "title": "{subject}",
+        "titleMany": "{count, plural, one {Devolução aprovada: entregue as peças} other {# devoluções aprovadas: entregue as peças}}",
+        "detail": "{detail}",
+        "hint": "Entregue as peças para a administradora"
+      },
+      "staleStock": {
+        "title": "{subject}",
+        "titleMany": "{count, plural, one {# peça com você} other {# peças com você}} há mais de 30 dias",
+        "detail": "{detail}",
+        "hint": "Que tal oferecer para as suas clientes?"
+      }
+    }
+  },
+  "SidebarResize": {
+    "label": "Redimensionar o menu lateral",
+    "hint": "Arraste ou use as setas. Duplo clique volta ao tamanho padrão."
   }
 }
