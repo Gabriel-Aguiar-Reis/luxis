@@ -45,6 +45,7 @@ import { InventoryCaslRule } from '@/shared/infra/auth/casl/rules/inventory.rule
 import { PasswordResetRequestCaslRule } from '@/shared/infra/auth/casl/rules/password-reset-request.rules'
 import { SiteSettingsModule } from '@/modules/site-settings/site-settings.module'
 import { SiteSettingsCaslRule } from '@/shared/infra/auth/casl/rules/site-settings.rules'
+import { CatalogModule } from '@/modules/catalog/catalog.module'
 import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.filter'
 
 @Module({
@@ -105,7 +106,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     forwardRef(() => SeedsModule),
     forwardRef(() => AdminKpiModule),
     forwardRef(() => ResellerKpiModule),
-    forwardRef(() => SiteSettingsModule)
+    forwardRef(() => SiteSettingsModule),
+    CatalogModule
   ],
   controllers: [AppController],
   providers: [
