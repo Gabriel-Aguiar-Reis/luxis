@@ -83,18 +83,24 @@ describe('catálogo público: regras de visibilidade', () => {
     expect(await slugs()).toEqual([])
   })
 
-  it('modelo inativo/arquivado fica fora', async () => {
+  it('modelo arquivado fica fora', async () => {
     await addModel(ds, {
       categoryId: cat,
       slug: 'arquivado',
       status: ProductModelStatus.ARCHIVED
     })
+    expect(await slugs()).toEqual([])
+  })
+
+  // USED = modelo que já recebeu peças (lote/entrada o põe nesse estado): é o
+  // caso normal de quem tem estoque e DEVE aparecer no catálogo.
+  it('modelo USED (já recebeu peças) aparece', async () => {
     await addModel(ds, {
       categoryId: cat,
       slug: 'usado',
       status: ProductModelStatus.USED
     })
-    expect(await slugs()).toEqual([])
+    expect(await slugs()).toEqual(['usado'])
   })
 
   it('categoria inativa esconde seus modelos', async () => {

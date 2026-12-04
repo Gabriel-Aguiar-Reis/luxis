@@ -22,6 +22,12 @@ export const CATALOG_AVAILABLE_STATUSES = [
   ProductStatus.ASSIGNED
 ]
 
+/** Estados de modelo que o site pode mostrar (ARCHIVED fica de fora). */
+export const CATALOG_VISIBLE_MODEL_STATUSES = [
+  ProductModelStatus.ACTIVE,
+  ProductModelStatus.USED
+]
+
 /** Limite de segurança para a rota de categorias (nunca lista inteira). */
 const MAX_CATEGORIES = 100
 
@@ -67,8 +73,10 @@ export class CatalogTypeOrmQueryRepository implements CatalogQueryRepository {
         // NULL <= :now é NULL (falso): o IS NOT NULL é implícito e o Postgres ainda
         // casa o índice parcial IDX_product_models_published_at.
         .where('pm.published_at <= :now', { now: new Date() })
-        .andWhere('pm.status = :modelStatus', {
-          modelStatus: ProductModelStatus.ACTIVE
+        // USED = modelo que já recebeu peças (o estado normal de quem tem estoque);
+        // só ARCHIVED sai do catálogo.
+        .andWhere('pm.status IN (:...modelStatuses)', {
+          modelStatuses: CATALOG_VISIBLE_MODEL_STATUSES
         })
         .andWhere('c.status = :categoryStatus', {
           categoryStatus: CategoryStatus.ACTIVE
