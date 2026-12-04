@@ -31,14 +31,14 @@ STATUS: IN_PROGRESS
 | ID | Tarefa | Tier | Status | Branch / commit | Notas |
 |---|---|---|---|---|---|
 | 0.0 | Preflight: commitar docs, ferramentas, `.gitignore`, linha de base | O (+H) | DONE | `feat/institucional-catalogo-aws` | Linha de base medida; `.github` → `.github/instructions` no `.gitignore` |
-| 0.1 | Esqueleto Terraform e bootstrap do estado | S | IN_PROGRESS (2026-12-04) | | |
+| 0.1 | Esqueleto Terraform e bootstrap do estado | S | DONE | merge 822b535 | `infra/` com bootstrap (estado S3 + OIDC), perfis `free`/`standard`, módulo `base` (ECR, logs, SSM), `free-guard.sh` com teste 3/3; fmt/validate/tflint verdes; checkov 65 ok, 0 falhas, 10 skips justificados |
 | 0.2 | Módulo `network` (sem NAT) | S | PENDING | | |
 | 0.3 | Módulo `database` (RDS) | S+O | PENDING | | |
 | 0.4 | Backend na AWS (Dockerfile, ECR, ECS, ALB, migração avulsa) | S+O | IN_PROGRESS (2026-12-04) | Dockerfile: merge 814cc82 | Imagem builda (730 MB, 138 MB comprimida), `/health` 200 em produção contra Postgres com SSL; migração por `npm run prod:migration:run`. Falta o módulo `backend` (INFRA-B). Achado: produção usa `DATABASE_URL` com `rejectUnauthorized: false` (sem validar o CA do RDS) → tratar na 0.11 |
 | 0.5 | Hospedagem dos front-ends (Amplify; risco R1) | S | PENDING | | |
-| 0.6 | E-mail (SES) e `EmailService` com adaptadores | S | IN_PROGRESS (2026-12-04) | backend: merge d04c7e7 | Backend pronto (porta `EmailSender`: ses/mailersend/log; 249 testes; texto H3 em OPERATIONS.md). Falta o módulo Terraform `email` (no lote INFRA-A) |
+| 0.6 | E-mail (SES) e `EmailService` com adaptadores | S | DONE | backend d04c7e7; infra 822b535 | Porta `EmailSender` + módulo Terraform `email` (identidades de teste, configuration set, política `luxis-ses-send`); texto do H3 em `docs/OPERATIONS.md` |
 | 0.7 | DNS (Route 53) | S | PENDING | | |
-| 0.8 | Cognito (user pool de clientes) | S+O | IN_PROGRESS (2026-12-04) | | |
+| 0.8 | Cognito (user pool de clientes) | S+O | DONE | merge 822b535 | Módulo `auth` conforme ADR; textos do código de verificação com a marca pública. Aplicação real na 0.12 |
 | 0.9 | Alertas e orçamento | S | PENDING | | |
 | 0.10 | CI/CD (GitHub Actions, OIDC) | S | PENDING | | |
 | 0.11 | Configuração, `.env.example` e runbook | S + H | PENDING | | |

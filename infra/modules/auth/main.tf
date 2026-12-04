@@ -62,8 +62,8 @@ resource "aws_cognito_user_pool" "customers" {
 
   verification_message_template {
     default_email_option = "CONFIRM_WITH_CODE"
-    email_subject        = "Luxis: seu código de verificação"
-    email_message        = "Seu código de verificação do Luxis é {####}."
+    email_subject        = "Preciosas Semijoias: seu código de verificação"
+    email_message        = "Seu código de verificação da Preciosas Semijoias é {####}."
   }
 
   admin_create_user_config {
