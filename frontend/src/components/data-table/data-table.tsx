@@ -69,6 +69,7 @@ import {
 } from '@/components/data-table/features'
 import {
   DataTableColumnHeader,
+  headerAriaSort,
   moveColumn
 } from '@/components/data-table/data-table-column-header'
 import {
@@ -668,6 +669,7 @@ export function DataTable<TData extends RowData>({
         key={header.id}
         data-column-id={column.id}
         colSpan={header.colSpan}
+        aria-sort={headerAriaSort(column)}
         style={pinnedStyle(column)}
         onDragOver={
           dragColumn && canDrag
