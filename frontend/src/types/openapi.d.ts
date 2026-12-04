@@ -2085,6 +2085,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/v1/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List published catalog items (paginated) */
+        get: operations["listPublicCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/v1/catalog/featured": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List featured catalog items */
+        get: operations["listPublicCatalogFeatured"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/v1/catalog/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a catalog item by slug */
+        get: operations["getPublicCatalogItem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/v1/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List categories that have visible catalog items */
+        get: operations["listPublicCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/": {
         parameters: {
             query?: never;
@@ -4847,6 +4915,41 @@ export interface components {
              * @example Preciosas Semijoias
              */
             businessName: string;
+        };
+        PublicCatalogCategoryDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example Brincos */
+            name: string;
+        };
+        PublicCatalogImageDto: {
+            /** @example https://res.cloudinary.com/x/a.jpg */
+            url: string;
+            /** @example Brinco de pérola */
+            alt: string | null;
+        };
+        PublicCatalogItemDto: {
+            /** @example brinco-perola */
+            slug: string;
+            name: string;
+            description: string | null;
+            /**
+             * @description Preço sugerido como string decimal com 2 casas
+             * @example 89.90
+             */
+            price: string;
+            category: components["schemas"]["PublicCatalogCategoryDto"];
+            /** @description Ordenadas; a primeira é a principal */
+            images: components["schemas"]["PublicCatalogImageDto"][];
+            /** @description Sempre true (o catálogo só lista o que há para vender); sem quantidade */
+            available: boolean;
+            featured: boolean;
+        };
+        PublicCatalogPageDto: {
+            items: components["schemas"]["PublicCatalogItemDto"][];
+            total: number;
+            page: number;
+            limit: number;
         };
     };
     responses: never;
@@ -10684,6 +10787,100 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicSiteSettingsDto"];
+                };
+            };
+        };
+    };
+    listPublicCatalog: {
+        parameters: {
+            query?: {
+                /** @description Id da categoria (as categorias não têm slug) */
+                category?: string;
+                /** @description Busca por nome ou descrição (máx. 80 caracteres) */
+                q?: string;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCatalogPageDto"];
+                };
+            };
+        };
+    };
+    listPublicCatalogFeatured: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCatalogItemDto"][];
+                };
+            };
+        };
+    };
+    getPublicCatalogItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCatalogItemDto"];
+                };
+            };
+            /** @description Not published or unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listPublicCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCatalogCategoryDto"][];
                 };
             };
         };
