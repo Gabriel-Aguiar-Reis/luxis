@@ -9,7 +9,6 @@ import {
   Truck,
   Undo2
 } from 'lucide-react'
-import { AdminDashboard } from '@/components/dashboard/admin-dashboard'
 import { GettingStartedButton } from '@/components/dashboard/getting-started-button'
 import { HeaderActions } from '@/components/layout/page-shell'
 import { Button } from '@/components/ui/button'
@@ -81,7 +80,6 @@ export function AdminHome() {
       <HeaderActions>
         <GettingStartedButton />
       </HeaderActions>
-      <AdminDashboard />
     </>
   )
 }
