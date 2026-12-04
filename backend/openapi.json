@@ -7815,6 +7815,105 @@
         ]
       }
     },
+    "/site-settings": {
+      "get": {
+        "operationId": "getSiteSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Site settings returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettings"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get site settings",
+        "tags": [
+          "Site settings"
+        ]
+      },
+      "patch": {
+        "operationId": "updateSiteSettings",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSiteSettingsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Site settings updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SiteSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update site settings",
+        "tags": [
+          "Site settings"
+        ]
+      }
+    },
+    "/public/v1/site-settings": {
+      "get": {
+        "operationId": "getPublicSiteSettings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Public site settings returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicSiteSettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get public site settings",
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/": {
       "get": {
         "operationId": "App_root",
@@ -12694,6 +12793,104 @@
         },
         "required": [
           "totalValue"
+        ]
+      },
+      "SiteSettings": {
+        "type": "object",
+        "properties": {
+          "adminWhatsapp": {
+            "type": "string",
+            "description": "WhatsApp da administradora (DDI 55 + DDD + número)",
+            "example": "5511987654321"
+          },
+          "radiusKm": {
+            "type": "number",
+            "description": "Raio de busca de revendedoras, em km",
+            "example": 30
+          },
+          "tieBandKm": {
+            "type": "number",
+            "description": "Faixa de empate entre revendedoras, em km",
+            "example": 1
+          },
+          "instagramUrl": {
+            "type": "string",
+            "description": "URL do Instagram da marca",
+            "example": "https://www.instagram.com/preciosastt_semijoias/"
+          },
+          "businessName": {
+            "type": "string",
+            "description": "Nome comercial exibido no site",
+            "example": "Preciosas Semijoias"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "Última atualização",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "adminWhatsapp",
+          "radiusKm",
+          "tieBandKm",
+          "instagramUrl",
+          "businessName",
+          "updatedAt"
+        ]
+      },
+      "UpdateSiteSettingsDto": {
+        "type": "object",
+        "properties": {
+          "adminWhatsapp": {
+            "type": "string",
+            "description": "WhatsApp da administradora: só dígitos, 12 a 13 (DDI 55)",
+            "example": "5511987654321"
+          },
+          "instagramUrl": {
+            "type": "string",
+            "description": "URL https do Instagram",
+            "example": "https://www.instagram.com/preciosastt_semijoias/"
+          },
+          "businessName": {
+            "type": "string",
+            "description": "Nome comercial (2 a 80 caracteres)",
+            "example": "Preciosas Semijoias"
+          },
+          "radiusKm": {
+            "type": "number",
+            "description": "Raio de busca em km (1 a 500)",
+            "example": 30
+          },
+          "tieBandKm": {
+            "type": "number",
+            "description": "Faixa de empate em km (0 a 50)",
+            "example": 1
+          }
+        }
+      },
+      "PublicSiteSettingsDto": {
+        "type": "object",
+        "properties": {
+          "adminWhatsapp": {
+            "type": "string",
+            "description": "WhatsApp da administradora (DDI 55 + DDD + número)",
+            "example": "5511987654321"
+          },
+          "instagramUrl": {
+            "type": "string",
+            "description": "URL do Instagram da marca",
+            "example": "https://www.instagram.com/preciosastt_semijoias/"
+          },
+          "businessName": {
+            "type": "string",
+            "description": "Nome comercial exibido no site",
+            "example": "Preciosas Semijoias"
+          }
+        },
+        "required": [
+          "adminWhatsapp",
+          "instagramUrl",
+          "businessName"
         ]
       }
     }
