@@ -115,6 +115,7 @@ export function KpiStrip({
       </HeaderActions>
       <section
         id={regionId}
+        data-tour-id="kpis"
         aria-label={t('stripLabel')}
         inert={collapsed}
         className={cn(
