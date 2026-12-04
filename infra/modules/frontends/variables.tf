@@ -1,7 +1,121 @@
-# Preenchido na tarefa 0.5
-# tflint-ignore: terraform_unused_declarations
 variable "name_prefix" {
   description = "Prefixo dos recursos."
   type        = string
   default     = "luxis"
+}
+
+variable "frontend_hosting" {
+  description = "Hospedagem dos front-ends: \"amplify\" (Amplify Hosting SSR) ou \"ecs\" (plano B do risco R1: contêineres no cluster do backend, regras por host no ALB)."
+  type        = string
+  default     = "ecs"
+
+  validation {
+    condition     = contains(["amplify", "ecs"], var.frontend_hosting)
+    error_message = "frontend_hosting deve ser \"amplify\" ou \"ecs\"."
+  }
+}
+
+variable "site_enabled" {
+  description = "Cria também o site institucional (luxis-site)."
+  type        = bool
+  default     = false
+}
+
+variable "domain_name" {
+  description = "Domínio do projeto (admin em app.<dominio>, site no apex e www). No modo ecs, vazio não cria os serviços (sem host não há regra de roteamento)."
+  type        = string
+  default     = ""
+}
+
+variable "backend_url" {
+  description = "URL pública do backend (BACKEND_URL / NEXT_PUBLIC_API_URL)."
+  type        = string
+  default     = ""
+}
+
+# ------------------------------------------------------------ Amplify
+variable "github_repository" {
+  description = "Repositório GitHub (dono/nome) conectado ao Amplify."
+  type        = string
+  default     = "Gabriel-Aguiar-Reis/luxis"
+}
+
+variable "github_access_token" {
+  description = "Token do GitHub para o Amplify. Sensível; entra fora do repositório (TF_VAR_github_access_token ou tfvars local ignorado pelo git). Vazio: o app é criado sem conexão com o repositório."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "branch_name" {
+  description = "Branch implantada pelo Amplify."
+  type        = string
+  default     = "main"
+}
+
+variable "enable_auto_build" {
+  description = "Build automático a cada push na branch (desligado até decisão)."
+  type        = bool
+  default     = false
+}
+
+# ------------------------------------------------------------ ECS (plano B)
+variable "cluster_arn" {
+  description = "ARN do cluster ECS (módulo backend)."
+  type        = string
+  default     = ""
+}
+
+variable "listener_arn" {
+  description = "Listener do ALB onde entram as regras por host."
+  type        = string
+  default     = ""
+}
+
+variable "vpc_id" {
+  description = "ID da VPC."
+  type        = string
+  default     = ""
+}
+
+variable "public_subnet_ids" {
+  description = "Subnets públicas das tarefas."
+  type        = list(string)
+  default     = []
+}
+
+variable "app_security_group_id" {
+  description = "SG das tarefas (porta app_port só a partir do ALB)."
+  type        = string
+  default     = ""
+}
+
+variable "app_port" {
+  description = "Porta dos contêineres Next.js."
+  type        = number
+  default     = 3000
+}
+
+variable "image_tag" {
+  description = "Tag das imagens dos front-ends."
+  type        = string
+  default     = "bootstrap"
+}
+
+variable "log_retention_days" {
+  description = "Retenção dos logs dos front-ends, em dias."
+  type        = number
+  default     = 30
+}
+
+variable "cpu" {
+  description = "CPU de cada tarefa de front-end."
+  type        = number
+  default     = 256
+}
+
+variable "memory" {
+  description = "Memória de cada tarefa de front-end (MB)."
+  type        = number
+  default     = 512
 }
