@@ -12,6 +12,29 @@ vi.mock('next-intl', () => ({
 vi.mock('@/components/layout/page-shell', () => ({
   HeaderActions: ({ children }: { children: React.ReactNode }) => children
 }))
+vi.mock('@/components/layout/header-menu', () => ({
+  HeaderMenuItem: ({
+    label,
+    onSelect,
+    closeOnSelect = true,
+    trailing
+  }: {
+    label: string
+    onSelect?: () => void
+    closeOnSelect?: boolean
+    trailing?: React.ReactNode
+  }) => (
+    <button
+      aria-hidden="true"
+      data-testid="menu-item"
+      data-close={String(closeOnSelect)}
+      onClick={onSelect}
+    >
+      {label}
+      {trailing}
+    </button>
+  )
+}))
 
 function renderStrip() {
   return render(
@@ -41,6 +64,15 @@ function renderStrip() {
 
 describe('KpiStrip', () => {
   beforeEach(() => window.localStorage.clear())
+
+  it('oferece o toggle também como item do menu, sem fechar o drawer', () => {
+    renderStrip()
+    const item = screen.getByTestId('menu-item')
+    expect(item.getAttribute('data-close')).toBe('false')
+    expect(item.textContent).toContain('stripLabel')
+    fireEvent.click(item)
+    expect(window.localStorage.getItem('luxis:kpis:collapsed:test')).toBe('1')
+  })
 
   it('mostra os cards e recolhe lembrando a escolha da tela', () => {
     const { unmount } = renderStrip()

@@ -23,6 +23,7 @@ import {
 import { useTheme } from '@/components/theme-provider'
 import { Link } from '@/lib/i18n/navigation'
 import { useCommandMenu } from '@/components/layout/command-menu'
+import { HeaderMenu, HeaderMenuProvider } from '@/components/layout/header-menu'
 import type { PageArea } from '@/components/layout/page-index'
 import { NotificationBell } from '@/components/notifications/notification-center'
 import {
@@ -138,55 +139,64 @@ export function PageShell({
 
   return (
     <HeaderSlotContext.Provider value={slot}>
-      <div className="flex h-full min-h-0 flex-col">
-        <header className="bg-background/80 sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b px-3 backdrop-blur md:px-4">
-          <SidebarTrigger className="-ml-1 shrink-0" />
-          <Separator
-            orientation="vertical"
-            className="mx-1 h-4 data-[orientation=vertical]:self-center!"
-          />
-          {backHref && (
-            <Button
-              asChild
-              variant="ghost"
-              size="icon-sm"
-              aria-label={tCommon('back')}
-              className="shrink-0"
-            >
-              <Link href={backHref as '/home'}>
-                <ArrowLeft />
-              </Link>
-            </Button>
-          )}
-          <h1 className="min-w-0 truncate text-base font-semibold tracking-tight md:text-lg">
-            {title}
-          </h1>
-          <div className="flex min-w-0 flex-1 justify-end md:justify-center md:px-4">
-            <SearchButton />
-          </div>
-          <div className="flex shrink-0 items-center gap-1">
-            {helpTopic && (
-              <BusinessRulesHelp topic={helpTopic} variant="icon" />
+      <HeaderMenuProvider>
+        <div className="flex h-full min-h-0 flex-col">
+          <header className="bg-background/80 sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b px-3 backdrop-blur md:px-4">
+            <SidebarTrigger className="-ml-1 shrink-0" />
+            <Separator
+              orientation="vertical"
+              className="mx-1 h-4 data-[orientation=vertical]:self-center!"
+            />
+            {backHref && (
+              <Button
+                asChild
+                variant="ghost"
+                size="icon-sm"
+                aria-label={tCommon('back')}
+                className="shrink-0"
+              >
+                <Link href={backHref as '/home'}>
+                  <ArrowLeft />
+                </Link>
+              </Button>
             )}
-            <ThemeButton />
-            <NotificationBell area={area} />
-          </div>
+            <h1 className="min-w-0 truncate text-base font-semibold tracking-tight md:text-lg">
+              {title}
+            </h1>
+            <div className="flex min-w-0 flex-1 justify-end md:justify-center md:px-4">
+              <SearchButton />
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
+              {helpTopic && (
+                <BusinessRulesHelp
+                  topic={helpTopic}
+                  variant="icon"
+                  className="hidden md:inline-flex"
+                />
+              )}
+              <ThemeButton />
+              <div className="hidden md:flex">
+                <NotificationBell area={area} />
+              </div>
+              <HeaderMenu area={area} helpTopic={helpTopic} />
+            </div>
+            <div
+              ref={setSlot}
+              className={cn('flex shrink-0 items-center gap-2', 'empty:hidden')}
+            />
+          </header>
           <div
-            ref={setSlot}
-            className={cn('flex shrink-0 items-center gap-2', 'empty:hidden')}
-          />
-        </header>
-        <div
-          className={cn(
-            'min-h-0 flex-1',
-            mode === 'scroll'
-              ? 'scrollbar-thin overflow-y-auto'
-              : 'flex flex-col overflow-hidden'
-          )}
-        >
-          {children}
+            className={cn(
+              'min-h-0 flex-1',
+              mode === 'scroll'
+                ? 'scrollbar-thin overflow-y-auto'
+                : 'flex flex-col overflow-hidden'
+            )}
+          >
+            {children}
+          </div>
         </div>
-      </div>
+      </HeaderMenuProvider>
     </HeaderSlotContext.Provider>
   )
 }

@@ -170,7 +170,13 @@ export function NotificationBell({ area }: { area: AttentionArea }) {
 }
 
 /** As mesmas notificações em página inteira (visualização da tela inicial). */
-export function NotificationsPanel({ area }: { area: AttentionArea }) {
+export function NotificationsPanel({
+  area,
+  onNavigate
+}: {
+  area: AttentionArea
+  onNavigate?: () => void
+}) {
   const center = useNotificationCenter(area)
   return (
     <div className="flex flex-col gap-3">
@@ -185,7 +191,10 @@ export function NotificationsPanel({ area }: { area: AttentionArea }) {
           area={area}
           notifications={center.visible}
           isRead={center.isRead}
-          onOpen={(n) => center.markRead([n])}
+          onOpen={(n) => {
+            center.markRead([n])
+            onNavigate?.()
+          }}
           onMarkRead={(n) => center.markRead([n])}
           onDismiss={(n) => center.dismiss([n])}
         />

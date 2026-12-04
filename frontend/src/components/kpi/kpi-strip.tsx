@@ -17,6 +17,7 @@ import {
   TooltipContent,
   TooltipTrigger
 } from '@/components/ui/tooltip'
+import { HeaderMenuItem } from '@/components/layout/header-menu'
 import { HeaderActions } from '@/components/layout/page-shell'
 import { KpiStripContext } from '@/components/kpi/kpi'
 
@@ -109,7 +110,7 @@ export function KpiStrip({
               aria-controls={regionId}
               data-state={collapsed ? 'off' : 'on'}
               onClick={() => setCollapsed(!collapsed)}
-              className="text-muted-foreground data-[state=on]:text-primary"
+              className="text-muted-foreground data-[state=on]:text-primary hidden md:inline-flex"
             >
               <ChartColumnBig />
             </Button>
@@ -117,6 +118,13 @@ export function KpiStrip({
           <TooltipContent>{label}</TooltipContent>
         </Tooltip>
       </HeaderActions>
+      <HeaderMenuItem
+        icon={ChartColumnBig}
+        label={t('stripLabel')}
+        closeOnSelect={false}
+        onSelect={() => setCollapsed(!collapsed)}
+        checked={!collapsed}
+      />
       <section
         id={regionId}
         data-tour-id="kpis"
