@@ -1051,139 +1051,143 @@
     }
   },
   "Onboarding": {
-    "welcome": {
-      "title": "Welcome to Luxis! ✨",
-      "description": "We're glad to have you here! Let's take a quick tour of the main features of the inventory management system."
-    },
-    "inventory": {
-      "title": "Manage Your Inventory",
-      "description": "Control all your products, batches and movements in one place. Get full visibility of your inventory in real time."
-    },
-    "customers": {
-      "title": "Customers & Portfolio",
-      "description": "Manage your customers, track sales history and keep your portfolio organized with ease."
-    },
-    "sales": {
-      "title": "Sales & Reports",
-      "description": "Record sales, issue shipments and track your business performance with detailed reports and real-time KPIs."
-    },
-    "dashboard": {
-      "title": "Intuitive Dashboard",
-      "description": "View important metrics, charts and performance indicators. Everything you need to make informed decisions."
-    },
-    "step": "Step",
-    "of": "of",
     "next": "Next",
     "previous": "Back",
     "getStarted": "Finish",
-    "skip": "Skip tour",
-    "welcomeTitle": "Welcome to Luxis",
-    "progress": "Step {current} of {total}",
-    "helpHint": "You can replay this tour at any time in Help.",
+    "skip": "Skip",
+    "start": "Start the tour",
+    "later": "Not now",
+    "progress": "{current} of {total}",
+    "helpHint": "To see the tour again, open Help or Settings.",
     "admin": {
       "label": "Administrator",
-      "steps": [
-        {
-          "title": "1. Registrations",
-          "description": "Start by registering the supplier. Category and model (with a photo) are created while registering the batch, and reused afterwards. Later, fix whatever you need in Models and categories.",
-          "action": "Open Suppliers",
-          "href": "/home/suppliers"
+      "steps": {
+        "welcome": {
+          "title": "Welcome to Luxis",
+          "description": "In one minute you will see where each stage lives, from registering a supplier to a reseller's sale."
         },
-        {
-          "title": "2. Batch",
-          "description": "When the pieces arrive from the supplier, register the batch. On save, the system creates each piece with a serial number and leaves all of them in stock.",
-          "action": "Open Batches",
-          "href": "/home/batches"
+        "kpis": {
+          "title": "Your dashboard",
+          "description": "The indicators show how the business is doing in the period: sales, stock and what is pending."
         },
-        {
-          "title": "3. Shipment (romaneio)",
-          "description": "A shipment (romaneio) sends pieces to the reseller. Create it, approve it and, when the pieces arrive, mark it as Delivered: at that moment they enter the reseller's stock.",
-          "action": "Open Shipments",
-          "href": "/home/shipments"
+        "suppliers": {
+          "title": "Start with the supplier",
+          "description": "Register the supplier first. You create the category and model while registering the batch."
         },
-        {
-          "title": "4. Sales",
-          "description": "The reseller registers the sale and confirms it. Only after confirmation does the sale reduce her stock. If it is in installments, follow them until the sale is Paid.",
-          "action": "Open Sales",
-          "href": "/home/sales"
+        "batches": {
+          "title": "Register the batch",
+          "description": "When the pieces arrive, register the batch: each piece gets a serial number and goes into stock."
         },
-        {
-          "title": "5. Returns and transfers",
-          "description": "Completing a return sends the pieces back to central stock. Completing a transfer moves the piece from one reseller's stock to another's. In doubt, open Help in the menu: it has step by step guides and the meaning of each status.",
-          "action": "Open Help",
-          "href": "/home/help"
+        "shipments": {
+          "title": "Send with a shipment",
+          "description": "Create and approve the shipment. Once marked Delivered, the pieces enter the reseller's stock."
+        },
+        "sales": {
+          "title": "Follow the sales",
+          "description": "A sale only reduces stock after the reseller confirms it. Installment sales become Paid on the last installment."
+        },
+        "returns": {
+          "title": "Returns and transfers",
+          "description": "A return brings pieces back to central stock. A transfer moves a piece from one reseller to another."
+        },
+        "search": {
+          "title": "Find anything with search",
+          "description": "Look up screens and actions by name. On a computer, press ⌘K or Ctrl+K."
+        },
+        "notifications": {
+          "title": "Notifications",
+          "description": "The bell gathers what needs your attention, such as pending sign-ups and shipments."
+        },
+        "done": {
+          "title": "All set!",
+          "description": "Start by registering your first supplier. If you get stuck, Help in the menu has step-by-step guides.",
+          "cta": "Register supplier"
         }
-      ]
+      }
     },
     "assistant": {
       "label": "Support",
-      "steps": [
-        {
-          "title": "1. Your role",
-          "description": "Support views almost everything and helps the resellers. You edit models and products, but do not create batches, shipments or sales, and do not approve sign-ups: that is the administrator's job.",
-          "action": "See what support can do",
-          "href": "/home/help#how-to"
+      "steps": {
+        "welcome": {
+          "title": "Welcome to support",
+          "description": "You can view almost everything and help resellers. Creating batches, shipments and sales and approving sign-ups is up to the administrator."
         },
-        {
-          "title": "2. Registrations and batches",
-          "description": "Supplier, model and batch are the base: the batch creates the pieces in stock. You view suppliers and batches and can edit models (name, photo and price) and products.",
-          "action": "Open Models and categories",
-          "href": "/home/models"
+        "models": {
+          "title": "Models and products",
+          "description": "Here you edit model names, photos and prices. Suppliers and batches are read-only."
         },
-        {
-          "title": "3. Shipments and sales",
-          "description": "A shipment (romaneio) sends pieces to the reseller; when marked as Delivered, the pieces enter her stock. A sale only reduces stock after the reseller confirms it.",
-          "action": "Open Shipments",
-          "href": "/home/shipments"
+        "shipments": {
+          "title": "Shipments",
+          "description": "A shipment sends pieces out. When it is marked Delivered, the pieces enter the reseller's stock."
         },
-        {
-          "title": "4. Returns and transfers",
-          "description": "A return brings pieces back to central stock. A transfer passes a piece from one reseller to another. You follow the progress and tell the administrator when something needs action.",
-          "action": "Open Returns",
-          "href": "/home/returns"
+        "returns": {
+          "title": "Returns and transfers",
+          "description": "Follow their progress and let the administrator know when something needs action."
         },
-        {
-          "title": "5. Where to find help",
-          "description": "In Help you find the full flow, the step by step for tasks, the meaning of statuses and how to help a reseller who forgot her password.",
-          "action": "Open Help",
-          "href": "/home/help"
+        "search": {
+          "title": "Find anything with search",
+          "description": "Look up screens and actions by name. On a computer, press ⌘K or Ctrl+K."
+        },
+        "notifications": {
+          "title": "Notifications",
+          "description": "The bell gathers the day's alerts. Open it to see what changed and what needs action."
+        },
+        "help": {
+          "title": "Help is always at hand",
+          "description": "The full flow, what each status means and how to help someone who forgot their password."
+        },
+        "done": {
+          "title": "All set!",
+          "description": "Want to see the full flow before you start? Help has everything in one place.",
+          "cta": "Open Help"
         }
-      ]
+      }
     },
     "reseller": {
       "label": "Reseller",
-      "steps": [
-        {
-          "title": "1. Your stock",
-          "description": "Pieces reach you through a shipment (romaneio, the sending of pieces to you). When the store marks the shipment as Delivered, the pieces show up in Stock.",
-          "action": "Open Stock",
-          "href": "/my-space/inventory"
+      "steps": {
+        "welcome": {
+          "title": "Welcome to Luxis",
+          "description": "In one minute you will see how to receive pieces, sell and track payments."
         },
-        {
-          "title": "2. Customers",
-          "description": "Register your customers with name and phone. That way you pick the customer when selling, without typing everything again.",
-          "action": "Open Customers",
-          "href": "/my-space/customers"
+        "kpis": {
+          "title": "Your dashboard",
+          "description": "Your numbers for the period: sales, average ticket and pieces in stock."
         },
-        {
-          "title": "3. Register a sale",
-          "description": "Pick the customer, the pieces and the payment method and save. Then CONFIRM the sale: it only reduces your stock after it is confirmed.",
-          "action": "Open Sales",
-          "href": "/my-space/sales"
+        "inventory": {
+          "title": "Your stock",
+          "description": "Pieces arrive through a shipment. When the store marks it Delivered, they show up here."
         },
-        {
-          "title": "4. Installments",
-          "description": "If the sale is in installments, mark each installment as paid when the customer pays. When all are paid, the sale becomes Paid.",
-          "action": "Open Sales",
-          "href": "/my-space/sales"
+        "customers": {
+          "title": "Your customers",
+          "description": "Register name and phone once and pick the customer when you sell."
         },
-        {
-          "title": "5. Return or transfer pieces",
-          "description": "To send pieces back to the store, open Returns. To pass a piece to another reseller, open Transfers. In doubt, open Help: it has the step by step for everything.",
-          "action": "Open Help",
-          "href": "/my-space/help"
+        "sales": {
+          "title": "Register and confirm",
+          "description": "Choose the customer, pieces and payment and save. A sale only reduces your stock after it is confirmed."
+        },
+        "installments": {
+          "title": "Installments",
+          "description": "Installment sale? Mark each installment as paid. When the last one is paid, the sale becomes Paid."
+        },
+        "returns": {
+          "title": "Return or transfer",
+          "description": "Return pieces to the store in Returns or pass a piece to another reseller in Transfers."
+        },
+        "notifications": {
+          "title": "Notifications",
+          "description": "The bell lets you know when something changes for you, such as a shipment on its way."
+        },
+        "help": {
+          "title": "Not sure? Help",
+          "description": "Step-by-step guides for each task and what each status means."
+        },
+        "done": {
+          "title": "All set!",
+          "description": "How about registering your first sale now?",
+          "cta": "Register sale"
         }
-      ]
+      }
     },
     "settingsTitle": "First-access tour",
     "settingsDescription": "Review the quick walkthrough of the system.",

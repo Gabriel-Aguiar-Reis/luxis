@@ -12,16 +12,20 @@ import { useOnboarding } from './onboarding-provider'
 import { useTranslations } from 'next-intl'
 import { Sparkles } from 'lucide-react'
 import { toast } from 'sonner'
+import { useRouter } from '@/lib/i18n/navigation'
 
 export function OnboardingSettings() {
   const { startOnboarding, isOnboardingComplete, role } = useOnboarding()
   const t = useTranslations('Onboarding')
+  const router = useRouter()
 
   if (!role) return null
 
+  // O tour aponta para o painel (indicadores, busca, menu): começa por lá.
   const handleStartOnboarding = () => {
     startOnboarding()
     toast.success(t('restarted'))
+    router.push(role === 'RESELLER' ? '/my-space' : '/home')
   }
 
   return (

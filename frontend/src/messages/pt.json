@@ -1051,139 +1051,143 @@
     }
   },
   "Onboarding": {
-    "welcome": {
-      "title": "Bem-vindo ao Luxis! ✨",
-      "description": "Estamos felizes em ter você aqui! Vamos fazer um tour rápido pelas principais funcionalidades do sistema de gestão de estoque."
-    },
-    "inventory": {
-      "title": "Gerencie seu Estoque",
-      "description": "Controle todos os seus produtos, lotes e movimentações em um só lugar. Tenha visibilidade completa do seu inventário em tempo real."
-    },
-    "customers": {
-      "title": "Clientes e Portfólio",
-      "description": "Gerencie seus clientes, acompanhe o histórico de vendas e mantenha seu portfólio organizado com facilidade."
-    },
-    "sales": {
-      "title": "Vendas e Relatórios",
-      "description": "Registre vendas, emita romaneios e acompanhe o desempenho do seu negócio com relatórios detalhados e KPIs em tempo real."
-    },
-    "dashboard": {
-      "title": "Dashboard Intuitivo",
-      "description": "Visualize métricas importantes, gráficos e indicadores de desempenho. Tudo que você precisa para tomar decisões informadas."
-    },
-    "step": "Passo",
-    "of": "de",
     "next": "Próximo",
     "previous": "Voltar",
     "getStarted": "Concluir",
-    "skip": "Pular tour",
-    "welcomeTitle": "Bem-vinda ao Luxis",
-    "progress": "Passo {current} de {total}",
-    "helpHint": "Você pode rever este tour a qualquer momento em Ajuda.",
+    "skip": "Pular",
+    "start": "Começar o tour",
+    "later": "Agora não",
+    "progress": "{current} de {total}",
+    "helpHint": "Para rever o tour, abra Ajuda ou Configurações.",
     "admin": {
       "label": "Administradora",
-      "steps": [
-        {
-          "title": "1. Cadastros",
-          "description": "Comece cadastrando o fornecedor. Categoria e modelo (com foto) você cria na hora de registrar o lote, e reaproveita nos próximos. Depois, corrija o que precisar em Modelos e categorias.",
-          "action": "Abrir Fornecedores",
-          "href": "/home/suppliers"
+      "steps": {
+        "welcome": {
+          "title": "Bem-vinda ao Luxis",
+          "description": "Em 1 minuto você vê onde fica cada etapa, do cadastro do fornecedor à venda da revendedora."
         },
-        {
-          "title": "2. Lote",
-          "description": "Quando as peças chegarem do fornecedor, registre o lote. Ao salvar, o sistema cria cada peça com número de série e deixa todas em estoque.",
-          "action": "Abrir Lotes",
-          "href": "/home/batches"
+        "kpis": {
+          "title": "Seu painel",
+          "description": "Os indicadores mostram como está o negócio no período: vendas, estoque e o que está pendente."
         },
-        {
-          "title": "3. Romaneio",
-          "description": "Romaneio é o envio de peças para a revendedora. Crie o romaneio, aprove e, quando as peças chegarem, marque como Entregue: nesse momento elas entram no estoque da revendedora.",
-          "action": "Abrir Romaneios",
-          "href": "/home/shipments"
+        "suppliers": {
+          "title": "Comece pelo fornecedor",
+          "description": "Cadastre o fornecedor primeiro. Categoria e modelo você cria na hora de registrar o lote."
         },
-        {
-          "title": "4. Vendas",
-          "description": "A revendedora registra a venda e a confirma. Só depois de confirmada a venda baixa o estoque dela. Se for parcelada, acompanhe as parcelas até a venda ficar Paga.",
-          "action": "Abrir Vendas",
-          "href": "/home/sales"
+        "batches": {
+          "title": "Registre o lote",
+          "description": "Quando as peças chegarem, registre o lote: cada peça ganha número de série e entra no estoque."
         },
-        {
-          "title": "5. Devoluções e transferências",
-          "description": "Ao concluir uma devolução, as peças voltam ao estoque central. Ao concluir uma transferência, a peça sai do estoque de uma revendedora e entra no de outra. Em dúvida, abra Ajuda no menu: tem passo a passo e o significado de cada status.",
-          "action": "Abrir Ajuda",
-          "href": "/home/help"
+        "shipments": {
+          "title": "Envie com um romaneio",
+          "description": "Crie e aprove o romaneio. Ao marcar como Entregue, as peças entram no estoque da revendedora."
+        },
+        "sales": {
+          "title": "Acompanhe as vendas",
+          "description": "A venda só baixa o estoque depois que a revendedora confirma. Parcelada, fica Paga na última parcela."
+        },
+        "returns": {
+          "title": "Devoluções e transferências",
+          "description": "Devolução traz peças de volta ao estoque central. Transferência passa uma peça de uma revendedora para outra."
+        },
+        "search": {
+          "title": "Ache tudo pela busca",
+          "description": "Procure telas e ações pelo nome. No computador, use ⌘K ou Ctrl+K."
+        },
+        "notifications": {
+          "title": "Notificações",
+          "description": "O sino reúne o que precisa da sua atenção, como cadastros e envios pendentes."
+        },
+        "done": {
+          "title": "Tudo pronto!",
+          "description": "Comece cadastrando o primeiro fornecedor. Se travar, a Ajuda no menu tem o passo a passo.",
+          "cta": "Cadastrar fornecedor"
         }
-      ]
+      }
     },
     "assistant": {
       "label": "Suporte",
-      "steps": [
-        {
-          "title": "1. Seu papel",
-          "description": "O suporte consulta quase tudo e ajuda as revendedoras. Você edita modelos e produtos, mas não cria lotes, romaneios nem vendas, e não aprova cadastros: isso é da administradora.",
-          "action": "Ver o que o suporte pode fazer",
-          "href": "/home/help#how-to"
+      "steps": {
+        "welcome": {
+          "title": "Bem-vinda ao suporte",
+          "description": "Você consulta quase tudo e ajuda as revendedoras. Criar lotes, romaneios e vendas e aprovar cadastros fica com a administradora."
         },
-        {
-          "title": "2. Cadastros e lotes",
-          "description": "Fornecedor, modelo e lote são a base: o lote cria as peças em estoque. Você consulta fornecedores e lotes e pode editar modelos (nome, foto e preço) e produtos.",
-          "action": "Abrir Modelos e categorias",
-          "href": "/home/models"
+        "models": {
+          "title": "Modelos e produtos",
+          "description": "Aqui você edita nome, foto e preço dos modelos. Fornecedores e lotes ficam só para consulta."
         },
-        {
-          "title": "3. Romaneios e vendas",
-          "description": "Romaneio é o envio de peças para a revendedora; ao ser marcado como Entregue, as peças entram no estoque dela. A venda só baixa o estoque depois de confirmada pela revendedora.",
-          "action": "Abrir Romaneios",
-          "href": "/home/shipments"
+        "shipments": {
+          "title": "Romaneios",
+          "description": "Romaneio é o envio de peças. Quando é marcado como Entregue, as peças entram no estoque da revendedora."
         },
-        {
-          "title": "4. Devoluções e transferências",
-          "description": "Devolução leva peças de volta ao estoque central. Transferência passa uma peça de uma revendedora para outra. Você acompanha o andamento e avisa a administradora quando algo precisar de ação.",
-          "action": "Abrir Devoluções",
-          "href": "/home/returns"
+        "returns": {
+          "title": "Devoluções e transferências",
+          "description": "Acompanhe o andamento e avise a administradora quando algo precisar de ação."
         },
-        {
-          "title": "5. Onde achar ajuda",
-          "description": "Em Ajuda você encontra o fluxo completo, o passo a passo das tarefas, o significado dos status e como ajudar uma revendedora que esqueceu a senha.",
-          "action": "Abrir Ajuda",
-          "href": "/home/help"
+        "search": {
+          "title": "Ache tudo pela busca",
+          "description": "Procure telas e ações pelo nome. No computador, use ⌘K ou Ctrl+K."
+        },
+        "notifications": {
+          "title": "Notificações",
+          "description": "O sino reúne os avisos do dia. Abra para ver o que mudou e o que precisa de ação."
+        },
+        "help": {
+          "title": "Ajuda sempre à mão",
+          "description": "O fluxo completo, o significado de cada status e como ajudar quem esqueceu a senha."
+        },
+        "done": {
+          "title": "Tudo pronto!",
+          "description": "Quer ver o fluxo completo antes de começar? A Ajuda reúne tudo em um lugar.",
+          "cta": "Abrir a Ajuda"
         }
-      ]
+      }
     },
     "reseller": {
       "label": "Revendedora",
-      "steps": [
-        {
-          "title": "1. Seu estoque",
-          "description": "As peças chegam até você por um romaneio (o envio de peças para você). Quando a loja marcar o romaneio como Entregue, as peças aparecem em Estoque.",
-          "action": "Abrir Estoque",
-          "href": "/my-space/inventory"
+      "steps": {
+        "welcome": {
+          "title": "Bem-vinda ao Luxis",
+          "description": "Em 1 minuto você vê como receber peças, vender e acompanhar os pagamentos."
         },
-        {
-          "title": "2. Clientes",
-          "description": "Cadastre suas clientes com nome e telefone. Assim você escolhe a cliente na hora de vender, sem digitar tudo de novo.",
-          "action": "Abrir Clientes",
-          "href": "/my-space/customers"
+        "kpis": {
+          "title": "Seu painel",
+          "description": "Seus números do período: vendas, ticket médio e peças em estoque."
         },
-        {
-          "title": "3. Registrar uma venda",
-          "description": "Escolha a cliente, as peças e a forma de pagamento e salve. Depois CONFIRME a venda: ela só baixa o seu estoque depois de confirmada.",
-          "action": "Abrir Vendas",
-          "href": "/my-space/sales"
+        "inventory": {
+          "title": "Seu estoque",
+          "description": "As peças chegam por romaneio. Quando a loja marca como Entregue, elas aparecem aqui."
         },
-        {
-          "title": "4. Parcelas",
-          "description": "Se a venda é parcelada, marque cada parcela como paga quando a cliente pagar. Quando todas estiverem pagas, a venda fica Paga.",
-          "action": "Abrir Vendas",
-          "href": "/my-space/sales"
+        "customers": {
+          "title": "Suas clientes",
+          "description": "Cadastre nome e telefone uma vez e escolha a cliente na hora de vender."
         },
-        {
-          "title": "5. Devolver ou transferir peças",
-          "description": "Para devolver peças à loja, abra Devoluções. Para passar uma peça para outra revendedora, abra Transferências. Em dúvida, abra Ajuda: tem o passo a passo de tudo.",
-          "action": "Abrir Ajuda",
-          "href": "/my-space/help"
+        "sales": {
+          "title": "Registre e confirme",
+          "description": "Escolha cliente, peças e pagamento e salve. A venda só baixa o seu estoque depois de confirmada."
+        },
+        "installments": {
+          "title": "Parcelas",
+          "description": "Venda parcelada? Marque cada parcela como paga. Quando a última for paga, a venda fica Paga."
+        },
+        "returns": {
+          "title": "Devolver ou transferir",
+          "description": "Devolva peças à loja em Devoluções ou passe uma peça para outra revendedora em Transferências."
+        },
+        "notifications": {
+          "title": "Notificações",
+          "description": "O sino avisa quando algo muda para você, como um romaneio a caminho."
+        },
+        "help": {
+          "title": "Em dúvida? Ajuda",
+          "description": "O passo a passo de cada tarefa e o que significa cada status."
+        },
+        "done": {
+          "title": "Tudo pronto!",
+          "description": "Que tal registrar a sua primeira venda agora?",
+          "cta": "Registrar venda"
         }
-      ]
+      }
     },
     "settingsTitle": "Tour de primeiro acesso",
     "settingsDescription": "Reveja o passo a passo rápido do sistema.",

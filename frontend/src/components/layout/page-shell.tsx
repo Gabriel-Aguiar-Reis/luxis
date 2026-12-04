@@ -58,6 +58,7 @@ function SearchButton() {
     <>
       <button
         type="button"
+        data-tour-id="search"
         onClick={open}
         className="bg-muted/50 hover:bg-muted text-muted-foreground hidden h-8 w-full max-w-72 items-center gap-2 rounded-lg border px-2.5 text-sm transition-colors md:flex"
       >
@@ -72,6 +73,7 @@ function SearchButton() {
         variant="ghost"
         size="icon"
         className="md:hidden"
+        data-tour-id="search"
         onClick={open}
         aria-label={t('searchButton')}
       >
