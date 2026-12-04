@@ -20,6 +20,8 @@ import type { GetAllCustomersResponse } from '@/hooks/use-customers'
 import { useGetSales } from '@/hooks/use-sales'
 import { HeaderActions } from '@/components/layout/page-shell'
 import { useCreateIntent } from '@/components/layout/command-menu'
+import { CustomersKpis } from '@/components/kpi/screens/registry-kpis'
+import { KpiStripBody } from '@/components/kpi/kpi-strip'
 
 const EMPTY: never[] = []
 
@@ -70,30 +72,33 @@ export function CustomersPage() {
         </Button>
       </HeaderActions>
 
-      {isError ? (
-        <div className="p-4">
-          <ErrorState onRetry={() => refetch()} />
-        </div>
-      ) : (
-        <CustomersTable
-          customers={customers ?? EMPTY}
-          sales={sales ?? EMPTY}
-          isLoading={isLoading}
-          emptyState={
-            <EmptyState
-              title={tEmpty('customers.title')}
-              description={tEmpty('customers.description')}
-              action={
-                <Button size="sm" onClick={handleNewCustomer}>
-                  <Plus />
-                  {tEmpty('customers.action')}
-                </Button>
-              }
-            />
-          }
-          onEdit={handleEditCustomer}
-        />
-      )}
+      <CustomersKpis />
+      <KpiStripBody>
+        {isError ? (
+          <div className="p-4">
+            <ErrorState onRetry={() => refetch()} />
+          </div>
+        ) : (
+          <CustomersTable
+            customers={customers ?? EMPTY}
+            sales={sales ?? EMPTY}
+            isLoading={isLoading}
+            emptyState={
+              <EmptyState
+                title={tEmpty('customers.title')}
+                description={tEmpty('customers.description')}
+                action={
+                  <Button size="sm" onClick={handleNewCustomer}>
+                    <Plus />
+                    {tEmpty('customers.action')}
+                  </Button>
+                }
+              />
+            }
+            onEdit={handleEditCustomer}
+          />
+        )}
+      </KpiStripBody>
 
       <CustomerDialog
         customer={selectedCustomer}

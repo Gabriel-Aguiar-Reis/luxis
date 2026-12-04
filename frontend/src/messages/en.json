@@ -2428,7 +2428,319 @@
   "Kpi": {
     "moreInfo": "More information",
     "seeMore": "See more",
-    "noData": "No data for the period"
+    "noData": "No data for the period",
+    "seeLess": "See less",
+    "showStrip": "Show indicators",
+    "hideStrip": "Hide indicators",
+    "stripLabel": "Indicators"
+  },
+  "PageKpis": {
+    "common": {
+      "vsPrevious": "{pct} vs last month",
+      "newThisMonth": "New this month",
+      "sameAsPrevious": "Same as last month",
+      "thisMonth": "This month"
+    },
+    "units": {
+      "pieces": "{count, plural, one {# piece} other {# pieces}}",
+      "sales": "{count, plural, one {# sale} other {# sales}}",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "batches": "{count, plural, one {# batch} other {# batches}}",
+      "shipments": "{count, plural, one {# shipment} other {# shipments}}",
+      "transfers": "{count, plural, one {# transfer} other {# transfers}}",
+      "customers": "{count, plural, one {# customer} other {# customers}}"
+    },
+    "sales": {
+      "revenue": {
+        "title": "Revenue",
+        "description": "Sold this month",
+        "info": "Total of this month's sales (excluding pending and cancelled). The chart shows the last 6 months and the comparison uses the same stretch of last month."
+      },
+      "ticket": {
+        "hint": "Average ticket",
+        "info": "This month's revenue divided by the number of sales ({count, plural, one {# sale} other {# sales}})."
+      },
+      "receivable": {
+        "hint": "Receivable",
+        "info": "Unpaid installments of installment sales (on time and overdue)."
+      },
+      "overdue": {
+        "hint": "Overdue",
+        "title": "Overdue installments",
+        "description": "Largest balance first",
+        "info": "Sales with an overdue installment and how much is still owed on each."
+      },
+      "toConfirm": {
+        "hint": "To confirm",
+        "info": {
+          "admin": "Sales registered by resellers still waiting for confirmation. Not counted in revenue.",
+          "reseller": "Your sales still waiting for confirmation. Not counted in revenue."
+        }
+      }
+    },
+    "products": {
+      "stock": {
+        "title": "Stock value",
+        "description": "Pieces in stock by category",
+        "info": "Sum of the sale price of the pieces in central stock. The bars show how many pieces each category has.",
+        "hint": "{count, plural, one {# piece} other {# pieces}} · cost {cost}"
+      },
+      "assigned": {
+        "hint": "With resellers",
+        "info": "Pieces handed to resellers and not sold yet, with their sale value."
+      },
+      "stalled": {
+        "hint": "Idle {days}d+",
+        "sub": "See by model",
+        "title": "Idle stock",
+        "description": "{count, plural, one {# piece} other {# pieces}} for {days}+ days",
+        "info": "Pieces in central stock for more than {days} days, grouped by model."
+      },
+      "margin": {
+        "hint": "Expected margin",
+        "info": "How much of the sale price of the pieces in stock is gross profit (price minus cost).",
+        "sub": "{value} gross profit"
+      },
+      "sold": {
+        "hint": "Sold",
+        "info": "Pieces already sold, out of all registered pieces.",
+        "sub": "of {total, plural, one {# piece} other {# pieces}}"
+      }
+    },
+    "inventory": {
+      "value": {
+        "title": "My stock",
+        "description": "Pieces on hand by category",
+        "info": "Sum of the sale price of the pieces you hold. The bars show how many pieces each category has."
+      },
+      "sold": {
+        "hint": "Sold this month",
+        "info": "Pieces from your sales this month (excluding pending and cancelled)."
+      },
+      "models": {
+        "hint": "Models",
+        "sub": "See stock by model",
+        "title": "Stock by model",
+        "description": "From the model with the most pieces to the fewest",
+        "info": "How many pieces of each model you hold and their sale value."
+      },
+      "oldest": {
+        "hint": "Oldest",
+        "title": "Longest with me",
+        "description": "Pieces idle the longest",
+        "info": "Pieces that have been in your stock the longest, counted from the batch arrival."
+      }
+    },
+    "batches": {
+      "received": {
+        "title": "Pieces received",
+        "description": "This month",
+        "info": "Pieces from batches that arrived this month. The chart shows the last 6 months."
+      },
+      "cost": {
+        "hint": "Cost this month",
+        "info": "Total cost of the batches that arrived this month."
+      },
+      "unitCost": {
+        "hint": "Avg. cost/piece",
+        "info": "Total cost of all batches divided by the total number of pieces."
+      },
+      "last": {
+        "hint": "Latest batch",
+        "info": "Arrival date of the most recent batch."
+      }
+    },
+    "shipments": {
+      "pieces": {
+        "title": {
+          "admin": "Pieces shipped",
+          "reseller": "Pieces received"
+        },
+        "description": "Shipments created this month",
+        "info": {
+          "admin": "Pieces in shipments created this month (excluding cancelled). The chart shows the last 6 months.",
+          "reseller": "Pieces in your shipments created this month (excluding cancelled). The chart shows the last 6 months."
+        }
+      },
+      "pending": {
+        "hint": "Pending",
+        "info": {
+          "admin": "Shipments waiting for approval.",
+          "reseller": "Your shipments waiting for the administrator's approval."
+        }
+      },
+      "approved": {
+        "hint": "On the way",
+        "info": "Approved shipments not delivered yet."
+      },
+      "delivered": {
+        "hint": "Delivered",
+        "info": "Shipments created this month that were already delivered."
+      },
+      "openValue": {
+        "hint": "Open value",
+        "info": "Sale price of the pieces in pending or on-the-way shipments."
+      }
+    },
+    "returns": {
+      "pieces": {
+        "title": "Pieces returned",
+        "description": "Returns opened this month",
+        "info": {
+          "admin": "Pieces in returns opened this month (excluding cancelled). The chart shows the last 6 months.",
+          "reseller": "Pieces in your returns opened this month (excluding cancelled). The chart shows the last 6 months."
+        }
+      },
+      "pending": {
+        "hint": "Pending",
+        "info": {
+          "admin": "Returns waiting for review.",
+          "reseller": "Your returns waiting for the administrator's review."
+        }
+      },
+      "approved": {
+        "hint": "Approved",
+        "info": "Approved returns waiting for the pieces to arrive."
+      },
+      "value": {
+        "hint": "Returned value",
+        "info": {
+          "admin": "Sale price of the pieces returned this month.",
+          "reseller": "Sale price of the pieces you returned this month."
+        }
+      }
+    },
+    "transfers": {
+      "finished": {
+        "title": "Transfers",
+        "description": "Finished this month",
+        "info": {
+          "admin": "Transfers between resellers finished this month. The chart shows the last 6 months.",
+          "reseller": "Your transfers finished this month (sent and received). The chart shows the last 6 months."
+        }
+      },
+      "pending": {
+        "hint": "Pending",
+        "info": {
+          "admin": "Transfers waiting for approval.",
+          "reseller": "Your transfers waiting for the administrator's approval."
+        }
+      },
+      "approved": {
+        "hint": "Approved",
+        "info": "Approved transfers not finished yet."
+      },
+      "received": {
+        "hint": "Received",
+        "info": "Pieces other resellers transferred to you (finished)."
+      },
+      "sent": {
+        "hint": "Sent",
+        "info": "Pieces you transferred to other resellers (finished)."
+      },
+      "value": {
+        "hint": "Value this month",
+        "info": "Sale price of the pieces transferred and finished this month."
+      }
+    },
+    "users": {
+      "active": {
+        "hint": "Active resellers",
+        "sub": "{count, plural, =0 {No sales this month} one {# sold this month} other {# sold this month}}"
+      },
+      "ranking": {
+        "title": "Revenue by reseller",
+        "description": "This month's sales",
+        "info": "How much each reseller sold this month (excluding pending and cancelled)."
+      },
+      "pending": {
+        "hint": "Awaiting approval",
+        "info": "New sign-ups that need approval to access the system.",
+        "sub": "New sign-ups"
+      },
+      "disabled": {
+        "hint": "Inactive",
+        "info": "Disabled accounts: they cannot access the system."
+      },
+      "team": {
+        "hint": "Team",
+        "info": "Administrators and assistants with active access."
+      }
+    },
+    "models": {
+      "total": {
+        "hint": "Models",
+        "info": "Registered models."
+      },
+      "categories": {
+        "hint": "Categories",
+        "info": "Registered categories."
+      },
+      "outOfStock": {
+        "hint": "Out of stock",
+        "sub": "See what to restock",
+        "title": "Models out of stock",
+        "description": "Best sellers first",
+        "info": "Models with no pieces in central stock, sorted by pieces already sold: good candidates for the next batch.",
+        "sold": "{count, plural, =0 {no sales} one {# sold} other {# sold}}"
+      },
+      "price": {
+        "hint": "Average price",
+        "info": "Average suggested price of the models."
+      }
+    },
+    "suppliers": {
+      "total": {
+        "hint": "Suppliers",
+        "info": "Registered suppliers."
+      },
+      "active": {
+        "hint": "Active",
+        "info": "Suppliers with a batch received in the last {days} days.",
+        "sub": "Last {days} days"
+      },
+      "purchased": {
+        "hint": "Total purchased"
+      },
+      "ranking": {
+        "title": "Purchases by supplier",
+        "description": "Cost of all batches",
+        "info": "How much was bought from each supplier, adding up the cost of all batches."
+      },
+      "pieces": {
+        "hint": "Pieces bought",
+        "info": "Total pieces across all batches."
+      }
+    },
+    "customers": {
+      "buyers": {
+        "title": "Customers who bought",
+        "description": "This month",
+        "info": "Distinct customers with a purchase this month (excluding cancelled). The chart shows the last 6 months."
+      },
+      "total": {
+        "hint": "Customers",
+        "info": "Registered customers."
+      },
+      "new": {
+        "hint": "New",
+        "info": "Customers who made their first purchase this month."
+      },
+      "recurring": {
+        "hint": "Returning",
+        "info": "Customers with two or more purchases.",
+        "sub": "{pct} of customers"
+      },
+      "inactive": {
+        "hint": "No purchase {days}d+",
+        "sub": "See who to reach out to",
+        "title": "Lapsed customers",
+        "description": "No purchase for more than {days} days",
+        "info": "Customers with no purchase for more than {days} days (or who never bought), from the biggest spenders down.",
+        "last": "Last purchase {when}",
+        "never": "Never bought"
+      }
+    }
   },
   "SuppliersTable": {
     "records": "Suppliers",

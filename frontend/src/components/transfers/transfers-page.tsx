@@ -28,6 +28,8 @@ import { HeaderActions } from '@/components/layout/page-shell'
 import { useCreateIntent } from '@/components/layout/command-menu'
 import { can } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
+import { TransfersKpis } from '@/components/kpi/screens/logistics-kpis'
+import { KpiStripBody } from '@/components/kpi/kpi-strip'
 
 const EMPTY: never[] = []
 
@@ -80,69 +82,72 @@ export function TransfersPage() {
     <>
       <HeaderActions>{createButton}</HeaderActions>
 
-      {isError ? (
-        <div className="p-4">
-          <ErrorState onRetry={() => refetch()} />
-        </div>
-      ) : (
-        <TransfersTable
-          transfers={transfers ?? EMPTY}
-          isLoading={isLoading}
-          isReseller={isReseller}
-          emptyState={
-            <EmptyState
-              title={
-                isReseller
-                  ? tEmpty('transfersReseller.title')
-                  : tEmpty('transfers.title')
-              }
-              description={
-                isReseller
-                  ? tEmpty('transfersReseller.description')
-                  : tEmpty('transfers.description')
-              }
-              action={createButton}
-            />
-          }
-          onEdit={
-            canEdit
-              ? (transfer) => {
-                  setSelectedTransfer(transfer)
-                  setIsDialogOpen(true)
+      <TransfersKpis />
+      <KpiStripBody>
+        {isError ? (
+          <div className="p-4">
+            <ErrorState onRetry={() => refetch()} />
+          </div>
+        ) : (
+          <TransfersTable
+            transfers={transfers ?? EMPTY}
+            isLoading={isLoading}
+            isReseller={isReseller}
+            emptyState={
+              <EmptyState
+                title={
+                  isReseller
+                    ? tEmpty('transfersReseller.title')
+                    : tEmpty('transfers.title')
                 }
-              : undefined
-          }
-          onEditStatus={
-            canEdit
-              ? (transfer) => {
-                  setSelectedTransfer(transfer)
-                  setIsEditStatusDialogOpen(true)
+                description={
+                  isReseller
+                    ? tEmpty('transfersReseller.description')
+                    : tEmpty('transfers.description')
                 }
-              : undefined
-          }
-          onChangeStatus={
-            canEdit
-              ? (transfer, status) => {
-                  setSelectedTransfer(transfer)
-                  setPendingStatusChange({
-                    id: transfer.id,
-                    status,
-                    from: transfer.fromResellerName,
-                    to: transfer.toResellerName
-                  })
-                }
-              : undefined
-          }
-          onDelete={
-            canDelete
-              ? (transfer) => {
-                  setSelectedTransfer(transfer)
-                  setIsDeleteDialogOpen(true)
-                }
-              : undefined
-          }
-        />
-      )}
+                action={createButton}
+              />
+            }
+            onEdit={
+              canEdit
+                ? (transfer) => {
+                    setSelectedTransfer(transfer)
+                    setIsDialogOpen(true)
+                  }
+                : undefined
+            }
+            onEditStatus={
+              canEdit
+                ? (transfer) => {
+                    setSelectedTransfer(transfer)
+                    setIsEditStatusDialogOpen(true)
+                  }
+                : undefined
+            }
+            onChangeStatus={
+              canEdit
+                ? (transfer, status) => {
+                    setSelectedTransfer(transfer)
+                    setPendingStatusChange({
+                      id: transfer.id,
+                      status,
+                      from: transfer.fromResellerName,
+                      to: transfer.toResellerName
+                    })
+                  }
+                : undefined
+            }
+            onDelete={
+              canDelete
+                ? (transfer) => {
+                    setSelectedTransfer(transfer)
+                    setIsDeleteDialogOpen(true)
+                  }
+                : undefined
+            }
+          />
+        )}
+      </KpiStripBody>
 
       <TransferDialog
         isOpen={isDialogOpen}

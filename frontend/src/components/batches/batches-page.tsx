@@ -19,6 +19,8 @@ import { BatchDeleteDialog } from '@/components/batches/batch-delete-dialog'
 import { HeaderActions } from '@/components/layout/page-shell'
 import { useCreateIntent } from '@/components/layout/command-menu'
 import { useRouter } from '@/lib/i18n/navigation'
+import { BatchesKpis } from '@/components/kpi/screens/logistics-kpis'
+import { KpiStripBody } from '@/components/kpi/kpi-strip'
 
 const EMPTY: never[] = []
 
@@ -50,47 +52,50 @@ export function BatchesPage() {
         )}
       </HeaderActions>
 
-      {isError ? (
-        <div className="p-4">
-          <ErrorState onRetry={() => refetch()} />
-        </div>
-      ) : (
-        <BatchesTable
-          batches={batches ?? EMPTY}
-          isLoading={isLoading}
-          emptyState={
-            <EmptyState
-              title={tEmpty('batches.title')}
-              description={tEmpty('batches.description')}
-              action={
-                canCreate ? (
-                  <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-                    <Button
-                      variant="outline"
-                      className="min-h-11"
-                      onClick={() => router.push('/home/suppliers')}
-                    >
-                      {tEmpty('batches.suppliers')}
-                    </Button>
-                    <Button className="min-h-11" onClick={goToCreate}>
-                      <Plus />
-                      {tEmpty('batches.newBatch')}
-                    </Button>
-                  </div>
-                ) : undefined
-              }
-            />
-          }
-          onDelete={
-            canDelete
-              ? (batch) => {
-                  setSelectedBatch(batch)
-                  setIsDeleteDialogOpen(true)
+      <BatchesKpis />
+      <KpiStripBody>
+        {isError ? (
+          <div className="p-4">
+            <ErrorState onRetry={() => refetch()} />
+          </div>
+        ) : (
+          <BatchesTable
+            batches={batches ?? EMPTY}
+            isLoading={isLoading}
+            emptyState={
+              <EmptyState
+                title={tEmpty('batches.title')}
+                description={tEmpty('batches.description')}
+                action={
+                  canCreate ? (
+                    <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+                      <Button
+                        variant="outline"
+                        className="min-h-11"
+                        onClick={() => router.push('/home/suppliers')}
+                      >
+                        {tEmpty('batches.suppliers')}
+                      </Button>
+                      <Button className="min-h-11" onClick={goToCreate}>
+                        <Plus />
+                        {tEmpty('batches.newBatch')}
+                      </Button>
+                    </div>
+                  ) : undefined
                 }
-              : undefined
-          }
-        />
-      )}
+              />
+            }
+            onDelete={
+              canDelete
+                ? (batch) => {
+                    setSelectedBatch(batch)
+                    setIsDeleteDialogOpen(true)
+                  }
+                : undefined
+            }
+          />
+        )}
+      </KpiStripBody>
 
       <BatchDeleteDialog
         isOpen={isDeleteDialogOpen}

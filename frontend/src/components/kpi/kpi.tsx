@@ -1,9 +1,17 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useId,
+  useState
+} from 'react'
 import {
   ArrowDownRight,
   ArrowUpRight,
+  ChevronDown,
+  ChevronUp,
   CornerDownLeft,
   Info,
   type LucideIcon,
@@ -22,6 +30,11 @@ import {
 import { cn } from '@/lib/utils'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger
+} from '@/components/ui/popover'
+import {
   Tooltip,
   TooltipContent,
   TooltipTrigger
@@ -31,11 +44,14 @@ export type KpiTrend = 'up' | 'down' | 'neutral'
 
 /*
  * Três formatos de KPI usados em todo o app:
- *  - KpiChart: número + gráfico (mobile empilhado; largo lado a lado)
- *  - KpiStat:  "big number" compacto
- *  - KpiList:  ranking/lista curta com "ver mais"
- * O layout responde ao tamanho do próprio card (container queries), não à tela.
+ *  - KpiChart: card baixo, número grande à esquerda e mini gráfico à direita
+ *  - KpiStat:  "big number" compacto (largura intrínseca, 170–230 px)
+ *  - KpiList:  ranking/lista curta empilhada, com "ver mais" centralizado
+ * Dentro de uma KpiStrip (topo das listagens) os cards se ajustam à fileira.
  */
+
+/** Ligado pela KpiStrip: os cards ocupam a célula da fileira. */
+export const KpiStripContext = createContext(false)
 
 function KpiSurface({
   className,
@@ -69,7 +85,7 @@ function KpiIcon({
         'bg-kpi-accent text-kpi-accent-foreground dark:bg-kpi-accent-soft dark:text-kpi-accent flex shrink-0 items-center justify-center',
         size === 'md'
           ? 'size-9 rounded-xl [&_svg]:size-[18px]'
-          : 'size-6 rounded-md [&_svg]:size-3.5'
+          : 'size-7 rounded-lg [&_svg]:size-3.5'
       )}
     >
       <Icon />
@@ -147,7 +163,9 @@ function KpiHeader({
           {title}
         </h3>
         {description && (
-          <p className="text-kpi-muted truncate text-xs">{description}</p>
+          <p className="text-kpi-muted mt-0.5 truncate text-xs">
+            {description}
+          </p>
         )}
       </div>
       <KpiInfo text={info} />
@@ -166,6 +184,10 @@ type KpiBaseProps = {
 
 export type KpiChartPoint = { label: string; value: number }
 
+/**
+ * Card baixo: cabeçalho e número grande à esquerda, mini gráfico à direita
+ * ocupando a altura toda (referência: "Faturamento").
+ */
 export function KpiChart({
   icon,
   title,
@@ -188,33 +210,47 @@ export function KpiChart({
   formatValue?: (value: number) => string
 }) {
   return (
-    <KpiSurface className={cn('gap-3 p-4', className)}>
-      <KpiHeader
-        icon={icon}
-        title={title}
-        description={description}
-        info={info}
-      />
-      <div className="flex min-h-0 flex-1 flex-col gap-3 @md:flex-row @md:items-end">
-        <div className="order-2 flex min-w-0 flex-col gap-0.5 @md:order-1 @md:pb-1">
+    <KpiSurface
+      className={cn('flex-row gap-3 p-3.5 md:min-h-32 md:p-4', className)}
+    >
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 md:gap-3">
+        <div className="flex items-start gap-2.5">
+          <KpiIcon icon={icon} />
+          <div className="min-w-0 flex-1">
+            <h3 className="truncate text-sm leading-tight font-semibold">
+              {title}
+            </h3>
+            {description && (
+              <p className="text-kpi-muted mt-0.5 truncate text-xs">
+                {description}
+              </p>
+            )}
+          </div>
+        </div>
+        <div className="flex min-w-0 flex-col gap-0.5">
           {isLoading ? (
-            <Skeleton className="h-8 w-32" />
+            <Skeleton className="h-8 w-28" />
           ) : (
-            <span className="truncate text-2xl font-bold tracking-tight tabular @lg:text-3xl">
+            <span className="truncate text-xl font-bold tracking-tight tabular @[19rem]:text-2xl @[28rem]:text-3xl">
               {value}
             </span>
           )}
           <TrendHint hint={hint} trend={trend} />
         </div>
-        <div className="order-1 min-h-24 flex-1 @md:order-2 @md:h-full @md:min-h-20">
+      </div>
+      <div className="flex w-[38%] max-w-56 shrink-0 flex-col items-end gap-1">
+        <KpiInfo text={info} />
+        <div className="relative min-h-14 w-full flex-1">
           {isLoading ? (
-            <Skeleton className="h-full min-h-24 w-full rounded-xl" />
+            <Skeleton className="absolute inset-0 rounded-xl" />
           ) : (
-            <KpiMiniChart
-              data={data}
-              variant={variant}
-              formatValue={formatValue}
-            />
+            <div className="absolute inset-0">
+              <KpiMiniChart
+                data={data}
+                variant={variant}
+                formatValue={formatValue}
+              />
+            </div>
           )}
         </div>
       </div>
@@ -232,9 +268,10 @@ function KpiMiniChart({
   formatValue?: (value: number) => string
 }) {
   const t = useTranslations('Kpi')
-  if (data.length === 0) {
+  const gradientId = `kpi-area-${useId().replace(/:/g, '')}`
+  if (data.length === 0 || data.every((point) => point.value === 0)) {
     return (
-      <div className="text-kpi-muted flex h-full min-h-24 items-center justify-center rounded-xl border border-dashed border-current/20 text-xs">
+      <div className="text-kpi-muted flex h-full items-center justify-center rounded-xl border border-dashed border-current/20 px-2 text-center text-[11px] leading-tight">
         {t('noData')}
       </div>
     )
@@ -246,6 +283,7 @@ function KpiMiniChart({
         stroke: 'var(--kpi-accent)',
         strokeOpacity: 0.3
       }}
+      wrapperStyle={{ zIndex: 20 }}
       content={({ active, payload }) =>
         active && payload?.length ? (
           <div className="bg-popover text-popover-foreground rounded-md border px-2 py-1 text-xs shadow-md">
@@ -263,9 +301,9 @@ function KpiMiniChart({
     />
   )
   return (
-    <ResponsiveContainer width="100%" height="100%" minHeight={88}>
+    <ResponsiveContainer width="100%" height="100%" minHeight={48}>
       {variant === 'bar' ? (
-        <BarChart data={data} margin={{ top: 4, right: 0, bottom: 0, left: 0 }}>
+        <BarChart data={data} margin={{ top: 2, right: 0, bottom: 0, left: 0 }}>
           <XAxis dataKey="label" hide />
           {tooltip}
           <Bar
@@ -273,16 +311,17 @@ function KpiMiniChart({
             radius={[4, 4, 1, 1]}
             fill="var(--kpi-accent)"
             fillOpacity={0.9}
-            maxBarSize={18}
+            maxBarSize={14}
+            minPointSize={2}
           />
         </BarChart>
       ) : (
         <AreaChart
           data={data}
-          margin={{ top: 4, right: 0, bottom: 0, left: 0 }}
+          margin={{ top: 4, right: 2, bottom: 0, left: 2 }}
         >
           <defs>
-            <linearGradient id="kpi-area" x1="0" y1="0" x2="0" y2="1">
+            <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
               <stop
                 offset="0%"
                 stopColor="var(--kpi-accent)"
@@ -302,7 +341,7 @@ function KpiMiniChart({
             dataKey="value"
             stroke="var(--kpi-accent)"
             strokeWidth={2}
-            fill="url(#kpi-area)"
+            fill={`url(#${gradientId})`}
           />
         </AreaChart>
       )}
@@ -310,39 +349,118 @@ function KpiMiniChart({
   )
 }
 
+/**
+ * "Big number" compacto: ícone + rótulo curto, valor e (opcional) uma linha
+ * de apoio. Com `details` vira botão que abre a lista (ex.: KpiList).
+ */
 export function KpiStat({
   icon,
   hint,
+  sub,
   trend,
   info,
   value,
+  tone = 'default',
+  details,
+  detailsLabel,
   isLoading,
   className
 }: {
   icon: LucideIcon
   /** "Info curta" exibida ao lado do ícone (funciona como título). */
   hint: ReactNode
+  /** Linha de apoio abaixo do valor (ex.: "+12% vs mês anterior"). */
+  sub?: ReactNode
   trend?: KpiTrend
   info?: ReactNode
   value: ReactNode
+  /** `alert`: valor em destaque negativo (ex.: parcelas atrasadas). */
+  tone?: 'default' | 'alert'
+  /** Conteúdo aberto num popover ao tocar no card. */
+  details?: ReactNode
+  /** Nome acessível do botão quando há `details`. */
+  detailsLabel?: string
   isLoading?: boolean
   className?: string
 }) {
-  return (
-    <KpiSurface className={cn('gap-1.5 px-3.5 py-3', className)}>
+  const inStrip = useContext(KpiStripContext)
+  const [open, setOpen] = useState(false)
+  const content = (
+    <>
       <div className="flex items-center gap-2">
         <KpiIcon icon={icon} size="sm" />
-        <TrendHint hint={hint} trend={trend} className="flex-1" />
-        <KpiInfo text={info} />
+        <TrendHint
+          hint={hint}
+          trend={sub ? 'neutral' : trend}
+          className="flex-1 font-medium"
+        />
+        {details ? (
+          <span className="text-kpi-muted -mr-0.5 shrink-0">
+            {open ? (
+              <ChevronUp className="size-4" />
+            ) : (
+              <ChevronDown className="size-4" />
+            )}
+          </span>
+        ) : (
+          <KpiInfo text={info} />
+        )}
       </div>
-      {isLoading ? (
-        <Skeleton className="h-7 w-24" />
-      ) : (
-        <span className="truncate text-2xl font-bold tracking-tight tabular">
-          {value}
-        </span>
-      )}
-    </KpiSurface>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        {isLoading ? (
+          <Skeleton className="h-7 w-24" />
+        ) : (
+          <span
+            className={cn(
+              'truncate text-2xl leading-tight font-bold tracking-tight tabular',
+              tone === 'alert' && 'text-kpi-negative'
+            )}
+          >
+            {value}
+          </span>
+        )}
+        {sub &&
+          (isLoading ? (
+            <Skeleton className="h-3.5 w-20" />
+          ) : (
+            <TrendHint hint={sub} trend={trend} />
+          ))}
+      </div>
+    </>
+  )
+  const sizing = inStrip
+    ? 'h-full w-full'
+    : 'w-full min-w-[170px] max-w-[230px]'
+  const surfaceClass = cn(
+    'justify-between gap-2 px-3.5 py-3',
+    sizing,
+    className
+  )
+
+  if (!details) {
+    return <KpiSurface className={surfaceClass}>{content}</KpiSurface>
+  }
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={detailsLabel}
+          className={cn(
+            'bg-kpi text-kpi-foreground border-kpi-border hover:border-kpi-accent/40 focus-visible:ring-ring/50 data-[state=open]:border-kpi-accent/50 relative flex min-w-0 flex-col overflow-hidden rounded-2xl border text-left transition-colors outline-none focus-visible:ring-3',
+            surfaceClass
+          )}
+        >
+          {content}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="w-[min(20rem,calc(100vw-1.5rem))] gap-0 bg-transparent p-0 shadow-xl ring-0"
+      >
+        {details}
+      </PopoverContent>
+    </Popover>
   )
 }
 
@@ -353,13 +471,18 @@ export type KpiListItem = {
   value: ReactNode
 }
 
+/**
+ * Lista curta sempre empilhada: cabeçalho, itens (o primeiro em destaque,
+ * os demais esmaecendo) e "Ver mais" centralizado. Sem `onSeeMore`, o botão
+ * expande a própria lista.
+ */
 export function KpiList({
   icon,
   title,
   description,
   info,
   items,
-  limit = 4,
+  limit = 5,
   onSeeMore,
   seeMoreLabel,
   isLoading,
@@ -371,86 +494,86 @@ export function KpiList({
   seeMoreLabel?: ReactNode
 }) {
   const t = useTranslations('Kpi')
-  const visible = items.slice(0, limit)
-  const button = onSeeMore && (
-    <button
-      type="button"
-      onClick={onSeeMore}
-      className="bg-kpi-accent text-kpi-accent-foreground dark:bg-kpi-accent-soft dark:text-kpi-accent mx-auto inline-flex h-11 items-center gap-1.5 rounded-md px-4 text-xs font-semibold transition-opacity hover:opacity-85 md:h-7 md:px-3 @md:mx-0"
-    >
-      <CornerDownLeft className="size-3.5" />
-      {seeMoreLabel ?? t('seeMore')}
-    </button>
-  )
+  const [expanded, setExpanded] = useState(false)
+  const visible = expanded ? items : items.slice(0, limit)
+  const canExpand = !onSeeMore && items.length > limit
+  const showButton = !isLoading && (onSeeMore || canExpand)
 
   return (
-    <KpiSurface className={cn('p-4', className)}>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 @md:flex-row @md:gap-5">
-        <div className="flex flex-col gap-3 @md:w-[42%] @md:shrink-0 @md:justify-between">
-          <KpiHeader
-            icon={icon}
-            title={title}
-            description={description}
-            info={info}
-          />
-          <div className="hidden @md:block">{button}</div>
-        </div>
-        <ul className="flex min-w-0 flex-1 flex-col gap-1.5">
-          {isLoading ? (
-            Array.from({ length: limit }).map((_, i) => (
-              <li key={i}>
-                <Skeleton className="h-8 w-full" />
-              </li>
-            ))
-          ) : visible.length === 0 ? (
-            <li className="text-kpi-muted flex flex-1 items-center justify-center py-4 text-xs">
-              {t('noData')}
+    <KpiSurface className={cn('gap-3 p-4', className)}>
+      <KpiHeader
+        icon={icon}
+        title={title}
+        description={description}
+        info={info}
+      />
+      <ul
+        className={cn(
+          'flex min-w-0 flex-1 flex-col gap-2',
+          expanded && 'scrollbar-thin max-h-72 overflow-y-auto pr-1'
+        )}
+      >
+        {isLoading ? (
+          Array.from({ length: Math.min(limit, 4) }).map((_, i) => (
+            <li key={i}>
+              <Skeleton className="h-8 w-full" />
             </li>
-          ) : (
-            visible.map((item, index) => (
-              <li
-                key={item.id}
-                className="flex items-center justify-between gap-3"
-                style={{
-                  opacity: index === 0 ? 1 : Math.max(0.45, 0.8 - index * 0.1)
-                }}
-              >
-                <div className="min-w-0">
-                  <div
-                    className={cn(
-                      'truncate text-sm leading-tight',
-                      index === 0
-                        ? 'font-semibold'
-                        : 'text-kpi-muted font-medium'
-                    )}
-                  >
-                    {item.label}
-                  </div>
-                  {item.hint && (
-                    <div className="text-kpi-muted truncate text-[11px] leading-tight">
-                      {item.hint}
-                    </div>
-                  )}
-                </div>
-                <span
+          ))
+        ) : visible.length === 0 ? (
+          <li className="text-kpi-muted flex flex-1 items-center justify-center py-4 text-xs">
+            {t('noData')}
+          </li>
+        ) : (
+          visible.map((item, index) => (
+            <li
+              key={item.id}
+              className="flex items-center justify-between gap-3"
+              style={{
+                opacity:
+                  index === 0 ? 1 : Math.max(0.5, 0.92 - (index - 1) * 0.1)
+              }}
+            >
+              <div className="min-w-0">
+                <div
                   className={cn(
-                    'shrink-0 text-sm font-semibold tabular',
-                    index === 0 ? 'text-kpi-accent' : 'text-kpi-muted'
+                    'truncate text-sm leading-tight',
+                    index === 0 ? 'font-semibold' : 'font-medium'
                   )}
                 >
-                  {item.value}
-                </span>
-              </li>
-            ))
-          )}
-          {!isLoading && items.length > limit && (
-            <li className="text-kpi-muted text-center text-xs leading-none">
-              …
+                  {item.label}
+                </div>
+                {item.hint && (
+                  <div className="text-kpi-muted truncate text-[11px] leading-tight">
+                    {item.hint}
+                  </div>
+                )}
+              </div>
+              <span
+                className={cn(
+                  'shrink-0 text-sm font-semibold tabular',
+                  index === 0 ? 'text-kpi-accent' : 'text-kpi-foreground/80'
+                )}
+              >
+                {item.value}
+              </span>
             </li>
+          ))
+        )}
+      </ul>
+      {showButton && (
+        <button
+          type="button"
+          onClick={onSeeMore ?? (() => setExpanded((value) => !value))}
+          className="bg-kpi-accent text-kpi-accent-foreground dark:bg-kpi-accent-soft dark:text-kpi-accent mx-auto inline-flex h-11 shrink-0 items-center gap-1.5 rounded-lg px-4 text-xs font-semibold transition-opacity hover:opacity-85 md:h-8 md:px-3.5"
+        >
+          {expanded ? (
+            <ChevronUp className="size-3.5" />
+          ) : (
+            <CornerDownLeft className="size-3.5" />
           )}
-        </ul>
-        {button && <div className="flex @md:hidden">{button}</div>}
-      </div>
+          {expanded ? t('seeLess') : (seeMoreLabel ?? t('seeMore'))}
+        </button>
+      )}
     </KpiSurface>
   )
 }

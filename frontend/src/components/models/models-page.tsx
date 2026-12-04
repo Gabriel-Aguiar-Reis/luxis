@@ -23,6 +23,8 @@ import { HeaderActions } from '@/components/layout/page-shell'
 import { useRouter } from '@/lib/i18n/navigation'
 import { can } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
+import { ModelsKpis } from '@/components/kpi/screens/registry-kpis'
+import { KpiStripBody } from '@/components/kpi/kpi-strip'
 
 const EMPTY: never[] = []
 
@@ -80,46 +82,49 @@ export function ModelsPage() {
         {registerBatchButton}
       </HeaderActions>
 
-      {isError ? (
-        <div className="p-4">
-          <ErrorState
-            onRetry={() => {
-              refetchCategories()
-              refetchModels()
-            }}
-          />
-        </div>
-      ) : (
-        <ModelsTable
-          models={models ?? EMPTY}
-          categories={categories ?? EMPTY}
-          products={products ?? EMPTY}
-          isLoading={isLoading}
-          emptyState={
-            <EmptyState
-              title={tEmpty('models.title')}
-              description={tEmpty('models.description')}
-              action={registerBatchButton}
+      <ModelsKpis />
+      <KpiStripBody>
+        {isError ? (
+          <div className="p-4">
+            <ErrorState
+              onRetry={() => {
+                refetchCategories()
+                refetchModels()
+              }}
             />
-          }
-          onEdit={
-            can(role, 'update', 'model')
-              ? (model) => {
-                  setSelectedModel(model)
-                  setIsDialogOpen(true)
-                }
-              : undefined
-          }
-          onDelete={
-            can(role, 'delete', 'model')
-              ? (model) => {
-                  setSelectedModel(model)
-                  setIsDeleteDialogOpen(true)
-                }
-              : undefined
-          }
-        />
-      )}
+          </div>
+        ) : (
+          <ModelsTable
+            models={models ?? EMPTY}
+            categories={categories ?? EMPTY}
+            products={products ?? EMPTY}
+            isLoading={isLoading}
+            emptyState={
+              <EmptyState
+                title={tEmpty('models.title')}
+                description={tEmpty('models.description')}
+                action={registerBatchButton}
+              />
+            }
+            onEdit={
+              can(role, 'update', 'model')
+                ? (model) => {
+                    setSelectedModel(model)
+                    setIsDialogOpen(true)
+                  }
+                : undefined
+            }
+            onDelete={
+              can(role, 'delete', 'model')
+                ? (model) => {
+                    setSelectedModel(model)
+                    setIsDeleteDialogOpen(true)
+                  }
+                : undefined
+            }
+          />
+        )}
+      </KpiStripBody>
 
       <ModelDialog
         model={selectedModel}

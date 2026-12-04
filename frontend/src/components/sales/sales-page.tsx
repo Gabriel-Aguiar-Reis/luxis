@@ -25,6 +25,8 @@ import { SaleDialog } from '@/components/sales/sale-dialog'
 import { SaleConfirmDialog } from '@/components/sales/sale-confirm-dialog'
 import { HeaderActions } from '@/components/layout/page-shell'
 import { useCreateIntent } from '@/components/layout/command-menu'
+import { SalesKpis } from '@/components/kpi/screens/sales-kpis'
+import { KpiStripBody } from '@/components/kpi/kpi-strip'
 
 const EMPTY: never[] = []
 
@@ -75,67 +77,70 @@ export function SalesPage({ role = 'ADMIN' }: SalesPageProps) {
         </Button>
       </HeaderActions>
 
-      {isError ? (
-        <div className="p-4">
-          <ErrorState onRetry={() => refetch()} />
-        </div>
-      ) : (
-        <SalesTable
-          sales={sales ?? EMPTY}
-          isLoading={isLoading}
-          emptyState={
-            <EmptyState
-              title={tEmpty(
-                role === 'RESELLER' ? 'salesReseller.title' : 'sales.title'
-              )}
-              description={tEmpty(
-                role === 'RESELLER'
-                  ? 'salesReseller.description'
-                  : 'sales.description'
-              )}
-              action={
-                <Button size="sm" onClick={goToCreate}>
-                  <Plus />
-                  {tEmpty('sales.action')}
-                </Button>
-              }
-            />
-          }
-          showReseller={role !== 'RESELLER'}
-          onEdit={
-            canEdit
-              ? (sale) => {
-                  setSelectedSale(sale)
-                  setIsDialogOpen(true)
+      <SalesKpis role={role} />
+      <KpiStripBody>
+        {isError ? (
+          <div className="p-4">
+            <ErrorState onRetry={() => refetch()} />
+          </div>
+        ) : (
+          <SalesTable
+            sales={sales ?? EMPTY}
+            isLoading={isLoading}
+            emptyState={
+              <EmptyState
+                title={tEmpty(
+                  role === 'RESELLER' ? 'salesReseller.title' : 'sales.title'
+                )}
+                description={tEmpty(
+                  role === 'RESELLER'
+                    ? 'salesReseller.description'
+                    : 'sales.description'
+                )}
+                action={
+                  <Button size="sm" onClick={goToCreate}>
+                    <Plus />
+                    {tEmpty('sales.action')}
+                  </Button>
                 }
-              : undefined
-          }
-          onEditStatus={
-            canEdit
-              ? (sale) => {
-                  setSelectedSale(sale)
-                  setIsEditStatusDialogOpen(true)
-                }
-              : undefined
-          }
-          onDelete={
-            canDelete
-              ? (sale) => {
-                  setSelectedSale(sale)
-                  setIsDeleteDialogOpen(true)
-                }
-              : undefined
-          }
-          onMarkInstallmentPaid={(sale) => {
-            setSelectedSale(sale)
-            setIsMarkInstallmentPaidDialogOpen(true)
-          }}
-          onConfirm={(sale) => {
-            setSelectedSale(sale)
-            setIsConfirmDialogOpen(true)
-          }}
-        />
-      )}
+              />
+            }
+            showReseller={role !== 'RESELLER'}
+            onEdit={
+              canEdit
+                ? (sale) => {
+                    setSelectedSale(sale)
+                    setIsDialogOpen(true)
+                  }
+                : undefined
+            }
+            onEditStatus={
+              canEdit
+                ? (sale) => {
+                    setSelectedSale(sale)
+                    setIsEditStatusDialogOpen(true)
+                  }
+                : undefined
+            }
+            onDelete={
+              canDelete
+                ? (sale) => {
+                    setSelectedSale(sale)
+                    setIsDeleteDialogOpen(true)
+                  }
+                : undefined
+            }
+            onMarkInstallmentPaid={(sale) => {
+              setSelectedSale(sale)
+              setIsMarkInstallmentPaidDialogOpen(true)
+            }}
+            onConfirm={(sale) => {
+              setSelectedSale(sale)
+              setIsConfirmDialogOpen(true)
+            }}
+          />
+        )}
+      </KpiStripBody>
 
       <SaleDialog
         isOpen={isDialogOpen}

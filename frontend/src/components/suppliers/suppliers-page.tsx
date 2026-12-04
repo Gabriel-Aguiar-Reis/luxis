@@ -23,6 +23,8 @@ import { HeaderActions } from '@/components/layout/page-shell'
 import { useCreateIntent } from '@/components/layout/command-menu'
 import { can } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
+import { SuppliersKpis } from '@/components/kpi/screens/registry-kpis'
+import { KpiStripBody } from '@/components/kpi/kpi-strip'
 
 const EMPTY: never[] = []
 
@@ -58,40 +60,43 @@ export function SuppliersPage() {
     <>
       <HeaderActions>{createButton}</HeaderActions>
 
-      {isError ? (
-        <div className="p-4">
-          <ErrorState onRetry={() => refetch()} />
-        </div>
-      ) : (
-        <SuppliersTable
-          suppliers={suppliers ?? EMPTY}
-          batches={batches ?? EMPTY}
-          isLoading={isLoading}
-          emptyState={
-            <EmptyState
-              title={tEmpty('suppliers.title')}
-              description={tEmpty('suppliers.description')}
-              action={createButton}
-            />
-          }
-          onEdit={
-            canManage
-              ? (supplier) => {
-                  setSelectedSupplier(supplier)
-                  setIsDialogOpen(true)
-                }
-              : undefined
-          }
-          onDelete={
-            canManage
-              ? (supplier) => {
-                  setSelectedSupplier(supplier)
-                  setIsDeleteDialogOpen(true)
-                }
-              : undefined
-          }
-        />
-      )}
+      <SuppliersKpis />
+      <KpiStripBody>
+        {isError ? (
+          <div className="p-4">
+            <ErrorState onRetry={() => refetch()} />
+          </div>
+        ) : (
+          <SuppliersTable
+            suppliers={suppliers ?? EMPTY}
+            batches={batches ?? EMPTY}
+            isLoading={isLoading}
+            emptyState={
+              <EmptyState
+                title={tEmpty('suppliers.title')}
+                description={tEmpty('suppliers.description')}
+                action={createButton}
+              />
+            }
+            onEdit={
+              canManage
+                ? (supplier) => {
+                    setSelectedSupplier(supplier)
+                    setIsDialogOpen(true)
+                  }
+                : undefined
+            }
+            onDelete={
+              canManage
+                ? (supplier) => {
+                    setSelectedSupplier(supplier)
+                    setIsDeleteDialogOpen(true)
+                  }
+                : undefined
+            }
+          />
+        )}
+      </KpiStripBody>
 
       <SupplierDialog
         isOpen={isDialogOpen}

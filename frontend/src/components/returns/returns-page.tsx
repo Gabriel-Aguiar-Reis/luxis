@@ -26,6 +26,8 @@ import { HeaderActions } from '@/components/layout/page-shell'
 import { useCreateIntent } from '@/components/layout/command-menu'
 import { can } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
+import { ReturnsKpis } from '@/components/kpi/screens/logistics-kpis'
+import { KpiStripBody } from '@/components/kpi/kpi-strip'
 
 const EMPTY: never[] = []
 
@@ -77,64 +79,67 @@ export function ReturnsPage() {
     <>
       <HeaderActions>{createButton}</HeaderActions>
 
-      {isError ? (
-        <div className="p-4">
-          <ErrorState onRetry={() => refetch()} />
-        </div>
-      ) : (
-        <ReturnsTable
-          returns={returns ?? EMPTY}
-          isLoading={isLoading}
-          isReseller={isReseller}
-          emptyState={
-            <EmptyState
-              title={
-                isReseller
-                  ? tEmpty('returnsReseller.title')
-                  : tEmpty('returns.title')
-              }
-              description={
-                isReseller
-                  ? tEmpty('returnsReseller.description')
-                  : tEmpty('returns.description')
-              }
-              action={createButton}
-            />
-          }
-          onEdit={
-            canEdit
-              ? (ret) => {
-                  setSelectedReturn(ret)
-                  setIsDialogOpen(true)
+      <ReturnsKpis />
+      <KpiStripBody>
+        {isError ? (
+          <div className="p-4">
+            <ErrorState onRetry={() => refetch()} />
+          </div>
+        ) : (
+          <ReturnsTable
+            returns={returns ?? EMPTY}
+            isLoading={isLoading}
+            isReseller={isReseller}
+            emptyState={
+              <EmptyState
+                title={
+                  isReseller
+                    ? tEmpty('returnsReseller.title')
+                    : tEmpty('returns.title')
                 }
-              : undefined
-          }
-          onEditStatus={
-            canEdit
-              ? (ret) => {
-                  setSelectedReturn(ret)
-                  setIsEditStatusDialogOpen(true)
+                description={
+                  isReseller
+                    ? tEmpty('returnsReseller.description')
+                    : tEmpty('returns.description')
                 }
-              : undefined
-          }
-          onChangeStatus={
-            canEdit
-              ? (ret, status) => {
-                  setSelectedReturn(ret)
-                  setPendingStatusChange({ id: ret.id, dto: { status } })
-                }
-              : undefined
-          }
-          onDelete={
-            canDelete
-              ? (ret) => {
-                  setSelectedReturn(ret)
-                  setIsDeleteDialogOpen(true)
-                }
-              : undefined
-          }
-        />
-      )}
+                action={createButton}
+              />
+            }
+            onEdit={
+              canEdit
+                ? (ret) => {
+                    setSelectedReturn(ret)
+                    setIsDialogOpen(true)
+                  }
+                : undefined
+            }
+            onEditStatus={
+              canEdit
+                ? (ret) => {
+                    setSelectedReturn(ret)
+                    setIsEditStatusDialogOpen(true)
+                  }
+                : undefined
+            }
+            onChangeStatus={
+              canEdit
+                ? (ret, status) => {
+                    setSelectedReturn(ret)
+                    setPendingStatusChange({ id: ret.id, dto: { status } })
+                  }
+                : undefined
+            }
+            onDelete={
+              canDelete
+                ? (ret) => {
+                    setSelectedReturn(ret)
+                    setIsDeleteDialogOpen(true)
+                  }
+                : undefined
+            }
+          />
+        )}
+      </KpiStripBody>
 
       <ReturnDialog
         isOpen={isDialogOpen}

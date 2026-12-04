@@ -582,8 +582,12 @@ export function useLongestTimeInInventory(params?: ParamsDto) {
 }
 
 /** Valor (R$) das peças devolvidas pela revendedora no período. */
-export function useReturnsValue(params?: ParamsDto) {
+export function useReturnsValue(
+  params?: ParamsDto,
+  options?: { enabled?: boolean }
+) {
   return useQuery<ReturnsValueDto>({
+    enabled: options?.enabled ?? true,
     queryKey: queryKeys.kpis.mySpace.returnValue(params),
     queryFn: async () => {
       const result = await resellerReturnKpiGetReturnsValueMadeByReseller(
