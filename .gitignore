@@ -20,3 +20,14 @@ dev/.mobile-report
 # Supervisor do plano e worktrees dos subagentes
 dev/.plan-runner
 .worktrees
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+crash.log
+*.tfplan
+infra/**/plan.json
+infra/envs/prod/backend.hcl
