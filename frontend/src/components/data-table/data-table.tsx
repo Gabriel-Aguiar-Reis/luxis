@@ -107,6 +107,32 @@ export type DetailContext = {
   previous?: () => void
 }
 
+/** Consulta enviada ao servidor quando a tabela está em modo `server`. */
+export type DataTableServerQuery = {
+  pageIndex: number
+  pageSize: number
+  sorting: SortingState
+  columnFilters: ColumnFiltersState
+  globalFilter: string
+  viewId?: string
+}
+
+/**
+ * Modo servidor: a página, a busca, os filtros, a ordenação e as abas vêm do
+ * banco. `data` passa a ser só a página atual.
+ */
+export type DataTableServer = {
+  /** Total de registros que atendem aos filtros (todas as páginas). */
+  total: number
+  /** Há uma consulta em andamento (a página anterior segue visível). */
+  fetching?: boolean
+  onQueryChange: (query: DataTableServerQuery) => void
+  /** Contagem por aba (id da aba → quantidade). */
+  viewCounts?: Record<string, number>
+  /** Somas do conjunto filtrado, por id de coluna (colunas `footerSum`). */
+  totals?: Record<string, number>
+}
+
 export type DataTableProps<TData extends RowData> = {
   data: TData[]
   columns: DataTableColumnDef<TData>[]
@@ -135,6 +161,8 @@ export type DataTableProps<TData extends RowData> = {
   toolbarEnd?: ReactNode
   emptyState?: ReactNode
   getRowClassName?: (row: TData) => string | undefined
+  /** Modo servidor (paginação, busca, filtros e ordenação no banco). */
+  server?: DataTableServer
 }
 
 type Prefs = {
@@ -243,7 +271,8 @@ export function DataTable<TData extends RowData>({
   views,
   toolbarEnd,
   emptyState,
-  getRowClassName
+  getRowClassName,
+  server
 }: DataTableProps<TData>) {
   const t = useTranslations('DataTable')
   const isMobile = useIsMobile()
@@ -314,19 +343,21 @@ export function DataTable<TData extends RowData>({
   const [dropColumn, setDropColumn] = useState<string | null>(null)
 
   const viewData = useMemo(() => {
+    if (server) return data
     const view = views?.find((v) => v.id === viewId)
     return view?.filter ? data.filter(view.filter) : data
-  }, [data, views, viewId])
+  }, [data, views, viewId, server])
 
   const viewCounts = useMemo(
     () =>
+      server?.viewCounts ??
       Object.fromEntries(
         (views ?? []).map((view) => [
           view.id,
           view.filter ? data.filter(view.filter).length : data.length
         ])
       ),
-    [data, views]
+    [data, views, server?.viewCounts]
   )
 
   const columns = useMemo<DataTableColumnDef<TData>[]>(() => {
@@ -455,6 +486,14 @@ export function DataTable<TData extends RowData>({
       if (next.pageSize !== prefs.pageSize) setPref('pageSize')(next.pageSize)
     },
     globalFilterFn: 'fuzzy',
+    ...(server
+      ? {
+          manualPagination: true,
+          manualSorting: true,
+          manualFiltering: true,
+          rowCount: server.total
+        }
+      : {}),
     columnResizeMode: 'onChange',
     enableRowSelection,
     enableMultiSort: true,
@@ -466,6 +505,28 @@ export function DataTable<TData extends RowData>({
 
   // O índice da página volta ao início quando filtros/busca mudam.
   useEffect(() => setPageIndex(0), [columnFilters, globalFilter, viewId])
+
+  // Modo servidor: toda mudança de página/busca/filtro/ordem/aba vira consulta.
+  const onQueryChange = server?.onQueryChange
+  const pageSize = prefs.pageSize
+  useEffect(() => {
+    onQueryChange?.({
+      pageIndex,
+      pageSize,
+      sorting,
+      columnFilters,
+      globalFilter,
+      viewId
+    })
+  }, [
+    onQueryChange,
+    pageIndex,
+    pageSize,
+    sorting,
+    columnFilters,
+    globalFilter,
+    viewId
+  ])
 
   const detailRow = useMemo(
     () =>
@@ -667,7 +728,9 @@ export function DataTable<TData extends RowData>({
     selectedRows.length > 0 ? selectedRows : table.getFilteredRowModel().rows
   )
 
-  const filteredCount = table.getFilteredRowModel().rows.length
+  const filteredCount = server
+    ? server.total
+    : table.getFilteredRowModel().rows.length
   const showEmpty = !isLoading && data.length === 0 && emptyState
   const cardRenderer = renderCard ?? renderMobileItem
   const galleryAvailable = !!renderGallery
@@ -948,12 +1011,20 @@ export function DataTable<TData extends RowData>({
             orderedHeaders.map((header, index) => {
               const column = header.column
               const meta = column.columnDef.meta
-              const sum = meta?.footerSum
-                ? footerRows.reduce(
-                    (acc, row) => acc + (Number(row.getValue(column.id)) || 0),
-                    0
-                  )
-                : undefined
+              const serverSum =
+                server?.totals && selectedRows.length === 0
+                  ? server.totals[column.id]
+                  : undefined
+              const sum =
+                serverSum !== undefined
+                  ? serverSum
+                  : meta?.footerSum
+                    ? footerRows.reduce(
+                        (acc, row) =>
+                          acc + (Number(row.getValue(column.id)) || 0),
+                        0
+                      )
+                    : undefined
               return (
                 <td
                   key={header.id}
@@ -1186,7 +1257,10 @@ export function DataTable<TData extends RowData>({
                     tabIndex={-1}
                     onKeyDown={onGridKeyDown}
                     onContextMenuCapture={onContextMenuCapture}
-                    className="scrollbar-thin relative min-h-0 flex-1 overflow-auto outline-none"
+                    className={cn(
+                      'scrollbar-thin relative min-h-0 flex-1 overflow-auto outline-none transition-opacity',
+                      server?.fetching && 'opacity-60'
+                    )}
                   >
                     {isMobile && showGallery
                       ? renderCards('gallery')
@@ -1222,7 +1296,11 @@ export function DataTable<TData extends RowData>({
                 actions={bulkActions?.(selectedRows.map((row) => row.original))}
               />
 
-              <DataTablePagination table={table} isMobile={isMobile} />
+              <DataTablePagination
+                table={table}
+                isMobile={isMobile}
+                total={server?.total}
+              />
             </>
           )}
         </div>

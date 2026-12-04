@@ -22,14 +22,17 @@ export const PAGE_SIZES = [25, 50, 100, 250]
 
 export function DataTablePagination<TData extends RowData>({
   table,
-  isMobile
+  isMobile,
+  total: serverTotal
 }: {
   table: DataTableInstance<TData>
   isMobile: boolean
+  /** Total do servidor (modo `server`); senão, o das linhas filtradas. */
+  total?: number
 }) {
   const t = useTranslations('DataTable')
   const selected = table.getSelectedRowModel().rows.length
-  const total = table.getFilteredRowModel().rows.length
+  const total = serverTotal ?? table.getFilteredRowModel().rows.length
   const { pageIndex, pageSize } = table.state.pagination
   const pageCount = Math.max(1, table.getPageCount())
 

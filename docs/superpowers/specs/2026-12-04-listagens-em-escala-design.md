@@ -1,4 +1,6 @@
-# Listagens em escala — design (proposta, ainda não implementada)
+# Listagens em escala — design (abordagem A aprovada; passo 1 — produtos — implementado)
+
+> Status: `GET /products/page` e a `DataTable` em modo `server` estão no ar para produtos (admin e revendedora). Pendente: KPIs de produtos por agregação (ainda baixam a lista completa), coluna "com quem está" só de exibição (sem filtro/ordem no servidor), vendas e demais listas, galeria com "carregar mais", exportação no servidor.
 
 ## Problema
 Hoje cada tela de listagem (produtos, vendas, devoluções, transferências, romaneios, clientes, fornecedores, usuários, modelos) baixa **todos os registros** de uma vez (`GET /products`, `GET /sales`…) e a tabela filtra, ordena e pagina no navegador. Isso escala bem até alguns milhares de linhas; depois pesa em três pontos:

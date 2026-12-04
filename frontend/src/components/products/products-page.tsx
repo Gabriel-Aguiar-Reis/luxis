@@ -9,13 +9,10 @@ import {
   type ProductHolder,
   ProductsTable
 } from '@/components/products/products-table'
-import {
-  type UpdateProductDto,
-  useChangeProduct,
-  useGetProducts
-} from '@/hooks/use-products'
+import { type UpdateProductDto, useChangeProduct } from '@/hooks/use-products'
 import { useGetCategories } from '@/hooks/use-categories'
 import { useGetModels } from '@/hooks/use-product-models'
+import { useGetSuppliers } from '@/hooks/use-suppliers'
 import { useGetBatches } from '@/hooks/use-batches'
 import { useGetShipments } from '@/hooks/use-shipments'
 import { useGetTransfers } from '@/hooks/use-transfers'
@@ -34,7 +31,6 @@ import { KpiStripBody } from '@/components/kpi/kpi-strip'
 const EMPTY: never[] = []
 
 type SharedProps = {
-  products: Product[]
   productModels: ProductModel[]
   categories: Category[]
   isLoading: boolean
@@ -47,6 +43,11 @@ function AdminProducts({
   ...props
 }: SharedProps & { onEdit?: (product: Product) => void }) {
   const { data: batches, isLoading: isLoadingBatches } = useGetBatches()
+  const { data: suppliers } = useGetSuppliers()
+  const supplierList = useMemo(
+    () => (suppliers ?? []).map((s) => ({ id: s.id, name: s.name.value })),
+    [suppliers]
+  )
   const { data: shipments } = useGetShipments()
   const { data: transfers } = useGetTransfers()
 
@@ -78,6 +79,7 @@ function AdminProducts({
       variant="admin"
       {...props}
       isLoading={props.isLoading || isLoadingBatches}
+      suppliers={supplierList}
       batches={batches ?? EMPTY}
       holders={holders}
       onEdit={onEdit}
@@ -98,12 +100,6 @@ export function ProductsPage() {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
 
   const {
-    data: products,
-    isLoading: isLoadingProducts,
-    isError: isErrorProducts,
-    refetch: refetchProducts
-  } = useGetProducts()
-  const {
     data: categories,
     isLoading: isLoadingCategories,
     isError: isErrorCategories,
@@ -117,15 +113,14 @@ export function ProductsPage() {
   } = useGetModels()
   const { mutate: changeProduct } = useChangeProduct(useQueryClient())
 
-  const isLoading = isLoadingProducts || isLoadingCategories || isLoadingModels
-  const isError = isErrorProducts || isErrorCategories || isErrorModels
+  const isLoading = isLoadingCategories || isLoadingModels
+  const isError = isErrorCategories || isErrorModels
 
   if (isError) {
     return (
       <div className="p-4">
         <ErrorState
           onRetry={() => {
-            refetchProducts()
             refetchCategories()
             refetchModels()
           }}
@@ -135,7 +130,6 @@ export function ProductsPage() {
   }
 
   const shared: SharedProps = {
-    products: products ?? EMPTY,
     productModels: models ?? EMPTY,
     categories: categories ?? EMPTY,
     isLoading,

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Gem, ImageOff, PackageOpen, Pencil, ShoppingBag } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type {
@@ -10,12 +10,15 @@ import type {
   ProductStatus
 } from '@/lib/api-types'
 import type { GetAllBatchesResponse } from '@/hooks/use-batches'
+import { useProductsPage } from '@/hooks/use-products'
+import { toProductsPageParams } from '@/components/products/products-query'
 import { cloudinaryThumb } from '@/lib/cloudinary'
 import { useFormatters } from '@/lib/use-formatters'
 import { useRouter } from '@/lib/i18n/navigation'
 import { cn } from '@/lib/utils'
 import {
   type DataTableAction,
+  type DataTableServerQuery,
   DataTable
 } from '@/components/data-table/data-table'
 import { createDataTableColumnHelper } from '@/components/data-table/features'
@@ -55,9 +58,9 @@ export type ProductRow = Product & {
 
 type ProductsTableProps = {
   variant: 'admin' | 'reseller'
-  products: Product[]
   productModels: ProductModel[]
   categories: Category[]
+  suppliers?: { id: string; name: string }[]
   batches?: GetAllBatchesResponse
   holders?: Map<string, ProductHolder>
   isLoading?: boolean
@@ -86,6 +89,8 @@ const STATUS_STYLES: Record<
     tone: 'neutral'
   }
 }
+
+const EMPTY: never[] = []
 
 const STATUSES: ProductStatus[] = ['IN_STOCK', 'ASSIGNED', 'SOLD']
 
@@ -120,9 +125,9 @@ function ProductThumb({
 
 export function ProductsTable({
   variant,
-  products,
   productModels,
   categories,
+  suppliers,
   batches,
   holders,
   isLoading,
@@ -136,6 +141,61 @@ export function ProductsTable({
   const isAdmin = variant === 'admin'
 
   const statusLabel = (status: ProductStatus) => t(`statuses.${status}`)
+
+  // Página, busca, filtros, ordenação e abas vêm do banco (modo servidor).
+  const [query, setQuery] = useState<DataTableServerQuery>()
+  const onQueryChange = useCallback(
+    (next: DataTableServerQuery) => setQuery(next),
+    []
+  )
+  const params = useMemo(
+    () => (query ? toProductsPageParams(query) : { page: 1, limit: 50 }),
+    [query]
+  )
+  const {
+    data: page,
+    isLoading: isLoadingPage,
+    isFetching
+  } = useProductsPage(params, !!query)
+  const products = page?.items ?? EMPTY
+  const server = useMemo(() => {
+    // Sem página ainda, o modo servidor segue ativo: é ele que dispara a 1ª consulta.
+    const counts = (page?.statusCounts ?? {}) as Record<string, number>
+    const cost = Number(page?.totals.unitCost) || 0
+    const price = Number(page?.totals.salePrice) || 0
+    return {
+      total: page?.total ?? 0,
+      fetching: isFetching,
+      onQueryChange,
+      viewCounts: {
+        all: STATUSES.reduce((sum, status) => sum + (counts[status] ?? 0), 0),
+        ...Object.fromEntries(STATUSES.map((s) => [s, counts[s] ?? 0]))
+      },
+      totals: { cost, price, margin: price - cost }
+    }
+  }, [page, isFetching, onQueryChange])
+
+  const modelOptions = useMemo(
+    () =>
+      productModels
+        .map((m) => ({ label: m.name.value, value: m.id }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [productModels]
+  )
+  const categoryOptions = useMemo(
+    () =>
+      categories
+        .map((c) => ({ label: c.name.value, value: c.id }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [categories]
+  )
+  const supplierOptions = useMemo(
+    () =>
+      (suppliers ?? [])
+        .map((s) => ({ label: s.name, value: s.id }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [suppliers]
+  )
 
   const rows = useMemo<ProductRow[]>(() => {
     const modelsById = new Map(productModels.map((m) => [m.id, m]))
@@ -208,7 +268,10 @@ export function ProductsTable({
         helper.accessor('modelName', {
           header: t('model'),
           size: 240,
-          meta: { label: t('model'), filter: { variant: 'select' } },
+          meta: {
+            label: t('model'),
+            filter: { variant: 'select', options: modelOptions }
+          },
           cell: ({ row }) => (
             <span className="flex items-center gap-2.5">
               <ProductThumb row={row.original} className="size-8" />
@@ -219,7 +282,11 @@ export function ProductsTable({
         helper.accessor('categoryName', {
           header: t('category'),
           size: 150,
-          meta: { label: t('category'), filter: { variant: 'select' } },
+          enableSorting: false,
+          meta: {
+            label: t('category'),
+            filter: { variant: 'select', options: categoryOptions }
+          },
           cell: ({ getValue }) => (
             <span className="text-muted-foreground">{getValue()}</span>
           )
@@ -259,10 +326,8 @@ export function ProductsTable({
               helper.accessor('holderName', {
                 header: t('holderLabel'),
                 size: 190,
-                meta: {
-                  label: t('holderLabel'),
-                  filter: { variant: 'select' }
-                },
+                enableSorting: false,
+                meta: { label: t('holderLabel') },
                 cell: ({ getValue }) => (
                   <span className="text-muted-foreground truncate">
                     {getValue()}
@@ -272,7 +337,11 @@ export function ProductsTable({
               helper.accessor('supplierName', {
                 header: t('supplier'),
                 size: 180,
-                meta: { label: t('supplier'), filter: { variant: 'select' } },
+                enableSorting: false,
+                meta: {
+                  label: t('supplier'),
+                  filter: { variant: 'select', options: supplierOptions }
+                },
                 cell: ({ getValue }) => (
                   <span className="text-muted-foreground truncate">
                     {getValue()}
@@ -338,6 +407,7 @@ export function ProductsTable({
               helper.accessor('margin', {
                 header: t('margin'),
                 size: 140,
+                enableSorting: false,
                 meta: {
                   label: t('margin'),
                   align: 'end',
@@ -354,7 +424,7 @@ export function ProductsTable({
             ]
           : [])
       ]),
-    [t, f, isAdmin]
+    [t, f, isAdmin, modelOptions, categoryOptions, supplierOptions]
   )
 
   const rowActions = (row: ProductRow): DataTableAction[] => [
@@ -401,7 +471,8 @@ export function ProductsTable({
       getRowId={(row) => row.id}
       storageKey={isAdmin ? 'admin-products' : 'reseller-inventory'}
       exportFileName={t(isAdmin ? 'exportFileName' : 'exportFileNameReseller')}
-      isLoading={isLoading}
+      isLoading={isLoading || isLoadingPage || !query}
+      server={server}
       emptyState={emptyState}
       searchPlaceholder={t('search')}
       initialSorting={[

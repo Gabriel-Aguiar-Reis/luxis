@@ -1,15 +1,18 @@
 import {
   useGetAllProducts as useGetAllProductsRaw,
+  useGetProductsPage as useGetProductsPageRaw,
   useGetAvailableProducts as useGetAvailableProductsRaw,
   useUpdateProduct as useUpdateProductRaw
 } from '@/api/products/products'
 import type {
+  GetProductsPageParams,
   Product,
+  ProductPageResponseDto,
   UpdateProductDto as OrvalUpdateProductDto
 } from '@/api/model'
 import { queryKeys } from '@/lib/query-keys'
 import { unwrapResponse } from '@/lib/unwrap-response'
-import { QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, QueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
@@ -42,6 +45,27 @@ export function useGetProducts() {
   return {
     ...result,
     data: normalizeProducts(unwrapResponse<Product[]>(result.data))
+  }
+}
+
+/** Uma página de produtos (busca, filtros e ordenação no banco). */
+export function useProductsPage(params: GetProductsPageParams, enabled = true) {
+  const result = useGetProductsPageRaw(params, {
+    query: {
+      enabled,
+      // Sob `products`: toda invalidação de produtos recarrega as páginas.
+      queryKey: [...queryKeys.products.all(), 'page', params],
+      placeholderData: keepPreviousData,
+      staleTime: 30 * 1000
+    }
+  })
+  const page = unwrapResponse<ProductPageResponseDto>(result.data)
+  return {
+    ...result,
+    data: page && {
+      ...page, // O DTO traz textos simples; `normalizeProducts` os põe no formato `{ value }`.
+      items: normalizeProducts(page.items as unknown as Product[]) ?? []
+    }
   }
 }
 
