@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { PackagePlus, Tags } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -15,12 +15,15 @@ import { useProductsSummary } from '@/hooks/use-products'
 import { ModelsTable } from '@/components/models/models-table'
 import { ModelDialog } from '@/components/models/model-dialog'
 import { ModelDeleteDialog } from '@/components/models/model-delete-dialog'
+import { CatalogDialog } from '@/components/models/catalog-dialog'
+import { CatalogHealthReport } from '@/components/models/catalog-health'
 import { CategoriesDialog } from '@/components/models/categories-dialog'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import { HeaderMenuItem } from '@/components/layout/header-menu'
 import { HeaderActions } from '@/components/layout/page-shell'
+import { catalogHealth } from '@/lib/catalog-health'
 import { useRouter } from '@/lib/i18n/navigation'
 import { can } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
@@ -38,6 +41,7 @@ export function ModelsPage() {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [isCategoriesOpen, setIsCategoriesOpen] = useState(false)
+  const [isCatalogOpen, setIsCatalogOpen] = useState(false)
   const [selectedModel, setSelectedModel] = useState<ProductModel | undefined>(
     undefined
   )
@@ -57,6 +61,18 @@ export function ModelsPage() {
   const { data: summary, isLoading: isLoadingSummary } = useProductsSummary()
 
   const { mutate: changeProductModel } = useChangeProductModel(queryClient)
+
+  // Publicação no catálogo é só do admin (o backend também nega aos demais)
+  const isAdmin = role === 'ADMIN'
+  const health = useMemo(
+    () =>
+      isAdmin && models && summary ? catalogHealth(models, summary) : null,
+    [isAdmin, models, summary]
+  )
+  const openCatalog = (model: ProductModel) => {
+    setSelectedModel(model)
+    setIsCatalogOpen(true)
+  }
 
   const canCreateBatch = can(role, 'create', 'batch')
   const isLoading = isLoadingCategories || isLoadingModels || isLoadingSummary
@@ -101,35 +117,47 @@ export function ModelsPage() {
             />
           </div>
         ) : (
-          <ModelsTable
-            models={models ?? EMPTY}
-            categories={categories ?? EMPTY}
-            summary={summary ?? EMPTY}
-            isLoading={isLoading}
-            emptyState={
-              <EmptyState
-                title={tEmpty('models.title')}
-                description={tEmpty('models.description')}
-                action={registerBatchButton}
+          <>
+            {health && !isLoading && (
+              <CatalogHealthReport
+                health={health}
+                onOpenModel={(id) => {
+                  const model = models?.find((item) => item.id === id)
+                  if (model) openCatalog(model)
+                }}
               />
-            }
-            onEdit={
-              can(role, 'update', 'model')
-                ? (model) => {
-                    setSelectedModel(model)
-                    setIsDialogOpen(true)
-                  }
-                : undefined
-            }
-            onDelete={
-              can(role, 'delete', 'model')
-                ? (model) => {
-                    setSelectedModel(model)
-                    setIsDeleteDialogOpen(true)
-                  }
-                : undefined
-            }
-          />
+            )}
+            <ModelsTable
+              models={models ?? EMPTY}
+              categories={categories ?? EMPTY}
+              summary={summary ?? EMPTY}
+              isLoading={isLoading}
+              emptyState={
+                <EmptyState
+                  title={tEmpty('models.title')}
+                  description={tEmpty('models.description')}
+                  action={registerBatchButton}
+                />
+              }
+              onCatalog={isAdmin ? openCatalog : undefined}
+              onEdit={
+                can(role, 'update', 'model')
+                  ? (model) => {
+                      setSelectedModel(model)
+                      setIsDialogOpen(true)
+                    }
+                  : undefined
+              }
+              onDelete={
+                can(role, 'delete', 'model')
+                  ? (model) => {
+                      setSelectedModel(model)
+                      setIsDeleteDialogOpen(true)
+                    }
+                  : undefined
+              }
+            />
+          </>
         )}
       </KpiStripBody>
 
@@ -142,6 +170,14 @@ export function ModelsPage() {
           changeProductModel({ id, dto })
         }
       />
+
+      {isAdmin && (
+        <CatalogDialog
+          model={selectedModel}
+          isOpen={isCatalogOpen}
+          onClose={() => setIsCatalogOpen(false)}
+        />
+      )}
 
       <ModelDeleteDialog
         isOpen={isDeleteDialogOpen}

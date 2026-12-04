@@ -1,7 +1,14 @@
 'use client'
 
 import { useMemo } from 'react'
-import { Boxes, ImageOff, Pencil, Shapes, Trash2 } from 'lucide-react'
+import {
+  Boxes,
+  GalleryHorizontalEnd,
+  ImageOff,
+  Pencil,
+  Shapes,
+  Trash2
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type {
   Category,
@@ -58,6 +65,8 @@ type ModelsTableProps = {
   emptyState?: React.ReactNode
   onEdit?: (model: ProductModel) => void
   onDelete?: (model: ProductModel) => void
+  /** Catálogo público (só admin): publicação, destaque, ordem e galeria. */
+  onCatalog?: (model: ProductModel) => void
 }
 
 const STATUS_STYLES: Record<
@@ -119,7 +128,8 @@ export function ModelsTable({
   isLoading,
   emptyState,
   onEdit,
-  onDelete
+  onDelete,
+  onCatalog
 }: ModelsTableProps) {
   const t = useTranslations('ModelsTable')
   const f = useFormatters()
@@ -293,6 +303,16 @@ export function ModelsTable({
           }
         ]
       : []),
+    ...(onCatalog
+      ? [
+          {
+            id: 'catalog',
+            label: t('catalog'),
+            icon: GalleryHorizontalEnd,
+            onSelect: () => onCatalog(row)
+          }
+        ]
+      : []),
     {
       id: 'products',
       label: t('viewProducts'),
@@ -410,11 +430,21 @@ export function ModelsTable({
             onNext={ctx.next}
             onPrevious={ctx.previous}
             actions={
-              onEdit && (
-                <IconAction label={t('edit')} onClick={() => onEdit(row)}>
-                  <Pencil />
-                </IconAction>
-              )
+              <>
+                {onCatalog && (
+                  <IconAction
+                    label={t('catalog')}
+                    onClick={() => onCatalog(row)}
+                  >
+                    <GalleryHorizontalEnd />
+                  </IconAction>
+                )}
+                {onEdit && (
+                  <IconAction label={t('edit')} onClick={() => onEdit(row)}>
+                    <Pencil />
+                  </IconAction>
+                )}
+              </>
             }
           />
           <DetailStats
