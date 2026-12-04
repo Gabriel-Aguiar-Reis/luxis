@@ -39,7 +39,10 @@ export const envSchema = z.object({
   MAILERSEND_API_KEY: z.string().optional(),
   MAILERSEND_API_URL: z.string().url().optional(),
   CLOUDINARY_UPLOAD_PREFIX: z.string().url().optional(),
-  EMAIL_FROM: z.string().optional()
+  EMAIL_FROM: z.string().optional(),
+  EMAIL_PROVIDER: z.enum(['mailersend', 'ses', 'log']).optional(),
+  SES_CONFIGURATION_SET: z.string().optional(),
+  AWS_REGION: z.string().optional()
 })
 
 export type EnvVars = z.infer<typeof envSchema>
