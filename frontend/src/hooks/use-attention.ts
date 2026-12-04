@@ -190,6 +190,23 @@ export function useAttention(area: AttentionArea, options: Options = {}) {
     [sales, shipments, returns, transfers].every(
       (q) => q.isSuccess || q.isError
     )
+  // Tudo que gera notificação terminou sem erro (consulta desligada conta
+  // como terminada). Só então dá para esquecer marcas de itens que sumiram.
+  const notificationQueries = [
+    sales,
+    shipments,
+    returns,
+    transfers,
+    products,
+    users,
+    passwordResets,
+    staleStock
+  ]
+  const isComplete =
+    isReady &&
+    notificationQueries.every(
+      (q) => !q.isError && (q.isSuccess || q.fetchStatus === 'idle')
+    )
 
-  return { counts, notifications, totals, ctx, isReady }
+  return { counts, notifications, totals, ctx, isReady, isComplete }
 }

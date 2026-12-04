@@ -26,7 +26,7 @@ export function useNotificationCenter(area: AttentionArea) {
   const marks = useNotificationMarks(
     `${area}:${attention.ctx.userId ?? 'anon'}`,
     attention.notifications,
-    attention.isReady
+    attention.isComplete
   )
   return { ...attention, ...marks }
 }

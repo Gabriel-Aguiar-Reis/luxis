@@ -63,15 +63,11 @@ function useStoredString(key: string) {
   )
 }
 
-/** Só para testes: esquece o que foi lido do localStorage. */
-export function resetNotificationStoreCache() {
-  cache.clear()
-}
-
 export function useNotificationMarks(
   storageKey: string,
   notifications: AppNotification[],
-  ready: boolean
+  /** Lista completa e sem erro: só então limpa marcas antigas. */
+  complete: boolean
 ) {
   const key = `luxis:notifications:${storageKey}`
   const raw = useStoredString(key)
@@ -86,12 +82,12 @@ export function useNotificationMarks(
 
   // Limpa marcas de notificações que já não existem (só com a lista pronta).
   useEffect(() => {
-    if (!ready || raw === null) return
+    if (!complete || raw === null) return
     const pruned = pruneMarks(marks, notifications)
     const size = (m: NotificationMarks) =>
       Object.keys(m.read).length + Object.keys(m.dismissed).length
     if (size(pruned) !== size(marks)) write(key, JSON.stringify(pruned))
-  }, [ready, raw, marks, notifications, key])
+  }, [complete, raw, marks, notifications, key])
 
   const visible = notifications.filter((n) => !isDismissed(n, marks))
   const dismissedCount = notifications.length - visible.length
