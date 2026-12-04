@@ -48,6 +48,8 @@ import { ReturnStatus } from '@/modules/return/domain/enums/return-status.enum'
 import { OwnershipTransferStatus } from '@/modules/ownership-transfer/domain/enums/ownership-transfer-status.enum'
 import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
 import { bulkFactor, seedBulk } from '@/shared/infra/database/seeds/bulk.seed'
+import { seedCatalog } from '@/shared/infra/database/seeds/catalog.seed'
+import { ProductModelRepository } from '@/modules/product-model/domain/repositories/product-model.repository'
 
 export const DEV_PASSWORD = 'Luxis@2026dev'
 
@@ -339,7 +341,8 @@ async function run(app: AppContext) {
 
   // ---- 0. Zera as tabelas de dados ---------------------------------------
   const tables: { tablename: string }[] = await ds.query(
-    `SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'migrations'`
+    // site_settings fica de fora: é configuração da administradora (linha única)
+    `SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename NOT IN ('migrations', 'site_settings')`
   )
   if (tables.length > 0) {
     await ds.query(
@@ -347,6 +350,10 @@ async function run(app: AppContext) {
     )
   }
   console.log(`Tabelas zeradas: ${tables.length}`)
+  // garante a linha única de configurações do site sem sobrescrever edições
+  await ds.query(
+    `INSERT INTO site_settings (id) VALUES (1) ON CONFLICT (id) DO NOTHING`
+  )
 
   const createUser = app.get(CreateUserUseCase)
   const updateRole = app.get(UpdateUserRoleUseCase)
@@ -759,6 +766,14 @@ async function run(app: AppContext) {
     )
   }
 
+  // ---- 9. Catálogo de exemplo (publicados, destaques, galerias) ---------------
+  // Imagens placeholder; as fotos reais da marca (H6) substituem.
+  await seedCatalog({
+    ds,
+    repository: app.get<ProductModelRepository>('ProductModelRepository'),
+    categoryIds
+  })
+
   await printSummary(ds)
 }
 
@@ -812,6 +827,8 @@ async function printSummary(ds: DataSource) {
       `SELECT 'fornecedores' k, count(*) n FROM suppliers UNION ALL
        SELECT 'categorias', count(*) FROM categories UNION ALL
        SELECT 'modelos', count(*) FROM product_models UNION ALL
+       SELECT 'modelos publicados', count(*) FROM product_models WHERE published_at IS NOT NULL UNION ALL
+       SELECT 'destaques', count(*) FROM product_models WHERE is_featured UNION ALL
        SELECT 'lotes', count(*) FROM batches UNION ALL
        SELECT 'clientes', count(*) FROM customers`
     ]

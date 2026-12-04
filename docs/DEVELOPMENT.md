@@ -200,6 +200,7 @@ Scripts do backend:
 - `migration:run` executa migracoes pendentes.
 - `migration:revert` reverte a ultima migracao.
 - `seed:dev` apaga os dados e recria o cenario de teste (recusa rodar em producao). Alem das contas de demonstracao, gera uma fase de volume (~7 mil vendas, 140 lotes, centenas de revendedoras, clientes, devolucoes e transferencias; ~70 s) para estressar as otimizacoes. `SEED_SCALE=small` pula a fase de volume; `SEED_FACTOR=<n>` multiplica a quantidade (padrao 1).
+- O `seed:dev` tambem monta um **catalogo de exemplo** (`seeds/catalog.seed.ts`): 8 modelos visiveis no site (4 destaques, galerias de 1 a 3 imagens, `sort_order`), 1 agendado para o futuro, 1 com galeria mas nao publicado e 1 publicado sem estoque, para exercitar os filtros de `GET /public/v1/catalog`. As imagens sao placeholders (`placehold.co`); as fotos reais da marca substituem. `site_settings` nao e apagado pelo seed (so garante a linha).
 - `seed:superuser` cria o administrador inicial.
 
 Sempre revise a migracao gerada antes de executa-la em producao. O banco de testes de integracao usa SQLite em `test.sqlite` quando aplicavel.
