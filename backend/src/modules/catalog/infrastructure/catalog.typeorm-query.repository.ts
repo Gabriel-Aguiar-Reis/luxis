@@ -1,0 +1,187 @@
+import { Injectable } from '@nestjs/common'
+import { InjectDataSource } from '@nestjs/typeorm'
+import type { DataSource, SelectQueryBuilder } from 'typeorm'
+import {
+  CatalogCategoryRow,
+  CatalogItemRow,
+  CatalogListFilter,
+  CatalogQueryRepository
+} from '@/modules/catalog/domain/repositories/catalog-query.repository'
+import { CategoryStatus } from '@/modules/category/domain/enums/category.enum'
+import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
+import { ProductModelStatus } from '@/modules/product-model/domain/enums/product-model-status.enum'
+import { CategoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/category/category.typeorm.entity'
+import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
+
+/**
+ * Unidades que contam como "disponível" para o site: em estoque (IN_STOCK) ou
+ * atribuída a revendedora e ainda não vendida (ASSIGNED). SOLD fica de fora.
+ */
+export const CATALOG_AVAILABLE_STATUSES = [
+  ProductStatus.IN_STOCK,
+  ProductStatus.ASSIGNED
+]
+
+/** Limite de segurança para a rota de categorias (nunca lista inteira). */
+const MAX_CATEGORIES = 100
+
+/** Escapa curingas do LIKE (\, % e _) para a busca virar texto literal. */
+export const escapeLike = (value: string): string =>
+  value.replace(/[\\%_]/g, (c) => `\\${c}`)
+
+interface RawItem {
+  slug: string
+  name: string
+  description: string | null
+  suggested_price: string
+  category_id: string
+  category_name: string
+  featured: boolean
+  model_id: string
+}
+
+/**
+ * Leitura do catálogo público via QueryBuilder com SELECT explícito: só
+ * colunas que podem ficar públicas. O id do modelo é usado internamente
+ * para buscar as imagens e não sai daqui.
+ */
+@Injectable()
+export class CatalogTypeOrmQueryRepository implements CatalogQueryRepository {
+  constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+
+  /**
+   * `now` vai como parâmetro (o mesmo driver que grava published_at serializa
+   * o Date), evitando ambiguidade de fuso entre timestamp e NOW().
+   */
+  /**
+   * Regra única de visibilidade, compartilhada por todas as rotas. Imagem e
+   * unidade disponível usam IN (semi-join) em vez de EXISTS correlacionado:
+   * o plano no Postgres é o mesmo e roda também no pg-mem dos testes.
+   */
+  private visibleModels(): SelectQueryBuilder<ProductModelTypeOrmEntity> {
+    return (
+      this.dataSource
+        .createQueryBuilder()
+        .from(ProductModelTypeOrmEntity, 'pm')
+        .innerJoin(CategoryTypeOrmEntity, 'c', 'c.id = pm.category_id')
+        // NULL <= :now é NULL (falso): o IS NOT NULL é implícito e o Postgres ainda
+        // casa o índice parcial IDX_product_models_published_at.
+        .where('pm.published_at <= :now', { now: new Date() })
+        .andWhere('pm.status = :modelStatus', {
+          modelStatus: ProductModelStatus.ACTIVE
+        })
+        .andWhere('c.status = :categoryStatus', {
+          categoryStatus: CategoryStatus.ACTIVE
+        })
+        .andWhere(
+          'pm.id IN (SELECT i.product_model_id FROM product_model_images i)'
+        )
+        .andWhere(
+          'pm.id IN (SELECT p.model_id FROM products p WHERE p.status IN (:...availableStatuses))',
+          { availableStatuses: CATALOG_AVAILABLE_STATUSES }
+        )
+    )
+  }
+
+  private selectItem(qb: SelectQueryBuilder<ProductModelTypeOrmEntity>) {
+    return qb
+      .select('pm.id', 'model_id')
+      .addSelect('pm.slug', 'slug')
+      .addSelect('pm.name', 'name')
+      .addSelect('pm.description', 'description')
+      .addSelect('pm.suggested_price', 'suggested_price')
+      .addSelect('pm.is_featured', 'featured')
+      .addSelect('c.id', 'category_id')
+      .addSelect('c.name', 'category_name')
+  }
+
+  private order(qb: SelectQueryBuilder<ProductModelTypeOrmEntity>) {
+    return qb
+      .orderBy('pm.is_featured', 'DESC')
+      .addOrderBy('pm.sort_order', 'ASC')
+      .addOrderBy('pm.published_at', 'DESC')
+      .addOrderBy('pm.slug', 'ASC')
+  }
+
+  /** Anexa as imagens (ordenadas) em uma única consulta extra. */
+  private async hydrate(rows: RawItem[]): Promise<CatalogItemRow[]> {
+    if (rows.length === 0) return []
+    const images = await this.dataSource
+      .createQueryBuilder()
+      .select('i.product_model_id', 'model_id')
+      .addSelect('i.url', 'url')
+      .addSelect('i.alt', 'alt')
+      .from('product_model_images', 'i')
+      .where('i.product_model_id IN (:...ids)', {
+        ids: rows.map((r) => r.model_id)
+      })
+      .orderBy('i.position', 'ASC')
+      .getRawMany<{ model_id: string; url: string; alt: string | null }>()
+    return rows.map((r) => ({
+      slug: r.slug,
+      name: r.name,
+      description: r.description,
+      suggestedPrice: r.suggested_price,
+      categoryId: r.category_id,
+      categoryName: r.category_name,
+      featured: r.featured,
+      images: images
+        .filter((i) => i.model_id === r.model_id)
+        .map((i) => ({ url: i.url, alt: i.alt }))
+    }))
+  }
+
+  async list(
+    filter: CatalogListFilter
+  ): Promise<{ items: CatalogItemRow[]; total: number }> {
+    const qb = this.visibleModels()
+    if (filter.categoryId) {
+      qb.andWhere('pm.category_id = :categoryId', {
+        categoryId: filter.categoryId
+      })
+    }
+    if (filter.q) {
+      qb.andWhere('(pm.name ILIKE :q OR pm.description ILIKE :q)', {
+        q: `%${escapeLike(filter.q)}%`
+      })
+    }
+    const total = await qb.clone().select('COUNT(*)', 'n').getRawOne<{
+      n: string
+    }>()
+    const rows = await this.order(this.selectItem(qb))
+      .offset((filter.page - 1) * filter.limit)
+      .limit(filter.limit)
+      .getRawMany<RawItem>()
+    return { items: await this.hydrate(rows), total: Number(total?.n ?? 0) }
+  }
+
+  async featured(limit: number): Promise<CatalogItemRow[]> {
+    const rows = await this.order(
+      this.selectItem(this.visibleModels().andWhere('pm.is_featured = true'))
+    )
+      .limit(limit)
+      .getRawMany<RawItem>()
+    return this.hydrate(rows)
+  }
+
+  async findBySlug(slug: string): Promise<CatalogItemRow | null> {
+    const rows = await this.selectItem(
+      this.visibleModels().andWhere('pm.slug = :slug', { slug })
+    )
+      .limit(1)
+      .getRawMany<RawItem>()
+    return (await this.hydrate(rows))[0] ?? null
+  }
+
+  async listCategories(): Promise<CatalogCategoryRow[]> {
+    const rows = await this.visibleModels()
+      .select('c.id', 'id')
+      .addSelect('c.name', 'name')
+      .groupBy('c.id')
+      .addGroupBy('c.name')
+      .orderBy('c.name', 'ASC')
+      .limit(MAX_CATEGORIES)
+      .getRawMany<CatalogCategoryRow>()
+    return rows.map((r) => ({ id: r.id, name: r.name }))
+  }
+}

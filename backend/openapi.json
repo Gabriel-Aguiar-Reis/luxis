@@ -8209,6 +8209,166 @@
         ]
       }
     },
+    "/public/v1/catalog": {
+      "get": {
+        "operationId": "listPublicCatalog",
+        "parameters": [
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "description": "Id da categoria (as categorias não têm slug)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Busca por nome ou descrição (máx. 80 caracteres)",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 48,
+              "default": 12,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCatalogPageDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List published catalog items (paginated)",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/v1/catalog/featured": {
+      "get": {
+        "operationId": "listPublicCatalogFeatured",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 48,
+              "default": 8,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicCatalogItemDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "List featured catalog items",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/v1/catalog/{slug}": {
+      "get": {
+        "operationId": "getPublicCatalogItem",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCatalogItemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not published or unavailable"
+          }
+        },
+        "summary": "Get a catalog item by slug",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/v1/categories": {
+      "get": {
+        "operationId": "listPublicCategories",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicCatalogCategoryDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "summary": "List categories that have visible catalog items",
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/": {
       "get": {
         "operationId": "App_root",
@@ -13334,6 +13494,115 @@
           "adminWhatsapp",
           "instagramUrl",
           "businessName"
+        ]
+      },
+      "PublicCatalogCategoryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Brincos"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "PublicCatalogImageDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "example": "https://res.cloudinary.com/x/a.jpg"
+          },
+          "alt": {
+            "type": "string",
+            "nullable": true,
+            "example": "Brinco de pérola"
+          }
+        },
+        "required": [
+          "url",
+          "alt"
+        ]
+      },
+      "PublicCatalogItemDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "example": "brinco-perola"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "price": {
+            "type": "string",
+            "description": "Preço sugerido como string decimal com 2 casas",
+            "example": "89.90"
+          },
+          "category": {
+            "$ref": "#/components/schemas/PublicCatalogCategoryDto"
+          },
+          "images": {
+            "description": "Ordenadas; a primeira é a principal",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCatalogImageDto"
+            }
+          },
+          "available": {
+            "type": "boolean",
+            "description": "Sempre true (o catálogo só lista o que há para vender); sem quantidade"
+          },
+          "featured": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "description",
+          "price",
+          "category",
+          "images",
+          "available",
+          "featured"
+        ]
+      },
+      "PublicCatalogPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCatalogItemDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
         ]
       }
     }

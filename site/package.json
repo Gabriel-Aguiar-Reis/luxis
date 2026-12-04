@@ -12,6 +12,7 @@
     "lint": "biome lint src *.ts *.mts *.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
+    "generate:api": "orval --config orval.config.ts",
     "brand:collect": "node scripts/collect-instagram.mjs"
   },
   "dependencies": {
