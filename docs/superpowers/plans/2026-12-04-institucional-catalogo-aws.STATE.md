@@ -40,7 +40,7 @@ STATUS: IN_PROGRESS
 | 0.7 | DNS (Route 53) | S | DONE | merge (task/infra-b-standard) | Route 53 + registros (apex/www/app/api, DKIM, ACM) só com domínio |
 | 0.8 | Cognito (user pool de clientes) | S+O | DONE | merge 822b535 | Módulo `auth` conforme ADR; textos do código de verificação com a marca pública. Aplicação real na 0.12 |
 | 0.9 | Alertas e orçamento | S | DONE | merge (task/infra-b-standard) | SNS + alarmes (só `standard`) + Budgets atrás de `enable_budgets` (H10). **Defeito provável:** SNS com `alias/aws/sns` impede o CloudWatch de publicar; trocar por chave própria com política para `cloudwatch.amazonaws.com` (~US$ 1/mês) antes do `standard` |
-| 0.10 | CI/CD (GitHub Actions, OIDC) | S | IN_PROGRESS (2026-12-04) | | |
+| 0.10 | CI/CD (GitHub Actions, OIDC) | S | DONE | merge (task/0.10-cicd) | `ci.yml` (Node, Terraform, infracost só com chave) e `deploy-backend.yml` (OIDC, ECR, migração `luxis-migrate`, update do serviço; todo o job atrás de `DEPLOY_ENABLED`). Actions fixadas por SHA. Não executados (sem GitHub Actions aqui; sem `actionlint`, YAML parseado). Pendente: fixar versão do checkov; `node-version-file` pega o Node mais novo do range; rede da migração copiada do serviço (só existe no `standard`). Papel OIDC: output `github_actions_role_arn` do bootstrap | |
 | 0.11 | Configuração, `.env.example` e runbook | S + H | PENDING | | |
 | 0.12 | Aplicar o perfil `free` (estado, IAM, Cognito, SES, ECR, logs, SSM) | O | PENDING | | Aguarda **H1** |
 | 0.13 | Validação de custo (`free` ≈ US$ 0; `standard` ≤ US$ 90) | O | PENDING | | |
