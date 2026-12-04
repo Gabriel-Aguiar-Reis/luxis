@@ -3,6 +3,7 @@ import { InventoryProductTypeOrmEntity } from '@/shared/infra/persistence/typeor
 import { InventoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/inventory/inventory.typeorm.entity'
 import { OwnershipTransferTypeOrmEntity } from '@/shared/infra/persistence/typeorm/ownership-transfer/ownership-transfer.typeorm.entity'
 import { TransferItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/ownership-transfer/transfer-item.typeorm.entity'
+import { ReturnItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return-item.typeorm.entity'
 import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product/product.typeorm.entity'
 import { ReturnTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return.typeorm.entity'
 import { SaleProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/sale/sale-product.typeorm.entity'
@@ -20,6 +21,7 @@ const PRIMARY_KEYS = new Map<EntityClass, string[]>([
   [SaleTypeOrmEntity, ['id']],
   [SaleProductTypeOrmEntity, ['saleId', 'productId']],
   [ReturnTypeOrmEntity, ['id']],
+  [ReturnItemTypeOrmEntity, ['returnId', 'productId']],
   [ShipmentTypeOrmEntity, ['id']],
   [OwnershipTransferTypeOrmEntity, ['id']],
   [TransferItemTypeOrmEntity, ['transferId', 'productId']],

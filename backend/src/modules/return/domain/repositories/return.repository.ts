@@ -1,5 +1,4 @@
 import { Return } from '@/modules/return/domain/entities/return.entity'
-import { ReturnStatus } from '@/modules/return/domain/enums/return-status.enum'
 import { UUID } from 'crypto'
 import { ReturnPageQueryDto } from '@/modules/return/application/dtos/return-page-query.dto'
 
@@ -19,7 +18,5 @@ export interface ReturnRepository {
   findAll(): Promise<Return[]>
   findById(id: UUID): Promise<Return | null>
   findByResellerId(resellerId: UUID): Promise<Return[]>
-  update(returnEntity: Return): Promise<Return>
-  updateStatus(id: UUID, status: ReturnStatus): Promise<Return>
   delete(id: UUID): Promise<void>
 }

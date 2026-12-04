@@ -3,7 +3,7 @@ import { CreateReturnUseCase } from '@/modules/return/application/use-cases/crea
 import { DeleteReturnUseCase } from '@/modules/return/application/use-cases/delete-return.use-case'
 import { GetAllReturnUseCase } from '@/modules/return/application/use-cases/get-all-return.use-case'
 import { GetOneReturnUseCase } from '@/modules/return/application/use-cases/get-one-return.use-case'
-import { UpdateReturnUseCase } from '@/modules/return/application/use-cases/update-return.use-case'
+import { DecideReturnItemsUseCase } from '@/modules/return/application/use-cases/decide-return-items.use-case'
 import { UpdateReturnStatusUseCase } from '@/modules/return/application/use-cases/update-return-status.use-case'
 import { ReturnController } from '@/modules/return/presentation/return.controller'
 import { ReturnTypeOrmRepository } from '@/shared/infra/persistence/typeorm/return/return.typeorm.repository'
@@ -49,7 +49,7 @@ import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product
     GetAllReturnUseCase,
     GetReturnPageUseCase,
     GetOneReturnUseCase,
-    UpdateReturnUseCase,
+    DecideReturnItemsUseCase,
     DeleteReturnUseCase,
     UpdateReturnStatusUseCase,
     GetReturnsByResellerIdUseCase,

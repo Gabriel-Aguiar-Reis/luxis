@@ -1,24 +1,36 @@
 import { randomUUID, UUID } from 'crypto'
-import { BadRequestException, ConflictException } from '@nestjs/common'
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException
+} from '@nestjs/common'
 import { CreateReturnUseCase } from '@/modules/return/application/use-cases/create-return.use-case'
-import { UpdateReturnUseCase } from '@/modules/return/application/use-cases/update-return.use-case'
+import { DecideReturnItemsUseCase } from '@/modules/return/application/use-cases/decide-return-items.use-case'
+import { ItemStatus } from '@/shared/domain/item-decision'
+import { ReturnItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return-item.typeorm.entity'
+import { makeUser } from '../helpers/stock-fixtures'
+import { Role } from '@/modules/user/domain/enums/user-role.enum'
 import { DeleteReturnUseCase } from '@/modules/return/application/use-cases/delete-return.use-case'
 import { UpdateReturnStatusUseCase } from '@/modules/return/application/use-cases/update-return-status.use-case'
-import { Return } from '@/modules/return/domain/entities/return.entity'
+import {
+  Return,
+  ReturnItem
+} from '@/modules/return/domain/entities/return.entity'
 import { ReturnStatus } from '@/modules/return/domain/enums/return-status.enum'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
 import { ReturnTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return.typeorm.entity'
 import { makeWorld } from '../helpers/stock-fixtures'
 
+function itemsOf(world: ReturnType<typeof makeWorld>, id: UUID) {
+  return world.manager
+    .rows(ReturnItemTypeOrmEntity)
+    .filter((item) => item.returnId === id)
+}
+
 function repoFor(world: ReturnType<typeof makeWorld>) {
   return {
     create: jest.fn(async (r: Return) => r),
-    update: jest.fn(async (r: Return) => r),
     delete: jest.fn(async () => undefined),
-    updateStatus: jest.fn(async (id: UUID, status: ReturnStatus) => ({
-      id,
-      status
-    })),
     findById: jest.fn(async (id: UUID) => {
       const row = world.manager
         .rows(ReturnTypeOrmEntity)
@@ -27,7 +39,9 @@ function repoFor(world: ReturnType<typeof makeWorld>) {
         ? new Return(
             row.id,
             row.resellerId,
-            row.productIds,
+            itemsOf(world, id).map(
+              (item) => new ReturnItem(item.productId, item.status)
+            ),
             row.status,
             new Date()
           )
@@ -36,6 +50,18 @@ function repoFor(world: ReturnType<typeof makeWorld>) {
   }
 }
 
+function decider(world: ReturnType<typeof makeWorld>) {
+  return new DecideReturnItemsUseCase(world.dataSource as never)
+}
+
+function updater(world: ReturnType<typeof makeWorld>) {
+  return new UpdateReturnStatusUseCase(
+    world.dataSource as never,
+    decider(world)
+  )
+}
+
+/** Registro com peças; o status das peças acompanha o do registro. */
 function seedReturn(
   world: ReturnType<typeof makeWorld>,
   resellerId: UUID,
@@ -43,9 +69,26 @@ function seedReturn(
   status = ReturnStatus.PENDING
 ) {
   const id = randomUUID() as UUID
+  const itemStatus =
+    status === ReturnStatus.APPROVED
+      ? ItemStatus.ACCEPTED
+      : status === ReturnStatus.RETURNED
+        ? ItemStatus.DONE
+        : ItemStatus.PENDING
   world.manager.seed(ReturnTypeOrmEntity, [
     { id, resellerId, productIds, status, createdAt: new Date() }
   ])
+  world.manager.seed(
+    ReturnItemTypeOrmEntity,
+    productIds.map((productId) => ({
+      returnId: id,
+      productId,
+      status: itemStatus,
+      reason: null,
+      decidedBy: null,
+      decidedAt: null
+    }))
+  )
   return id
 }
 
@@ -168,12 +211,7 @@ describe('Devoluções (regra 3)', () => {
         [p1.id],
         ReturnStatus.APPROVED
       )
-      const repo = repoFor(world)
-
-      await new UpdateReturnStatusUseCase(
-        repo as never,
-        world.dataSource as never
-      ).execute(returnId, ReturnStatus.RETURNED, world.admin)
+      await updater(world).execute(returnId, ReturnStatus.RETURNED, world.admin)
 
       expect(world.statusOf(p1.id)).toBe(ProductStatus.IN_STOCK)
       expect(world.statusOf(p2.id)).toBe(ProductStatus.ASSIGNED)
@@ -204,10 +242,7 @@ describe('Devoluções (regra 3)', () => {
       )
 
       await expect(
-        new UpdateReturnStatusUseCase(
-          repoFor(world) as never,
-          world.dataSource as never
-        ).execute(returnId, ReturnStatus.RETURNED, world.admin)
+        updater(world).execute(returnId, ReturnStatus.RETURNED, world.admin)
       ).rejects.toThrow('A peça LT-002 não está no estoque desta revendedora.')
 
       expect(world.statusOf(p1.id)).toBe(ProductStatus.ASSIGNED)
@@ -224,16 +259,13 @@ describe('Devoluções (regra 3)', () => {
       const returnId = seedReturn(world, world.resellerA.id, [p1.id])
 
       await expect(
-        new UpdateReturnStatusUseCase(
-          repoFor(world) as never,
-          world.dataSource as never
-        ).execute(returnId, ReturnStatus.RETURNED, world.admin)
+        updater(world).execute(returnId, ReturnStatus.RETURNED, world.admin)
       ).rejects.toThrow(BadRequestException)
       expect(world.statusOf(p1.id)).toBe(ProductStatus.ASSIGNED)
     })
   })
 
-  describe('editar e excluir só em PENDING', () => {
+  describe('excluir só em PENDING', () => {
     it('não exclui devolução aprovada', async () => {
       const world = makeWorld()
       const returnId = seedReturn(
@@ -258,50 +290,126 @@ describe('Devoluções (regra 3)', () => {
       await new DeleteReturnUseCase(repo as never).execute(returnId)
       expect(repo.delete).toHaveBeenCalledWith(returnId)
     })
+  })
 
-    it('não edita devolução que não está pendente', async () => {
+  describe('várias peças, decisão por peça', () => {
+    const setup = () => {
       const world = makeWorld()
-      const returnId = seedReturn(
-        world,
-        world.resellerA.id,
-        [],
-        ReturnStatus.RETURNED
+      const [p1, p2, p3] = ['LT-1', 'LT-2', 'LT-3'].map((serial) =>
+        world.addProduct(serial, ProductStatus.ASSIGNED, world.resellerA)
       )
+      const id = seedReturn(world, world.resellerA.id, [p1.id, p2.id, p3.id])
+      const status = () =>
+        world.manager.rows(ReturnTypeOrmEntity).find((r) => r.id === id)!.status
+      return { world, p1, p2, p3, id, status }
+    }
 
-      await expect(
-        new UpdateReturnUseCase(
-          repoFor(world) as never,
-          world.dataSource as never
-        ).execute(returnId, { items: [] })
-      ).rejects.toThrow('Apenas devoluções pendentes')
+    it('admin aceita duas e recusa uma: parcialmente aceita; concluir devolve só as aceitas', async () => {
+      const { world, p1, p2, p3, id, status } = setup()
+      await decider(world).execute(
+        id,
+        [
+          { productId: p1.id, status: ItemStatus.ACCEPTED },
+          { productId: p2.id, status: ItemStatus.ACCEPTED },
+          {
+            productId: p3.id,
+            status: ItemStatus.REJECTED,
+            reason: 'sem defeito'
+          }
+        ],
+        world.admin
+      )
+      expect(status()).toBe(ReturnStatus.PARTIALLY_ACCEPTED)
+
+      await updater(world).execute(id, ReturnStatus.RETURNED, world.admin)
+      expect(status()).toBe(ReturnStatus.RETURNED)
+      expect(world.statusOf(p1.id)).toBe(ProductStatus.IN_STOCK)
+      expect(world.statusOf(p2.id)).toBe(ProductStatus.IN_STOCK)
+      expect(world.statusOf(p3.id)).toBe(ProductStatus.ASSIGNED)
+      expect(world.inventoryIds(world.resellerA)).toEqual([p3.id])
     })
 
-    it('revalida os itens ao editar', async () => {
-      const world = makeWorld()
-      const mine = world.addProduct(
-        'LT-001',
-        ProductStatus.ASSIGNED,
+    it('aceitar tudo deixa a devolução aceita; todas recusadas = recusada', async () => {
+      const { world, id, status } = setup()
+      await updater(world).execute(id, ReturnStatus.APPROVED, world.admin)
+      expect(status()).toBe(ReturnStatus.APPROVED)
+
+      const other = setup()
+      await updater(other.world).execute(
+        other.id,
+        ReturnStatus.REJECTED,
+        other.world.admin
+      )
+      expect(other.status()).toBe(ReturnStatus.REJECTED)
+    })
+
+    it('não conclui com peça pendente', async () => {
+      const { world, p1, id } = setup()
+      await decider(world).execute(
+        id,
+        [{ productId: p1.id, status: ItemStatus.ACCEPTED }],
+        world.admin
+      )
+      await expect(
+        updater(world).execute(id, ReturnStatus.RETURNED, world.admin)
+      ).rejects.toThrow('Aceite ou recuse todas as peças')
+    })
+
+    it('revendedora só cancela, e só a própria devolução', async () => {
+      const { world, p1, id, status } = setup()
+      await expect(
+        decider(world).execute(
+          id,
+          [{ productId: p1.id, status: ItemStatus.ACCEPTED }],
+          world.resellerA
+        )
+      ).rejects.toThrow(ForbiddenException)
+      await expect(
+        decider(world).executeForAll(
+          id,
+          ItemStatus.CANCELLED,
+          makeUser(Role.RESELLER)
+        )
+      ).rejects.toThrow(ForbiddenException)
+
+      await decider(world).execute(
+        id,
+        [{ productId: p1.id, status: ItemStatus.CANCELLED }],
         world.resellerA
       )
-      const foreign = world.addProduct(
-        'LT-002',
-        ProductStatus.ASSIGNED,
-        world.resellerB
+      expect(status()).toBe(ReturnStatus.PENDING)
+      await decider(world).executeForAll(
+        id,
+        ItemStatus.CANCELLED,
+        world.resellerA
       )
-      const returnId = seedReturn(world, world.resellerA.id, [mine.id])
-      const repo = repoFor(world)
-      const useCase = new UpdateReturnUseCase(
-        repo as never,
-        world.dataSource as never
-      )
+      expect(status()).toBe(ReturnStatus.CANCELLED)
+    })
 
+    it('peça recusada é definitiva e devolução concluída não cancela', async () => {
+      const { world, p1, id } = setup()
+      await decider(world).execute(
+        id,
+        [{ productId: p1.id, status: ItemStatus.REJECTED }],
+        world.admin
+      )
       await expect(
-        useCase.execute(returnId, { items: [foreign.id] })
-      ).rejects.toThrow(ConflictException)
-      expect(repo.update).not.toHaveBeenCalled()
+        decider(world).execute(
+          id,
+          [{ productId: p1.id, status: ItemStatus.ACCEPTED }],
+          world.admin
+        )
+      ).rejects.toThrow(BadRequestException)
 
-      await useCase.execute(returnId, { items: [mine.id] })
-      expect(repo.update).toHaveBeenCalled()
+      const done = seedReturn(
+        world,
+        world.resellerA.id,
+        [p1.id],
+        ReturnStatus.RETURNED
+      )
+      await expect(
+        decider(world).executeForAll(done, ItemStatus.CANCELLED, world.admin)
+      ).rejects.toThrow('não pode mudar')
     })
   })
 })

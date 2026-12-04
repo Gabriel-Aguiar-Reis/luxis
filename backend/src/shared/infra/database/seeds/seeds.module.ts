@@ -64,6 +64,7 @@ import { UpdateProductModelUseCase } from '@/modules/product-model/application/u
 import { CustomerTypeOrmRepository } from '@/shared/infra/persistence/typeorm/customer/customer.typeorm.repository'
 import { UpdateUserRoleUseCase } from '@/modules/user/application/use-cases/update-user-role.use-case'
 import { UpdateStatusShipmentUseCase } from '@/modules/shipment/application/use-cases/update-status-shipment.use-case'
+import { DecideReturnItemsUseCase } from '@/modules/return/application/use-cases/decide-return-items.use-case'
 import { UpdateReturnStatusUseCase } from '@/modules/return/application/use-cases/update-return-status.use-case'
 import { DecideOwnershipTransferItemsUseCase } from '@/modules/ownership-transfer/application/use-cases/decide-ownership-transfer-items.use-case'
 import { UpdateStatusOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/update-status-ownership-transfer.use-case'
@@ -141,6 +142,7 @@ import { ReturnConfirmedHandler } from '@/modules/inventory/application/handlers
     },
     UpdateUserRoleUseCase,
     UpdateStatusShipmentUseCase,
+    DecideReturnItemsUseCase,
     UpdateReturnStatusUseCase,
     DecideOwnershipTransferItemsUseCase,
     UpdateStatusOwnershipTransferUseCase,

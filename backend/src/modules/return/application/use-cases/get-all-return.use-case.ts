@@ -7,7 +7,6 @@ import { GetAllReturnDto } from '@/modules/return/application/dtos/get-all-retur
 import { UserRepository } from '@/modules/user/domain/repositories/user.repository'
 import { ProductRepository } from '@/modules/product/domain/repositories/product.repository'
 import { ProductModelRepository } from '@/modules/product-model/domain/repositories/product-model.repository'
-import { Product } from '@/modules/product/domain/entities/product.entity'
 
 @Injectable()
 export class GetAllReturnUseCase {
@@ -54,16 +53,24 @@ export class GetAllReturnUseCase {
         ? `${reseller.name.getValue()} ${reseller.surname.getValue()}`.trim()
         : ''
       return {
-        ...ret,
+        id: ret.id,
+        resellerId: ret.resellerId,
         resellerName,
-        products: ret.productIds
-          .map((id) => productMap.get(id))
-          .filter((p): p is Product => !!p)
-          .map((p) => ({
-            productId: p.id,
-            productModelName: modelMap.get(p.modelId)!.name,
-            serialNumber: p.serialNumber
-          }))
+        status: ret.status,
+        createdAt: ret.createdAt,
+        products: ret.items.flatMap((item) => {
+          const p = productMap.get(item.productId)
+          if (!p) return []
+          return [
+            {
+              productId: p.id,
+              productModelName: modelMap.get(p.modelId)!.name,
+              serialNumber: p.serialNumber,
+              status: item.status,
+              reason: item.reason
+            }
+          ]
+        })
       }
     })
   }

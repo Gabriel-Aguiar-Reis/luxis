@@ -17,7 +17,10 @@ import { CreateReturnUseCase } from '@/modules/return/application/use-cases/crea
 import { DeleteReturnUseCase } from '@/modules/return/application/use-cases/delete-return.use-case'
 import { GetAllReturnUseCase } from '@/modules/return/application/use-cases/get-all-return.use-case'
 import { GetOneReturnUseCase } from '@/modules/return/application/use-cases/get-one-return.use-case'
-import { UpdateReturnUseCase } from '@/modules/return/application/use-cases/update-return.use-case'
+import { DecideReturnItemsUseCase } from '@/modules/return/application/use-cases/decide-return-items.use-case'
+import { DecideItemsDto } from '@/shared/application/dtos/item-decisions.dto'
+import { ItemDecisionInput } from '@/shared/domain/decide-items'
+import { ItemStatus } from '@/shared/domain/item-decision'
 import { JwtAuthGuard } from '@/shared/infra/auth/guards/jwt-auth.guard'
 import { PoliciesGuard } from '@/shared/infra/auth/guards/policies.guard'
 import { CheckPolicies } from '@/shared/infra/auth/decorators/check-policies.decorator'
@@ -26,7 +29,6 @@ import { CreateReturnDto } from '@/modules/return/application/dtos/create-return
 import { ReadReturnPolicy } from '@/shared/infra/auth/policies/return/read-return.policy'
 import { UUID } from 'crypto'
 import { UpdateReturnPolicy } from '@/shared/infra/auth/policies/return/update-return.policy'
-import { UpdateReturnDto } from '@/modules/return/application/dtos/update-return-dto'
 import { DeleteReturnPolicy } from '@/shared/infra/auth/policies/return/delete-return.policy'
 import { CurrentUser } from '@/shared/infra/auth/decorators/current-user.decorator'
 import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
@@ -43,7 +45,6 @@ import {
 import { Return } from '@/modules/return/domain/entities/return.entity'
 import { GetReturnsByResellerIdUseCase } from '@/modules/return/application/use-cases/get-returns-by-reseller-id.use-case'
 import { GetAllReturnDto } from '@/modules/return/application/dtos/get-all-return.dto'
-import { GetOneReturnDto } from '@/modules/return/application/dtos/get-one-return.dto'
 import { UpdateReturnStatusDto } from '@/modules/return/application/dtos/update-return-status.dto'
 
 @ApiTags('Returns')
@@ -56,7 +57,7 @@ export class ReturnController {
     private readonly createReturnUseCase: CreateReturnUseCase,
     private readonly getAllReturnUseCase: GetAllReturnUseCase,
     private readonly getOneReturnUseCase: GetOneReturnUseCase,
-    private readonly updateReturnUseCase: UpdateReturnUseCase,
+    private readonly decideReturnItemsUseCase: DecideReturnItemsUseCase,
     private readonly deleteReturnUseCase: DeleteReturnUseCase,
     private readonly updateReturnStatusUseCase: UpdateReturnStatusUseCase,
     private readonly getReturnsByResellerIdUseCase: GetReturnsByResellerIdUseCase,
@@ -140,7 +141,7 @@ export class ReturnController {
   @ApiResponse({
     status: 200,
     description: 'Return found successfully',
-    type: GetOneReturnDto
+    type: GetAllReturnDto
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
@@ -156,29 +157,68 @@ export class ReturnController {
     return this.getOneReturnUseCase.execute(id, user)
   }
 
-  @ApiOperation({ summary: 'Update a return', operationId: 'updateReturn' })
+  @ApiOperation({
+    summary:
+      'Accept, reject or cancel pieces of a return (rules depend on who asks)',
+    operationId: 'decideReturnItems'
+  })
   @ApiParam({ name: 'id', description: 'Return ID' })
-  @ApiBody({ type: UpdateReturnDto })
+  @ApiBody({ type: DecideItemsDto })
   @ApiResponse({
     status: 200,
-    description: 'Return updated successfully',
-    type: Return
+    description: 'Decisions applied',
+    type: GetAllReturnDto
   })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 400, description: 'Invalid decision' })
   @ApiResponse({ status: 403, description: 'Access denied' })
-  @CheckPolicies(new UpdateReturnPolicy())
+  @ApiResponse({ status: 404, description: 'Return not found' })
+  @CheckPolicies(new ReadReturnPolicy())
   @HttpCode(200)
-  @Patch(':id')
-  async update(
+  @Patch(':id/items')
+  async decideItems(
     @Param('id') id: UUID,
-    @Body() input: UpdateReturnDto,
+    @Body() dto: DecideItemsDto,
     @CurrentUser() user: UserPayload
   ) {
     this.logger.warn(
-      `Updating return ${id} - Requested by user ${user.email}`,
+      `Deciding items of return ${id} - Requested by user ${user.email}`,
       'ReturnController'
     )
-    return await this.updateReturnUseCase.execute(id, input)
+    const returnEntity = await this.decideReturnItemsUseCase.execute(
+      id,
+      dto.decisions as unknown as ItemDecisionInput[],
+      user
+    )
+    return (await this.getAllReturnUseCase.enrich([returnEntity]))[0]
+  }
+
+  @ApiOperation({
+    summary: 'Cancel the whole return (its creator or an admin)',
+    operationId: 'cancelReturn'
+  })
+  @ApiParam({ name: 'id', description: 'Return ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Return cancelled',
+    type: GetAllReturnDto
+  })
+  @ApiResponse({ status: 400, description: 'Nothing left to cancel' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @ApiResponse({ status: 404, description: 'Return not found' })
+  @CheckPolicies(new ReadReturnPolicy())
+  @HttpCode(200)
+  @Patch(':id/cancel')
+  async cancel(@Param('id') id: UUID, @CurrentUser() user: UserPayload) {
+    this.logger.warn(
+      `Cancelling return ${id} - Requested by user ${user.email}`,
+      'ReturnController'
+    )
+    const returnEntity = await this.decideReturnItemsUseCase.executeForAll(
+      id,
+      ItemStatus.CANCELLED,
+      user
+    )
+    return (await this.getAllReturnUseCase.enrich([returnEntity]))[0]
   }
 
   @ApiOperation({
@@ -190,7 +230,7 @@ export class ReturnController {
   @ApiResponse({
     status: 200,
     description: 'Return updated successfully',
-    type: Return
+    type: GetAllReturnDto
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
@@ -206,7 +246,12 @@ export class ReturnController {
       `Updating return status ${dto.status} - Requested by user ${user.email}`,
       'ReturnController'
     )
-    return await this.updateReturnStatusUseCase.execute(id, dto.status, user)
+    const returnEntity = await this.updateReturnStatusUseCase.execute(
+      id,
+      dto.status,
+      user
+    )
+    return (await this.getAllReturnUseCase.enrich([returnEntity]))[0]
   }
 
   @ApiOperation({
