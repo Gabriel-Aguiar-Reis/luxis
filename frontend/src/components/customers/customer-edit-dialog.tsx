@@ -1,30 +1,8 @@
 'use client'
 
 import { useEffect } from 'react'
-import { Button } from '@/components/ui/button'
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText
-} from '@/components/ui/input-group'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage
-} from '@/components/ui/form'
+import { Phone, UserRound } from 'lucide-react'
+import { FormField, FormInput, FormShell } from '@/components/form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import * as z from 'zod'
@@ -97,87 +75,68 @@ export function CustomerDialog({
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="sm:max-w-125">
-        <DialogHeader>
-          <DialogTitle>
-            {isEditing ? 'Editar Cliente' : 'Novo Cliente'}
-          </DialogTitle>
-          <DialogDescription>
-            {isEditing
-              ? 'Edite as informações do cliente'
-              : 'Preencha os dados do novo cliente'}
-          </DialogDescription>
-        </DialogHeader>
-
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Nome</FormLabel>
-                  <FormControl>
-                    <InputGroup>
-                      <InputGroupInput
-                        placeholder="Nome completo do cliente"
-                        {...field}
-                      />
-                      <InputGroupAddon align="inline-end">
-                        <InputGroupText>2-80</InputGroupText>
-                      </InputGroupAddon>
-                    </InputGroup>
-                  </FormControl>
-                  <FormDescription>{fieldHints.name}</FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="phone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Telefone</FormLabel>
-                  <FormControl>
-                    <InputGroup>
-                      <InputGroupAddon>
-                        <InputGroupText>+55</InputGroupText>
-                      </InputGroupAddon>
-                      <InputGroupInput
-                        type="tel"
-                        inputMode="tel"
-                        placeholder="(11) 98765-4321"
-                        {...field}
-                        onChange={(e) => {
-                          field.onChange(onlyPhoneChars(e.target.value))
-                        }}
-                      />
-                    </InputGroup>
-                  </FormControl>
-                  <FormDescription>{fieldHints.phone}</FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={handleClose}>
-                Cancelar
-              </Button>
-              <Button type="submit" loading={form.formState.isSubmitting}>
-                {form.formState.isSubmitting
-                  ? 'Salvando...'
-                  : isEditing
-                    ? 'Salvar Alterações'
-                    : 'Criar Cliente'}
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
-      </DialogContent>
-    </Dialog>
+    <FormShell
+      variant="sheet"
+      open={isOpen}
+      onClose={handleClose}
+      form={form}
+      onSubmit={onSubmit}
+      title={isEditing ? 'Editar cliente' : 'Novo cliente'}
+      description={
+        isEditing
+          ? 'Edite as informações do cliente'
+          : 'Preencha os dados do novo cliente'
+      }
+      submitLabel={isEditing ? 'Salvar alterações' : 'Criar cliente'}
+      cancelLabel="Cancelar"
+      sections={[
+        {
+          id: 'customer',
+          title: 'Dados do cliente',
+          fields: ['name', 'phone'],
+          content: (
+            <>
+              <FormField
+                control={form.control}
+                name="name"
+                label="Nome"
+                hint={fieldHints.name}
+                required
+                render={({ field }) => (
+                  <FormInput
+                    {...field}
+                    icon={UserRound}
+                    autoComplete="name"
+                    placeholder="Nome completo do cliente"
+                    maxLength={80}
+                  />
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="phone"
+                label="Telefone"
+                hint={fieldHints.phone}
+                required
+                render={({ field }) => (
+                  <FormInput
+                    {...field}
+                    icon={Phone}
+                    prefix="+55"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel-national"
+                    placeholder="(11) 98765-4321"
+                    onChange={(e) =>
+                      field.onChange(onlyPhoneChars(e.target.value))
+                    }
+                  />
+                )}
+              />
+            </>
+          )
+        }
+      ]}
+    />
   )
 }
