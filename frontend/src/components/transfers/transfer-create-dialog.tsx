@@ -6,7 +6,7 @@ import { ArrowRightLeft, UserRound } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { OwnershipTransferWithSerialDto } from '@/api/model'
 import { CreateTransferDto } from '@/hooks/use-transfers'
-import { useGetUsers } from '@/hooks/use-users'
+import { useResellers } from '@/hooks/use-users'
 import { useGetInventoryById } from '@/hooks/use-inventory'
 import { useAuthStore } from '@/stores/use-auth-store'
 import {
@@ -84,7 +84,7 @@ export function TransferCreateDialog({
     name: ['fromResellerId', 'toResellerId']
   })
 
-  const { data: users, isLoading: isLoadingUsers } = useGetUsers()
+  const { data: users, isLoading: isLoadingUsers } = useResellers()
   const resellers = useMemo(() => resellerOptions(users), [users])
 
   // Carrega apenas o inventário de quem doa a peça

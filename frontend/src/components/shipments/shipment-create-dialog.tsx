@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Gem, UserRound } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useGetUsers } from '@/hooks/use-users'
+import { useResellers } from '@/hooks/use-users'
 import { useGetAvailableProducts } from '@/hooks/use-products'
 import { useGetModels } from '@/hooks/use-product-models'
 import { CreateShipmentDto } from '@/hooks/use-shipments'
@@ -57,7 +57,7 @@ export function ShipmentCreateDialog({
     name: ['resellerId', 'productIds']
   })
 
-  const { data: users, isLoading: isLoadingUsers } = useGetUsers()
+  const { data: users, isLoading: isLoadingUsers } = useResellers()
   const { data: availableProducts, isLoading: isLoadingProducts } =
     useGetAvailableProducts()
   const { data: productModels } = useGetModels()

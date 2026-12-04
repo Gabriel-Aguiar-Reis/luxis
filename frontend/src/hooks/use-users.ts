@@ -191,24 +191,64 @@ export function useGetUserProducts(userId: string) {
   }
 }
 
-/** Revendedoras (id + nome) para filtros de coluna; só consulta se `enabled` (admin/suporte). */
-export function useResellerOptions(enabled: boolean) {
-  const result = useGetAllUsersRaw({
+const RESELLERS_PARAMS = {
+  page: 1,
+  limit: 200,
+  sort: 'fullName:asc',
+  role: ['RESELLER']
+} as GetUsersPageParams
+
+/** Revendedoras (até 200, só as do papel RESELLER) direto do banco, sem baixar todas as usuárias. */
+export function useResellers(enabled = true) {
+  const result = useGetUsersPageRaw(RESELLERS_PARAMS, {
     query: {
-      queryKey: queryKeys.users.all(),
-      staleTime: 2 * 60 * 1000,
-      enabled
+      enabled,
+      queryKey: [...queryKeys.users.all(), 'page', RESELLERS_PARAMS],
+      staleTime: 2 * 60 * 1000
     }
   })
-  const users = unwrapResponse<User[]>(result.data)
+  return {
+    ...result,
+    data: unwrapResponse<UserPageResponseDto>(result.data)?.items
+  }
+}
+
+const one = (extra: Partial<GetUsersPageParams>) =>
+  ({ page: 1, limit: 1, ...extra }) as GetUsersPageParams
+
+/** Contagens de usuárias para os KPIs, direto do banco (páginas de 1 item, só o total). */
+export function useUserCounts(enabled = true) {
+  const activeResellers = useUsersPage(
+    one({ status: ['ACTIVE'], role: ['RESELLER'] }),
+    enabled
+  )
+  const pending = useUsersPage(one({ status: ['PENDING'] }), enabled)
+  const disabled = useUsersPage(one({ status: ['DISABLED'] }), enabled)
+  const team = useUsersPage(
+    one({ status: ['ACTIVE'], role: ['ADMIN', 'ASSISTANT'] }),
+    enabled
+  )
+  const all = [activeResellers, pending, disabled, team]
+  return {
+    isLoading: all.some((q) => q.isLoading),
+    data: {
+      activeResellers: activeResellers.data?.total ?? 0,
+      pending: pending.data?.total ?? 0,
+      disabled: disabled.data?.total ?? 0,
+      team: team.data?.total ?? 0
+    }
+  }
+}
+
+/** Revendedoras (id + nome) para filtros de coluna; só consulta se `enabled` (admin/suporte). */
+export function useResellerOptions(enabled: boolean) {
+  const { data: users } = useResellers(enabled)
   return useMemo(
     () =>
-      (users ?? [])
-        .filter((user) => user.role === 'RESELLER')
-        .map((user) => ({
-          id: user.id,
-          name: `${user.name.value} ${user.surname.value}`.trim()
-        })),
+      (users ?? []).map((user) => ({
+        id: user.id,
+        name: `${user.name.value} ${user.surname.value}`.trim()
+      })),
     [users]
   )
 }

@@ -24,8 +24,7 @@ import {
   suppliersMetrics,
   text,
   toDate,
-  transfersMetrics,
-  usersMetrics
+  transfersMetrics
 } from '@/lib/kpi/metrics'
 
 // 15/12/2026 às 12h (hora local): meio do mês, comparação até o dia 15.
@@ -596,18 +595,6 @@ describe('romaneios, devoluções e transferências', () => {
 })
 
 describe('usuárias e clientes', () => {
-  it('conta revendedoras ativas, pendentes, inativas e equipe', () => {
-    expect(
-      usersMetrics([
-        { role: 'RESELLER', status: 'ACTIVE' },
-        { role: 'RESELLER', status: 'DISABLED' },
-        { role: 'UNASSIGNED', status: 'PENDING' },
-        { role: 'ADMIN', status: 'ACTIVE' },
-        { role: 'ASSISTANT', status: 'ACTIVE' }
-      ])
-    ).toEqual({ activeResellers: 1, pending: 1, disabled: 1, team: 2 })
-  })
-
   it('clientes novas, recorrentes, compradoras e sem compra', () => {
     const customers = [
       { id: 'a', name: { value: 'Ana' } },

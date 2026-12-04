@@ -20,7 +20,8 @@ import { useTranslations } from 'next-intl'
 import { useRouter } from '@/lib/i18n/navigation'
 import { useGetAvailableProductsToSell, useCreateSale } from '@/hooks/use-sales'
 import {
-  useGetCustomers,
+  useCustomersPage,
+  useGetCustomer,
   useCreateCustomer,
   CreateCustomerDto
 } from '@/hooks/use-customers'
@@ -124,7 +125,21 @@ export function SaleCreateForm() {
   const queryClient = useQueryClient()
   const { data: res, isLoading: isLoadingProducts } =
     useGetAvailableProductsToSell()
-  const { data: customers, isLoading: isLoadingCustomers } = useGetCustomers()
+  // Clientes sob demanda: as 50 primeiras e a busca no servidor (nome ou telefone).
+  const [customerSearch, setCustomerSearch] = useState('')
+  const [customerTerm, setCustomerTerm] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => setCustomerTerm(customerSearch.trim()), 250)
+    return () => clearTimeout(timer)
+  }, [customerSearch])
+  const { data: customerPage, isLoading: isLoadingCustomers } =
+    useCustomersPage({
+      page: 1,
+      limit: 50,
+      sort: 'name:asc',
+      ...(customerTerm ? { search: customerTerm } : {})
+    })
+  const customers = customerPage?.items
   const { mutate: createCustomer } = useCreateCustomer(queryClient)
   const { mutate: createSale, isPending: isSubmitting } =
     useCreateSale(queryClient)
@@ -198,29 +213,37 @@ export function SaleCreateForm() {
   )
   const totalAmount = sumPrices(groups, selectedProductIds)
 
-  const customerOptions = useMemo(
-    () =>
-      (customers ?? []).map((c) => {
-        const phone = readValue((c as { phone?: unknown }).phone)
-        return {
-          value: c.id,
-          label: readValue(c.name),
-          description: phone ? formatBrPhone(phone) : undefined,
-          keywords: phone ? [phone] : undefined
-        }
-      }),
-    [customers]
-  )
-
   // "Nova venda" a partir de um cliente (?customerId=): pré-seleciona se ele
   // existir. Entra como valor inicial, então não conta como alteração.
   const presetCustomerId = useSearchParams().get('customerId')
+  // A cliente escolhida (ou a pré-selecionada) vem pelo id: ela pode não estar
+  // entre as 50 listadas.
+  const { data: chosenCustomer } = useGetCustomer(
+    customerId || presetCustomerId || undefined
+  )
+  const customerOptions = useMemo(() => {
+    const toOption = (c: { id: string; name?: unknown; phone?: unknown }) => {
+      const phone = readValue(c.phone)
+      return {
+        value: c.id,
+        label: readValue(c.name),
+        description: phone ? formatBrPhone(phone) : undefined,
+        keywords: phone ? [phone] : undefined
+      }
+    }
+    const options = (customers ?? []).map(toOption)
+    if (chosenCustomer && !options.some((o) => o.value === chosenCustomer.id)) {
+      options.unshift(toOption(chosenCustomer))
+    }
+    return options
+  }, [customers, chosenCustomer])
+
   useEffect(() => {
     if (!presetCustomerId || form.getValues('customerId')) return
-    if ((customers || []).some((c) => c.id === presetCustomerId)) {
+    if (chosenCustomer?.id === presetCustomerId) {
       form.resetField('customerId', { defaultValue: presetCustomerId })
     }
-  }, [presetCustomerId, customers, form])
+  }, [presetCustomerId, chosenCustomer, form])
 
   const selectedCustomer = customerOptions.find((c) => c.value === customerId)
   const isCashLike = paymentMethod === 'CASH' || paymentMethod === 'PIX'
@@ -261,6 +284,7 @@ export function SaleCreateForm() {
                 icon={UserRound}
                 options={customerOptions}
                 loading={isLoadingCustomers}
+                onSearchChange={setCustomerSearch}
                 placeholder={t('selectCustomer')}
                 searchPlaceholder={t('searchCustomer')}
                 emptyText={t('noCustomersFound')}

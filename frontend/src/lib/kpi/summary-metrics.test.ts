@@ -228,7 +228,25 @@ describe('KPIs de clientes a partir dos fatos de compra', () => {
 
   it('dá o mesmo resultado que a lista de vendas', () => {
     const old = customersMetrics(customers, sales, NOW)
-    const next = customersMetricsFromFacts(customers, facts, NOW)
+    const rows = customers.map((c) => {
+      const f = facts.customers.find((x) => x.customerId === c.id)
+      return {
+        id: c.id,
+        name: c.name,
+        totalSpent: f?.total ?? '0.00',
+        lastPurchase: f?.last ?? null
+      }
+    })
+    const next = customersMetricsFromFacts(
+      {
+        total: customers.length,
+        inactive: rows,
+        inactiveTotal: old.inactive.length
+      },
+      facts,
+      NOW
+    )
+    expect(next.inactiveCount).toBe(old.inactive.length)
     expect(next.total).toBe(old.total)
     expect(next.buyersThisMonth).toBe(old.buyersThisMonth)
     expect(next.buyersComparison).toEqual(old.buyersComparison)

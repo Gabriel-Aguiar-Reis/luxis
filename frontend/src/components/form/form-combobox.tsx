@@ -58,6 +58,11 @@ type FormComboboxProps = {
   className?: string
   /** Conteúdo extra no fim da lista. */
   footer?: ReactNode
+  /**
+   * Busca no servidor: recebe o texto digitado e as `options` já chegam
+   * filtradas (a lista não filtra de novo).
+   */
+  onSearchChange?: (term: string) => void
 }
 
 /**
@@ -79,6 +84,7 @@ export function FormCombobox({
   fallbackLabel,
   className,
   footer,
+  onSearchChange,
   ref,
   ...aria
 }: FormComboboxProps) {
@@ -89,13 +95,13 @@ export function FormCombobox({
 
   const results = useMemo(() => {
     const query = normalizeSearch(search)
-    if (!query) return options
+    if (!query || onSearchChange) return options
     return options.filter((o) =>
       normalizeSearch(
         [o.label, o.description, ...(o.keywords ?? [])].join(' ')
       ).includes(query)
     )
-  }, [options, search])
+  }, [options, search, onSearchChange])
   const visible = results.slice(0, MAX_RESULTS)
 
   const label = selected?.label ?? (value ? fallbackLabel : undefined)
@@ -107,6 +113,7 @@ export function FormCombobox({
         setOpen(next)
         if (!next) {
           setSearch('')
+          onSearchChange?.('')
           onBlur?.()
         }
       }}
@@ -153,7 +160,10 @@ export function FormCombobox({
               <Search className="text-muted-foreground size-4 shrink-0" />
               <CommandPrimitive.Input
                 value={search}
-                onValueChange={setSearch}
+                onValueChange={(term) => {
+                  setSearch(term)
+                  onSearchChange?.(term)
+                }}
                 placeholder={searchPlaceholder ?? t('search')}
                 className="placeholder:text-muted-foreground h-full min-w-0 flex-1 bg-transparent text-base outline-none md:text-sm"
               />

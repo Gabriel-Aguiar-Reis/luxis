@@ -24,17 +24,13 @@ import { KpiStrip } from '@/components/kpi/kpi-strip'
 import { useKpiFormat, useNow } from '@/components/kpi/use-kpi-format'
 import { useBatchesSummary } from '@/hooks/use-batches'
 import { useGetCategories } from '@/hooks/use-categories'
-import { useGetCustomers } from '@/hooks/use-customers'
+import { useCustomersPage } from '@/hooks/use-customers'
 import { useGetModels } from '@/hooks/use-product-models'
 import { useProductsSummary } from '@/hooks/use-products'
 import { useCustomerPurchaseFacts, useSalesSummary } from '@/hooks/use-sales'
 import { useGetSuppliers } from '@/hooks/use-suppliers'
-import { useGetUsers } from '@/hooks/use-users'
-import {
-  modelsMetricsFromSummary,
-  suppliersMetrics,
-  usersMetrics
-} from '@/lib/kpi/metrics'
+import { useUserCounts } from '@/hooks/use-users'
+import { modelsMetricsFromSummary, suppliersMetrics } from '@/lib/kpi/metrics'
 import {
   customersMetricsFromFacts,
   revenueByResellerFromSummary
@@ -45,9 +41,8 @@ export function UsersKpis() {
   const t = useTranslations('PageKpis')
   const f = useKpiFormat()
   const now = useNow()
-  const { data: users, isLoading } = useGetUsers()
+  const { data: m, isLoading } = useUserCounts()
   const sales = useSalesSummary()
-  const m = useMemo(() => usersMetrics(users ?? []), [users])
   const ranking = useMemo(
     () =>
       revenueByResellerFromSummary(
@@ -248,18 +243,45 @@ export function CustomersKpis() {
   const t = useTranslations('PageKpis')
   const f = useKpiFormat()
   const now = useNow()
-  const customers = useGetCustomers()
   const facts = useCustomerPurchaseFacts()
-  const isLoading = customers.isLoading || facts.isLoading
+  // Total, quem nunca comprou e quem não compra há mais de INACTIVE_DAYS dias:
+  // consultas paginadas no banco (só os que interessam, não a lista toda).
+  const cutoff = useMemo(() => {
+    const d = new Date(now)
+    d.setDate(d.getDate() - INACTIVE_DAYS)
+    return d.toISOString().slice(0, 10)
+  }, [now])
+  const everyone = useCustomersPage({ page: 1, limit: 1 })
+  const never = useCustomersPage({
+    page: 1,
+    limit: 200,
+    sort: 'name:asc',
+    maxPurchases: 0
+  })
+  const lapsed = useCustomersPage({
+    page: 1,
+    limit: 200,
+    sort: 'totalSpent:desc',
+    lastPurchaseTo: cutoff
+  })
+  const isLoading =
+    everyone.isLoading || never.isLoading || lapsed.isLoading || facts.isLoading
   const m = useMemo(
     () =>
       customersMetricsFromFacts(
-        customers.data ?? [],
+        {
+          total: everyone.data?.total ?? 0,
+          inactive: [
+            ...(lapsed.data?.items ?? []),
+            ...(never.data?.items ?? [])
+          ],
+          inactiveTotal: (lapsed.data?.total ?? 0) + (never.data?.total ?? 0)
+        },
         facts.data ?? { customers: [], recent: [] },
         now,
         INACTIVE_DAYS
       ),
-    [customers.data, facts.data, now]
+    [everyone.data, never.data, lapsed.data, facts.data, now]
   )
 
   return (
@@ -286,7 +308,7 @@ export function CustomersKpis() {
         hint={t('customers.total.hint')}
         info={t('customers.total.info')}
         value={f.number(m.total)}
-        isLoading={customers.isLoading}
+        isLoading={isLoading}
       />
       <KpiStat
         icon={UserPlus}
@@ -313,7 +335,7 @@ export function CustomersKpis() {
       <KpiStat
         icon={Heart}
         hint={t('customers.inactive.hint', { days: INACTIVE_DAYS })}
-        value={f.number(m.inactive.length)}
+        value={f.number(m.inactiveCount)}
         sub={t('customers.inactive.sub')}
         isLoading={isLoading}
         detailsLabel={t('customers.inactive.title')}

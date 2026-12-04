@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Gem, UserRound } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useGetUsers } from '@/hooks/use-users'
+import { useResellers } from '@/hooks/use-users'
 import { useGetInventoryById } from '@/hooks/use-inventory'
 import {
   GetOneShipmentResponse,
@@ -60,7 +60,7 @@ export function ShipmentDialog({
   })
   const { reset, setValue } = form
 
-  const { data: users, isLoading: isLoadingUsers } = useGetUsers()
+  const { data: users, isLoading: isLoadingUsers } = useResellers()
   const resellers = useMemo(() => resellerOptions(users), [users])
 
   useEffect(() => {

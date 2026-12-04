@@ -1,6 +1,7 @@
 import {
   useGetCustomersPage as useGetCustomersPageRaw,
   useGetAllCustomers as useGetAllCustomersRaw,
+  useGetOneCustomer as useGetOneCustomerRaw,
   useCreateCustomer as useCreateCustomerRaw,
   useUpdateCustomer as useUpdateCustomerRaw
 } from '@/api/customers/customers'
@@ -108,4 +109,16 @@ export function useCustomersPage(
     ...result,
     data: unwrapResponse<CustomerPageResponseDto>(result.data)
   }
+}
+
+/** Uma cliente pelo id (ex.: a escolhida no formulário de venda). */
+export function useGetCustomer(id: string | undefined) {
+  const result = useGetOneCustomerRaw(id ?? '', {
+    query: {
+      enabled: !!id,
+      queryKey: [...queryKeys.customers.all(), 'one', id],
+      staleTime: 60 * 1000
+    }
+  })
+  return { ...result, data: unwrapResponse<Customer>(result.data) }
 }

@@ -618,22 +618,6 @@ export function transfersMetrics(
   }
 }
 
-// --- Usuárias --------------------------------------------------------------
-
-export function usersMetrics(users: { role: string; status: string }[]) {
-  return {
-    activeResellers: users.filter(
-      (u) => u.role === 'RESELLER' && u.status === 'ACTIVE'
-    ).length,
-    pending: users.filter((u) => u.status === 'PENDING').length,
-    disabled: users.filter((u) => u.status === 'DISABLED').length,
-    team: users.filter(
-      (u) =>
-        (u.role === 'ADMIN' || u.role === 'ASSISTANT') && u.status === 'ACTIVE'
-    ).length
-  }
-}
-
 // --- Modelos ---------------------------------------------------------------
 
 export function modelsMetrics(

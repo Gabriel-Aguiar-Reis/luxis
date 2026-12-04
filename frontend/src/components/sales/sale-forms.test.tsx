@@ -121,8 +121,12 @@ vi.mock('@/hooks/use-sales', () => ({
 }))
 
 vi.mock('@/hooks/use-customers', () => ({
-  useGetCustomers: () => ({
-    data: customersMock
+  useCustomersPage: () => ({
+    data: { items: customersMock, total: customersMock.length },
+    isLoading: false
+  }),
+  useGetCustomer: (id?: string) => ({
+    data: customersMock.find((c) => c.id === id)
   }),
   useCreateCustomer: () => ({
     mutate: vi.fn()

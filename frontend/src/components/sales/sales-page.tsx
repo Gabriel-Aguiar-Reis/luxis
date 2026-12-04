@@ -1,12 +1,12 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { useGetUsers } from '@/hooks/use-users'
+import { useResellerOptions } from '@/hooks/use-users'
 import {
   type GetOneSaleResponse,
   useConfirmSale,
@@ -31,17 +31,7 @@ type TableProps = React.ComponentProps<typeof SalesTable>
 
 /** Admin/assistente: carrega as revendedoras para o filtro da coluna. */
 function AdminSalesTable(props: TableProps) {
-  const { data: users } = useGetUsers()
-  const resellers = useMemo(
-    () =>
-      (users ?? [])
-        .filter((user) => user.role === 'RESELLER')
-        .map((user) => ({
-          id: user.id,
-          name: `${user.name.value} ${user.surname.value}`.trim()
-        })),
-    [users]
-  )
+  const resellers = useResellerOptions(true)
   return <SalesTable {...props} resellers={resellers} />
 }
 

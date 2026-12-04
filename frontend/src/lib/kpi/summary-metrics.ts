@@ -154,8 +154,23 @@ export type CustomerFactsData = {
   recent: { customerId: string; day: string }[]
 }
 
+/** Cliente sem compra (ou sem compra recente) como a lista paginada devolve. */
+export type InactiveCustomerRow = {
+  id: string
+  name: unknown
+  totalSpent: string
+  lastPurchase: string | null
+}
+
 export function customersMetricsFromFacts(
-  customers: { id: string; name: unknown }[],
+  input: {
+    /** Total de clientes (da lista paginada). */
+    total: number
+    /** Clientes sem compra recente, as de maior gasto primeiro. */
+    inactive: InactiveCustomerRow[]
+    /** Quantas clientes estão nessa situação (a lista pode vir cortada). */
+    inactiveTotal: number
+  },
   facts: CustomerFactsData,
   now: Date,
   inactiveDays = 60
@@ -196,31 +211,30 @@ export function customersMetricsFromFacts(
         ?.size ?? 0
   }))
 
-  const inactive = customers
+  const inactive = input.inactive
     .map((c) => {
-      const entry = byCustomer.get(c.id)
+      const last = c.lastPurchase ? toDate(c.lastPurchase) : undefined
       return {
         id: c.id,
         label: text(c.name),
-        lastPurchase: entry ? new Date(entry.last) : undefined,
-        days: entry ? daysBetween(new Date(entry.last), now) : undefined,
-        total: entry?.total ?? 0
+        lastPurchase: last,
+        days: last ? daysBetween(last, now) : undefined,
+        total: amount(c.totalSpent)
       }
     })
     .filter((c) => c.days === undefined || c.days > inactiveDays)
     .sort((a, b) => b.total - a.total || (b.days ?? 1e9) - (a.days ?? 1e9))
 
+  const entries = [...byCustomer.values()]
   return {
-    total: customers.length,
+    total: input.total,
     buyersThisMonth,
     buyersComparison: compare(buyersThisMonth, buyers(previous)),
-    newThisMonth: customers.filter((c) => {
-      const entry = byCustomer.get(c.id)
-      return !!entry && inWindow(new Date(entry.first), current)
-    }).length,
-    recurring: customers.filter((c) => (byCustomer.get(c.id)?.count ?? 0) >= 2)
+    newThisMonth: entries.filter((e) => inWindow(new Date(e.first), current))
       .length,
+    recurring: entries.filter((e) => e.count >= 2).length,
     inactive,
+    inactiveCount: input.inactiveTotal,
     buyersSeries
   }
 }
