@@ -93,7 +93,7 @@ export function KpiStrip({
   const [collapsed, setCollapsed] = useKpiStripCollapsed(id)
   const regionId = `kpi-strip-${id}`
   const scrollerRef = useRef<HTMLDivElement>(null)
-  useScrollNudge(scrollerRef, 'kpi-strip', [collapsed])
+  useScrollNudge(scrollerRef, `kpi-strip:${id}`, [collapsed])
   const label = collapsed ? t('showStrip') : t('hideStrip')
 
   return (
