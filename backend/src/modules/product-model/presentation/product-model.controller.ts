@@ -4,6 +4,19 @@ import { GetOneProductModelUseCase } from '@/modules/product-model/application/u
 import { UpdateProductModelUseCase } from '@/modules/product-model/application/use-cases/update-product-model.use-case'
 import { CreateProductModelDto } from '@/modules/product-model/application/dtos/create-product-model.dto'
 import { UpdateProductModelDto } from '@/modules/product-model/application/dtos/update-product-model.dto'
+import { SetProductModelPublicationUseCase } from '@/modules/product-model/application/use-cases/set-product-model-publication.use-case'
+import { SetProductModelFeaturedUseCase } from '@/modules/product-model/application/use-cases/set-product-model-featured.use-case'
+import { SetProductModelSortOrderUseCase } from '@/modules/product-model/application/use-cases/set-product-model-sort-order.use-case'
+import { ReplaceProductModelImagesUseCase } from '@/modules/product-model/application/use-cases/replace-product-model-images.use-case'
+import { SetProductModelSlugUseCase } from '@/modules/product-model/application/use-cases/set-product-model-slug.use-case'
+import {
+  ReplaceProductModelImagesDto,
+  SetProductModelFeaturedDto,
+  SetProductModelPublicationDto,
+  SetProductModelSlugDto,
+  SetProductModelSortOrderDto
+} from '@/modules/product-model/application/dtos/catalog-publishing.dto'
+import { ManageProductModelCatalogPolicy } from '@/shared/infra/auth/policies/product-model/manage-product-model-catalog.policy'
 import { JwtAuthGuard } from '@/shared/infra/auth/guards/jwt-auth.guard'
 import { PoliciesGuard } from '@/shared/infra/auth/guards/policies.guard'
 import {
@@ -12,6 +25,7 @@ import {
   Body,
   UseGuards,
   Patch,
+  Put,
   Param,
   Delete,
   Get,
@@ -48,6 +62,11 @@ export class ProductModelController {
     private readonly deleteProductModelUseCase: DeleteProductModelUseCase,
     private readonly getAllProductModelUseCase: GetAllProductModelUseCase,
     private readonly getOneProductModelUseCase: GetOneProductModelUseCase,
+    private readonly setPublicationUseCase: SetProductModelPublicationUseCase,
+    private readonly setFeaturedUseCase: SetProductModelFeaturedUseCase,
+    private readonly setSortOrderUseCase: SetProductModelSortOrderUseCase,
+    private readonly replaceImagesUseCase: ReplaceProductModelImagesUseCase,
+    private readonly setSlugUseCase: SetProductModelSlugUseCase,
     private readonly logger: CustomLogger
   ) {}
 
@@ -137,6 +156,156 @@ export class ProductModelController {
       'ProductModelController'
     )
     return await this.createProductModelUseCase.execute(dto)
+  }
+
+  @ApiOperation({
+    summary: 'Publish or unpublish a product model in the catalog',
+    operationId: 'setProductModelPublication'
+  })
+  @ApiParam({ name: 'id', description: 'Product model ID' })
+  @ApiBody({ type: SetProductModelPublicationDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Product model updated successfully',
+    type: ProductModel
+  })
+  @ApiResponse({ status: 400, description: 'Invalid data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied (admin only)' })
+  @ApiResponse({ status: 404, description: 'Product model not found' })
+  @CheckPolicies(new ManageProductModelCatalogPolicy())
+  @HttpCode(200)
+  @Patch(':id/publication')
+  async setProductModelPublication(
+    @Param('id') id: UUID,
+    @Body() dto: SetProductModelPublicationDto,
+    @CurrentUser() user: UserPayload
+  ) {
+    this.logger.warn(
+      `Setting catalog publication of product model ${id} - Requested by user ${user.email}`,
+      'ProductModelController'
+    )
+    return await this.setPublicationUseCase.execute(id, dto.published)
+  }
+
+  @ApiOperation({
+    summary: 'Highlight or un-highlight a product model in the catalog',
+    operationId: 'setProductModelFeatured'
+  })
+  @ApiParam({ name: 'id', description: 'Product model ID' })
+  @ApiBody({ type: SetProductModelFeaturedDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Product model updated successfully',
+    type: ProductModel
+  })
+  @ApiResponse({ status: 400, description: 'Invalid data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied (admin only)' })
+  @ApiResponse({ status: 404, description: 'Product model not found' })
+  @CheckPolicies(new ManageProductModelCatalogPolicy())
+  @HttpCode(200)
+  @Patch(':id/featured')
+  async setProductModelFeatured(
+    @Param('id') id: UUID,
+    @Body() dto: SetProductModelFeaturedDto,
+    @CurrentUser() user: UserPayload
+  ) {
+    this.logger.warn(
+      `Setting featured flag of product model ${id} - Requested by user ${user.email}`,
+      'ProductModelController'
+    )
+    return await this.setFeaturedUseCase.execute(id, dto.featured)
+  }
+
+  @ApiOperation({
+    summary: 'Set the catalog sort order of a product model',
+    operationId: 'setProductModelSortOrder'
+  })
+  @ApiParam({ name: 'id', description: 'Product model ID' })
+  @ApiBody({ type: SetProductModelSortOrderDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Product model updated successfully',
+    type: ProductModel
+  })
+  @ApiResponse({ status: 400, description: 'Invalid data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied (admin only)' })
+  @ApiResponse({ status: 404, description: 'Product model not found' })
+  @CheckPolicies(new ManageProductModelCatalogPolicy())
+  @HttpCode(200)
+  @Patch(':id/sort-order')
+  async setProductModelSortOrder(
+    @Param('id') id: UUID,
+    @Body() dto: SetProductModelSortOrderDto,
+    @CurrentUser() user: UserPayload
+  ) {
+    this.logger.warn(
+      `Setting sort order of product model ${id} - Requested by user ${user.email}`,
+      'ProductModelController'
+    )
+    return await this.setSortOrderUseCase.execute(id, dto.sortOrder)
+  }
+
+  @ApiOperation({
+    summary: 'Replace the image gallery of a product model',
+    operationId: 'replaceProductModelImages'
+  })
+  @ApiParam({ name: 'id', description: 'Product model ID' })
+  @ApiBody({ type: ReplaceProductModelImagesDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Product model updated successfully',
+    type: ProductModel
+  })
+  @ApiResponse({ status: 400, description: 'Invalid data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied (admin only)' })
+  @ApiResponse({ status: 404, description: 'Product model not found' })
+  @CheckPolicies(new ManageProductModelCatalogPolicy())
+  @HttpCode(200)
+  @Put(':id/images')
+  async replaceProductModelImages(
+    @Param('id') id: UUID,
+    @Body() dto: ReplaceProductModelImagesDto,
+    @CurrentUser() user: UserPayload
+  ) {
+    this.logger.warn(
+      `Replacing gallery of product model ${id} - Requested by user ${user.email}`,
+      'ProductModelController'
+    )
+    return await this.replaceImagesUseCase.execute(id, dto.images)
+  }
+
+  @ApiOperation({
+    summary: 'Edit the catalog slug of a product model',
+    operationId: 'setProductModelSlug'
+  })
+  @ApiParam({ name: 'id', description: 'Product model ID' })
+  @ApiBody({ type: SetProductModelSlugDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Product model updated successfully',
+    type: ProductModel
+  })
+  @ApiResponse({ status: 400, description: 'Invalid data' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied (admin only)' })
+  @ApiResponse({ status: 404, description: 'Product model not found' })
+  @CheckPolicies(new ManageProductModelCatalogPolicy())
+  @HttpCode(200)
+  @Patch(':id/slug')
+  async setProductModelSlug(
+    @Param('id') id: UUID,
+    @Body() dto: SetProductModelSlugDto,
+    @CurrentUser() user: UserPayload
+  ) {
+    this.logger.warn(
+      `Setting slug of product model ${id} - Requested by user ${user.email}`,
+      'ProductModelController'
+    )
+    return await this.setSlugUseCase.execute(id, dto.slug)
   }
 
   @ApiOperation({

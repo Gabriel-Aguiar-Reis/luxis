@@ -1,0 +1,164 @@
+import { BadRequestException, NotFoundException } from '@nestjs/common'
+import { ProductModel } from '@/modules/product-model/domain/entities/product-model.entity'
+import { ModelName } from '@/modules/product-model/domain/value-objects/model-name.vo'
+import { Currency } from '@/shared/common/value-object/currency.vo'
+import { ProductModelStatus } from '@/modules/product-model/domain/enums/product-model-status.enum'
+import { Slug } from '@/modules/product-model/domain/value-objects/slug.vo'
+import { CreateProductModelUseCase } from '@/modules/product-model/application/use-cases/create-product-model.use-case'
+import { UpdateProductModelUseCase } from '@/modules/product-model/application/use-cases/update-product-model.use-case'
+import { SetProductModelPublicationUseCase } from '@/modules/product-model/application/use-cases/set-product-model-publication.use-case'
+import { SetProductModelFeaturedUseCase } from '@/modules/product-model/application/use-cases/set-product-model-featured.use-case'
+import { SetProductModelSortOrderUseCase } from '@/modules/product-model/application/use-cases/set-product-model-sort-order.use-case'
+import { ReplaceProductModelImagesUseCase } from '@/modules/product-model/application/use-cases/replace-product-model-images.use-case'
+import { SetProductModelSlugUseCase } from '@/modules/product-model/application/use-cases/set-product-model-slug.use-case'
+
+const ID = '00000000-0000-0000-0000-000000000001' as const
+const CAT = '00000000-0000-0000-0000-0000000000c1' as const
+
+const model = (name = 'Anel Solitario', slug = 'anel-solitario') =>
+  new ProductModel(
+    ID,
+    new ModelName(name),
+    CAT,
+    new Currency('99.90'),
+    ProductModelStatus.ACTIVE,
+    undefined,
+    undefined,
+    new Slug(slug)
+  )
+
+const repoWith = (found: ProductModel | null, taken: string[] = []) => ({
+  findById: jest.fn().mockResolvedValue(found),
+  existsBySlug: jest.fn(async (s: string) => taken.includes(s)),
+  create: jest.fn(async (m: ProductModel) => m),
+  update: jest.fn(async (m: ProductModel) => m)
+})
+
+describe('criar modelo', () => {
+  it('gera o slug do nome, com sufixo em colisão, e semeia a galeria com a foto', async () => {
+    const repo = repoWith(null, ['anel-solitario'])
+    const uc = new CreateProductModelUseCase(repo as never, {} as never)
+    const created = await uc.execute({
+      name: 'Anel Solitario',
+      categoryId: CAT,
+      suggestedPrice: '10.00',
+      photoUrl: 'https://img.example.com/a.jpg'
+    })
+    expect(created.slug?.getValue()).toBe('anel-solitario-2')
+    expect(created.images).toHaveLength(1)
+    expect(created.images[0].position).toBe(0)
+    expect(created.publishedAt).toBeNull()
+  })
+})
+
+describe('atualizar modelo', () => {
+  it('renomear um modelo não publicado regenera o slug', async () => {
+    const repo = repoWith(model())
+    const uc = new UpdateProductModelUseCase(repo as never, {} as never)
+    const out = await uc.execute(ID, { name: 'Brinco Perola' })
+    expect(out.slug?.getValue()).toBe('brinco-perola')
+  })
+
+  it('renomear um modelo publicado mantém o slug e os campos de catálogo', async () => {
+    const m = model()
+    m.setImages([{ url: 'https://img.example.com/a.jpg' }])
+    m.publish(new Date('2026-12-04T10:00:00Z'))
+    m.feature()
+    m.setSortOrder(7)
+    const repo = repoWith(m)
+    const uc = new UpdateProductModelUseCase(repo as never, {} as never)
+    const out = await uc.execute(ID, { name: 'Brinco Perola' })
+    expect(out.slug?.getValue()).toBe('anel-solitario')
+    expect(out.publishedAt).not.toBeNull()
+    expect(out.isFeatured).toBe(true)
+    expect(out.sortOrder).toBe(7)
+    expect(out.images).toHaveLength(1)
+  })
+
+  it('trocar photoUrl atualiza a imagem de posição 0 da galeria', async () => {
+    const m = model()
+    m.setImages([
+      { url: 'https://img.example.com/a.jpg', alt: 'frente' },
+      { url: 'https://img.example.com/b.jpg' }
+    ])
+    const uc = new UpdateProductModelUseCase(repoWith(m) as never, {} as never)
+    const out = await uc.execute(ID, {
+      photoUrl: 'https://img.example.com/n.jpg'
+    })
+    expect(out.images[0].url).toBe('https://img.example.com/n.jpg')
+    expect(out.images[0].alt).toBe('frente')
+    expect(out.images[1].url).toBe('https://img.example.com/b.jpg')
+    expect(out.photoUrl?.getValue()).toBe('https://img.example.com/n.jpg')
+  })
+})
+
+describe('casos de uso do catálogo', () => {
+  it('404 quando o modelo não existe', async () => {
+    const repo = repoWith(null)
+    await expect(
+      new SetProductModelPublicationUseCase(repo as never).execute(ID, true)
+    ).rejects.toBeInstanceOf(NotFoundException)
+    await expect(
+      new SetProductModelFeaturedUseCase(repo as never).execute(ID, true)
+    ).rejects.toBeInstanceOf(NotFoundException)
+    await expect(
+      new SetProductModelSortOrderUseCase(repo as never).execute(ID, 1)
+    ).rejects.toBeInstanceOf(NotFoundException)
+    await expect(
+      new ReplaceProductModelImagesUseCase(repo as never).execute(ID, [])
+    ).rejects.toBeInstanceOf(NotFoundException)
+    await expect(
+      new SetProductModelSlugUseCase(repo as never).execute(ID, 'x')
+    ).rejects.toBeInstanceOf(NotFoundException)
+  })
+
+  it('publicar sem imagem dá 400 e não grava', async () => {
+    const repo = repoWith(model())
+    await expect(
+      new SetProductModelPublicationUseCase(repo as never).execute(ID, true)
+    ).rejects.toBeInstanceOf(BadRequestException)
+    expect(repo.update).not.toHaveBeenCalled()
+  })
+
+  it('publica e despublica', async () => {
+    const m = model()
+    m.setImages([{ url: 'https://img.example.com/a.jpg' }])
+    const repo = repoWith(m)
+    const uc = new SetProductModelPublicationUseCase(repo as never)
+    expect((await uc.execute(ID, true)).publishedAt).toBeInstanceOf(Date)
+    expect((await uc.execute(ID, false)).publishedAt).toBeNull()
+  })
+
+  it('destaca e ordena', async () => {
+    const repo = repoWith(model())
+    const featured = await new SetProductModelFeaturedUseCase(
+      repo as never
+    ).execute(ID, true)
+    expect(featured.isFeatured).toBe(true)
+    const sorted = await new SetProductModelSortOrderUseCase(
+      repo as never
+    ).execute(ID, 3)
+    expect(sorted.sortOrder).toBe(3)
+  })
+
+  it('substitui a galeria', async () => {
+    const repo = repoWith(model())
+    const out = await new ReplaceProductModelImagesUseCase(
+      repo as never
+    ).execute(ID, [{ url: 'https://img.example.com/a.jpg' }])
+    expect(out.images).toHaveLength(1)
+    expect(out.photoUrl?.getValue()).toBe('https://img.example.com/a.jpg')
+  })
+
+  it('edita o slug manualmente: valida formato e unicidade', async () => {
+    const repo = repoWith(model(), ['ja-usado'])
+    const uc = new SetProductModelSlugUseCase(repo as never)
+    const out = await uc.execute(ID, 'novo-slug')
+    expect(out.slug?.getValue()).toBe('novo-slug')
+    await expect(uc.execute(ID, 'Inválido!')).rejects.toBeInstanceOf(
+      BadRequestException
+    )
+    await expect(uc.execute(ID, 'ja-usado')).rejects.toThrow(/em uso/)
+    expect(repo.existsBySlug).toHaveBeenCalledWith('novo-slug', ID)
+  })
+})

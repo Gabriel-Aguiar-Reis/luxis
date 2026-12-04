@@ -7,6 +7,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import { Currency } from '@/shared/common/value-object/currency.vo'
 import { Description } from '@/shared/common/value-object/description.vo'
 import { ModelName } from '@/modules/product-model/domain/value-objects/model-name.vo'
+import { generateUniqueSlug } from '@/modules/product-model/domain/services/generate-unique-slug'
 import { ProductModelStatus } from '@/modules/product-model/domain/enums/product-model-status.enum'
 
 @Injectable()
@@ -34,8 +35,11 @@ export class CreateProductModelUseCase {
       new Currency(input.suggestedPrice),
       ProductModelStatus.ACTIVE,
       input.description ? new Description(input.description) : undefined,
-      photoUrl
+      photoUrl,
+      await generateUniqueSlug(input.name, this.productModelRepository)
     )
+    // A foto informada vira a imagem de posição 0 da galeria.
+    if (photoUrl) model.setImages([{ url: photoUrl.getValue() }])
     return await this.productModelRepository.create(model)
   }
 }

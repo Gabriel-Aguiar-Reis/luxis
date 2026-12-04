@@ -1,0 +1,99 @@
+import { Type } from 'class-transformer'
+import {
+  ArrayMaxSize,
+  IsArray,
+  IsBoolean,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  IsUrl,
+  Max,
+  MaxLength,
+  Min,
+  ValidateNested
+} from 'class-validator'
+import { ApiProperty } from '@nestjs/swagger'
+
+export class SetProductModelPublicationDto {
+  @ApiProperty({
+    description:
+      'true publishes the model in the catalog, false unpublishes it',
+    example: true,
+    type: Boolean
+  })
+  @IsBoolean({ message: 'published deve ser verdadeiro ou falso.' })
+  published: boolean
+}
+
+export class SetProductModelFeaturedDto {
+  @ApiProperty({
+    description: 'Whether the model is highlighted in the catalog',
+    example: true,
+    type: Boolean
+  })
+  @IsBoolean({ message: 'featured deve ser verdadeiro ou falso.' })
+  featured: boolean
+}
+
+export class SetProductModelSortOrderDto {
+  @ApiProperty({
+    description: 'Manual ordering in the catalog (lower first)',
+    example: 10,
+    type: Number
+  })
+  @IsInt({ message: 'A ordem deve ser um número inteiro.' })
+  @Min(0, { message: 'A ordem não pode ser negativa.' })
+  @Max(1_000_000, { message: 'A ordem deve ser de até 1000000.' })
+  sortOrder: number
+}
+
+export class SetProductModelSlugDto {
+  @ApiProperty({
+    description:
+      'URL slug: lowercase letters without accents, digits and hyphens (max 80)',
+    example: 'anel-solitario',
+    type: String
+  })
+  @IsString({ message: 'Slug deve ser texto.' })
+  @IsNotEmpty({ message: 'Slug é obrigatório.' })
+  @MaxLength(80, { message: 'Slug deve ter no máximo 80 caracteres.' })
+  slug: string
+}
+
+export class ProductModelImageInputDto {
+  @ApiProperty({
+    description: 'The URL of the image',
+    example: 'https://res.cloudinary.com/.../image.jpg',
+    type: String
+  })
+  @IsUrl({}, { message: 'URL da imagem inválida.' })
+  @MaxLength(2048, { message: 'URL da imagem muito longa.' })
+  url: string
+
+  @ApiProperty({
+    description: 'Alternative text of the image (max 200 characters)',
+    example: 'Anel solitário de ouro, vista frontal',
+    type: String,
+    required: false
+  })
+  @IsString()
+  @MaxLength(200, {
+    message: 'O texto alternativo deve ter no máximo 200 caracteres.'
+  })
+  @IsOptional()
+  alt?: string
+}
+
+export class ReplaceProductModelImagesDto {
+  @ApiProperty({
+    description:
+      'Gallery in display order (replaces the current one); max 10 images',
+    type: [ProductModelImageInputDto]
+  })
+  @IsArray({ message: 'images deve ser uma lista.' })
+  @ArrayMaxSize(10, { message: 'A galeria aceita no máximo 10 imagens.' })
+  @ValidateNested({ each: true })
+  @Type(() => ProductModelImageInputDto)
+  images: ProductModelImageInputDto[]
+}

@@ -3,6 +3,11 @@ import { DeleteProductModelUseCase } from '@/modules/product-model/application/u
 import { GetAllProductModelUseCase } from '@/modules/product-model/application/use-cases/get-all/get-all-product-model.use-case'
 import { GetOneProductModelUseCase } from '@/modules/product-model/application/use-cases/get-one-product-model.use-case'
 import { UpdateProductModelUseCase } from '@/modules/product-model/application/use-cases/update-product-model.use-case'
+import { SetProductModelPublicationUseCase } from '@/modules/product-model/application/use-cases/set-product-model-publication.use-case'
+import { SetProductModelFeaturedUseCase } from '@/modules/product-model/application/use-cases/set-product-model-featured.use-case'
+import { SetProductModelSortOrderUseCase } from '@/modules/product-model/application/use-cases/set-product-model-sort-order.use-case'
+import { ReplaceProductModelImagesUseCase } from '@/modules/product-model/application/use-cases/replace-product-model-images.use-case'
+import { SetProductModelSlugUseCase } from '@/modules/product-model/application/use-cases/set-product-model-slug.use-case'
 import { ProductModelController } from '@/modules/product-model/presentation/product-model.controller'
 import { ProductModelTypeOrmRepository } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.repository'
 import { TypeOrmModule } from '@nestjs/typeorm'
@@ -33,6 +38,11 @@ import { CustomLogger } from '@/shared/infra/logging/logger.service'
     GetOneProductModelUseCase,
     UpdateProductModelUseCase,
     DeleteProductModelUseCase,
+    SetProductModelPublicationUseCase,
+    SetProductModelFeaturedUseCase,
+    SetProductModelSortOrderUseCase,
+    ReplaceProductModelImagesUseCase,
+    SetProductModelSlugUseCase,
     GetAllProductModelStrategyFactory,
     GetAllProductModelAdminStrategy,
     GetAllProductModelResellerStrategy,
