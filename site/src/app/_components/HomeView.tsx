@@ -7,6 +7,7 @@ import { Container, Section } from '@/components/ui/Container'
 import { Skeleton } from '@/components/ui/Skeleton'
 import type { PublicCatalogItemDto } from '@/api/model'
 import { placeholderImages, placeholders } from '@/content/placeholders'
+import { formatPrice } from '../_lib/price'
 
 type HomeViewProps = {
   // Destaques do catalogo; vazio quando nao ha ou o backend esta fora do ar.
@@ -15,16 +16,6 @@ type HomeViewProps = {
   instagramUrl: string
   // Cadastro de revendedora (URL do painel ou a pagina informativa).
   signupUrl: string
-}
-
-const brl = new Intl.NumberFormat('pt-BR', {
-  style: 'currency',
-  currency: 'BRL'
-})
-
-export function formatPrice(price: string): string {
-  const value = Number(price)
-  return Number.isFinite(value) ? brl.format(value) : price
 }
 
 function FeaturedCard({ item }: { item: PublicCatalogItemDto }) {
