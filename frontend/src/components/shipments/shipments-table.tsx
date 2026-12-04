@@ -2,7 +2,7 @@
 
 import { type ReactNode, useMemo } from 'react'
 import { useServerPage } from '@/hooks/use-server-page'
-import { useResellerOptions } from '@/hooks/use-users'
+import { useResellerFilter } from '@/hooks/use-users'
 import { useShipmentsPage } from '@/hooks/use-shipments'
 import { toShipmentsPageParams } from '@/lib/page-params'
 import {
@@ -149,14 +149,8 @@ export function ShipmentsTable({
     usePage: useShipmentsPage,
     statuses: STATUSES
   })
-  const resellers = useResellerOptions(!isReseller)
-  const resellerOptions = useMemo(
-    () =>
-      resellers
-        .map((r) => ({ label: r.name, value: r.id }))
-        .sort((a, b) => a.label.localeCompare(b.label)),
-    [resellers]
-  )
+  const { options: resellerOptions, onSearch: onResellerSearch } =
+    useResellerFilter(!isReseller)
   const t = useTranslations('ShipmentsTable')
   const f = useFormatters()
 
@@ -227,7 +221,11 @@ export function ShipmentsTable({
             label: t('reseller'),
             filter: isReseller
               ? undefined
-              : { variant: 'select', options: resellerOptions }
+              : {
+                  variant: 'select',
+                  options: resellerOptions,
+                  onSearch: onResellerSearch
+                }
           },
           cell: ({ getValue }) => (
             <span className="flex items-center gap-2.5">
@@ -308,7 +306,7 @@ export function ShipmentsTable({
           )
         })
       ]),
-    [t, f, isReseller, resellerOptions]
+    [t, f, isReseller, resellerOptions, onResellerSearch]
   )
 
   const views = useMemo<DataTableView<ShipmentRow>[]>(

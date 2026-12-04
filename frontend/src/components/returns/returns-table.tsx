@@ -2,7 +2,7 @@
 
 import { type ReactNode, useMemo } from 'react'
 import { useServerPage } from '@/hooks/use-server-page'
-import { useResellerOptions } from '@/hooks/use-users'
+import { useResellerFilter } from '@/hooks/use-users'
 import { useReturnsPage } from '@/hooks/use-returns'
 import { RETURN_STATUSES, toReturnsPageParams } from '@/lib/page-params'
 import {
@@ -163,14 +163,8 @@ export function ReturnsTable({
     usePage: useReturnsPage,
     statuses: STATUSES
   })
-  const resellers = useResellerOptions(!isReseller)
-  const resellerOptions = useMemo(
-    () =>
-      resellers
-        .map((r) => ({ label: r.name, value: r.id }))
-        .sort((a, b) => a.label.localeCompare(b.label)),
-    [resellers]
-  )
+  const { options: resellerOptions, onSearch: onResellerSearch } =
+    useResellerFilter(!isReseller)
   const t = useTranslations('ReturnsTable')
   const f = useFormatters()
 
@@ -239,7 +233,11 @@ export function ReturnsTable({
             label: t('reseller'),
             filter: isReseller
               ? undefined
-              : { variant: 'select', options: resellerOptions }
+              : {
+                  variant: 'select',
+                  options: resellerOptions,
+                  onSearch: onResellerSearch
+                }
           },
           cell: ({ getValue }) => (
             <span className="flex items-center gap-2.5">
@@ -304,7 +302,7 @@ export function ReturnsTable({
           )
         })
       ]),
-    [t, f, isReseller, resellerOptions]
+    [t, f, isReseller, resellerOptions, onResellerSearch]
   )
 
   const views = useMemo<DataTableView<ReturnRow>[]>(

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { RowData } from '@tanstack/react-table'
 import { format, parseISO } from 'date-fns'
 import { enUS, ptBR } from 'date-fns/locale'
@@ -93,7 +93,17 @@ export function DataTableFacetedFilter<TData extends RowData>({
     column.setFilterValue(next.size ? Array.from(next) : undefined)
   }
 
-  const selectedOptions = options.filter((o) => selected.has(o.value))
+  // Com busca no servidor a lista muda a cada texto: guarda as opções já vistas
+  // para os chips e as marcadas continuarem com nome.
+  const onSearch = config?.variant === 'select' ? config.onSearch : undefined
+  const seen = useRef(new Map<string, FacetOption>())
+  for (const option of options) seen.current.set(option.value, option)
+  const selectedOptions = [...selected]
+    .map((value) => seen.current.get(value))
+    .filter((o): o is FacetOption => !!o)
+  const listed = onSearch
+    ? [...selectedOptions, ...options.filter((o) => !selected.has(o.value))]
+    : options
 
   return (
     <Popover>
@@ -122,12 +132,15 @@ export function DataTableFacetedFilter<TData extends RowData>({
         </FilterTrigger>
       </PopoverTrigger>
       <PopoverContent className="w-60 p-0" align="start">
-        <Command>
-          <CommandInput placeholder={t('searchOptions', { name: label })} />
+        <Command shouldFilter={!onSearch}>
+          <CommandInput
+            placeholder={t('searchOptions', { name: label })}
+            onValueChange={onSearch}
+          />
           <CommandList className="scrollbar-thin max-h-72">
             <CommandEmpty>{t('noOptions')}</CommandEmpty>
             <CommandGroup>
-              {options.map((option) => {
+              {listed.map((option) => {
                 const isSelected = selected.has(option.value)
                 const count = facets.get(option.value) ?? 0
                 return (

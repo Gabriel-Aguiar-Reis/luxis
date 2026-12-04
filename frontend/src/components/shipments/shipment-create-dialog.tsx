@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Gem, UserRound } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useResellers } from '@/hooks/use-users'
+import { useResellerPicker } from '@/hooks/use-users'
 import { useGetAvailableProducts } from '@/hooks/use-products'
 import { useGetModels } from '@/hooks/use-product-models'
 import { CreateShipmentDto } from '@/hooks/use-shipments'
@@ -17,7 +17,6 @@ import {
   ProductPicker,
   SelectedProductsList,
   groupProductsByModel,
-  resellerOptions,
   sumPrices
 } from '@/components/form'
 
@@ -57,12 +56,16 @@ export function ShipmentCreateDialog({
     name: ['resellerId', 'productIds']
   })
 
-  const { data: users, isLoading: isLoadingUsers } = useResellers()
+  const {
+    options: resellers,
+    isLoading: isLoadingUsers,
+    onSearchChange: onResellerSearch
+  } = useResellerPicker(resellerId || undefined)
+
   const { data: availableProducts, isLoading: isLoadingProducts } =
     useGetAvailableProducts()
   const { data: productModels } = useGetModels()
 
-  const resellers = useMemo(() => resellerOptions(users), [users])
   const groups = useMemo(
     () =>
       groupProductsByModel(
@@ -126,6 +129,7 @@ export function ShipmentCreateDialog({
                   }}
                   icon={UserRound}
                   options={resellers}
+                  onSearchChange={onResellerSearch}
                   loading={isLoadingUsers}
                   placeholder={t('selectReseller')}
                   searchPlaceholder={t('searchReseller')}

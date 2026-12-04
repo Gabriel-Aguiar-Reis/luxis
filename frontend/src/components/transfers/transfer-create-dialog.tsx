@@ -6,7 +6,7 @@ import { ArrowRightLeft, UserRound } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { OwnershipTransferWithSerialDto } from '@/api/model'
 import { CreateTransferDto } from '@/hooks/use-transfers'
-import { useResellers } from '@/hooks/use-users'
+import { useResellerPicker } from '@/hooks/use-users'
 import { useGetInventoryById } from '@/hooks/use-inventory'
 import { useAuthStore } from '@/stores/use-auth-store'
 import {
@@ -15,8 +15,7 @@ import {
   FormRow,
   FormShell,
   ProductPicker,
-  groupProductsByModel,
-  resellerOptions
+  groupProductsByModel
 } from '@/components/form'
 
 type TransferFormValues = {
@@ -84,8 +83,13 @@ export function TransferCreateDialog({
     name: ['fromResellerId', 'toResellerId']
   })
 
-  const { data: users, isLoading: isLoadingUsers } = useResellers()
-  const resellers = useMemo(() => resellerOptions(users), [users])
+  const {
+    options: resellers,
+    isLoading: isLoadingUsers,
+    onSearchChange: onDonorSearch
+  } = useResellerPicker(fromResellerId || undefined)
+  const { options: receiverPool, onSearchChange: onReceiverSearch } =
+    useResellerPicker(toResellerId || undefined)
 
   // Carrega apenas o inventário de quem doa a peça
   const { data: fromInventory, isLoading: isLoadingInventory } =
@@ -122,8 +126,8 @@ export function TransferCreateDialog({
     [selectedInventory, tPicker, correctable]
   )
   const receivers = useMemo(
-    () => resellers.filter((r) => r.value !== fromResellerId),
-    [resellers, fromResellerId]
+    () => receiverPool.filter((r) => r.value !== fromResellerId),
+    [receiverPool, fromResellerId]
   )
   const noStock =
     !!fromResellerId &&
@@ -186,6 +190,7 @@ export function TransferCreateDialog({
           {...field}
           icon={UserRound}
           options={receivers}
+          onSearchChange={onReceiverSearch}
           loading={isLoadingUsers}
           placeholder={t('selectReceiver')}
           searchPlaceholder={t('searchReceiver')}
@@ -241,6 +246,7 @@ export function TransferCreateDialog({
                         }}
                         icon={UserRound}
                         options={resellers}
+                        onSearchChange={onDonorSearch}
                         loading={isLoadingUsers}
                         fallbackLabel={selectedInventory?.resellerName}
                         placeholder={t('selectDonor')}

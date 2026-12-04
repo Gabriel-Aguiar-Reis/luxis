@@ -61,7 +61,11 @@ export type SaleRow = GetOneSaleResponse & {
 
 type SalesTableProps = {
   /** Admin: revendedoras para o filtro (id + nome). */
-  resellers?: { id: string; name: string }[]
+  /** Filtro de revendedora (admin): opções e busca no servidor. */
+  resellerFilter?: {
+    options: { label: string; value: string }[]
+    onSearch: (term: string) => void
+  }
   isLoading?: boolean
   emptyState?: React.ReactNode
   onEdit?: (sale: GetOneSaleResponse) => void
@@ -145,7 +149,7 @@ const SpinningLoader = ((props: LucideProps) => (
 )) as unknown as LucideIcon
 
 export function SalesTable({
-  resellers,
+  resellerFilter,
   isLoading,
   emptyState,
   onEdit,
@@ -267,14 +271,6 @@ export function SalesTable({
     }
   }, [page, isFetching, onQueryChange])
 
-  const resellerOptions = useMemo(
-    () =>
-      (resellers ?? [])
-        .map((r) => ({ label: r.name, value: r.id }))
-        .sort((a, b) => a.label.localeCompare(b.label)),
-    [resellers]
-  )
-
   const rows = useMemo<SaleRow[]>(
     () =>
       sales.map((sale) => {
@@ -358,7 +354,11 @@ export function SalesTable({
                 enableSorting: false,
                 meta: {
                   label: t('reseller'),
-                  filter: { variant: 'select', options: resellerOptions }
+                  filter: {
+                    variant: 'select',
+                    options: resellerFilter?.options,
+                    onSearch: resellerFilter?.onSearch
+                  }
                 },
                 cell: ({ getValue }) => (
                   <span className="text-muted-foreground truncate">
@@ -479,7 +479,7 @@ export function SalesTable({
           )
         })
       ]),
-    [t, tConfirmation, f, showReseller, resellerOptions]
+    [t, tConfirmation, f, showReseller, resellerFilter]
   )
 
   const views = useMemo<DataTableView<SaleRow>[]>(

@@ -60,7 +60,15 @@ export type FacetOption = {
 }
 
 export type DataTableFilterConfig =
-  | { variant: 'select'; options?: FacetOption[] }
+  | {
+      variant: 'select'
+      options?: FacetOption[]
+      /**
+       * Opções vindas do servidor: recebe o texto digitado e as `options` já
+       * chegam filtradas (a lista não filtra de novo).
+       */
+      onSearch?: (term: string) => void
+    }
   | { variant: 'range'; format?: (value: number) => string }
   | { variant: 'date' }
 

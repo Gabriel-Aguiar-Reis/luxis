@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Gem, UserRound } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useResellers } from '@/hooks/use-users'
+import { useResellerPicker } from '@/hooks/use-users'
 import { useGetInventoryById } from '@/hooks/use-inventory'
 import {
   GetOneShipmentResponse,
@@ -17,8 +17,7 @@ import {
   FormSummary,
   ProductPicker,
   SelectedProductsList,
-  groupProductsByModel,
-  resellerOptions
+  groupProductsByModel
 } from '@/components/form'
 
 type ShipmentFormValues = {
@@ -60,9 +59,6 @@ export function ShipmentDialog({
   })
   const { reset, setValue } = form
 
-  const { data: users, isLoading: isLoadingUsers } = useResellers()
-  const resellers = useMemo(() => resellerOptions(users), [users])
-
   useEffect(() => {
     reset({
       productIds: shipment?.products.map((p) => p.id) ?? [],
@@ -74,6 +70,12 @@ export function ShipmentDialog({
     control: form.control,
     name: ['resellerId', 'productIds']
   })
+
+  const {
+    options: resellers,
+    isLoading: isLoadingUsers,
+    onSearchChange: onResellerSearch
+  } = useResellerPicker(resellerId || undefined)
 
   // Buscar inventário apenas do revendedor selecionado
   const { data: selectedInventoryData, isLoading: isLoadingInventory } =
@@ -152,6 +154,7 @@ export function ShipmentDialog({
                   }}
                   icon={UserRound}
                   options={resellers}
+                  onSearchChange={onResellerSearch}
                   loading={isLoadingUsers}
                   placeholder={t('selectReseller')}
                   searchPlaceholder={t('searchReseller')}

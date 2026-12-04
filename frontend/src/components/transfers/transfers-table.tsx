@@ -2,7 +2,7 @@
 
 import { type ReactNode, useMemo } from 'react'
 import { useServerPage } from '@/hooks/use-server-page'
-import { useResellerOptions } from '@/hooks/use-users'
+import { useResellerFilter } from '@/hooks/use-users'
 import { useTransfersPage } from '@/hooks/use-transfers'
 import { TRANSFER_STATUSES, toTransfersPageParams } from '@/lib/page-params'
 import {
@@ -173,14 +173,8 @@ export function TransfersTable({
     usePage: useTransfersPage,
     statuses: STATUSES
   })
-  const resellers = useResellerOptions(!isReseller)
-  const resellerOptions = useMemo(
-    () =>
-      resellers
-        .map((r) => ({ label: r.name, value: r.id }))
-        .sort((a, b) => a.label.localeCompare(b.label)),
-    [resellers]
-  )
+  const { options: resellerOptions, onSearch: onResellerSearch } =
+    useResellerFilter(!isReseller)
   const t = useTranslations('TransfersTable')
   const f = useFormatters()
 
@@ -282,7 +276,11 @@ export function TransfersTable({
             label: t('from'),
             filter: isReseller
               ? undefined
-              : { variant: 'select', options: resellerOptions }
+              : {
+                  variant: 'select',
+                  options: resellerOptions,
+                  onSearch: onResellerSearch
+                }
           },
           cell: ({ getValue }) => <ResellerCell name={getValue()} />
         }),
@@ -293,7 +291,11 @@ export function TransfersTable({
             label: t('to'),
             filter: isReseller
               ? undefined
-              : { variant: 'select', options: resellerOptions }
+              : {
+                  variant: 'select',
+                  options: resellerOptions,
+                  onSearch: onResellerSearch
+                }
           },
           cell: ({ getValue }) => <ResellerCell name={getValue()} />
         }),
@@ -318,7 +320,7 @@ export function TransfersTable({
           cell: ({ getValue }) => <TransferStatusBadge status={getValue()} />
         })
       ]),
-    [t, f, isReseller, resellerOptions]
+    [t, f, isReseller, resellerOptions, onResellerSearch]
   )
 
   const views = useMemo<DataTableView<TransferRow>[]>(

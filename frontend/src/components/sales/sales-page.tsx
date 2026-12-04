@@ -6,7 +6,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { useResellerOptions } from '@/hooks/use-users'
+import { useResellerFilter } from '@/hooks/use-users'
 import {
   type GetOneSaleResponse,
   useConfirmSale,
@@ -31,8 +31,8 @@ type TableProps = React.ComponentProps<typeof SalesTable>
 
 /** Admin/assistente: carrega as revendedoras para o filtro da coluna. */
 function AdminSalesTable(props: TableProps) {
-  const resellers = useResellerOptions(true)
-  return <SalesTable {...props} resellers={resellers} />
+  const resellerFilter = useResellerFilter(true)
+  return <SalesTable {...props} resellerFilter={resellerFilter} />
 }
 
 type SalesPageProps = {

@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { Gem, UserRound } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { useResellers } from '@/hooks/use-users'
+import { useResellerPicker } from '@/hooks/use-users'
 import { useGetInventoryById } from '@/hooks/use-inventory'
 import { CreateReturnDto } from '@/hooks/use-returns'
 import { useAuthStore } from '@/stores/use-auth-store'
@@ -17,7 +17,6 @@ import {
   ProductPicker,
   SelectedProductsList,
   groupProductsByModel,
-  resellerOptions,
   sumPrices
 } from '@/components/form'
 
@@ -55,6 +54,12 @@ export function ReturnCreateDialog({
     name: ['resellerId', 'items']
   })
 
+  const {
+    options: resellers,
+    isLoading: isLoadingUsers,
+    onSearchChange: onResellerSearch
+  } = useResellerPicker(resellerId || undefined)
+
   // A revendedora devolve do próprio estoque: não precisa escolher quem é.
   // Entra como valor inicial (não conta como alteração não salva).
   const currentUser = useAuthStore((state) => state.user)
@@ -65,9 +70,6 @@ export function ReturnCreateDialog({
       reset({ resellerId: currentUser.id, items: [] })
     }
   }, [isOpen, isReseller, currentUser?.id, reset])
-
-  const { data: users, isLoading: isLoadingUsers } = useResellers()
-  const resellers = useMemo(() => resellerOptions(users), [users])
 
   // Carrega apenas o inventário do revendedor selecionado
   const { data: inventory, isLoading: isLoadingInventory } =
@@ -144,6 +146,7 @@ export function ReturnCreateDialog({
                   }}
                   icon={UserRound}
                   options={resellers}
+                  onSearchChange={onResellerSearch}
                   loading={isLoadingUsers}
                   fallbackLabel={selectedInventory?.resellerName}
                   placeholder={t('selectReseller')}
