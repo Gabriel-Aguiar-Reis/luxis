@@ -1,3 +1,4 @@
+import { moneyString } from '@/shared/common/utils/money.helper'
 import { UUID } from 'crypto'
 import { ParamsDto } from '@/shared/common/dtos/params.dto'
 import { Repository } from 'typeorm'
@@ -30,10 +31,12 @@ export async function returnsByResellerId(
       'return.id as "id"',
       'return.reseller_id as "resellerId"',
       `CONCAT(user.name, ' ', user.surname) as "resellerName"`,
-      'return.product_ids as "productIds"'
+      `COALESCE((SELECT array_agg(ri.product_id) FROM return_items ri WHERE ri.return_id = return.id AND ri.status NOT IN ('REJECTED', 'CANCELLED')), ARRAY[]::uuid[]) as "productIds"`
     ])
 
-  const filteredReturns = baseWhere(qb, qParams, 'return.created_at')
+  const filteredReturns = baseWhere(qb, qParams, 'return.created_at').andWhere(
+    "return.status NOT IN ('REJECTED', 'CANCELLED')"
+  )
   const resReturns =
     await filteredReturns.getRawMany<ReturnByResellerRawResult>()
 
@@ -63,7 +66,8 @@ export async function returnsByResellerId(
       'product.id as "productId"',
       'productModel.id as "productModelId"',
       'productModel.name as "productModelName"',
-      'product.serial_number as "serialNumber"'
+      'product.serial_number as "serialNumber"',
+      'product.sale_price as "salePrice"'
     ])
     .getRawMany<ReturnProduct>()
 
@@ -74,6 +78,7 @@ export async function returnsByResellerId(
       productModelId: UUID
       productModelName: string
       serialNumber: string
+      salePrice: string
     }
   >()
   products.forEach((p) => productMap.set(p.productId, p))
@@ -85,7 +90,8 @@ export async function returnsByResellerId(
         productId: product.productId,
         productModelId: product.productModelId,
         productModelName: product.productModelName,
-        serialNumber: product.serialNumber
+        serialNumber: product.serialNumber,
+        salePrice: moneyString(product.salePrice) ?? '0.00'
       }
     })
     return {

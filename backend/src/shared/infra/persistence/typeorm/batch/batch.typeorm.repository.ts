@@ -3,6 +3,12 @@ import { InjectRepository } from '@nestjs/typeorm'
 import { Between, Repository } from 'typeorm'
 import { Batch } from '@/modules/batch/domain/entities/batch.entity'
 import { BatchRepository } from '@/modules/batch/domain/repositories/batch.repository'
+import { BatchPageQueryDto } from '@/modules/batch/application/dtos/batch-page-query.dto'
+import {
+  likeTerm,
+  parseSort
+} from '@/shared/infra/persistence/typeorm/page-helpers'
+import { BatchSummaryDto } from '@/modules/batch/application/dtos/batch-summary.dto'
 import { UUID } from 'crypto'
 import { BatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/batch/batch.typeorm.entity'
 import { BatchMapper } from '@/shared/infra/persistence/typeorm/batch/mappers/batch.mapper'
@@ -45,6 +51,88 @@ export class BatchTypeOrmRepository implements BatchRepository {
       order: { arrivalDate: 'DESC' }
     })
     return entities.map(BatchMapper.toDomain)
+  }
+
+  async findSummaries(): Promise<BatchSummaryDto[]> {
+    const rows = await this.repository
+      .createQueryBuilder('b')
+      .leftJoin('suppliers', 's', 's.id = b.supplier_id')
+      .leftJoin('products', 'p', 'p.batch_id = b.id')
+      .select('b.id', 'id')
+      .addSelect('b.arrival_date', 'arrivalDate')
+      .addSelect('b.supplier_id', 'supplierId')
+      .addSelect("COALESCE(s.name, '')", 'supplierName')
+      .addSelect('COUNT(p.id)', 'totalItems')
+      .addSelect('COALESCE(SUM(p.unit_cost), 0)', 'totalCost')
+      .addSelect('COUNT(DISTINCT p.model_id)', 'modelCount')
+      .groupBy('b.id')
+      .addGroupBy('s.name')
+      .orderBy('b.arrival_date', 'DESC')
+      .addOrderBy('b.id', 'ASC')
+      .getRawMany<{
+        id: UUID
+        arrivalDate: Date
+        supplierId: UUID
+        supplierName: string
+        totalItems: string
+        totalCost: string
+        modelCount: string
+      }>()
+    return rows.map((row) => ({
+      id: row.id,
+      arrivalDate: row.arrivalDate,
+      supplierId: row.supplierId,
+      supplierName: row.supplierName,
+      totalItems: Number(row.totalItems),
+      totalCost: Number(row.totalCost).toFixed(2),
+      modelCount: Number(row.modelCount)
+    }))
+  }
+
+  async findPage(
+    query: BatchPageQueryDto
+  ): Promise<{ items: Batch[]; total: number }> {
+    const page = query.page ?? 1
+    const limit = query.limit ?? 50
+    const itemsSql = '(SELECT COUNT(*) FROM products p WHERE p.batch_id = b.id)'
+    const costSql =
+      '(SELECT COALESCE(SUM(p.unit_cost), 0) FROM products p WHERE p.batch_id = b.id)'
+    const sortColumns: Record<string, string> = {
+      arrivalDate: 'b.arrival_date',
+      supplierName: 's.name',
+      totalItems: 'items_count',
+      totalCost: 'items_cost'
+    }
+    const base = () => {
+      const qb = this.repository
+        .createQueryBuilder('b')
+        .leftJoin('suppliers', 's', 's.id = b.supplier_id')
+      const search = query.search?.trim()
+      if (search) qb.andWhere('s.name ILIKE :term', { term: likeTerm(search) })
+      if (query.arrivalFrom)
+        qb.andWhere('b.arrival_date >= :arrivalFrom', {
+          arrivalFrom: query.arrivalFrom
+        })
+      if (query.arrivalTo)
+        qb.andWhere('b.arrival_date <= :arrivalTo', {
+          arrivalTo: query.arrivalTo
+        })
+      return qb
+    }
+    const [sortField, sortDir] = parseSort(sortColumns, query.sort, [
+      'arrivalDate',
+      'DESC'
+    ])
+    const entities = await base()
+      .addSelect(itemsSql, 'items_count')
+      .addSelect(costSql, 'items_cost')
+      .orderBy(sortColumns[sortField], sortDir)
+      .addOrderBy('b.id', 'ASC')
+      .offset((page - 1) * limit)
+      .limit(limit)
+      .getMany()
+    const total = await base().getCount()
+    return { items: entities.map(BatchMapper.toDomain), total }
   }
 
   async delete(id: UUID): Promise<void> {

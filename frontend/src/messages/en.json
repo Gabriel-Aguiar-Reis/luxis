@@ -62,7 +62,12 @@
     "haveAccount": "Already have an account?",
     "login": "Log in",
     "step": "Step",
-    "of": "of"
+    "of": "of",
+    "steps": {
+      "personal": "About you",
+      "address": "Address",
+      "security": "Password"
+    }
   },
   "ForgotPassword": {
     "title": "Forgot Password",
@@ -113,11 +118,6 @@
     "title": "Batches",
     "description": "Manage your batches"
   },
-  "Admin-Batch-Create": {
-    "title": "Register batch",
-    "batches": "Batches",
-    "description": "Fill in the details to create a new batch."
-  },
   "Admin-Products": {
     "title": "Products",
     "description": "Manage your products"
@@ -133,11 +133,6 @@
   "Admin-Sales": {
     "title": "Sales",
     "description": "Manage your sales"
-  },
-  "Sale-Create": {
-    "title": "Create Sale",
-    "sales": "Sales",
-    "description": "Fill in the details to create a new sale."
   },
   "HomeLayout": {
     "authError": "You need to be authenticated as an admin to access this area",
@@ -174,7 +169,15 @@
     "optimizeDatabase": "Optimize Database",
     "systemLogs": "System Logs",
     "viewLogs": "View Logs",
-    "clearLogs": "Clear Logs"
+    "clearLogs": "Clear Logs",
+    "tour": "Tour",
+    "sectionsLabel": "Settings sections",
+    "sections": {
+      "profile": "Your personal data and address",
+      "security": "Sign-in password",
+      "appearance": "Interface theme",
+      "tour": "Guided tour of the system"
+    }
   },
   "Returns": {
     "title": "Returns"
@@ -223,7 +226,7 @@
     "SessionExpired": "Session expired",
     "Settings": "Settings",
     "Logout": "Logout",
-    "Dashboard": "Dashboard",
+    "Dashboard": "Home",
     "back": "Back",
     "retry": "Try again",
     "loadErrorTitle": "Failed to load data",
@@ -274,12 +277,6 @@
       "EXCHANGE": "Exchange"
     }
   },
-  "SaleProductsDialog": {
-    "title": "Sale products",
-    "product": "Product",
-    "serialNumber": "Serial number",
-    "price": "Price"
-  },
   "AddCustomerDialog": {
     "title": "New customer",
     "description": "Enter the customer's basic information.",
@@ -288,7 +285,12 @@
     "phone": "Phone",
     "phonePlaceholder": "(00) 00000-0000",
     "cancel": "Cancel",
-    "create": "Create customer"
+    "create": "Create customer",
+    "sectionTitle": "Customer details",
+    "validation": {
+      "name": "Name must have at least 2 characters",
+      "phone": "Invalid phone. Use area code + number."
+    }
   },
   "AddProductDialog": {
     "title": "Select products",
@@ -362,27 +364,22 @@
       "selectCustomer": "Select a customer",
       "installmentsGreaterThanZero": "Enter the number of installments (>0)",
       "validInterval": "Enter a valid interval (>=0)"
-    }
-  },
-  "ProductsFilters": {
-    "title": "Filters",
-    "clearFilters": "Clear filters",
-    "serialNumber": "Serial number",
-    "serialNumberPlaceholder": "Enter the serial number",
-    "status": "Status",
-    "allStatuses": "All statuses",
-    "category": "Category",
-    "allCategories": "All categories",
-    "model": "Model",
-    "allModels": "All models",
-    "minPrice": "Minimum price (R$)",
-    "maxPrice": "Maximum price (R$)",
-    "pricePlaceholder": "R$ 0.00",
-    "statuses": {
-      "IN_STOCK": "In stock",
-      "SOLD": "Sold",
-      "ASSIGNED": "Assigned"
-    }
+    },
+    "sections": {
+      "customer": "Customer and date",
+      "customerHint": "Who is buying and on which day.",
+      "products": "Pieces in this sale",
+      "productsShort": "Pieces",
+      "productsHint": "Check the pieces leaving stock in this sale.",
+      "payment": "Payment",
+      "paymentShort": "Payment"
+    },
+    "pickerTitle": "Available pieces",
+    "pickerDescription": "Search and check the pieces for this sale. They are grouped by model.",
+    "cashPaymentHint": "Uncheck to split cash or Pix into installments.",
+    "installmentsSummary": "Terms",
+    "installmentsValue": "{count}x, every {days} days",
+    "footerCount": "{count, plural, one {# piece} other {# pieces}}"
   },
   "ProductsTable": {
     "managementTitle": "Product management",
@@ -405,24 +402,32 @@
       "IN_STOCK": "In stock",
       "SOLD": "Sold",
       "ASSIGNED": "Assigned"
-    }
-  },
-  "ProductsPage": {
-    "emptyTitle": "No products found!",
-    "emptyDescription": "There are no products registered in the system."
-  },
-  "ModelsFilters": {
-    "title": "Filters",
-    "clearFilters": "Clear filters",
-    "clear": "Clear",
-    "id": "Id",
-    "idPlaceholder": "Enter the model Id",
-    "modelName": "Model name",
-    "modelNamePlaceholder": "Enter the model name",
+    },
+    "records": "Products",
+    "search": "Search serial number, model…",
+    "exportFileName": "products",
+    "exportFileNameReseller": "my-inventory",
+    "overline": "Piece",
     "category": "Category",
-    "allCategories": "All categories",
-    "suggestedPrice": "Suggested price (R$)",
-    "pricePlaceholder": "R$ 0.00"
+    "margin": "Margin",
+    "supplier": "Supplier",
+    "arrivalDate": "Batch arrival",
+    "holderLabel": "Held by",
+    "holderSince": "Since",
+    "custody": "Custody",
+    "origin": "Origin (batch)",
+    "sell": "Register sale",
+    "viewBatch": "View batches",
+    "holder": {
+      "stock": "Central stock",
+      "reseller": "Reseller",
+      "you": "With you",
+      "sold": "Sold",
+      "soldBy": "Sold by {name}"
+    },
+    "views": {
+      "all": "All"
+    }
   },
   "ModelsTable": {
     "managementTitle": "Product model management",
@@ -445,11 +450,34 @@
       "USED": "Used",
       "ACTIVE": "Active",
       "ARCHIVED": "Archived"
-    }
+    },
+    "records": "Models",
+    "search": "Search model or category…",
+    "exportFileName": "models",
+    "overline": "Model",
+    "products": "Pieces",
+    "inStock": "In stock",
+    "assigned": "With resellers",
+    "sold": "Sold",
+    "stockValue": "Stock cost",
+    "inStockCount": "{count, plural, =0 {None in stock} one {# in stock} other {# in stock}}",
+    "inStockHint": "In the central stock",
+    "assignedHint": "Sent in shipments",
+    "details": "Details",
+    "description": "Description",
+    "piecesByStatus": "Pieces by status",
+    "qty": "Qty",
+    "noProducts": "No pieces of this model yet.",
+    "viewProducts": "View products",
+    "views": {
+      "all": "All"
+    },
+    "category": "Category"
   },
   "ModelsPage": {
     "emptyTitle": "No models found!",
-    "emptyDescription": "There are no models registered in the system."
+    "emptyDescription": "There are no models registered in the system.",
+    "categories": "Categories"
   },
   "BatchesPage": {
     "title": "Supply batches",
@@ -557,7 +585,20 @@
     "selectProducts": "Select products",
     "selectedProductsCount": "{count} selected product(s)",
     "cancel": "Cancel",
-    "createShipment": "Create shipment"
+    "createShipment": "Create shipment",
+    "sections": {
+      "reseller": "Reseller",
+      "resellerHint": "Who will receive the pieces.",
+      "products": "Shipment pieces",
+      "productsHint": "Pieces in stock going to the reseller."
+    },
+    "pickResellerFirst": "Choose the reseller first.",
+    "pickerTitle": "Pieces in stock",
+    "pickerDescription": "Pieces going to {resellerName}.",
+    "validation": {
+      "reseller": "Select a reseller",
+      "products": "Select at least one product"
+    }
   },
   "ShipmentEditStatusDialog": {
     "title": "Edit shipment status",
@@ -613,49 +654,19 @@
     "noProductsFound": "No products found.",
     "selectedProductsTitle": "Selected:",
     "cancel": "Cancel",
-    "createReturn": "Create return"
-  },
-  "ReturnEditStatusDialog": {
-    "title": "Edit return status",
-    "selectStatus": "Select the status",
-    "cancel": "Cancel",
-    "save": "Save",
-    "statuses": {
-      "CANCELLED": "Cancelled",
-      "PENDING": "Pending",
-      "APPROVED": "Approved",
-      "RETURNED": "Returned"
-    }
-  },
-  "ReturnDialog": {
-    "title": "Edit return",
-    "description": "Edit the selected return details.",
-    "reseller": "Reseller",
-    "selectReseller": "Select reseller",
-    "searchReseller": "Search reseller...",
-    "noResellersFound": "No resellers found.",
-    "products": "Products",
-    "selectProducts": "Select products",
-    "selectedProductsCount": "{count} selected product(s)",
-    "searchProduct": "Search product...",
-    "noProductsFound": "No products found.",
-    "cancel": "Cancel",
-    "saveChanges": "Save changes"
-  },
-  "ShipmentsFilters": {
-    "title": "Filters",
-    "clearFilters": "Clear filters",
-    "clear": "Clear",
-    "reseller": "Reseller",
-    "resellerPlaceholder": "Reseller name",
-    "status": "Status",
-    "shipmentDate": "Shipment date",
-    "selectDate": "Select date",
-    "statuses": {
-      "PENDING": "Pending",
-      "APPROVED": "Approved",
-      "DELIVERED": "Delivered",
-      "CANCELLED": "Cancelled"
+    "createReturn": "Create return",
+    "descriptionReseller": "Choose the pieces from your stock going back to the store.",
+    "sections": {
+      "reseller": "Reseller",
+      "products": "Returned pieces",
+      "productsHint": "Pieces from stock going back to the store."
+    },
+    "pickResellerFirst": "Choose the reseller first.",
+    "pickerTitle": "Pieces in stock",
+    "pickerDescription": "{resellerName}'s stock.",
+    "validation": {
+      "reseller": "Select a reseller",
+      "products": "Select at least one product"
     }
   },
   "ShipmentsTable": {
@@ -682,7 +693,39 @@
       "DELIVERED": "Delivered",
       "CANCELLED": "Cancelled"
     },
-    "onlyPendingHint": "You can only edit or delete while it is Pending."
+    "onlyPendingHint": "You can only edit or delete while it is Pending.",
+    "records": "Shipments",
+    "overline": "Shipment",
+    "code": "Code",
+    "date": "Date",
+    "models": "Models",
+    "serials": "Serial numbers",
+    "items": "Items",
+    "value": "Value",
+    "qty": "Qty",
+    "price": "Price",
+    "noItems": "No items in this shipment.",
+    "total": "Shipment total",
+    "itemCount": "{count, plural, =0 {No items} one {# item} other {# items}}",
+    "exportFileName": "shipments",
+    "search": "Search reseller, model or serial number…",
+    "views": {
+      "all": "All",
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "DELIVERED": "Delivered",
+      "CANCELLED": "Cancelled"
+    },
+    "nextAction": {
+      "APPROVED": "Approve shipment",
+      "DELIVERED": "Mark as delivered"
+    },
+    "stampDescriptions": {
+      "PENDING": "Awaiting approval",
+      "APPROVED": "Approved, awaiting delivery",
+      "DELIVERED": "Items delivered to the reseller",
+      "CANCELLED": "Shipment cancelled"
+    }
   },
   "ShipmentsPage": {
     "title": "Shipments",
@@ -699,33 +742,16 @@
     "delete": "Delete",
     "invalidDate": "Invalid date"
   },
-  "ReturnsFilters": {
-    "title": "Filters",
-    "clearFilters": "Clear filters",
-    "reseller": "Reseller",
-    "resellerPlaceholder": "Reseller name",
-    "status": "Status",
-    "returnDate": "Return date",
-    "selectDate": "Select date",
-    "statuses": {
-      "PENDING": "Pending",
-      "APPROVED": "Approved",
-      "RETURNED": "Returned",
-      "CANCELLED": "Cancelled"
-    }
-  },
   "ReturnsTable": {
     "managementTitle": "Returns management",
-    "managementDescription": "View, create, edit, and delete catalog returns",
+    "managementDescription": "View, create and follow returns",
     "filters": "Filters",
     "returnDate": "Return date",
     "reseller": "Reseller",
     "products": "Products",
     "status": "Status",
     "actions": "Actions",
-    "edit": "Edit",
     "info": "Info",
-    "statusAction": "Status",
     "delete": "Delete",
     "noReturnsFound": "No returns found",
     "page": "Page {current} of {total}",
@@ -734,18 +760,62 @@
     "invalidDate": "Invalid date",
     "statuses": {
       "PENDING": "Pending",
-      "APPROVED": "Approved",
+      "APPROVED": "Accepted",
+      "PARTIALLY_ACCEPTED": "Partially accepted",
+      "REJECTED": "Rejected",
       "RETURNED": "Returned",
       "CANCELLED": "Cancelled"
     },
-    "onlyPendingHint": "You can only edit or delete while it is Pending."
+    "onlyPendingHint": "You can only delete while it is Pending.",
+    "records": "Returns",
+    "overline": "Return",
+    "code": "Code",
+    "date": "Date",
+    "models": "Models",
+    "serials": "Serial numbers",
+    "items": "Items",
+    "qty": "Qty",
+    "noItems": "No items in this return.",
+    "totalItems": "Total items",
+    "itemCount": "{count, plural, =0 {No items} one {# item} other {# items}}",
+    "modelCount": "{count, plural, =0 {No models} one {# model} other {# models}}",
+    "exportFileName": "returns",
+    "search": "Search reseller, model or serial number…",
+    "views": {
+      "all": "All",
+      "PENDING": "Pending",
+      "APPROVED": "Accepted",
+      "PARTIALLY_ACCEPTED": "Partially accepted",
+      "REJECTED": "Rejected",
+      "RETURNED": "Returned",
+      "CANCELLED": "Cancelled"
+    },
+    "nextAction": {
+      "APPROVED": "Accept all",
+      "RETURNED": "Complete return"
+    },
+    "stampDescriptions": {
+      "PENDING": "Waiting for the admin's decision",
+      "APPROVED": "All pieces accepted, awaiting receipt",
+      "PARTIALLY_ACCEPTED": "Some pieces were left out; the accepted ones await receipt",
+      "REJECTED": "All pieces were rejected",
+      "RETURNED": "The accepted pieces are back at the store",
+      "CANCELLED": "Return cancelled"
+    },
+    "rejectAll": "Reject all",
+    "cancelAll": "Cancel return",
+    "doneLabel": "Returned",
+    "decisionsHint": "Each piece has its own decision. A rejected or cancelled piece does not come back: register a new return with the right piece.",
+    "pendingPieces": "Decide every piece before completing.",
+    "contest": "Contest return"
   },
   "ReturnsPage": {
     "title": "Returns",
     "newReturn": "New return",
     "emptyTitle": "No returns found!",
     "emptyDescription": "There are no returns registered in the system.",
-    "description": "A return is the reseller sending pieces back to the store."
+    "description": "A return is the reseller sending pieces back to the store.",
+    "contestations": "{count, plural, =0 {Contestations} other {Contestations ({count})}}"
   },
   "ReturnsDeleteDialog": {
     "title": "Delete return",
@@ -787,20 +857,50 @@
     "page": "Page {current} of {total}",
     "previousPage": "Previous page",
     "nextPage": "Next page",
-    "invalidDate": "Invalid date"
-  },
-  "SalesFilters": {
-    "title": "Filters",
-    "clearFilters": "Clear filters",
-    "reseller": "Reseller",
-    "resellerPlaceholder": "Reseller name",
-    "status": "Status",
-    "saleDate": "Sale date",
-    "selectDate": "Select date",
-    "paymentMethod": "Payment method",
-    "minAmount": "Minimum amount (R$)",
-    "maxAmount": "Maximum amount (R$)",
-    "amountPlaceholder": "R$ 0.00"
+    "invalidDate": "Invalid date",
+    "records": "Sales",
+    "exportFileName": "sales",
+    "search": "Search customer, reseller or phone…",
+    "customerPhone": "Customer phone",
+    "overline": "Sale",
+    "editInfo": "Edit details",
+    "editStatus": "Change status",
+    "date": "Date",
+    "payment": "Payment",
+    "installmentsShort": "Installments",
+    "items": "Items",
+    "qty": "Qty",
+    "price": "Price",
+    "noProducts": "No products in this sale.",
+    "subtotal": "Subtotal",
+    "adjustment": "Adjustment",
+    "installmentsPlan": "{count}x of {value} · every {days} days",
+    "outstanding": "Outstanding",
+    "total": "Total",
+    "views": {
+      "all": "All",
+      "pending": "Pending",
+      "openInstallments": "Open installments",
+      "overdue": "Overdue",
+      "settled": "Paid/Confirmed",
+      "cancelled": "Cancelled"
+    },
+    "stamps": {
+      "PENDING": "Pending",
+      "CANCELLED": "Cancelled",
+      "INSTALLMENTS_OVERDUE": "Overdue",
+      "INSTALLMENTS_PAID": "Paid",
+      "CONFIRMED": "Confirmed",
+      "INSTALLMENTS_PENDING": "Open"
+    },
+    "stampDescriptions": {
+      "PENDING": "Waiting for sale confirmation",
+      "CANCELLED": "Sale cancelled",
+      "INSTALLMENTS_OVERDUE": "{count, plural, =0 {Installments overdue} one {# installment overdue} other {# installments overdue}}",
+      "INSTALLMENTS_PAID": "All installments paid",
+      "CONFIRMED": "Payment confirmed",
+      "INSTALLMENTS_PENDING": "{paid} of {total} installments paid"
+    }
   },
   "SaleDialogs": {
     "invalidDate": "Invalid date",
@@ -883,9 +983,11 @@
       }
     },
     "passwordReset": {
-      "approveSuccess": "Request approved successfully",
+      "approveSuccess": "Request approved. Copy the link and send it to the person (e.g. on WhatsApp).",
+      "approveSuccessEmail": "Request approved. The link to create a new password was sent by e-mail.",
       "approveError": "Failed to approve request",
-      "rejectSuccess": "Request rejected",
+      "rejectSuccess": "Request rejected.",
+      "rejectSuccessEmail": "Request rejected. The person was notified by e-mail.",
       "rejectError": "Failed to reject request",
       "copyLinkSuccess": "Link copied to clipboard",
       "copyLinkError": "Failed to copy link"
@@ -902,10 +1004,16 @@
       "createError": "Failed to create return: {message}",
       "deleteSuccess": "Return deleted successfully!",
       "deleteError": "Failed to delete return: {message}",
-      "updateSuccess": "Return updated successfully!",
-      "updateError": "Failed to update return: {message}",
       "updateStatusSuccess": "Return status updated successfully!",
-      "updateStatusError": "Failed to update return status: {message}"
+      "updateStatusError": "Failed to update return status: {message}",
+      "decideSuccess": "Decision saved!",
+      "decideError": "Failed to save the decision: {message}",
+      "cancelSuccess": "Return cancelled!",
+      "cancelError": "Failed to cancel the return: {message}",
+      "contestSuccess": "Contestation sent",
+      "contestError": "Could not send the contestation: {message}",
+      "resolveSuccess": "Contestation resolved",
+      "resolveError": "Could not resolve the contestation: {message}"
     },
     "settings": {
       "userIdUnavailable": "User ID is not available",
@@ -937,10 +1045,12 @@
       "createError": "Failed to create transfer: {message}",
       "deleteSuccess": "Transfer deleted successfully!",
       "deleteError": "Failed to delete transfer: {message}",
-      "updateSuccess": "Transfer updated successfully!",
-      "updateError": "Failed to update transfer: {message}",
       "updateStatusSuccess": "Transfer status updated successfully!",
-      "updateStatusError": "Failed to update transfer status: {message}"
+      "updateStatusError": "Failed to update transfer status: {message}",
+      "decideSuccess": "Decision saved!",
+      "decideError": "Failed to save the decision: {message}",
+      "cancelSuccess": "Transfer cancelled!",
+      "cancelError": "Failed to cancel the transfer: {message}"
     },
     "cloudinary": {
       "uploadError": "Error uploading image"
@@ -984,139 +1094,143 @@
     }
   },
   "Onboarding": {
-    "welcome": {
-      "title": "Welcome to Luxis! ✨",
-      "description": "We're glad to have you here! Let's take a quick tour of the main features of the inventory management system."
-    },
-    "inventory": {
-      "title": "Manage Your Inventory",
-      "description": "Control all your products, batches and movements in one place. Get full visibility of your inventory in real time."
-    },
-    "customers": {
-      "title": "Customers & Portfolio",
-      "description": "Manage your customers, track sales history and keep your portfolio organized with ease."
-    },
-    "sales": {
-      "title": "Sales & Reports",
-      "description": "Record sales, issue shipments and track your business performance with detailed reports and real-time KPIs."
-    },
-    "dashboard": {
-      "title": "Intuitive Dashboard",
-      "description": "View important metrics, charts and performance indicators. Everything you need to make informed decisions."
-    },
-    "step": "Step",
-    "of": "of",
     "next": "Next",
     "previous": "Back",
     "getStarted": "Finish",
-    "skip": "Skip tour",
-    "welcomeTitle": "Welcome to Luxis",
-    "progress": "Step {current} of {total}",
-    "helpHint": "You can replay this tour at any time in Help.",
+    "skip": "Skip",
+    "start": "Start the tour",
+    "later": "Not now",
+    "progress": "{current} of {total}",
+    "helpHint": "To see the tour again, open Help or Settings.",
     "admin": {
       "label": "Administrator",
-      "steps": [
-        {
-          "title": "1. Registrations",
-          "description": "Start by registering the supplier. Category and model (with a photo) are created while registering the batch, and reused afterwards. Later, fix whatever you need in Models and categories.",
-          "action": "Open Suppliers",
-          "href": "/home/suppliers"
+      "steps": {
+        "welcome": {
+          "title": "Welcome to Luxis",
+          "description": "In one minute you will see where each stage lives, from registering a supplier to a reseller's sale."
         },
-        {
-          "title": "2. Batch",
-          "description": "When the pieces arrive from the supplier, register the batch. On save, the system creates each piece with a serial number and leaves all of them in stock.",
-          "action": "Open Batches",
-          "href": "/home/batches"
+        "kpis": {
+          "title": "Your dashboard",
+          "description": "The indicators show how the business is doing in the period: sales, stock and what is pending."
         },
-        {
-          "title": "3. Shipment (romaneio)",
-          "description": "A shipment (romaneio) sends pieces to the reseller. Create it, approve it and, when the pieces arrive, mark it as Delivered: at that moment they enter the reseller's stock.",
-          "action": "Open Shipments",
-          "href": "/home/shipments"
+        "suppliers": {
+          "title": "Start with the supplier",
+          "description": "Register the supplier first. You create the category and model while registering the batch."
         },
-        {
-          "title": "4. Sales",
-          "description": "The reseller registers the sale and confirms it. Only after confirmation does the sale reduce her stock. If it is in installments, follow them until the sale is Paid.",
-          "action": "Open Sales",
-          "href": "/home/sales"
+        "batches": {
+          "title": "Register the batch",
+          "description": "When the pieces arrive, register the batch: each piece gets a serial number and goes into stock."
         },
-        {
-          "title": "5. Returns and transfers",
-          "description": "Completing a return sends the pieces back to central stock. Completing a transfer moves the piece from one reseller's stock to another's. In doubt, open Help in the menu: it has step by step guides and the meaning of each status.",
-          "action": "Open Help",
-          "href": "/home/help"
+        "shipments": {
+          "title": "Send with a shipment",
+          "description": "Create and approve the shipment. Once marked Delivered, the pieces enter the reseller's stock."
+        },
+        "sales": {
+          "title": "Follow the sales",
+          "description": "A sale only reduces stock after the reseller confirms it. Installment sales become Paid on the last installment."
+        },
+        "returns": {
+          "title": "Returns and transfers",
+          "description": "A return brings pieces back to central stock. A transfer moves a piece from one reseller to another."
+        },
+        "search": {
+          "title": "Find anything with search",
+          "description": "Look up screens and actions by name. On a computer, press ⌘K or Ctrl+K."
+        },
+        "notifications": {
+          "title": "Notifications",
+          "description": "The bell gathers what needs your attention, such as pending sign-ups and shipments."
+        },
+        "done": {
+          "title": "All set!",
+          "description": "Start by registering your first supplier. If you get stuck, Help in the menu has step-by-step guides.",
+          "cta": "Register supplier"
         }
-      ]
+      }
     },
     "assistant": {
       "label": "Support",
-      "steps": [
-        {
-          "title": "1. Your role",
-          "description": "Support views almost everything and helps the resellers. You edit models and products, but do not create batches, shipments or sales, and do not approve sign-ups: that is the administrator's job.",
-          "action": "See what support can do",
-          "href": "/home/help#how-to"
+      "steps": {
+        "welcome": {
+          "title": "Welcome to support",
+          "description": "You can view almost everything and help resellers. Creating batches, shipments and sales and approving sign-ups is up to the administrator."
         },
-        {
-          "title": "2. Registrations and batches",
-          "description": "Supplier, model and batch are the base: the batch creates the pieces in stock. You view suppliers and batches and can edit models (name, photo and price) and products.",
-          "action": "Open Models and categories",
-          "href": "/home/models"
+        "models": {
+          "title": "Models and products",
+          "description": "Here you edit model names, photos and prices. Suppliers and batches are read-only."
         },
-        {
-          "title": "3. Shipments and sales",
-          "description": "A shipment (romaneio) sends pieces to the reseller; when marked as Delivered, the pieces enter her stock. A sale only reduces stock after the reseller confirms it.",
-          "action": "Open Shipments",
-          "href": "/home/shipments"
+        "shipments": {
+          "title": "Shipments",
+          "description": "A shipment sends pieces out. When it is marked Delivered, the pieces enter the reseller's stock."
         },
-        {
-          "title": "4. Returns and transfers",
-          "description": "A return brings pieces back to central stock. A transfer passes a piece from one reseller to another. You follow the progress and tell the administrator when something needs action.",
-          "action": "Open Returns",
-          "href": "/home/returns"
+        "returns": {
+          "title": "Returns and transfers",
+          "description": "Follow their progress and let the administrator know when something needs action."
         },
-        {
-          "title": "5. Where to find help",
-          "description": "In Help you find the full flow, the step by step for tasks, the meaning of statuses and how to help a reseller who forgot her password.",
-          "action": "Open Help",
-          "href": "/home/help"
+        "search": {
+          "title": "Find anything with search",
+          "description": "Look up screens and actions by name. On a computer, press ⌘K or Ctrl+K."
+        },
+        "notifications": {
+          "title": "Notifications",
+          "description": "The bell gathers the day's alerts. Open it to see what changed and what needs action."
+        },
+        "help": {
+          "title": "Help is always at hand",
+          "description": "The full flow, what each status means and how to help someone who forgot their password."
+        },
+        "done": {
+          "title": "All set!",
+          "description": "Want to see the full flow before you start? Help has everything in one place.",
+          "cta": "Open Help"
         }
-      ]
+      }
     },
     "reseller": {
       "label": "Reseller",
-      "steps": [
-        {
-          "title": "1. Your stock",
-          "description": "Pieces reach you through a shipment (romaneio, the sending of pieces to you). When the store marks the shipment as Delivered, the pieces show up in Stock.",
-          "action": "Open Stock",
-          "href": "/my-space/inventory"
+      "steps": {
+        "welcome": {
+          "title": "Welcome to Luxis",
+          "description": "In one minute you will see how to receive pieces, sell and track payments."
         },
-        {
-          "title": "2. Customers",
-          "description": "Register your customers with name and phone. That way you pick the customer when selling, without typing everything again.",
-          "action": "Open Customers",
-          "href": "/my-space/customers"
+        "kpis": {
+          "title": "Your dashboard",
+          "description": "Your numbers for the period: sales, average ticket and pieces in stock."
         },
-        {
-          "title": "3. Register a sale",
-          "description": "Pick the customer, the pieces and the payment method and save. Then CONFIRM the sale: it only reduces your stock after it is confirmed.",
-          "action": "Open Sales",
-          "href": "/my-space/sales"
+        "inventory": {
+          "title": "Your stock",
+          "description": "Pieces arrive through a shipment. When the store marks it Delivered, they show up here."
         },
-        {
-          "title": "4. Installments",
-          "description": "If the sale is in installments, mark each installment as paid when the customer pays. When all are paid, the sale becomes Paid.",
-          "action": "Open Sales",
-          "href": "/my-space/sales"
+        "customers": {
+          "title": "Your customers",
+          "description": "Register name and phone once and pick the customer when you sell."
         },
-        {
-          "title": "5. Return or transfer pieces",
-          "description": "To send pieces back to the store, open Returns. To pass a piece to another reseller, open Transfers. In doubt, open Help: it has the step by step for everything.",
-          "action": "Open Help",
-          "href": "/my-space/help"
+        "sales": {
+          "title": "Register and confirm",
+          "description": "Choose the customer, pieces and payment and save. A sale only reduces your stock after it is confirmed."
+        },
+        "installments": {
+          "title": "Installments",
+          "description": "Installment sale? Mark each installment as paid. When the last one is paid, the sale becomes Paid."
+        },
+        "returns": {
+          "title": "Return or transfer",
+          "description": "Return pieces to the store in Returns or pass a piece to another reseller in Transfers."
+        },
+        "notifications": {
+          "title": "Notifications",
+          "description": "The bell lets you know when something changes for you, such as a shipment on its way."
+        },
+        "help": {
+          "title": "Not sure? Help",
+          "description": "Step-by-step guides for each task and what each status means."
+        },
+        "done": {
+          "title": "All set!",
+          "description": "How about registering your first sale now?",
+          "cta": "Register sale"
         }
-      ]
+      }
     },
     "settingsTitle": "First-access tour",
     "settingsDescription": "Review the quick walkthrough of the system.",
@@ -1137,46 +1251,9 @@
     "server": "Could not reach the server. Please try again.",
     "timeout": "The server took too long to respond. Please try again."
   },
-  "MobileList": {
-    "callAria": "Call {name}",
-    "whatsappAria": "Message {name} on WhatsApp",
-    "editAria": "Edit {name}",
-    "installmentsPaidOfTotal": "{paid}/{total} installments paid"
-  },
   "MobileUx": {
     "installmentsUnit": "installments",
     "daysUnit": "days"
-  },
-  "ResellerDashboard": {
-    "title": "Dashboard",
-    "week": "Week",
-    "month": "Month",
-    "year": "Year",
-    "salesInPeriod": "Sales in Period",
-    "salesInPeriodDesc": "Total sales made",
-    "averageTicket": "Average Ticket",
-    "averageTicketDesc": "Average value per sale",
-    "stockProducts": "Products in Stock",
-    "stockProductsDesc": "Total in your inventory",
-    "returnsInPeriod": "Returns in Period",
-    "returnsInPeriodDesc": "Total returns",
-    "salesEvolution": "Sales Trend",
-    "salesEvolutionDesc": "Sales made in the selected period",
-    "topProducts": "Best-Selling Products",
-    "topProductsDesc": "Top products by sales",
-    "stockTitle": "Products in Stock",
-    "stockDesc": "Products that have been in inventory the longest",
-    "insightsTitle": "Insights and Recommendations",
-    "insightsDesc": "Actions to improve your performance",
-    "insight1Title": "Review your products",
-    "insight1Desc": "Spot products that have been sitting for a long time and consider promotions or returns",
-    "insight2Title": "Focus on best sellers",
-    "insight2Desc": "Keep stock of the products that sell the most to maximize your sales",
-    "insight3Title": "Manage your inventory",
-    "insight3Desc": "Keep a balance between products in stock and sales speed",
-    "noSales": "No sales found in the selected period",
-    "chartSales": "Sales",
-    "chartQuantity": "Quantity"
   },
   "Help": {
     "title": "Help",
@@ -1993,9 +2070,9 @@
     "confirm": "Confirm",
     "back": "Back",
     "passwordApproveTitle": "Approve password request?",
-    "passwordApproveDescription": "The request from {name} will be approved and the link to create a new password becomes available. Then copy the link and send it to the person (for example, on WhatsApp).",
+    "passwordApproveDescription": "The request from {name} will be approved and the person gets the link to create a new password by e-mail. If the e-mail does not arrive, copy the link and send it on WhatsApp.",
     "passwordRejectTitle": "Deny password request?",
-    "passwordRejectDescription": "The request from {name} will be denied and no link will be generated. The person will have to ask again.",
+    "passwordRejectDescription": "The request from {name} will be rejected, no link is generated and the person is notified by e-mail. They will need to ask again.",
     "approve": "Approve",
     "reject": "Deny",
     "userApproveTitle": "Approve {name} as {role}?",
@@ -2019,16 +2096,18 @@
         "PENDING": "Going back to Pending does not change stock."
       },
       "return": {
-        "RETURNED": "Completing the return sends the pieces back to central stock and removes them from the reseller's stock.",
+        "RETURNED": "Completing sends the accepted pieces back to central stock and removes them from the reseller's stock. Rejected or cancelled ones stay with her.",
         "CANCELLED": "Cancelling changes nothing in stock and closes the return.",
-        "APPROVED": "Approving does not change stock. Pieces only go back to central stock when the return is Returned.",
-        "PENDING": "Going back to Pending does not change stock."
+        "APPROVED": "Accepting does not change stock. Pieces only go back to central stock when the return is completed.",
+        "PENDING": "Going back to Pending does not change stock.",
+        "REJECTED": "Rejecting everything sends no piece back and closes the return as Rejected."
       },
       "transfer": {
-        "FINISHED": "Completing the transfer moves the piece from {from}'s stock to {to}'s.",
+        "FINISHED": "Completing moves the accepted pieces from {from}'s stock to {to}'s. Rejected or cancelled pieces stay with {from}.",
         "CANCELLED": "Cancelling changes nothing in stock and closes the transfer.",
-        "APPROVED": "Approving does not change stock. The piece only changes reseller when the transfer is Finished.",
-        "PENDING": "Going back to Pending does not change stock."
+        "APPROVED": "Accepting does not change stock. Pieces only change reseller when the transfer is completed.",
+        "PENDING": "Going back to Pending does not change stock.",
+        "REJECTED": "Rejecting everything moves no piece and closes the transfer as Rejected."
       }
     },
     "deleteBatchTitle": "Delete batch",
@@ -2042,7 +2121,7 @@
     "tabAll": "All",
     "tabPending": "Approvals",
     "tabPasswords": "Forgot password",
-    "passwordsHelp": "Approve the request, copy the link and send it to the person (e.g. on WhatsApp).",
+    "passwordsHelp": "When you approve, the person gets the link by e-mail. If it does not arrive, copy the link and send it (e.g. on WhatsApp).",
     "readOnly": "Your role (Support) only allows viewing users. Approvals and password requests belong to the administrator.",
     "passwordsEmpty": "No password requests right now",
     "copyLink": "Copy link to send",
@@ -2051,21 +2130,21 @@
     "statusDialogActivateTitle": "Activate user",
     "statusDialogDisableTitle": "Deactivate user",
     "statusDialogActivate": "Are you sure you want to activate {name}? She will be able to sign in.",
-    "statusDialogDisable": "Are you sure you want to deactivate {name}? She will no longer be able to sign in."
+    "statusDialogDisable": "Are you sure you want to deactivate {name}? She will no longer be able to sign in.",
+    "modeUsers": "Users",
+    "modePasswords": "Password requests",
+    "modeLabel": "Show"
   },
   "HelpMenu": {
     "link": "Help"
   },
   "TransfersTable": {
     "date": "Transfer date",
-    "product": "Piece",
+    "product": "Pieces",
     "from": "From",
     "to": "To",
     "status": "Status",
     "actions": "Actions",
-    "edit": "Edit",
-    "info": "Details",
-    "statusAction": "Status",
     "delete": "Delete",
     "managementTitle": "Transfer management",
     "managementDescription": "Follow the pieces passed between resellers",
@@ -2077,13 +2156,15 @@
     "invalidDate": "Invalid date",
     "statuses": {
       "PENDING": "Pending",
-      "APPROVED": "Approved",
-      "FINISHED": "Finished",
+      "APPROVED": "Accepted",
+      "PARTIALLY_ACCEPTED": "Partially accepted",
+      "REJECTED": "Rejected",
+      "FINISHED": "Transferred",
       "CANCELLED": "Cancelled"
     },
     "createTitle": "New transfer",
-    "createDescription": "Pass a piece from your stock to another reseller.",
-    "createDescriptionAdmin": "Choose which reseller the piece leaves, which one it goes to and which piece it is.",
+    "createDescription": "Pass one or more pieces from your stock to another reseller.",
+    "createDescriptionAdmin": "Choose which reseller the pieces leave, which one they go to and which pieces they are.",
     "donor": "From which reseller",
     "selectDonor": "Select reseller",
     "searchDonor": "Search reseller...",
@@ -2092,24 +2173,1368 @@
     "selectReceiver": "Select reseller",
     "searchReceiver": "Search reseller...",
     "noReceiverFound": "No reseller found.",
-    "selectProduct": "Select a piece from stock",
+    "selectProduct": "Select pieces from stock",
     "searchProduct": "Search piece...",
     "noProductFound": "No piece found.",
     "noStockHint": "You have no pieces in stock to transfer.",
     "pickDonorFirst": "First choose which reseller the piece leaves.",
-    "errProduct": "Select a piece",
+    "errProduct": "Select at least one piece",
     "errDonor": "Select the origin reseller",
     "errReceiver": "Select which reseller gets the piece",
     "errSame": "The destination reseller must differ from the origin",
     "create": "Create transfer",
     "cancel": "Cancel",
-    "editStatusTitle": "Edit transfer status",
-    "selectStatus": "Select the status",
-    "save": "Save",
     "deleteTitle": "Delete transfer",
     "deleteWarning": "The transfer will be permanently deleted.",
-    "deleteQuestion": "Are you sure you want to delete the transfer of piece {serial} from {from} to {to}?",
+    "deleteQuestion": "Are you sure you want to delete the transfer of {count, plural, one {# piece} other {# pieces}} ({label}) from {from} to {to}?",
     "delete2": "Delete",
-    "onlyPendingHint": "You can only edit or delete while it is Pending."
+    "onlyPendingHint": "You can only delete while it is Pending.",
+    "records": "Transfers",
+    "overline": "Transfer",
+    "code": "Code",
+    "dateShort": "Date",
+    "since": "Ago",
+    "items": "Items",
+    "qty": "Qty",
+    "pieceSubtitle": "From {from} to {to}",
+    "totalItems": "Total items",
+    "exportFileName": "transfers",
+    "search": "Search reseller, model or serial number…",
+    "views": {
+      "all": "All",
+      "PENDING": "Pending",
+      "APPROVED": "Accepted",
+      "PARTIALLY_ACCEPTED": "Partially accepted",
+      "REJECTED": "Rejected",
+      "FINISHED": "Transferred",
+      "CANCELLED": "Cancelled"
+    },
+    "nextAction": {
+      "APPROVED": "Accept all",
+      "FINISHED": "Complete transfer"
+    },
+    "stampDescriptions": {
+      "PENDING": "Waiting for the admin's decision",
+      "APPROVED": "All pieces accepted, awaiting completion",
+      "PARTIALLY_ACCEPTED": "Some pieces were left out; the accepted ones await completion",
+      "REJECTED": "All pieces were rejected",
+      "FINISHED": "The accepted pieces now belong to the new reseller",
+      "CANCELLED": "Transfer cancelled"
+    },
+    "price": "Value",
+    "pieceRemoved": "Removed piece",
+    "sectionWho": "Transfer",
+    "pieceCount": "{count, plural, =0 {No pieces} one {# piece} other {# pieces}}",
+    "moreItems": "+{count}",
+    "pieces": "Pieces",
+    "doneLabel": "Transferred",
+    "rejectAll": "Reject all",
+    "cancelAll": "Cancel transfer",
+    "correct": "Correct",
+    "correctsOf": "Corrects transfer #{code}",
+    "correctedBy": "Corrected by transfer #{code}",
+    "correctTitle": "Correct transfer",
+    "correctDescription": "Send back to {name} the pieces that arrived wrong. The admin accepts and completes it like any other.",
+    "correctPiecesHint": "Only pieces received in this transfer can be sent back.",
+    "decisionsHint": "Each piece has its own decision. A rejected or cancelled piece does not come back: register a new transfer with the right piece.",
+    "pendingPieces": "Decide every piece before completing.",
+    "partialSummary": "{done} of {total} pieces transferred",
+    "info": "Details"
+  },
+  "DataTable": {
+    "search": "Search…",
+    "searchOptions": "Search {name}…",
+    "noOptions": "No options.",
+    "selectedFilters": "{count} selected",
+    "clear": "Clear",
+    "apply": "Apply",
+    "clearFilters": "Clear filters",
+    "filters": "Filters",
+    "rangeMin": "Min",
+    "rangeMax": "Max",
+    "noResults": "No results found",
+    "noResultsHint": "Adjust the search or the active filters.",
+    "rowsSelected": "{count} of {total} selected",
+    "rowsTotal": "{count, plural, =0 {No records} one {# record} other {# records}}",
+    "rowsPerPage": "Rows per page",
+    "pageOf": "Page {current} of {total}",
+    "firstPage": "First page",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "lastPage": "Last page",
+    "export": "Export",
+    "exportHint": "Excel spreadsheet (.xlsx) with the visible columns",
+    "exportAll": "Everything filtered ({count})",
+    "exportSelection": "Selection only ({count})",
+    "exportPage": "Current page only",
+    "exportRow": "This row only",
+    "exporting": "Building spreadsheet…",
+    "exportSuccess": "Spreadsheet created with {count, plural, one {# row} other {# rows}}",
+    "exportError": "Could not build the spreadsheet",
+    "view": "View",
+    "columns": "Columns",
+    "density": "Density",
+    "densityCompact": "Compact",
+    "densityComfortable": "Comfortable",
+    "layoutTable": "Show as table",
+    "layoutGrid": "Show as cards",
+    "resetLayout": "Restore default layout",
+    "sortHint": "Click to sort · Shift+click to sort by several columns",
+    "sortAsc": "Ascending",
+    "sortDesc": "Descending",
+    "clearSort": "Remove sorting",
+    "pinStart": "Pin to the left",
+    "pinEnd": "Pin to the right",
+    "unpin": "Unpin column",
+    "groupBy": "Group by this column",
+    "ungroup": "Ungroup",
+    "groupedBy": "Grouped by {column}",
+    "moveLeft": "Move left",
+    "moveRight": "Move right",
+    "resetSize": "Reset width",
+    "hideColumn": "Hide column",
+    "columnMenu": "Column “{name}”",
+    "openDetails": "Open details",
+    "details": "Details",
+    "copy": "Copy",
+    "copyCell": "Copy cell",
+    "copyRow": "Copy row",
+    "copyCells": "Copy {count} cells",
+    "copied": "Copied to clipboard",
+    "copyError": "Could not copy",
+    "filterByValue": "Filter by “{value}”",
+    "selectRow": "Select row",
+    "deselectRow": "Deselect row",
+    "selectAll": "Select all",
+    "clearSelection": "Clear selection",
+    "selectedCount": "{count} selected",
+    "pinRowTop": "Pin row to top",
+    "pinRowBottom": "Pin row to bottom",
+    "unpinRow": "Unpin row",
+    "actions": "Actions",
+    "total": "Total",
+    "totalSelection": "Selection total",
+    "close": "Close",
+    "previousRecord": "Previous record",
+    "nextRecord": "Next record",
+    "layoutGallery": "View as gallery"
+  },
+  "PageIndex": {
+    "admin": {
+      "dashboard": {
+        "title": "Home",
+        "description": "Quick access to every screen and to what needs your attention",
+        "keywords": "home dashboard quick access shortcuts notifications pending overview"
+      },
+      "suppliers": {
+        "title": "Suppliers",
+        "description": "View, create, edit and delete catalog suppliers",
+        "keywords": "Supplier management register phone",
+        "createLabel": "New supplier"
+      },
+      "models": {
+        "title": "Models and categories",
+        "description": "View, edit and delete catalog models",
+        "keywords": "Product model management categories price catalog",
+        "createLabel": "New model"
+      },
+      "batches": {
+        "title": "Batches",
+        "description": "View, create, edit and delete catalog batches",
+        "keywords": "Batch management arrival purchase supplier",
+        "createLabel": "Register batch"
+      },
+      "products": {
+        "title": "Products",
+        "description": "View and edit catalog products",
+        "keywords": "Product management pieces serial number stock"
+      },
+      "shipments": {
+        "title": "Shipments",
+        "description": "View, create, edit and delete shipments",
+        "keywords": "Shipment management delivery reseller",
+        "createLabel": "New shipment"
+      },
+      "sales": {
+        "title": "Sales",
+        "description": "View, create, edit and delete sales",
+        "keywords": "Sales management installments payment customer receipt",
+        "createLabel": "New sale"
+      },
+      "returns": {
+        "title": "Returns",
+        "description": "View, create, edit and delete returns",
+        "keywords": "Returns management pieces back",
+        "createLabel": "New return"
+      },
+      "transfers": {
+        "title": "Transfers",
+        "description": "Track pieces passed between resellers",
+        "keywords": "Transfer management handover reseller",
+        "createLabel": "New transfer"
+      },
+      "users": {
+        "title": "Users",
+        "description": "View, edit and manage system users",
+        "keywords": "User management pending approvals resellers password reset"
+      },
+      "help": {
+        "title": "Help",
+        "description": "Guides, business rules and product tour",
+        "keywords": "help support questions how it works tour"
+      },
+      "settings": {
+        "title": "Settings",
+        "description": "Profile, security and appearance",
+        "keywords": "settings profile password theme appearance account"
+      },
+      "batchCreate": {
+        "title": "Register batch",
+        "description": "Fill in the arrival details. On save, pieces are created in stock.",
+        "keywords": "new batch create batch register arrival"
+      },
+      "saleCreate": {
+        "title": "Create sale",
+        "description": "Fill in the details to create a new sale.",
+        "keywords": "new sale create sale sell"
+      },
+      "saleConfirmation": {
+        "title": "Sale registered",
+        "description": "Sale summary and receipt",
+        "keywords": "confirmation sale receipt summary"
+      },
+      "receiptPreview": {
+        "title": "Receipt preview",
+        "description": "Preview the receipt PDF",
+        "keywords": "receipt pdf preview"
+      }
+    },
+    "reseller": {
+      "dashboard": {
+        "title": "Home",
+        "description": "Quick access to every screen and to what needs your attention",
+        "keywords": "home dashboard quick access shortcuts notifications pending overview"
+      },
+      "inventory": {
+        "title": "My inventory",
+        "description": "Pieces currently with you",
+        "keywords": "inventory stock pieces products"
+      },
+      "customers": {
+        "title": "Customers",
+        "description": "View, create and edit your customers",
+        "keywords": "Customer management contact phone",
+        "createLabel": "New customer"
+      },
+      "sales": {
+        "title": "My sales",
+        "description": "View, create and track your sales",
+        "keywords": "Sales management installments payment receipt",
+        "createLabel": "New sale"
+      },
+      "returns": {
+        "title": "Returns",
+        "description": "Pieces you returned or will return",
+        "keywords": "Returns management",
+        "createLabel": "New return"
+      },
+      "transfers": {
+        "title": "Transfers",
+        "description": "Pieces passed between resellers",
+        "keywords": "Transfer management handover",
+        "createLabel": "New transfer"
+      },
+      "shipments": {
+        "title": "Shipments",
+        "description": "Pieces sent to you",
+        "keywords": "Shipment management delivery"
+      },
+      "help": {
+        "title": "Help",
+        "description": "Guides and system rules",
+        "keywords": "help support tour"
+      },
+      "settings": {
+        "title": "Settings",
+        "description": "Profile, security and appearance",
+        "keywords": "settings profile password theme"
+      },
+      "saleCreate": {
+        "title": "Create sale",
+        "description": "Fill in the details to create a new sale.",
+        "keywords": "new sale create sale sell"
+      },
+      "saleConfirmation": {
+        "title": "Sale registered",
+        "description": "Sale summary and receipt",
+        "keywords": "confirmation sale receipt summary"
+      },
+      "receiptPreview": {
+        "title": "Receipt preview",
+        "description": "Preview the receipt PDF",
+        "keywords": "receipt pdf preview"
+      }
+    }
+  },
+  "CommandMenu": {
+    "title": "Search",
+    "description": "Search pages, records and actions",
+    "placeholder": "Search pages, records and actions…",
+    "empty": "Nothing found.",
+    "pages": "Pages",
+    "create": "Create",
+    "createKeyword": "new create add register",
+    "preferences": "Preferences",
+    "themeLight": "Light theme",
+    "themeDark": "Dark theme",
+    "themeSystem": "System theme",
+    "current": "current",
+    "searchButton": "Search…",
+    "toggleTheme": "Toggle light/dark theme"
+  },
+  "Kpi": {
+    "moreInfo": "More information",
+    "seeMore": "See more",
+    "noData": "No data for the period",
+    "seeLess": "See less",
+    "showStrip": "Show indicators",
+    "hideStrip": "Hide indicators",
+    "stripLabel": "Indicators"
+  },
+  "PageKpis": {
+    "common": {
+      "vsPrevious": "{pct} vs last month",
+      "newThisMonth": "New this month",
+      "sameAsPrevious": "Same as last month",
+      "thisMonth": "This month"
+    },
+    "units": {
+      "pieces": "{count, plural, one {# piece} other {# pieces}}",
+      "sales": "{count, plural, one {# sale} other {# sales}}",
+      "days": "{count, plural, one {# day} other {# days}}",
+      "batches": "{count, plural, one {# batch} other {# batches}}",
+      "shipments": "{count, plural, one {# shipment} other {# shipments}}",
+      "transfers": "{count, plural, one {# transfer} other {# transfers}}",
+      "customers": "{count, plural, one {# customer} other {# customers}}"
+    },
+    "sales": {
+      "revenue": {
+        "title": "Revenue",
+        "description": "Sold this month",
+        "info": "Total of this month's sales (excluding pending and cancelled). The chart shows the last 6 months and the comparison uses the same stretch of last month."
+      },
+      "ticket": {
+        "hint": "Average ticket",
+        "info": "This month's revenue divided by the number of sales ({count, plural, one {# sale} other {# sales}})."
+      },
+      "receivable": {
+        "hint": "Receivable",
+        "info": "Unpaid installments of installment sales (on time and overdue)."
+      },
+      "overdue": {
+        "hint": "Overdue",
+        "title": "Overdue installments",
+        "description": "Largest balance first",
+        "info": "Sales with an overdue installment and how much is still owed on each."
+      },
+      "toConfirm": {
+        "hint": "To confirm",
+        "info": {
+          "admin": "Sales registered by resellers still waiting for confirmation. Not counted in revenue.",
+          "reseller": "Your sales still waiting for confirmation. Not counted in revenue."
+        }
+      }
+    },
+    "products": {
+      "stock": {
+        "title": "Stock value",
+        "description": "Pieces in stock by category",
+        "info": "Sum of the sale price of the pieces in central stock. The bars show how many pieces each category has.",
+        "hint": "{count, plural, one {# piece} other {# pieces}} · cost {cost}"
+      },
+      "assigned": {
+        "hint": "With resellers",
+        "info": "Pieces handed to resellers and not sold yet, with their sale value."
+      },
+      "stalled": {
+        "hint": "Idle {days}d+",
+        "sub": "See by model",
+        "title": "Idle stock",
+        "description": "{count, plural, one {# piece} other {# pieces}} for {days}+ days",
+        "info": "Pieces in central stock for more than {days} days, grouped by model."
+      },
+      "margin": {
+        "hint": "Margin",
+        "info": "How much of the sale price of the pieces in stock is gross profit (price minus cost).",
+        "sub": "{value} gross profit"
+      },
+      "sold": {
+        "hint": "Sold",
+        "info": "Pieces already sold, out of all registered pieces.",
+        "sub": "of {total, plural, one {# piece} other {# pieces}}"
+      }
+    },
+    "inventory": {
+      "value": {
+        "title": "My stock",
+        "description": "Pieces on hand by category",
+        "info": "Sum of the sale price of the pieces you hold. The bars show how many pieces each category has."
+      },
+      "sold": {
+        "hint": "Sold this month",
+        "info": "Pieces from your sales this month (excluding pending and cancelled)."
+      },
+      "models": {
+        "hint": "Models",
+        "sub": "See stock by model",
+        "title": "Stock by model",
+        "description": "From the model with the most pieces to the fewest",
+        "info": "How many pieces of each model you hold and their sale value."
+      },
+      "oldest": {
+        "hint": "Oldest",
+        "title": "Longest with me",
+        "description": "Pieces idle the longest",
+        "info": "Pieces that have been in your stock the longest, counted from the batch arrival."
+      }
+    },
+    "batches": {
+      "received": {
+        "title": "Pieces received",
+        "description": "This month",
+        "info": "Pieces from batches that arrived this month. The chart shows the last 6 months."
+      },
+      "cost": {
+        "hint": "Cost this month",
+        "info": "Total cost of the batches that arrived this month."
+      },
+      "unitCost": {
+        "hint": "Avg. cost/piece",
+        "info": "Total cost of all batches divided by the total number of pieces."
+      },
+      "last": {
+        "hint": "Latest batch",
+        "info": "Arrival date of the most recent batch."
+      }
+    },
+    "shipments": {
+      "pieces": {
+        "title": {
+          "admin": "Pieces shipped",
+          "reseller": "Pieces received"
+        },
+        "description": "Created this month",
+        "info": {
+          "admin": "Pieces in shipments created this month (excluding cancelled). The chart shows the last 6 months.",
+          "reseller": "Pieces in your shipments created this month (excluding cancelled). The chart shows the last 6 months."
+        }
+      },
+      "pending": {
+        "hint": "Pending",
+        "info": {
+          "admin": "Shipments waiting for approval.",
+          "reseller": "Your shipments waiting for the administrator's approval."
+        }
+      },
+      "approved": {
+        "hint": "On the way",
+        "info": "Approved shipments not delivered yet."
+      },
+      "delivered": {
+        "hint": "Delivered",
+        "info": "Shipments created this month that were already delivered."
+      },
+      "openValue": {
+        "hint": "Open value",
+        "info": "Sale price of the pieces in pending or on-the-way shipments."
+      }
+    },
+    "returns": {
+      "pieces": {
+        "title": "Pieces returned",
+        "description": "Opened this month",
+        "info": {
+          "admin": "Pieces in returns opened this month (excluding cancelled). The chart shows the last 6 months.",
+          "reseller": "Pieces in your returns opened this month (excluding cancelled). The chart shows the last 6 months."
+        }
+      },
+      "pending": {
+        "hint": "Pending",
+        "info": {
+          "admin": "Returns waiting for review.",
+          "reseller": "Your returns waiting for the administrator's review."
+        }
+      },
+      "approved": {
+        "hint": "Accepted",
+        "info": "Returns accepted (fully or in part) awaiting the pieces."
+      },
+      "value": {
+        "hint": "Returned value",
+        "info": {
+          "admin": "Sale price of the pieces returned this month.",
+          "reseller": "Sale price of the pieces you returned this month."
+        }
+      }
+    },
+    "transfers": {
+      "finished": {
+        "title": "Transfers",
+        "description": "Finished this month",
+        "info": {
+          "admin": "Transfers between resellers finished this month. The chart shows the last 6 months.",
+          "reseller": "Your transfers finished this month (sent and received). The chart shows the last 6 months."
+        }
+      },
+      "pending": {
+        "hint": "Pending",
+        "info": {
+          "admin": "Transfers waiting for approval.",
+          "reseller": "Your transfers waiting for the administrator's approval."
+        }
+      },
+      "approved": {
+        "hint": "Accepted",
+        "info": "Transfers accepted (fully or in part) not yet completed."
+      },
+      "received": {
+        "hint": "Received",
+        "info": "Pieces other resellers transferred to you (finished)."
+      },
+      "sent": {
+        "hint": "Sent",
+        "info": "Pieces you transferred to other resellers (finished)."
+      },
+      "value": {
+        "hint": "Value this month",
+        "info": "Sale price of the pieces transferred and finished this month."
+      }
+    },
+    "users": {
+      "active": {
+        "hint": "Active resellers",
+        "sub": "{count, plural, =0 {No sales this month} one {# sold this month} other {# sold this month}}"
+      },
+      "ranking": {
+        "title": "Revenue by reseller",
+        "description": "This month's sales",
+        "info": "How much each reseller sold this month (excluding pending and cancelled)."
+      },
+      "pending": {
+        "hint": "Awaiting approval",
+        "info": "New sign-ups that need approval to access the system.",
+        "sub": "New sign-ups"
+      },
+      "disabled": {
+        "hint": "Inactive",
+        "info": "Disabled accounts: they cannot access the system."
+      },
+      "team": {
+        "hint": "Team",
+        "info": "Administrators and assistants with active access."
+      }
+    },
+    "models": {
+      "total": {
+        "hint": "Models",
+        "info": "Registered models."
+      },
+      "categories": {
+        "hint": "Categories",
+        "info": "Registered categories."
+      },
+      "outOfStock": {
+        "hint": "Out of stock",
+        "sub": "See what to restock",
+        "title": "Models out of stock",
+        "description": "Best sellers first",
+        "info": "Models with no pieces in central stock, sorted by pieces already sold: good candidates for the next batch.",
+        "sold": "{count, plural, =0 {no sales} one {# sold} other {# sold}}"
+      },
+      "price": {
+        "hint": "Average price",
+        "info": "Average suggested price of the models."
+      }
+    },
+    "suppliers": {
+      "total": {
+        "hint": "Suppliers",
+        "info": "Registered suppliers."
+      },
+      "active": {
+        "hint": "Active",
+        "info": "Suppliers with a batch received in the last {days} days.",
+        "sub": "Last {days} days"
+      },
+      "purchased": {
+        "hint": "Total purchased"
+      },
+      "ranking": {
+        "title": "Purchases by supplier",
+        "description": "Cost of all batches",
+        "info": "How much was bought from each supplier, adding up the cost of all batches."
+      },
+      "pieces": {
+        "hint": "Pieces bought",
+        "info": "Total pieces across all batches."
+      }
+    },
+    "customers": {
+      "buyers": {
+        "title": "Customers who bought",
+        "description": "This month",
+        "info": "Distinct customers with a purchase this month (excluding cancelled). The chart shows the last 6 months."
+      },
+      "total": {
+        "hint": "Customers",
+        "info": "Registered customers."
+      },
+      "new": {
+        "hint": "New",
+        "info": "Customers who made their first purchase this month."
+      },
+      "recurring": {
+        "hint": "Returning",
+        "info": "Customers with two or more purchases.",
+        "sub": "{pct} of customers"
+      },
+      "inactive": {
+        "hint": "No purchase {days}d+",
+        "sub": "See who to reach out to",
+        "title": "Lapsed customers",
+        "description": "No purchase for more than {days} days",
+        "info": "Customers with no purchase for more than {days} days (or who never bought), from the biggest spenders down.",
+        "last": "Last purchase {when}",
+        "never": "Never bought"
+      }
+    }
+  },
+  "SuppliersTable": {
+    "records": "Suppliers",
+    "name": "Name",
+    "phone": "Phone",
+    "batches": "Batches",
+    "items": "Pieces",
+    "totalCost": "Total purchased",
+    "lastArrival": "Last arrival",
+    "since": "Since",
+    "cost": "Cost",
+    "registerBatch": "Register batch",
+    "call": "Call",
+    "edit": "Edit",
+    "delete": "Delete",
+    "exportFileName": "suppliers",
+    "search": "Search supplier or phone…",
+    "batchCount": "{count, plural, =0 {No batches} one {# batch} other {# batches}}",
+    "overline": "Supplier",
+    "recentBatches": "Received batches",
+    "noBatches": "No batches registered for this supplier.",
+    "modelsInBatch": "{count, plural, one {# model} other {# models}}",
+    "totalInvested": "Total invested"
+  },
+  "UsersTable": {
+    "records": "Users",
+    "overline": "User",
+    "name": "Name",
+    "email": "Email",
+    "phone": "Phone",
+    "role": "Role",
+    "status": "Status",
+    "city": "City",
+    "search": "Search by name, email or phone…",
+    "exportFileName": "users",
+    "viewAll": "All",
+    "viewPending": "Pending approval",
+    "viewActive": "Active",
+    "viewInactive": "Inactive",
+    "roles": {
+      "ADMIN": "Admin",
+      "RESELLER": "Reseller",
+      "ASSISTANT": "Support",
+      "UNASSIGNED": "Unassigned"
+    },
+    "statuses": {
+      "ACTIVE": "Active",
+      "DISABLED": "Inactive",
+      "PENDING": "Pending"
+    },
+    "statusDescriptions": {
+      "ACTIVE": "Can sign in",
+      "DISABLED": "Access blocked",
+      "PENDING": "Waiting for approval"
+    },
+    "approveAs": "Approve as {role}",
+    "reject": "Reject sign-up",
+    "editRole": "Edit role",
+    "activate": "Activate",
+    "deactivate": "Deactivate",
+    "viewProducts": "View products",
+    "sendEmail": "Send email",
+    "whatsapp": "WhatsApp",
+    "contact": "Contact",
+    "address": "Address",
+    "noAddress": "No address provided",
+    "street": "Street",
+    "complement": "Complement",
+    "neighborhood": "Neighborhood",
+    "cityState": "City",
+    "postalCode": "ZIP code",
+    "products": "Products",
+    "productsWith": "Items with her",
+    "inStock": "In stock",
+    "sold": "Sold",
+    "value": "Value",
+    "noProducts": "No items with this reseller.",
+    "productsError": "Could not load the products.",
+    "stockValue": "Stock value",
+    "productStatuses": {
+      "IN_STOCK": "In stock",
+      "ASSIGNED": "Assigned",
+      "SOLD": "Sold"
+    },
+    "rejectTitle": "Reject sign-up?",
+    "rejectDescription": "{name}'s sign-up will be deleted and this cannot be undone.",
+    "rejectConfirm": "Delete sign-up",
+    "emptyTitle": "No users yet",
+    "emptyDescription": "When someone signs up, they show up here for you to approve."
+  },
+  "PasswordResetTable": {
+    "records": "Password requests",
+    "overline": "Password request",
+    "name": "User",
+    "email": "Email",
+    "phone": "Phone",
+    "status": "Status",
+    "createdAt": "Requested on",
+    "approvedAt": "Approved on",
+    "rejectedAt": "Denied on",
+    "completedAt": "Completed on",
+    "search": "Search by name, email or phone…",
+    "exportFileName": "password-requests",
+    "viewOpen": "Open",
+    "viewPending": "Pending",
+    "viewApproved": "Approved",
+    "viewAll": "All",
+    "statuses": {
+      "PENDING": "Pending",
+      "APPROVED": "Approved",
+      "REJECTED": "Denied",
+      "COMPLETED": "Completed"
+    },
+    "statusDescriptions": {
+      "PENDING": "Waiting for your decision",
+      "APPROVED": "Link sent, waiting for new password",
+      "REJECTED": "Closed without a link",
+      "COMPLETED": "New password created"
+    },
+    "contact": "Contact",
+    "timeline": "History",
+    "howItWorks": "How it works"
+  },
+  "CustomersTable": {
+    "records": "Customers",
+    "exportFileName": "customers",
+    "search": "Search customer or phone…",
+    "name": "Name",
+    "phone": "Phone",
+    "purchases": "Purchases",
+    "totalSpent": "Total spent",
+    "lastPurchase": "Last purchase",
+    "averageTicket": "Average ticket",
+    "since": "Since",
+    "overline": "Customer",
+    "contact": "Contact",
+    "purchaseHistory": "Purchases",
+    "items": "Items",
+    "value": "Value",
+    "noPurchases": "No purchases recorded for this customer.",
+    "purchaseCount": "{count, plural, =0 {No purchases} one {# purchase} other {# purchases}}",
+    "newSale": "New sale",
+    "call": "Call",
+    "whatsapp": "WhatsApp",
+    "edit": "Edit"
+  },
+  "CategoriesDialog": {
+    "title": "Categories",
+    "description": "Organize the catalog models by category.",
+    "newPlaceholder": "New category name",
+    "create": "Create",
+    "rename": "Rename",
+    "save": "Save",
+    "cancel": "Cancel",
+    "empty": "No categories yet.",
+    "modelCount": "{count, plural, =0 {No models} one {# model} other {# models}}",
+    "nameTooShort": "The name needs at least 2 characters.",
+    "createError": "Could not create the category.",
+    "updateSuccess": "Category renamed.",
+    "updateError": "Could not rename the category.",
+    "statuses": {
+      "ACTIVE": "Active",
+      "INACTIVE": "Inactive"
+    }
+  },
+  "BatchesTable": {
+    "records": "Batches",
+    "search": "Search supplier…",
+    "exportFileName": "batches",
+    "overline": "Received batch",
+    "arrivalDate": "Arrival date",
+    "arrival": "Arrival",
+    "arrivedOn": "Arrived on {date}",
+    "supplier": "Supplier",
+    "models": "Models",
+    "items": "Pieces",
+    "itemCount": "{count, plural, =0 {No pieces} one {# piece} other {# pieces}}",
+    "averageCost": "Average cost",
+    "saleValue": "Sale value",
+    "totalCost": "Total cost",
+    "unitCost": "Unit cost",
+    "qty": "Qty",
+    "since": "Since",
+    "receivedItems": "Received items",
+    "noItems": "No items in this batch.",
+    "noModel": "No model",
+    "viewProducts": "Products",
+    "viewSupplier": "Suppliers",
+    "delete": "Delete"
+  },
+  "Dashboard": {
+    "period": {
+      "label": "Period",
+      "week": "Week",
+      "month": "Month",
+      "year": "Year",
+      "short": {
+        "week": "Wk",
+        "month": "Mo",
+        "year": "Yr"
+      }
+    },
+    "current": {
+      "week": "This week",
+      "month": "This month",
+      "year": "This year"
+    },
+    "vsPrevious": {
+      "week": "{pct} vs last week",
+      "month": "{pct} vs last month",
+      "year": "{pct} vs last year"
+    },
+    "newVsPrevious": {
+      "week": "Nothing last week",
+      "month": "Nothing last month",
+      "year": "Nothing last year"
+    },
+    "units": {
+      "pieces": "{count, plural, one {# piece} other {# pieces}}",
+      "sales": "{count, plural, one {# sale} other {# sales}}",
+      "days": "{count, plural, one {# day} other {# days}}"
+    },
+    "admin": {
+      "stats": {
+        "inStock": {
+          "hint": "In stock",
+          "info": "Pieces available in the company stock right now."
+        },
+        "withResellers": {
+          "hint": "At resellers",
+          "info": "Pieces currently held by resellers."
+        },
+        "stalled": {
+          "hint": "Idle {days}+ days",
+          "info": "Pieces in the company stock for more than {days} days."
+        },
+        "averageTicket": {
+          "hint": "Average ticket",
+          "info": "Billing divided by the number of sales in the period. The change compares with the same stretch of the previous period."
+        },
+        "returns": {
+          "hint": "Returned",
+          "info": "Value of the pieces returned in the selected period (each piece's sale price)."
+        },
+        "transfers": {
+          "hint": "Transfers",
+          "info": "Ownership transfers between resellers in the selected period."
+        }
+      },
+      "billing": {
+        "title": "Billing",
+        "description": {
+          "week": "Amount sold per day",
+          "month": "Amount sold per day",
+          "year": "Amount sold per month"
+        },
+        "info": "Total billed in the period. The change compares with the same stretch of the previous period (e.g. from the 1st until today last month)."
+      },
+      "sales": {
+        "title": "Sales",
+        "description": {
+          "week": "Count per day",
+          "month": "Count per day",
+          "year": "Count per month"
+        },
+        "info": "Number of sales in the period. The change compares with the same stretch of the previous period."
+      },
+      "recentSales": {
+        "title": "Recent sales",
+        "description": "Latest sales in the period",
+        "info": "The most recent sales in the selected period, from every reseller (cancelled ones excluded)."
+      },
+      "byReseller": {
+        "title": "Sales by reseller",
+        "description": "Ranked by amount sold",
+        "info": "Amount sold by each reseller in the period. Pending and cancelled sales don't count."
+      },
+      "stalled": {
+        "title": "Idle stock",
+        "description": "Models in stock for {days}+ days",
+        "info": "Models with pieces in the company stock for more than {days} days, with their total sale value. Consider sending them to resellers.",
+        "descriptionCount": "{count, plural, one {# piece} other {# pieces}} idle {days}+ days"
+      },
+      "returns": {
+        "title": "Returns",
+        "description": "Returned value by reseller",
+        "info": "Value of the pieces each reseller returned in the selected period, with quantity and models."
+      }
+    },
+    "reseller": {
+      "stats": {
+        "sales": {
+          "hint": "Sales",
+          "info": "Sales made in the period. The change compares with the same stretch of the previous period."
+        },
+        "averageTicket": {
+          "hint": "Average ticket",
+          "info": "Average amount per sale in the period. The change compares with the same stretch of the previous period."
+        },
+        "pieces": {
+          "hint": "Pieces with me",
+          "info": "Pieces you currently hold."
+        },
+        "models": {
+          "hint": "Models",
+          "info": "Number of different models in your stock."
+        },
+        "returns": {
+          "hint": "Returned",
+          "info": "Value of the pieces you returned in the selected period."
+        }
+      },
+      "revenue": {
+        "title": "My billing",
+        "description": {
+          "week": "Amount sold per day",
+          "month": "Amount sold per day",
+          "year": "Amount sold per month"
+        },
+        "info": "Sum of your confirmed sales in the period. The change compares with the same stretch of the previous period."
+      },
+      "pieces": {
+        "title": "Pieces sold",
+        "description": {
+          "week": "Count per day",
+          "month": "Count per day",
+          "year": "Count per month"
+        },
+        "info": "Pieces sold in confirmed sales in the period. The change compares with the same stretch of the previous period."
+      },
+      "recentSales": {
+        "title": "Recent sales",
+        "description": "Your latest sales",
+        "info": "Your most recent sales in the selected period (cancelled ones excluded)."
+      },
+      "topProducts": {
+        "title": "Best sellers",
+        "description": "Models by amount sold",
+        "info": "The models that brought in the most in the period. Keep them in stock."
+      },
+      "longest": {
+        "title": "Longest with me",
+        "description": "Idle pieces in your stock",
+        "info": "Pieces that have been in your stock the longest, with days idle (or the sale price when the arrival date is missing). Consider promoting or returning them."
+      },
+      "stock": {
+        "title": "My stock",
+        "description": "Pieces per model",
+        "info": "Number of pieces per model in your stock, with their total sale value."
+      }
+    }
+  },
+  "Attention": {
+    "signals": {
+      "salesOverdue": "{count, plural, one {# with an overdue installment} other {# with overdue installments}}",
+      "salesPending": "{count} awaiting confirmation",
+      "salesToConfirm": "{count} for you to confirm",
+      "salesOpenInstallments": "{count} with open installments",
+      "shipmentsPending": "{count} awaiting approval",
+      "shipmentsInTransit": "{count} on the way",
+      "shipmentsIncoming": "{count} to receive",
+      "returnsPending": "{count} awaiting approval",
+      "returnsApproved": "{count} to receive back",
+      "returnsInProgress": "{count} in progress",
+      "transfersPending": "{count} awaiting approval",
+      "transfersIncoming": "{count} coming to you",
+      "usersPending": "{count, plural, one {# pending sign-up} other {# pending sign-ups}}",
+      "passwordResetsPending": "{count, plural, one {# password request} other {# password requests}}",
+      "staleStock": "{count} idle for 30+ days",
+      "productsWithResellers": "{count} with resellers"
+    }
+  },
+  "QuickAccess": {
+    "views": {
+      "label": "Home view",
+      "quickAccess": "Quick access",
+      "notifications": "Notifications"
+    },
+    "greeting": "Hi, {name}",
+    "greetingFallback": "Hi!",
+    "summaryPending": "{count, plural, one {One thing needs your attention.} other {# things need your attention.}}",
+    "summaryClear": "All caught up. Pick where to start.",
+    "allClear": "All set",
+    "open": "Open {page}",
+    "more": "More",
+    "metrics": {
+      "suppliers": "{count, plural, one {supplier} other {suppliers}}",
+      "models": "{count, plural, one {model} other {models}}",
+      "batches": "{count, plural, one {batch} other {batches}}",
+      "productsInStock": "in stock",
+      "shipmentsTotal": "{count, plural, one {shipment} other {shipments}}",
+      "salesTotal": "{count, plural, one {sale} other {sales}}",
+      "returnsTotal": "{count, plural, one {return} other {returns}}",
+      "transfersTotal": "{count, plural, one {transfer} other {transfers}}",
+      "usersActive": "{count, plural, one {active reseller} other {active resellers}}",
+      "piecesWithMe": "{count, plural, one {piece with you} other {pieces with you}}",
+      "customers": "{count, plural, one {customer} other {customers}}"
+    },
+    "blurbs": {
+      "admin": {
+        "sales": "Confirm sales and track installments",
+        "shipments": "Send pieces to resellers",
+        "returns": "Get pieces back into stock",
+        "transfers": "Pieces passed between resellers",
+        "products": "Every piece, from stock to sale",
+        "users": "Resellers, sign-ups and access",
+        "batches": "Register new pieces arriving",
+        "models": "Catalog with photos, prices and categories",
+        "suppliers": "Who sells the pieces to you",
+        "help": "Guides, rules and the product tour",
+        "settings": "Profile, security and appearance"
+      },
+      "reseller": {
+        "sales": "Record sales and track installments",
+        "inventory": "The pieces you are holding",
+        "customers": "Your customers and their contacts",
+        "shipments": "Pieces sent to you",
+        "transfers": "Pass pieces to another reseller",
+        "returns": "Return pieces to the admin",
+        "help": "Guides and system rules",
+        "settings": "Profile, security and appearance"
+      }
+    }
+  },
+  "Notifications": {
+    "title": "Notifications",
+    "bell": "Notifications",
+    "bellUnread": "{count, plural, one {Notifications: # new} other {Notifications: # new}}",
+    "markAllRead": "Mark all as read",
+    "markRead": "Mark as read",
+    "dismiss": "Dismiss",
+    "restore": "{count, plural, one {Show # dismissed} other {Show # dismissed}}",
+    "seeAll": "See all",
+    "new": "New",
+    "loading": "Loading notifications…",
+    "emptyTitle": "All caught up!",
+    "emptyDescription": "Nothing needs your attention right now. We'll let you know here.",
+    "groups": {
+      "urgent": "Overdue",
+      "action": "Need you",
+      "info": "Keep an eye on"
+    },
+    "actions": {
+      "open": "Open",
+      "view": "View",
+      "approve": "Approve",
+      "confirm": "Confirm",
+      "charge": "Follow up",
+      "review": "Respond"
+    },
+    "admin": {
+      "saleOverdue": {
+        "title": "Overdue installment: {subject}",
+        "titleMany": "{count, plural, one {# sale with an overdue installment} other {# sales with overdue installments}}",
+        "detail": "Sold by {detail}",
+        "hint": "Arrange the collection with the reseller"
+      },
+      "salePending": {
+        "title": "Sale by {subject} awaiting confirmation",
+        "titleMany": "{count, plural, one {# sale awaiting confirmation} other {# sales awaiting confirmation}}",
+        "detail": "Customer: {detail}",
+        "hint": "Confirm it to take the pieces out of stock"
+      },
+      "passwordReset": {
+        "title": "{subject} asked for a new password",
+        "titleMany": "{count, plural, one {# password request} other {# password requests}}",
+        "detail": "{detail}",
+        "hint": "Approve or reject in Users › Forgot password"
+      },
+      "userPending": {
+        "title": "{subject}'s sign-up awaiting approval",
+        "titleMany": "{count, plural, one {# sign-up awaiting approval} other {# sign-ups awaiting approval}}",
+        "detail": "{detail}",
+        "hint": "Approve it to grant access"
+      },
+      "shipmentPending": {
+        "title": "Shipment to {subject} awaiting approval",
+        "titleMany": "{count, plural, one {# shipment awaiting approval} other {# shipments awaiting approval}}",
+        "detail": "{detail}",
+        "hint": "Approve it to send the pieces"
+      },
+      "returnPending": {
+        "title": "Return from {subject} awaiting approval",
+        "titleMany": "{count, plural, one {# return awaiting approval} other {# returns awaiting approval}}",
+        "detail": "{detail}",
+        "hint": "Approve it so the reseller sends the pieces"
+      },
+      "transferPending": {
+        "title": "Transfer from {subject} awaiting approval",
+        "titleMany": "{count, plural, one {# transfer awaiting approval} other {# transfers awaiting approval}}",
+        "detail": "To {detail}",
+        "hint": "Approve it to move the piece to the other reseller"
+      },
+      "transferIncoming": {
+        "title": "Transfer from {subject}",
+        "titleMany": "{count, plural, one {# transfer} other {# transfers}}",
+        "detail": "{detail}",
+        "hint": "Awaiting approval"
+      },
+      "shipmentInTransit": {
+        "title": "Shipment to {subject} on the way",
+        "titleMany": "{count, plural, one {# shipment on the way} other {# shipments on the way}}",
+        "detail": "{detail}",
+        "hint": "Mark it as delivered when it arrives"
+      },
+      "returnApproved": {
+        "title": "Return from {subject} to receive",
+        "titleMany": "{count, plural, one {# return to receive} other {# returns to receive}}",
+        "detail": "{detail}",
+        "hint": "Confirm when the pieces are back in stock"
+      },
+      "staleStock": {
+        "title": "{subject}",
+        "titleMany": "{count, plural, one {# piece idle} other {# pieces idle}} for over 30 days",
+        "detail": "{detail}",
+        "hint": "Send them to a reseller or run a promotion"
+      }
+    },
+    "reseller": {
+      "saleOverdue": {
+        "title": "Overdue installment: {subject}",
+        "titleMany": "{count, plural, one {# sale with an overdue installment} other {# sales with overdue installments}}",
+        "detail": "{detail}",
+        "hint": "Talk to the customer and record the payment"
+      },
+      "salePending": {
+        "title": "Sale to {subject} awaiting your confirmation",
+        "titleMany": "{count, plural, one {# sale awaiting your confirmation} other {# sales awaiting your confirmation}}",
+        "detail": "{detail}",
+        "hint": "Confirm it so the sale counts and leaves your stock"
+      },
+      "transferIncoming": {
+        "title": "{subject} is passing a piece to you",
+        "titleMany": "{count, plural, one {# piece coming by transfer} other {# pieces coming by transfer}}",
+        "detail": "{detail} · awaiting approval",
+        "hint": "Awaiting the admin's approval"
+      },
+      "transferPending": {
+        "title": "Transfer to {subject} awaiting approval",
+        "titleMany": "{count, plural, one {# transfer awaiting approval} other {# transfers awaiting approval}}",
+        "detail": "{detail}",
+        "hint": "The admin will review it"
+      },
+      "shipmentInTransit": {
+        "title": "{subject}",
+        "titleMany": "{count, plural, one {A shipment on the way} other {# shipments on the way}}",
+        "detail": "{detail}",
+        "hint": "Check the pieces when they arrive"
+      },
+      "returnPending": {
+        "title": "{subject}",
+        "titleMany": "{count, plural, one {A return awaiting approval} other {# returns awaiting approval}}",
+        "detail": "{detail}",
+        "hint": "The admin will review it"
+      },
+      "returnApproved": {
+        "title": "{subject}",
+        "titleMany": "{count, plural, one {Return approved: hand over the pieces} other {# returns approved: hand over the pieces}}",
+        "detail": "{detail}",
+        "hint": "Hand the pieces over to the admin"
+      },
+      "staleStock": {
+        "title": "{subject}",
+        "titleMany": "{count, plural, one {# piece with you} other {# pieces with you}} for over 30 days",
+        "detail": "{detail}",
+        "hint": "How about offering them to your customers?"
+      }
+    }
+  },
+  "SidebarResize": {
+    "label": "Resize the side menu",
+    "hint": "Drag or use the arrow keys. Double-click resets the default size."
+  },
+  "Forms": {
+    "required": "required",
+    "optional": "optional",
+    "cancel": "Cancel",
+    "close": "Close",
+    "back": "Back",
+    "continue": "Continue",
+    "submit": "Save",
+    "edit": "Edit",
+    "editSection": "Edit {section}",
+    "review": "Review",
+    "reviewTitle": "Review before finishing",
+    "reviewDescription": "Check the details. Tap Edit to fix any part.",
+    "steps": "Form steps",
+    "stepOf": "Step {current} of {total}: {label}",
+    "search": "Search...",
+    "noResults": "Nothing found.",
+    "refineSearch": "{count} more result(s). Refine your search.",
+    "selectDate": "Pick a date",
+    "discardTitle": "Discard changes?",
+    "discardDescription": "You filled in data that hasn't been saved. If you leave now, it will be lost.",
+    "keepEditing": "Keep editing",
+    "discard": "Discard",
+    "picker": {
+      "title": "Select pieces",
+      "choose": "Select pieces",
+      "chooseHint": "Search by model, category or serial number",
+      "editSelection": "{count, plural, one {# piece selected} other {# pieces selected}} · change",
+      "searchPlaceholder": "Search model, category or serial…",
+      "filterAll": "All ({count})",
+      "filterSelected": "Selected ({count})",
+      "selectGroup": "Select all pieces of {group}",
+      "available": "{count} available",
+      "units": "{count} pcs",
+      "selectedCount": "{count, plural, =0 {No pieces selected} one {# piece selected} other {# pieces selected}}",
+      "total": "Total",
+      "clear": "Clear",
+      "done": "Done",
+      "close": "Close",
+      "remove": "Remove {label}",
+      "noSerial": "No serial",
+      "empty": "No pieces available.",
+      "noResults": "No pieces match this search.",
+      "unknownModel": "Unknown model",
+      "addOne": "Add one more {group}",
+      "removeOne": "Remove one {group}",
+      "serials": "Serials",
+      "serialsDescription": "Pick which pieces of this model: {count} of {total} selected."
+    }
+  },
+  "BatchCreateForm": {
+    "title": "Register batch",
+    "description": "Tell which supplier the batch came from and which models arrived.",
+    "submit": "Register batch",
+    "sections": {
+      "arrival": "Supplier and arrival",
+      "arrivalShort": "Arrival",
+      "arrivalHint": "Where the pieces came from and when they arrived.",
+      "models": "Batch models",
+      "modelsShort": "Models",
+      "modelsHint": "Add each model with quantity, cost and sale price."
+    },
+    "supplier": "Supplier",
+    "selectSupplier": "Select supplier",
+    "searchSupplier": "Search supplier...",
+    "noSupplierFound": "No supplier found.",
+    "createSupplier": "Create new supplier",
+    "arrivalDate": "Arrival date",
+    "selectDate": "Pick a date",
+    "addModel": "Add model",
+    "selectModel": "Search and add a model",
+    "searchModel": "Search model...",
+    "noModelFound": "No model found.",
+    "createModel": "Create new model",
+    "alreadyAdded": "Already in the batch · tap to edit",
+    "noEntries": "No models added yet.",
+    "entryLine": "{quantity} pcs · cost {cost} · sale {price}",
+    "editEntry": "Edit {name}",
+    "removeEntry": "Remove {name}",
+    "modelsCount": "Models",
+    "totalUnits": "Pieces",
+    "totalCost": "Total cost",
+    "totalSale": "Sale value",
+    "footerSummary": "{models, plural, one {# model} other {# models}} · {units, plural, one {# piece} other {# pieces}}",
+    "modelDialog": {
+      "addTitle": "Add model to batch",
+      "editTitle": "Edit batch model",
+      "add": "Add",
+      "save": "Save",
+      "quantity": "Quantity",
+      "unit": "pcs",
+      "unitCost": "Unit cost",
+      "salePrice": "Sale price"
+    },
+    "validation": {
+      "supplier": "Supplier is required",
+      "arrivalDate": "Date is required",
+      "quantity": "Quantity is required",
+      "unitCost": "Unit cost is required",
+      "salePrice": "Sale price is required",
+      "entries": "Add at least one model to the batch"
+    }
+  },
+  "ResellerSidebar": {
+    "groupStock": "Stock",
+    "groupSales": "Sales & customers"
+  },
+  "ItemDecisions": {
+    "statuses": {
+      "PENDING": "Waiting",
+      "ACCEPTED": "Accepted",
+      "REJECTED": "Rejected",
+      "CANCELLED": "Cancelled"
+    },
+    "accept": "Accept",
+    "reject": "Reject",
+    "cancel": "Cancel piece",
+    "back": "Back",
+    "reason": "Reason: {reason}",
+    "reasonPlaceholder": "Reason (optional)",
+    "ask": {
+      "REJECTED": {
+        "title": "Reject this piece?",
+        "description": "The piece stays out of the record and cannot be reopened. To fix it, register a new request with the right piece.",
+        "confirm": "Reject piece"
+      },
+      "CANCELLED": {
+        "title": "Cancel this piece?",
+        "description": "The piece stays out of the record and cannot be reopened. To fix it, register a new request with the right piece.",
+        "confirm": "Cancel piece"
+      }
+    }
+  },
+  "ReturnContest": {
+    "title": "Contest return #{code}",
+    "description": "Tell us briefly what is wrong. The administrator will review and reply.",
+    "placeholder": "E.g. a piece came back that I had not returned",
+    "back": "Back",
+    "send": "Send contestation"
+  },
+  "ReturnContestations": {
+    "title": "Return contestations",
+    "descriptionAdmin": "Finished returns that the reseller contested. Resolve after checking.",
+    "descriptionReseller": "Follow the contestations you sent.",
+    "empty": "No contestations here.",
+    "return": "Return",
+    "status": {
+      "OPEN": "Open",
+      "RESOLVED": "Resolved"
+    },
+    "note": "Reply: {note}",
+    "notePlaceholder": "Reply to the reseller (optional)",
+    "back": "Back",
+    "resolve": "Resolve",
+    "confirmResolve": "Mark as resolved"
   }
 }

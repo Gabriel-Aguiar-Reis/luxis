@@ -1,5 +1,6 @@
 import {
   useGetAllSales as useGetAllSalesRaw,
+  useGetSalesPage as useGetSalesPageRaw,
   useGetAvailableProductsToSell as useGetAvailableProductsToSellRaw,
   useGetOneSale as useGetOneSaleRaw,
   useCreateSale as useCreateSaleRaw,
@@ -7,17 +8,25 @@ import {
   useUpdateSale as useUpdateSaleRaw,
   useMarkInstallmentPaid as useMarkInstallmentPaidRaw,
   useUpdateSaleStatus as useUpdateSaleStatusRaw,
-  useConfirmSale as useConfirmSaleRaw
+  useConfirmSale as useConfirmSaleRaw,
+  useGetSalesSummary as useGetSalesSummaryRaw,
+  useGetCustomerPurchaseFacts as useGetCustomerPurchaseFactsRaw
 } from '@/api/sales/sales'
 import type {
+  GetSalesPageParams,
   GetSaleDto,
+  SalePageResponseDto,
   GetAvailableProductsToSellDto,
   CreateSaleDto as OrvalCreateSaleDto,
   UpdateSaleDto as OrvalUpdateSaleDto,
   UpdateSaleStatusDto as OrvalUpdateSaleStatusDto,
   MarkInstallmentPaidDto as OrvalMarkInstallmentPaidDto
 } from '@/api/model'
-import { QueryClient } from '@tanstack/react-query'
+import type {
+  CustomerFactsData,
+  SalesSummaryData
+} from '@/lib/kpi/summary-metrics'
+import { keepPreviousData, QueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/lib/query-keys'
 import { unwrapResponse } from '@/lib/unwrap-response'
 import { useTranslations } from 'next-intl'
@@ -36,6 +45,23 @@ export enum PaymentMethod {
   CASH = 'CASH',
   PIX = 'PIX',
   EXCHANGE = 'EXCHANGE'
+}
+
+/** Uma página de vendas (busca, filtros e ordenação no banco). */
+export function useSalesPage(params: GetSalesPageParams, enabled = true) {
+  const result = useGetSalesPageRaw(params, {
+    query: {
+      enabled,
+      // Sob `sales`: toda invalidação de vendas recarrega as páginas.
+      queryKey: [...queryKeys.sales.all(), 'page', params],
+      placeholderData: keepPreviousData,
+      staleTime: 30 * 1000
+    }
+  })
+  return {
+    ...result,
+    data: unwrapResponse<SalePageResponseDto>(result.data)
+  }
 }
 
 export function useGetAvailableProductsToSell() {
@@ -300,4 +326,31 @@ export function useUpdateSaleStatus(queryClient: QueryClient) {
     mutateAsync: ({ id, dto }: { id: string; dto: UpdateSaleStatusDto }) =>
       mutation.mutateAsync({ id, data: dto })
   }
+}
+
+/**
+ * Vendas agregadas no banco (por dia e por status) para os KPIs, sem baixar
+ * venda por venda. Sob a chave de vendas: toda invalidação a recarrega.
+ */
+export function useSalesSummary(enabled = true) {
+  const result = useGetSalesSummaryRaw({
+    query: {
+      enabled,
+      queryKey: [...queryKeys.sales.all(), 'summary'],
+      staleTime: 60 * 1000
+    }
+  })
+  return { ...result, data: unwrapResponse<SalesSummaryData>(result.data) }
+}
+
+/** Compras por cliente e compradoras por dia, agregadas no banco. */
+export function useCustomerPurchaseFacts(enabled = true) {
+  const result = useGetCustomerPurchaseFactsRaw({
+    query: {
+      enabled,
+      queryKey: [...queryKeys.sales.all(), 'customer-facts'],
+      staleTime: 60 * 1000
+    }
+  })
+  return { ...result, data: unwrapResponse<CustomerFactsData>(result.data) }
 }

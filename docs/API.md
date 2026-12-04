@@ -47,10 +47,10 @@ Os controllers sao agrupados por contexto:
 - `users`: administracao de usuarios e papeis.
 - `categories`: categorias.
 - `product-models`: modelos de produto.
-- `products`: unidades, status e catalogo.
+- `products`: unidades, status e catalogo. `GET /products/page` pagina no banco (`page`, `limit` ≤ 200, `search`, `sort=campo:asc|desc`, `status`, `modelId`, `categoryId`, `supplierId`, `minPrice`, `maxPrice`, `arrivedFrom`, `arrivedTo`) e devolve `{ items, total, statusCounts, totals }`; revendedora só enxerga o próprio estoque.
 - `batches`: lotes e entradas.
 - `inventory`: consultas e disponibilidade.
-- `sales`: vendas e pagamentos.
+- `sales`: `GET /sales/page` (aceita também `customerId`; mesmo contrato de `/products/page`: `page`, `limit`, `search`, `sort`, `status`, `paymentMethod`, `resellerId`, `minTotal`, `maxTotal`, `soldFrom`, `soldTo`; devolve `{ items, total, statusCounts, totals }`). Vendas e pagamentos.
 - `returns`: devolucoes.
 - `shipments`: envios.
 - `ownership-transfers`: transferencias entre revendedores.
@@ -58,6 +58,27 @@ Os controllers sao agrupados por contexto:
 - `suppliers`: fornecedores.
 - `admins-kpis-*`: indicadores administrativos.
 - `reseller-kpis-*`: indicadores do revendedor.
+
+### Valores monetarios nos indicadores
+
+Os valores em R$ chegam como string com 2 casas decimais (`"230.50"`):
+
+- `ReturnProduct.salePrice`: preco de venda de cada peca devolvida (indicadores de devolucao do admin).
+- `TotalReturnsInPeriodDto.totalValue`: soma dos precos das pecas devolvidas no periodo (`"0.00"` sem devolucoes).
+- `POST /kpi/my-space/returns/value`: valor das pecas devolvidas pelo revendedor logado (`{ "totalValue": "230.50" }`). `POST /kpi/my-space/returns/count` continua devolvendo a contagem.
+- `GET /ownership-transfers`: cada item traz `products[]` (`productId`, `serialNumber`, `modelName`, `salePrice`, `status`, `reason`), `status` calculado, `correctsId` e `correctedById`.
+- `GET /products/summary`: contagem e somas (`count`, `totalCost`, `totalSalePrice`) por modelo e status (`IN_STOCK|ASSIGNED|SOLD`), agregadas no banco. Admin/assistente veem tudo; a revendedora, so o proprio estoque. Alimenta KPIs de produtos e modelos, a lista de modelos e as contagens do sino do admin, sem baixar peca por peca.
+- `GET /kpi/my-space/products/stale-count?days=30`: quantas pecas da revendedora logada estao paradas ha mais de `days` dias (1 a 3650), contadas no banco pela data da ultima chegada (romaneio ou transferencia concluida). Alimenta o aviso "paradas" do sino e do inicio.
+- `GET /sales/summary`: vendas agregadas para os KPIs, sem baixar venda por venda. `daily` (vendas que valem, por dia e revendedora, ultimos 6 meses: `count`, `totalAmount`, `pieces`), `byStatus` (por status, sem recorte de data: `count`, `totalAmount`, `outstanding`, `openCount`) e `topOverdue` (as 20 atrasadas de maior saldo). A revendedora recebe so as proprias vendas.
+- `GET /sales/customer-facts`: compras por cliente (`first`, `last`, `count`, `total`, sem canceladas) e `recent` (cliente + dia de compra, ultimos 6 meses). Alimenta os KPIs de clientes. Escopo igual ao de `/sales/summary`.
+- `GET /logistics-summary`: romaneios, devolucoes e transferencias agregados para os KPIs de logistica. Cada um traz `daily` (por dia, fuso America/Sao_Paulo, e status, ultimos 6 meses) e `byStatus` (sem recorte de data; transferencias por par de revendedoras). Pecas de devolucao nao contam recusadas nem canceladas; valor de transferencia soma so pecas efetivamente transferidas. A revendedora recebe so o que e dela (transferencias que enviou ou recebeu).
+- `GET /products/holders?ids=a&ids=b` (admin/assistente, ate 200 ids): quem esta com cada peca informada (`productId`, `name`, `since`), pelo romaneio ou transferencia concluida mais recente. Alimenta a coluna "Com quem" da lista de produtos, apenas para as pecas da pagina.
+- Transferencias e devolucoes sao por peca. Status da peca: `PENDING`, `ACCEPTED`, `REJECTED`, `CANCELLED`, `DONE`. Status do registro (calculado): `PENDING`, `APPROVED` (aceito), `PARTIALLY_ACCEPTED`, `REJECTED`, `CANCELLED`, `FINISHED`/`RETURNED` (feito).
+- `POST /ownership-transfers` recebe `productIds[]` (e `correctsId` opcional para corrigir uma transferencia concluida: origem/destino invertidos e pecas ja transferidas). `POST /returns` recebe `productIds[]`.
+- `PATCH /ownership-transfers/{id}/items` e `PATCH /returns/{id}/items`: `{ decisions: [{ productId, status: ACCEPTED|REJECTED|CANCELLED, reason? }] }`. Admin aceita/recusa/cancela; quem criou so cancela; quem recebe a transferencia so recusa. Tudo ou nada.
+- `PATCH /ownership-transfers/{id}/cancel` e `PATCH /returns/{id}/cancel`: cancela as pecas em aberto (admin ou criadora).
+- Contestacao de devolucao feita (`RETURNED`): `POST /returns/{id}/contestations` (`{ reason }`, so a revendedora da devolucao, uma em aberto por vez), `GET /returns/contestations?status=OPEN|RESOLVED` (equipe ve todas; revendedora as proprias) e `PATCH /returns/contestations/{id}/resolve` (`{ note? }`, so admin). Nao mexe em estoque nem na devolucao original; a correcao segue pelo romaneio.
+- `PATCH /ownership-transfers/{id}/status` e `PATCH /returns/{id}/status` (admin): `APPROVED` aceita as pendentes, `REJECTED`/`CANCELLED` encerram as abertas, `FINISHED`/`RETURNED` executa (move so as aceitas). Demais valores: 400. O antigo `PATCH /{id}` de edicao foi removido.
 
 Consulte o Swagger para parametros, respostas e autorizacao de cada operacao. O arquivo `backend/openapi.json` deve ser atualizado junto com mudancas publicas na API.
 
@@ -98,3 +119,6 @@ Resposta esperada:
 ```
 
 O timestamp e variavel; o exemplo mostra apenas o formato.
+
+## Listagens paginadas
+`GET /products/page`, `/sales/page`, `/shipments/page`, `/returns/page` e `/ownership-transfers/page` , `/users/page`, `/batches/summary` (todos os lotes sem pecas, com `totalItems`, `totalCost` e `modelCount` somados no banco), `/batches/page` (busca por fornecedor; ordena por `arrivalDate`, `supplierName`, `totalItems`, `totalCost`) e `/customers/page` (com `purchaseCount`, `totalSpent` e `lastPurchase` por cliente) aceitam `page`, `limit` (≤ 200), `search`, `sort=campo:asc|desc`, `status` e filtros próprios de cada recurso, e devolvem `{ items, total, page, limit, statusCounts }` (produtos e vendas também `totals`). A revendedora só enxerga os próprios registros. As rotas sem `/page` seguem devolvendo o array completo.

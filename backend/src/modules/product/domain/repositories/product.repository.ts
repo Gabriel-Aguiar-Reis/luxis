@@ -1,9 +1,32 @@
 import { Product } from '@/modules/product/domain/entities/product.entity'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
+import { ProductPageQueryDto } from '@/modules/product/application/dtos/product-page-query.dto'
+import { ProductSummaryRowDto } from '@/modules/product/application/dtos/product-summary.dto'
 import { UUID } from 'crypto'
+
+export type ProductPage = {
+  items: Product[]
+  total: number
+  statusCounts: Record<string, number>
+  totals: { unitCost: string; salePrice: string }
+}
 
 export abstract class ProductRepository {
   abstract findAll(): Promise<Product[]>
+  /**
+   * Página de peças com busca, filtros e ordenação no banco. `scopeIds`
+   * restringe o universo (revendedora: só as peças do estoque dela).
+   */
+  abstract findPage(
+    query: ProductPageQueryDto,
+    scopeIds?: UUID[]
+  ): Promise<ProductPage>
+  /** Contagem e somas por modelo e status, agregadas no banco. */
+  /** Quem está com cada peça: o romaneio ou a transferência concluída mais recente. */
+  abstract holders(
+    ids: UUID[]
+  ): Promise<{ productId: string; name: string; since: string }[]>
+  abstract summarize(scopeIds?: UUID[]): Promise<ProductSummaryRowDto[]>
   abstract findByStatus(status: ProductStatus): Promise<Product[]>
   abstract findById(id: UUID): Promise<Product | null>
   abstract findManyByIds(

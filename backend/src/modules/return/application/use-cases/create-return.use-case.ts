@@ -1,6 +1,9 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common'
 import { DataSource } from 'typeorm'
-import { Return } from '@/modules/return/domain/entities/return.entity'
+import {
+  Return,
+  ReturnItem
+} from '@/modules/return/domain/entities/return.entity'
 import { ReturnRepository } from '@/modules/return/domain/repositories/return.repository'
 import { CreateReturnDto } from '@/modules/return/application/dtos/create-return-dto'
 import { ReturnStatus } from '@/modules/return/domain/enums/return-status.enum'
@@ -34,7 +37,7 @@ export class CreateReturnUseCase {
     const returnEntity = new Return(
       crypto.randomUUID(),
       resellerId,
-      input.items,
+      input.items.map((productId) => new ReturnItem(productId)),
       ReturnStatus.PENDING,
       new Date()
     )

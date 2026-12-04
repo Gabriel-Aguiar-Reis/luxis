@@ -9,6 +9,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { GetAllOwnershipTransferReturn } from '@/lib/api-types'
 import { useTranslations } from 'next-intl'
+import { piecesSummary } from '@/components/transfers/product-label'
 
 export function TransferDeleteDialog({
   isOpen,
@@ -42,7 +43,8 @@ export function TransferDeleteDialog({
             <br />
             <br />
             {t('deleteQuestion', {
-              serial: transfer.serialNumber ?? '',
+              count: transfer.products.length,
+              label: piecesSummary(transfer.products, t('pieceRemoved')).label,
               from: transfer.fromResellerName ?? '',
               to: transfer.toResellerName ?? ''
             })}

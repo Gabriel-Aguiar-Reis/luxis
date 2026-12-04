@@ -1,310 +1,506 @@
-import { ModelFilters } from '@/components/models/model-filters'
-import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent
-} from '@/components/ui/card'
-import {
-  Table,
-  TableHeader,
-  TableRow,
-  TableHead,
-  TableBody,
-  TableCell
-} from '@/components/ui/table'
-import { Category, ProductModel, ProductModelStatus } from '@/lib/api-types'
-import {
-  Filter,
-  FileEdit,
-  ChevronLeft,
-  ChevronRight,
-  Trash2
-} from 'lucide-react'
-import { useState } from 'react'
-import { useLocale, useTranslations } from 'next-intl'
-import { cloudinaryThumb } from '@/lib/cloudinary'
+'use client'
 
-type ModelsFiltersType = {
-  id?: string
-  name?: string
-  categoryName?: string
-  suggestedPrice?: string
+import { useMemo } from 'react'
+import { Boxes, ImageOff, Pencil, Shapes, Trash2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import type {
+  Category,
+  ProductModel,
+  ProductModelStatus
+} from '@/lib/api-types'
+import {
+  modelCountsFromSummary,
+  type ProductSummaryRow
+} from '@/lib/kpi/metrics'
+import { cloudinaryThumb } from '@/lib/cloudinary'
+import { useFormatters } from '@/lib/use-formatters'
+import { useRouter } from '@/lib/i18n/navigation'
+import { cn } from '@/lib/utils'
+import {
+  type DataTableAction,
+  DataTable
+} from '@/components/data-table/data-table'
+import { createDataTableColumnHelper } from '@/components/data-table/features'
+import {
+  DetailActions,
+  DetailBody,
+  DetailDivider,
+  DetailField,
+  DetailFooter,
+  DetailHeader,
+  DetailList,
+  DetailListItem,
+  DetailPanel,
+  DetailSection,
+  DetailStamp,
+  DetailStats,
+  DetailTotal,
+  IconAction
+} from '@/components/data-table/detail-panel'
+import { useRegisterCommandRecords } from '@/components/layout/command-menu'
+
+export type ModelRow = ProductModel & {
+  modelName: string
+  categoryName: string
+  price: number
+  productCount: number
+  inStockCount: number
+  assignedCount: number
+  soldCount: number
+  stockValue: number
 }
 
 type ModelsTableProps = {
   models: ProductModel[]
   categories: Category[]
-  modelsPerPage?: number
-  handleEditModel: (model: ProductModel) => void
-  handleDeleteProductModel?: (id: string) => void
+  summary: ProductSummaryRow[]
+  isLoading?: boolean
+  emptyState?: React.ReactNode
+  onEdit?: (model: ProductModel) => void
+  onDelete?: (model: ProductModel) => void
+}
+
+const STATUS_STYLES: Record<
+  ProductModelStatus,
+  { badge: string; dot: string; tone: 'success' | 'warning' | 'neutral' }
+> = {
+  ACTIVE: {
+    badge: 'bg-badge-5 text-badge-text-5',
+    dot: 'bg-badge-text-5',
+    tone: 'success'
+  },
+  USED: {
+    badge: 'bg-badge-4 text-badge-text-4',
+    dot: 'bg-badge-text-4',
+    tone: 'warning'
+  },
+  ARCHIVED: {
+    badge: 'bg-badge-6 text-badge-text-6',
+    dot: 'bg-badge-text-6',
+    tone: 'neutral'
+  }
+}
+
+const STATUSES: ProductModelStatus[] = ['ACTIVE', 'USED', 'ARCHIVED']
+
+const helper = createDataTableColumnHelper<ModelRow>()
+
+function ModelThumb({
+  model,
+  className
+}: {
+  model: ModelRow
+  className?: string
+}) {
+  return model.photoUrl?.value ? (
+    <img
+      src={cloudinaryThumb(model.photoUrl.value)}
+      alt={model.modelName}
+      loading="lazy"
+      decoding="async"
+      className={cn('shrink-0 rounded-md object-cover', className)}
+    />
+  ) : (
+    <span
+      className={cn(
+        'bg-muted text-muted-foreground flex shrink-0 items-center justify-center rounded-md',
+        className
+      )}
+    >
+      <ImageOff className="size-4" />
+    </span>
+  )
 }
 
 export function ModelsTable({
   models,
   categories,
-  modelsPerPage = 10,
-  handleEditModel,
-  handleDeleteProductModel
+  summary,
+  isLoading,
+  emptyState,
+  onEdit,
+  onDelete
 }: ModelsTableProps) {
-  const locale = useLocale()
   const t = useTranslations('ModelsTable')
-  const [isFiltersVisible, setIsFiltersVisible] = useState(false)
-  const [filters, setFilters] = useState<ModelsFiltersType>({})
-  const [currentPage, setCurrentPage] = useState(1)
+  const f = useFormatters()
+  const router = useRouter()
 
-  const applyFilters = (models: ProductModel[], filters: ModelsFiltersType) => {
-    let filteredModels = [...models]
-
-    if (filters.id) {
-      filteredModels = filteredModels.filter((model) =>
-        model.id.toLowerCase().includes(filters.id!.toLowerCase())
-      )
-    }
-
-    if (filters.name) {
-      filteredModels = filteredModels.filter((model) =>
-        model.name.value.toLowerCase().includes(filters.name!.toLowerCase())
-      )
-    }
-
-    if (filters.categoryName) {
-      filteredModels = filteredModels.filter((model) =>
-        categories.some((category) =>
-          category.name.value
-            .toLowerCase()
-            .includes(filters.categoryName!.toLowerCase())
-        )
-      )
-    }
-
-    if (filters.suggestedPrice) {
-      filteredModels = filteredModels.filter((model) =>
-        model.suggestedPrice.value
-          .toLowerCase()
-          .includes(filters.suggestedPrice!.toLowerCase())
-      )
-    }
-    return filteredModels
-  }
-  const filteredModels = applyFilters(models, filters)
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredModels.length / modelsPerPage)
-  )
-  const paginatedModels = filteredModels.slice(
-    (currentPage - 1) * modelsPerPage,
-    currentPage * modelsPerPage
-  )
-  const emptyRows = modelsPerPage - paginatedModels.length
-  const currencyFormatter = new Intl.NumberFormat(
-    locale === 'en' ? 'en-US' : 'pt-BR',
-    { style: 'currency', currency: 'BRL' }
-  )
-
-  const formatStatus = (status: ProductModelStatus) => {
-    const statusMap: Record<
-      ProductModelStatus,
-      { label: string; className: string }
-    > = {
-      USED: {
-        label: t('statuses.USED'),
-        className: 'bg-[var(--badge-4)] text-[var(--badge-text-4)]'
-      },
-      ACTIVE: {
-        label: t('statuses.ACTIVE'),
-        className: 'bg-[var(--badge-5)] text-[var(--badge-text-5)]'
-      },
-      ARCHIVED: {
-        label: t('statuses.ARCHIVED'),
-        className: 'bg-[var(--badge-6)] text-[var(--badge-text-6)]'
-      }
-    }
-    const { label, className } = statusMap[status] || {
-      label: status,
-      className: ''
-    }
-    return (
-      <span
-        className={`rounded-full px-2 py-1 text-xs font-medium ${className}`}
-      >
-        {label}
-      </span>
+  const rows = useMemo<ModelRow[]>(() => {
+    const categoryNames = new Map(
+      categories.map((category) => [category.id, category.name.value])
     )
-  }
+    const counts = modelCountsFromSummary(summary)
+    return models.map((model) => {
+      const own = counts.get(model.id)
+      return {
+        ...model,
+        modelName: model.name.value,
+        categoryName: categoryNames.get(model.categoryId) ?? '—',
+        price: Number(model.suggestedPrice.value) || 0,
+        productCount: own?.total ?? 0,
+        inStockCount: own?.inStock ?? 0,
+        assignedCount: own?.assigned ?? 0,
+        soldCount: own?.sold ?? 0,
+        stockValue: own?.stockCost ?? 0
+      }
+    })
+  }, [models, categories, summary])
+
+  useRegisterCommandRecords(
+    rows.length
+      ? {
+          label: t('records'),
+          icon: Shapes,
+          records: rows.map((row) => ({
+            id: row.id,
+            label: row.modelName,
+            description: row.categoryName
+          }))
+        }
+      : null
+  )
+
+  const statusLabel = (status: ProductModelStatus) => t(`statuses.${status}`)
+
+  const columns = useMemo(
+    () =>
+      helper.columns([
+        helper.accessor('modelName', {
+          header: t('name'),
+          size: 280,
+          meta: { label: t('name') },
+          cell: ({ row }) => (
+            <span className="flex items-center gap-2.5">
+              <ModelThumb model={row.original} className="size-8" />
+              <span className="truncate font-medium">
+                {row.original.modelName}
+              </span>
+            </span>
+          )
+        }),
+        helper.accessor('categoryName', {
+          header: t('category'),
+          size: 170,
+          meta: {
+            label: t('category'),
+            filter: { variant: 'select' }
+          },
+          cell: ({ getValue }) => (
+            <span className="text-muted-foreground">{getValue()}</span>
+          )
+        }),
+        helper.accessor('price', {
+          header: t('suggestedPrice'),
+          size: 150,
+          meta: {
+            label: t('suggestedPrice'),
+            align: 'end',
+            export: { format: 'currency' },
+            filter: { variant: 'range', format: f.currencyCompact },
+            format: f.currency
+          },
+          cell: ({ getValue }) => (
+            <span className="font-medium">{f.currency(getValue())}</span>
+          )
+        }),
+        helper.accessor('inStockCount', {
+          header: t('inStock'),
+          size: 120,
+          meta: {
+            label: t('inStock'),
+            align: 'end',
+            export: { format: 'integer' },
+            filter: { variant: 'range' },
+            footerSum: true,
+            format: (v) => f.number(v)
+          }
+        }),
+        helper.accessor('productCount', {
+          header: t('products'),
+          size: 120,
+          meta: {
+            label: t('products'),
+            align: 'end',
+            export: { format: 'integer' },
+            footerSum: true,
+            format: (v) => f.number(v)
+          },
+          cell: ({ getValue }) => (
+            <span className="text-muted-foreground">
+              {f.number(getValue())}
+            </span>
+          )
+        }),
+        helper.accessor('stockValue', {
+          header: t('stockValue'),
+          size: 150,
+          meta: {
+            label: t('stockValue'),
+            align: 'end',
+            export: { format: 'currency' },
+            footerSum: true,
+            format: f.currency
+          },
+          cell: ({ getValue }) => (
+            <span className="text-muted-foreground">
+              {f.currency(getValue())}
+            </span>
+          )
+        }),
+        helper.accessor('status', {
+          header: t('status'),
+          size: 130,
+          meta: {
+            label: t('status'),
+            format: (v) => statusLabel(v as ProductModelStatus),
+            export: { value: (row: ModelRow) => statusLabel(row.status) },
+            filter: {
+              variant: 'select',
+              options: STATUSES.map((status) => ({
+                label: statusLabel(status),
+                value: status,
+                dotClassName: STATUS_STYLES[status].dot
+              }))
+            }
+          },
+          cell: ({ getValue }) => {
+            const status = getValue()
+            return (
+              <span
+                className={cn(
+                  'rounded-full px-2 py-0.5 text-xs font-medium',
+                  STATUS_STYLES[status]?.badge
+                )}
+              >
+                {statusLabel(status)}
+              </span>
+            )
+          }
+        })
+      ]),
+    [t, f]
+  )
+
+  const rowActions = (row: ModelRow): DataTableAction[] => [
+    ...(onEdit
+      ? [
+          {
+            id: 'edit',
+            label: t('edit'),
+            icon: Pencil,
+            primary: true,
+            onSelect: () => onEdit(row)
+          }
+        ]
+      : []),
+    {
+      id: 'products',
+      label: t('viewProducts'),
+      icon: Boxes,
+      onSelect: () => router.push('/home/products')
+    },
+    ...(onDelete
+      ? [
+          {
+            id: 'delete',
+            label: t('delete'),
+            icon: Trash2,
+            destructive: true,
+            separator: true,
+            disabled: row.status === 'ARCHIVED' || row.status === 'USED',
+            onSelect: () => onDelete(row)
+          }
+        ]
+      : [])
+  ]
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
-            <CardTitle>{t('managementTitle')}</CardTitle>
-            <Button
-              variant={isFiltersVisible ? 'secondary' : 'outline'}
-              size="sm"
-              onClick={() => setIsFiltersVisible(!isFiltersVisible)}
-            >
-              <Filter className="mr-2 h-4 w-4" />
-              {t('filters')}
-            </Button>
-          </div>
-          <CardDescription>{t('managementDescription')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {isFiltersVisible && (
-              <ModelFilters
-                onFilterChange={(newFilters) => {
-                  setFilters(newFilters)
-                  setCurrentPage(1)
-                }}
-                initialFilters={filters}
-                categories={categories}
+    <DataTable
+      data={rows}
+      columns={columns}
+      getRowId={(row) => row.id}
+      storageKey="admin-models"
+      exportFileName={t('exportFileName')}
+      isLoading={isLoading}
+      emptyState={emptyState}
+      searchPlaceholder={t('search')}
+      initialSorting={[{ id: 'modelName', desc: false }]}
+      initialColumnVisibility={{ stockValue: false }}
+      rowActions={rowActions}
+      detailLabel={(row) => row.modelName}
+      views={[
+        { id: 'all', label: t('views.all') },
+        ...STATUSES.map((status) => ({
+          id: status,
+          label: statusLabel(status),
+          filter: (row: ModelRow) => row.status === status
+        }))
+      ]}
+      renderGallery={(row) => (
+        <div className="flex h-full flex-col">
+          <div className="relative">
+            {row.photoUrl?.value ? (
+              <img
+                src={cloudinaryThumb(row.photoUrl.value, 480)}
+                alt={row.modelName}
+                loading="lazy"
+                decoding="async"
+                className="aspect-square w-full object-cover"
               />
+            ) : (
+              <span className="bg-muted text-muted-foreground flex aspect-square w-full items-center justify-center">
+                <ImageOff className="size-8" />
+              </span>
             )}
-
-            <>
-              <div className="rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('photo')}</TableHead>
-                      <TableHead>{t('name')}</TableHead>
-                      <TableHead>{t('categoryName')}</TableHead>
-                      <TableHead>{t('suggestedPrice')}</TableHead>
-                      <TableHead>{t('status')}</TableHead>
-                      <TableHead className="text-right">
-                        {t('actions')}
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {paginatedModels.length > 0 ? (
-                      <>
-                        {paginatedModels.map((model) => {
-                          return (
-                            <TableRow key={model.id}>
-                              <TableCell>
-                                {model?.photoUrl ? (
-                                  <img
-                                    src={cloudinaryThumb(model.photoUrl.value)}
-                                    alt={model.name.value}
-                                    width={40}
-                                    height={40}
-                                    loading="lazy"
-                                    decoding="async"
-                                    className="h-10 w-10 rounded object-cover"
-                                  />
-                                ) : (
-                                  <span className="text-muted-foreground text-xs">
-                                    {t('noPhoto')}
-                                  </span>
-                                )}
-                              </TableCell>
-                              <TableCell>{model.name.value}</TableCell>
-                              <TableCell>
-                                {
-                                  categories.find(
-                                    (category) =>
-                                      category.id === model.categoryId
-                                  )?.name.value
-                                }
-                              </TableCell>
-                              <TableCell>
-                                {currencyFormatter.format(
-                                  Number(model.suggestedPrice.value)
-                                )}
-                              </TableCell>
-                              <TableCell>
-                                {formatStatus(model.status)}
-                              </TableCell>
-                              <TableCell className="text-right">
-                                <div className="flex justify-end gap-2">
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() => handleEditModel(model)}
-                                  >
-                                    <FileEdit className="h-4 w-4" />
-                                    <span className="sr-only">{t('edit')}</span>
-                                  </Button>
-                                  {handleDeleteProductModel && (
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      onClick={() =>
-                                        handleDeleteProductModel(model.id)
-                                      }
-                                      disabled={
-                                        model.status === 'ARCHIVED' ||
-                                        model.status === 'USED'
-                                      }
-                                    >
-                                      <Trash2 className="h-4 w-4" />
-                                      <span className="sr-only">
-                                        {t('delete')}
-                                      </span>
-                                    </Button>
-                                  )}
-                                </div>
-                              </TableCell>
-                            </TableRow>
-                          )
-                        })}
-                        {Array.from({
-                          length: emptyRows > 0 ? emptyRows : 0
-                        }).map((_, idx) => (
-                          <TableRow key={`empty-${idx}`}>
-                            <TableCell colSpan={7} style={{ height: 57 }} />
-                          </TableRow>
-                        ))}
-                      </>
-                    ) : (
-                      <TableRow>
-                        <TableCell colSpan={7} className="h-24 text-center">
-                          {t('noModelsFound')}
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-
-              {totalPages > 1 && (
-                <div className="flex items-center justify-end space-x-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setCurrentPage((prev) => Math.max(prev - 1, 1))
-                    }
-                    disabled={currentPage === 1}
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                    <span className="sr-only">{t('previousPage')}</span>
-                  </Button>
-                  <div className="text-sm">
-                    {t('page', { current: currentPage, total: totalPages })}
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                    }
-                    disabled={currentPage === totalPages}
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                    <span className="sr-only">{t('nextPage')}</span>
-                  </Button>
-                </div>
+            <span
+              className={cn(
+                'absolute top-2 left-2 rounded-full px-2 py-0.5 text-xs font-medium shadow-sm',
+                STATUS_STYLES[row.status]?.badge
               )}
-            </>
+            >
+              {statusLabel(row.status)}
+            </span>
           </div>
-        </CardContent>
-      </Card>
-    </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5 p-3">
+            <div className="truncate text-sm font-semibold">
+              {row.modelName}
+            </div>
+            <div className="text-muted-foreground truncate text-xs">
+              {row.categoryName} ·{' '}
+              {t('inStockCount', { count: row.inStockCount })}
+            </div>
+            <div className="mt-1 text-base font-bold tabular">
+              {f.currency(row.price)}
+            </div>
+          </div>
+        </div>
+      )}
+      renderMobileItem={(row) => (
+        <div className="flex items-center gap-3">
+          <ModelThumb model={row} className="size-11" />
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-medium">{row.modelName}</div>
+            <div className="text-muted-foreground truncate text-xs">
+              {row.categoryName} ·{' '}
+              {t('inStockCount', { count: row.inStockCount })}
+            </div>
+          </div>
+          <div className="flex flex-col items-end gap-1">
+            <span className="text-sm font-semibold tabular">
+              {f.currency(row.price)}
+            </span>
+            <span
+              className={cn(
+                'rounded-full px-2 py-0.5 text-xs font-medium',
+                STATUS_STYLES[row.status]?.badge
+              )}
+            >
+              {statusLabel(row.status)}
+            </span>
+          </div>
+        </div>
+      )}
+      renderDetail={(row, ctx) => (
+        <DetailPanel>
+          <DetailHeader
+            overline={t('overline')}
+            title={row.modelName}
+            subtitle={row.categoryName}
+            onClose={ctx.close}
+            onNext={ctx.next}
+            onPrevious={ctx.previous}
+            actions={
+              onEdit && (
+                <IconAction label={t('edit')} onClick={() => onEdit(row)}>
+                  <Pencil />
+                </IconAction>
+              )
+            }
+          />
+          <DetailStats
+            items={[
+              { label: t('products'), value: f.number(row.productCount) },
+              { label: t('inStock'), value: f.number(row.inStockCount) },
+              { label: t('assigned'), value: f.number(row.assignedCount) },
+              { label: t('sold'), value: f.number(row.soldCount) }
+            ]}
+          />
+          <DetailDivider />
+          <DetailBody>
+            {row.photoUrl?.value ? (
+              <img
+                src={cloudinaryThumb(row.photoUrl.value, 640)}
+                alt={row.modelName}
+                loading="lazy"
+                decoding="async"
+                className="bg-muted mb-3 h-44 w-full rounded-lg object-cover"
+              />
+            ) : (
+              <div className="bg-muted text-muted-foreground mb-3 flex h-24 w-full flex-col items-center justify-center gap-1 rounded-lg text-xs">
+                <ImageOff className="size-5" />
+                {t('noPhoto')}
+              </div>
+            )}
+            <DetailSection title={t('details')}>
+              <DetailField label={t('category')} value={row.categoryName} />
+              <DetailField
+                label={t('suggestedPrice')}
+                value={f.currency(row.price)}
+              />
+              <DetailField
+                label={t('stockValue')}
+                value={f.currency(row.stockValue)}
+              />
+              {row.description?.value && (
+                <DetailField
+                  label={t('description')}
+                  value={row.description.value}
+                />
+              )}
+            </DetailSection>
+            <DetailSection
+              title={t('piecesByStatus')}
+              aside={<span>{t('qty')}</span>}
+            >
+              {row.productCount === 0 ? (
+                <p className="text-muted-foreground py-6 text-center text-sm">
+                  {t('noProducts')}
+                </p>
+              ) : (
+                <DetailList>
+                  <DetailListItem
+                    title={t('inStock')}
+                    subtitle={t('inStockHint')}
+                    value={f.number(row.inStockCount)}
+                  />
+                  <DetailListItem
+                    title={t('assigned')}
+                    subtitle={t('assignedHint')}
+                    value={f.number(row.assignedCount)}
+                  />
+                  <DetailListItem
+                    title={t('sold')}
+                    value={f.number(row.soldCount)}
+                  />
+                </DetailList>
+              )}
+            </DetailSection>
+          </DetailBody>
+          <DetailDivider />
+          <DetailFooter>
+            <DetailStamp
+              tone={STATUS_STYLES[row.status]?.tone ?? 'neutral'}
+              label={statusLabel(row.status)}
+            />
+            <DetailTotal
+              label={t('suggestedPrice')}
+              currency="R$"
+              value={f.amount(row.price)}
+            />
+            <DetailActions actions={rowActions(row)} />
+          </DetailFooter>
+        </DetailPanel>
+      )}
+    />
   )
 }

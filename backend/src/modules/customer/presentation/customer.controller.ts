@@ -1,3 +1,6 @@
+import { GetCustomerPageUseCase } from '@/modules/customer/application/use-cases/get-customer-page.use-case'
+import { CustomerPageQueryDto } from '@/modules/customer/application/dtos/customer-page-query.dto'
+import { CustomerPageResponseDto } from '@/modules/customer/application/dtos/customer-page-response.dto'
 import {
   Controller,
   Get,
@@ -7,7 +10,8 @@ import {
   Param,
   Patch,
   UseGuards,
-  HttpCode
+  HttpCode,
+  Query
 } from '@nestjs/common'
 import { CreateCustomerDto } from '@/modules/customer/application/dtos/create-customer.dto'
 import { CreateCustomerUseCase } from '@/modules/customer/application/use-cases/create-customer.use-case'
@@ -45,6 +49,7 @@ import {
 @Controller('customers')
 export class CustomerController {
   constructor(
+    private readonly getCustomerPageUseCase: GetCustomerPageUseCase,
     private readonly createCustomerUseCase: CreateCustomerUseCase,
     private readonly getAllCustomersUseCase: GetAllCustomerUseCase,
     private readonly getOneCustomerUseCase: GetOneCustomerUseCase,
@@ -100,6 +105,33 @@ export class CustomerController {
       'CustomerController'
     )
     return await this.getAllCustomersUseCase.execute(user)
+  }
+
+  @ApiOperation({
+    summary:
+      'Get a page of customers with purchase totals (search, filters and sorting in the database)',
+    operationId: 'getCustomersPage'
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Page returned successfully',
+    type: CustomerPageResponseDto
+  })
+  @ApiResponse({ status: 400, description: 'Invalid query' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ReadCustomerPolicy())
+  @HttpCode(200)
+  @Get('page')
+  async getPage(
+    @CurrentUser() user: UserPayload,
+    @Query() query: CustomerPageQueryDto
+  ): Promise<CustomerPageResponseDto> {
+    this.logger.log(
+      `Getting customers page - Requested by user ${user.email}`,
+      'CustomerController'
+    )
+    return await this.getCustomerPageUseCase.execute(query, user)
   }
 
   @ApiOperation({

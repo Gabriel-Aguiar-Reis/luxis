@@ -37,6 +37,17 @@
   --color-badge-text-1: var(--badge-text-1);
   --color-text-success: var(--text-success);
   --color-text-destructive: var(--text-destructive);
+  --color-kpi: var(--kpi);
+  --color-kpi-foreground: var(--kpi-foreground);
+  --color-kpi-muted: var(--kpi-muted);
+  --color-kpi-border: var(--kpi-border);
+  --color-kpi-accent: var(--kpi-accent);
+  --color-kpi-accent-foreground: var(--kpi-accent-foreground);
+  --color-kpi-accent-soft: var(--kpi-accent-soft);
+  --color-kpi-positive: var(--kpi-positive);
+  --color-kpi-negative: var(--kpi-negative);
+  --color-surface: var(--surface);
+  --color-row-active: var(--row-active);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -113,6 +124,18 @@
   --font-sans: var(--font-inter);
   --font-serif: var(--font-inter);
   --font-heading: var(--font-inter);
+  /* KPI: cartão levemente tingido do magenta do tema; destaque = --primary. */
+  --kpi: oklch(0.965 0.012 323);
+  --kpi-foreground: var(--foreground);
+  --kpi-muted: var(--muted-foreground);
+  --kpi-border: oklch(0.915 0.02 323);
+  --kpi-accent: var(--primary);
+  --kpi-accent-foreground: var(--primary-foreground);
+  --kpi-accent-soft: oklch(0.518 0.253 323.949 / 14%);
+  --kpi-positive: oklch(0.56 0.13 155);
+  --kpi-negative: var(--destructive);
+  --surface: oklch(0.985 0.002 325);
+  --row-active: oklch(0.518 0.253 323.949 / 7%);
 }
 
 .dark {
@@ -161,6 +184,19 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.542 0.034 322.5);
+  /* KPI escuro: superfície elevada tingida do magenta; destaque luminoso do
+     mesmo matiz do tema e ícone com fundo translúcido. */
+  --kpi: oklch(0.235 0.032 323);
+  --kpi-foreground: oklch(0.97 0.004 325);
+  --kpi-muted: var(--muted-foreground);
+  --kpi-border: oklch(1 0 0 / 8%);
+  --kpi-accent: oklch(0.76 0.17 322);
+  --kpi-accent-foreground: oklch(0.86 0.1 322);
+  --kpi-accent-soft: oklch(0.76 0.17 322 / 18%);
+  --kpi-positive: oklch(0.8 0.13 155);
+  --kpi-negative: var(--destructive);
+  --surface: oklch(0.18 0.012 324);
+  --row-active: oklch(0.667 0.295 322.15 / 12%);
 }
 
 @layer base {
@@ -194,5 +230,26 @@
   ),
   [data-slot="select-trigger"] {
     min-height: 2.75rem;
+  }
+}
+
+@layer utilities {
+  /* Barra de rolagem discreta para insets/popups que rolam internamente. */
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  .divider-dashed {
+    background-image: linear-gradient(
+      to right,
+      var(--border) 50%,
+      transparent 50%
+    );
+    background-size: 8px 1px;
+    background-repeat: repeat-x;
+    height: 1px;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
   }
 }

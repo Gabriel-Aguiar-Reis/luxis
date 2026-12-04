@@ -5,6 +5,37 @@ import { Customer } from '@/modules/customer/domain/entities/customer.entity'
 import { CustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer/customer.typeorm.entity'
 import { CustomerMapper } from '@/shared/infra/persistence/typeorm/customer/mappers/customer.mapper'
 import { UUID } from 'crypto'
+import { SelectQueryBuilder } from 'typeorm'
+import { CustomerPage } from '@/modules/customer/domain/repositories/customer.repository'
+import {
+  CustomerPageQueryDto,
+  CustomerSortField
+} from '@/modules/customer/application/dtos/customer-page-query.dto'
+import {
+  likeTerm,
+  parseSort
+} from '@/shared/infra/persistence/typeorm/page-helpers'
+
+// Agregados por cliente sobre vendas não canceladas (subconsultas correlacionadas).
+const VALID_SALES = (scoped: boolean) =>
+  `FROM sales sa WHERE sa.customer_id = c.id AND sa.status <> 'CANCELLED'${
+    scoped ? ' AND sa.reseller_id = :scopeReseller' : ''
+  }`
+const purchaseCountSql = (scoped: boolean) =>
+  `(SELECT COUNT(*) ${VALID_SALES(scoped)})`
+const totalSpentSql = (scoped: boolean) =>
+  `(SELECT COALESCE(SUM(sa.total_amount), 0) ${VALID_SALES(scoped)})`
+const lastPurchaseSql = (scoped: boolean) =>
+  `(SELECT MAX(sa.sale_date) ${VALID_SALES(scoped)})`
+
+/** Colunas permitidas na ordenação (lista branca; nunca texto livre). */
+const SORT_COLUMNS: Record<CustomerSortField, string> = {
+  name: 'c.name',
+  phone: 'c.phone',
+  purchaseCount: 'purchase_count',
+  totalSpent: 'total_spent',
+  lastPurchase: 'last_purchase'
+}
 import { CustomerRepository } from '@/modules/customer/domain/repositories/customer.repository'
 
 @Injectable()
@@ -13,6 +44,93 @@ export class CustomerTypeOrmRepository implements CustomerRepository {
     @InjectRepository(CustomerTypeOrmEntity)
     private readonly repository: Repository<CustomerTypeOrmEntity>
   ) {}
+  async findPage(
+    query: CustomerPageQueryDto,
+    scopeIds?: UUID[],
+    scopeResellerId?: UUID
+  ): Promise<CustomerPage> {
+    if (scopeIds && scopeIds.length === 0) return { items: [], total: 0 }
+    const scoped = !!scopeResellerId
+    const page = query.page ?? 1
+    const limit = query.limit ?? 50
+    const base = () => {
+      const qb = this.repository.createQueryBuilder('c')
+      if (scopeIds) qb.andWhere('c.id IN (:...scopeIds)', { scopeIds })
+      if (scoped) qb.setParameter('scopeReseller', scopeResellerId)
+      return this.applyFilters(qb, query, scoped)
+    }
+
+    const [sortField, sortDir] = parseSort(SORT_COLUMNS, query.sort, [
+      'name',
+      'ASC'
+    ])
+    const { entities, raw } = await base()
+      .addSelect(purchaseCountSql(scoped), 'purchase_count')
+      .addSelect(totalSpentSql(scoped), 'total_spent')
+      .addSelect(lastPurchaseSql(scoped), 'last_purchase')
+      .orderBy(SORT_COLUMNS[sortField as CustomerSortField], sortDir)
+      .addOrderBy('c.id', 'ASC')
+      .offset((page - 1) * limit)
+      .limit(limit)
+      .getRawAndEntities<{
+        purchase_count: string
+        total_spent: string
+        last_purchase: Date | string | null
+      }>()
+    const total = await base().getCount()
+
+    return {
+      items: entities.map((entity, index) => {
+        const row = raw[index]
+        return Object.assign(CustomerMapper.toDomain(entity), {
+          purchaseCount: Number(row.purchase_count),
+          totalSpent: Number(row.total_spent).toFixed(2),
+          lastPurchase: row.last_purchase
+            ? new Date(row.last_purchase).toISOString()
+            : null
+        })
+      }),
+      total
+    }
+  }
+
+  private applyFilters(
+    qb: SelectQueryBuilder<CustomerTypeOrmEntity>,
+    query: CustomerPageQueryDto,
+    scoped: boolean
+  ) {
+    const search = query.search?.trim()
+    if (search)
+      qb.andWhere('(c.name ILIKE :term OR c.phone ILIKE :term)', {
+        term: likeTerm(search)
+      })
+    if (query.minPurchases !== undefined)
+      qb.andWhere(`${purchaseCountSql(scoped)} >= :minPurchases`, {
+        minPurchases: query.minPurchases
+      })
+    if (query.maxPurchases !== undefined)
+      qb.andWhere(`${purchaseCountSql(scoped)} <= :maxPurchases`, {
+        maxPurchases: query.maxPurchases
+      })
+    if (query.minSpent !== undefined)
+      qb.andWhere(`${totalSpentSql(scoped)} >= :minSpent`, {
+        minSpent: query.minSpent
+      })
+    if (query.maxSpent !== undefined)
+      qb.andWhere(`${totalSpentSql(scoped)} <= :maxSpent`, {
+        maxSpent: query.maxSpent
+      })
+    if (query.lastPurchaseFrom)
+      qb.andWhere(`${lastPurchaseSql(scoped)} >= :lastFrom`, {
+        lastFrom: query.lastPurchaseFrom
+      })
+    if (query.lastPurchaseTo)
+      qb.andWhere(`${lastPurchaseSql(scoped)} <= :lastTo`, {
+        lastTo: query.lastPurchaseTo
+      })
+    return qb
+  }
+
   async findAllByIds(ids: UUID[]): Promise<Customer[]> {
     const entities = await this.repository.find({ where: { id: In(ids) } })
     return entities.map(CustomerMapper.toDomain)

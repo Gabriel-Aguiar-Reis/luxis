@@ -1,6 +1,7 @@
 import { GetBatchDto } from '@/modules/batch/application/dtos/get-batch.dto'
 import { GetBatchProductDto } from '@/modules/batch/application/dtos/get-batch-product.dto'
 import { Currency } from '@/shared/common/value-object/currency.vo'
+import { Batch } from '@/modules/batch/domain/entities/batch.entity'
 import { BatchRepository } from '@/modules/batch/domain/repositories/batch.repository'
 import { ModelName } from '@/modules/product-model/domain/value-objects/model-name.vo'
 import { ProductModelRepository } from '@/modules/product-model/domain/repositories/product-model.repository'
@@ -24,7 +25,11 @@ export class GetAllBatchUseCase {
   ) {}
 
   async execute(): Promise<GetBatchDto[]> {
-    const batches = await this.batchRepository.findAll()
+    return this.enrich(await this.batchRepository.findAll())
+  }
+
+  /** Monta os DTOs (fornecedor, peças e modelos) de uma lista de lotes com poucas consultas. */
+  async enrich(batches: Batch[]): Promise<GetBatchDto[]> {
     if (batches.length === 0) return []
 
     const supplierIds = [...new Set(batches.map((b) => b.supplierId))]

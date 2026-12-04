@@ -1,4 +1,12 @@
 import { paths, components } from '@/types/openapi'
+// Tipos de venda vêm dos modelos do Orval ajustados ao formato real da API
+// (valores simples). O openapi.d.ts ainda descreve value objects antigos.
+import type {
+  GetAvailableCategoryDto as ApiGetAvailableCategoryDto,
+  GetAvailableProductModelDto as ApiGetAvailableProductModelDto,
+  GetAvailableProductsToSellDto as ApiGetAvailableProductsToSellDto,
+  GetSaleProductDto as ApiGetSaleProductDto
+} from '@/api/model'
 
 // Params
 
@@ -62,7 +70,6 @@ export type GetAllProducts = paths['/products']['get']
 export type GetOneProduct = paths['/products/{id}']['get']
 export type DeleteProduct = paths['/products/{id}']['delete']
 export type UpdateProduct = paths['/products/{id}']['patch']
-export type UpdateProductStatus = paths['/products/{id}/sell']['patch']
 
 // Product-models
 
@@ -76,9 +83,9 @@ export type UpdateProductModel = paths['/product-models/{id}']['patch']
 
 // Sales
 
-export type Sale = components['schemas']['Sale']
-export type SaleStatus = components['schemas']['Sale']['status']
-export type PaymentMethod = components['schemas']['Sale']['paymentMethod']
+export type Sale = components['schemas']['GetSaleDto']
+export type SaleStatus = Sale['status']
+export type PaymentMethod = Sale['paymentMethod']
 export type GetAllSales = paths['/sales']['get']
 export type GetOneSale = paths['/sales/{id}']['get']
 export type PostSale = paths['/sales']['post']
@@ -87,15 +94,11 @@ export type UpdateSale = paths['/sales/{id}']['patch']
 export type UpdateSaleInstallmentToPaid =
   paths['/sales/{id}/installments/mark-paid']['patch']
 export type UpdateSaleStatus = paths['/sales/{id}/status']['patch']
-export type GetSaleProductDto = components['schemas']['GetSaleProductDto']
-export type GetAvailableProductsToSellDto =
-  components['schemas']['GetAvailableProductsToSellDto']
-export type GetAvailableCategoriesDto =
-  components['schemas']['GetAvailableCategoryDto'][]
-export type GetAvailableProductModelsDto =
-  components['schemas']['GetAvailableProductModelDto'][]
-export type GetAvailableProductDto =
-  components['schemas']['GetSaleProductDto'][]
+export type GetSaleProductDto = ApiGetSaleProductDto
+export type GetAvailableProductsToSellDto = ApiGetAvailableProductsToSellDto
+export type GetAvailableCategoriesDto = ApiGetAvailableCategoryDto[]
+export type GetAvailableProductModelsDto = ApiGetAvailableProductModelDto[]
+export type GetAvailableProductDto = ApiGetSaleProductDto[]
 export type ConfirmSale = paths['/sales/{id}/confirm']['patch']
 export type MarkInstallmentPaid =
   paths['/sales/{id}/installments/mark-paid']['patch']

@@ -2,6 +2,7 @@ import { NextIntlClientProvider, hasLocale } from 'next-intl'
 import { setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { SessionFeedbackListener } from '@/components/auth/session-feedback-listener'
+import { DevToolsMount } from '@/components/dev/dev-tools-mount'
 import { NetworkMessagesRegistrar } from '@/components/network-messages-registrar'
 import { routing } from '@/lib/i18n/routing'
 import { getMessages } from '@/lib/i18n/getMessages'
@@ -18,7 +19,7 @@ export default async function LocaleLayout({
     notFound()
   }
 
-  // Ensures nested Server Components (e.g. page.tsx and PageBreadcrumbHeader)
+  // Ensures nested Server Components (e.g. page.tsx)
   // resolve getTranslations()/getLocale() to this segment's locale instead of
   // silently falling back to the default locale.
   setRequestLocale(locale)
@@ -30,6 +31,7 @@ export default async function LocaleLayout({
       <NetworkMessagesRegistrar />
       <SessionFeedbackListener />
       {children}
+      <DevToolsMount />
     </NextIntlClientProvider>
   )
 }

@@ -2,6 +2,7 @@ import { ModelName } from '@/modules/product-model/domain/value-objects/model-na
 import { SerialNumber } from '@/modules/product/domain/value-objects/serial-number.vo'
 import { ApiProperty } from '@nestjs/swagger'
 import { UUID } from 'crypto'
+import { ItemStatus } from '@/shared/domain/item-decision'
 
 export class ReturnProductDto {
   @ApiProperty({
@@ -24,4 +25,19 @@ export class ReturnProductDto {
     type: SerialNumber
   })
   serialNumber: SerialNumber
+
+  @ApiProperty({
+    description: 'The decision taken on this piece',
+    enum: ItemStatus,
+    enumName: 'ItemStatus',
+    type: String
+  })
+  status: ItemStatus
+
+  @ApiProperty({
+    description: 'Why the piece was rejected or cancelled',
+    type: String,
+    nullable: true
+  })
+  reason: string | null
 }

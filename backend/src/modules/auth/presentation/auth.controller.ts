@@ -8,6 +8,7 @@ import {
   UseInterceptors,
   Headers,
   UnauthorizedException,
+  NotFoundException,
   HttpCode,
   Patch,
   Param,
@@ -50,6 +51,10 @@ import { AppConfigService } from '@/shared/config/app-config.service'
 import { CurrentUser } from '@/shared/infra/auth/decorators/current-user.decorator'
 import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
 
+// Login e senha: 5 tentativas/min por IP em produção. Em dev o login rápido
+// troca de perfil várias vezes, então AUTH_THROTTLE_LIMIT pode afrouxar.
+const authThrottleLimit = () => Number(process.env.AUTH_THROTTLE_LIMIT) || 5
+
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
@@ -79,7 +84,7 @@ export class AuthController {
   @ApiResponse({ status: 204, description: 'Login successful' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @HttpCode(204)
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle({ default: { limit: authThrottleLimit, ttl: 60_000 } })
   @Post('login')
   async login(
     @Body() dto: LoginDto,
@@ -115,19 +120,29 @@ export class AuthController {
   @ApiOperation({ summary: 'Forgot password', operationId: 'forgot-password' })
   @ApiBody({ type: RequestPasswordResetDto })
   @ApiResponse({
-    status: 201,
-    description: 'Password reset request created',
-    type: PasswordResetRequestResponseDto
+    status: 202,
+    description:
+      'Request accepted. Same answer whether or not the email exists, and the token is never returned (the admin shares the link after approving).'
   })
-  @ApiResponse({ status: 404, description: 'User not found' })
-  @HttpCode(201)
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @HttpCode(202)
+  @Throttle({ default: { limit: authThrottleLimit, ttl: 60_000 } })
   @Post('forgot-password')
   async forgotPassword(
     @Body() dto: RequestPasswordResetDto
-  ): Promise<PasswordResetRequestResponseDto> {
-    const request = await this.requestPasswordResetUseCase.execute(dto.email)
-    return request as any
+  ): Promise<{ message: string }> {
+    // Não devolve o pedido: ele traz o token de redefinição e dados pessoais.
+    // Quem pedisse em nome de outra pessoa ficaria com o token e, depois da
+    // aprovação, trocaria a senha dela. E-mail inexistente responde igual,
+    // para não revelar quem tem conta.
+    try {
+      await this.requestPasswordResetUseCase.execute(dto.email)
+    } catch (error) {
+      if (!(error instanceof NotFoundException)) throw error
+    }
+    return {
+      message:
+        'Se o e-mail estiver cadastrado, o pedido foi registrado. Aguarde a aprovação da administradora.'
+    }
   }
 
   @ApiOperation({
@@ -154,30 +169,54 @@ export class AuthController {
     summary: 'Approve password reset request (Admin only)',
     operationId: 'approve-password-reset-request'
   })
-  @ApiResponse({ status: 204, description: 'Request approved' })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Request approved; emailSent says if the person was notified by e-mail',
+    schema: {
+      type: 'object',
+      properties: { emailSent: { type: 'boolean' } },
+      required: ['emailSent']
+    }
+  })
+  @ApiResponse({ status: 400, description: 'Request is not pending' })
   @ApiResponse({ status: 404, description: 'Request not found' })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, PoliciesGuard)
   @CheckPolicies(new UpdatePasswordResetRequestPolicy())
-  @HttpCode(204)
+  @HttpCode(200)
   @Patch('password-reset-requests/:id/approve')
-  async approvePasswordResetRequest(@Param('id') id: string): Promise<void> {
-    await this.approvePasswordResetRequestUseCase.execute(id)
+  async approvePasswordResetRequest(
+    @Param('id') id: string
+  ): Promise<{ emailSent: boolean }> {
+    return await this.approvePasswordResetRequestUseCase.execute(id)
   }
 
   @ApiOperation({
     summary: 'Reject password reset request (Admin only)',
     operationId: 'reject-password-reset-request'
   })
-  @ApiResponse({ status: 204, description: 'Request rejected' })
+  @ApiResponse({
+    status: 200,
+    description:
+      'Request rejected; emailSent says if the person was notified by e-mail',
+    schema: {
+      type: 'object',
+      properties: { emailSent: { type: 'boolean' } },
+      required: ['emailSent']
+    }
+  })
+  @ApiResponse({ status: 400, description: 'Request is not pending' })
   @ApiResponse({ status: 404, description: 'Request not found' })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard, PoliciesGuard)
   @CheckPolicies(new UpdatePasswordResetRequestPolicy())
-  @HttpCode(204)
+  @HttpCode(200)
   @Patch('password-reset-requests/:id/reject')
-  async rejectPasswordResetRequest(@Param('id') id: string): Promise<void> {
-    await this.rejectPasswordResetRequestUseCase.execute(id)
+  async rejectPasswordResetRequest(
+    @Param('id') id: string
+  ): Promise<{ emailSent: boolean }> {
+    return await this.rejectPasswordResetRequestUseCase.execute(id)
   }
 
   @ApiOperation({ summary: 'Reset password', operationId: 'reset-password' })
@@ -185,7 +224,7 @@ export class AuthController {
   @ApiResponse({ status: 204, description: 'Password reset successful' })
   @ApiResponse({ status: 400, description: 'Invalid or expired token' })
   @HttpCode(204)
-  @Throttle({ default: { limit: 5, ttl: 60_000 } })
+  @Throttle({ default: { limit: authThrottleLimit, ttl: 60_000 } })
   @Post('reset-password')
   async resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
     await this.resetPasswordUseCase.execute(dto.token, dto.newPassword)

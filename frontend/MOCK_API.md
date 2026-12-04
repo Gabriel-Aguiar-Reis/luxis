@@ -35,7 +35,8 @@ A massa inicial cobre os principais fluxos do frontend:
 - lotes com produtos em estoque
 - clientes
 - vendas, confirmacao, status e parcelas pagas
-- remessas, devolucoes e transferencias
+- remessas, devolucoes e transferencias (por peca: `PATCH /{id}/items`, `/cancel`, `/status`)
+- rotas `/page` de qualquer listagem (paginacao, busca, status e ordenacao simples feitos em memoria)
 - KPIs de admin e de my-space
 - solicitacoes de reset de senha
 

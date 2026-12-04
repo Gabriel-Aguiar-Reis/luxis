@@ -30,7 +30,7 @@ export class AdminReturnKpiController {
 
   @ApiOperation({
     summary: 'Get Returns By Reseller Id',
-    operationId: 'getReturnsByResellerId'
+    operationId: 'getReturnsKpiByResellerId'
   })
   @ApiBody({ type: ParamsDto })
   @ApiResponse({

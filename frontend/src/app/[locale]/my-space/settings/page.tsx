@@ -1,14 +1,10 @@
 import { SettingsPage } from '@/components/settings/settings-page'
-import { PageBreadcrumbHeader } from '@/components/layout/page-breadcrumb-header'
-import { getTranslations } from 'next-intl/server'
+import { PageShell } from '@/components/layout/page-shell'
 
-export default async function ResellerSettingsPage() {
-  const t = await getTranslations('Settings')
-
+export default function ResellerSettingsPage() {
   return (
-    <>
-      <PageBreadcrumbHeader homeHref="/my-space" title={t('title')} />
+    <PageShell area="reseller" pageId="settings" mode="fixed">
       <SettingsPage />
-    </>
+    </PageShell>
   )
 }

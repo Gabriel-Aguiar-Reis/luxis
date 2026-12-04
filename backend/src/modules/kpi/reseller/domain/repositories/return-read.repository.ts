@@ -6,4 +6,9 @@ export abstract class ReturnReadRepository {
     resellerId: UUID,
     qParams: ParamsDto
   ): Promise<number>
+
+  abstract returnsValueMadeByResellerId(
+    resellerId: UUID,
+    qParams: ParamsDto
+  ): Promise<string>
 }

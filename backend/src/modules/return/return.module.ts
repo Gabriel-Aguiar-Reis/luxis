@@ -1,8 +1,9 @@
+import { GetReturnPageUseCase } from '@/modules/return/application/use-cases/get-return-page.use-case'
 import { CreateReturnUseCase } from '@/modules/return/application/use-cases/create-return.use-case'
 import { DeleteReturnUseCase } from '@/modules/return/application/use-cases/delete-return.use-case'
 import { GetAllReturnUseCase } from '@/modules/return/application/use-cases/get-all-return.use-case'
 import { GetOneReturnUseCase } from '@/modules/return/application/use-cases/get-one-return.use-case'
-import { UpdateReturnUseCase } from '@/modules/return/application/use-cases/update-return.use-case'
+import { DecideReturnItemsUseCase } from '@/modules/return/application/use-cases/decide-return-items.use-case'
 import { UpdateReturnStatusUseCase } from '@/modules/return/application/use-cases/update-return-status.use-case'
 import { ReturnController } from '@/modules/return/presentation/return.controller'
 import { ReturnTypeOrmRepository } from '@/shared/infra/persistence/typeorm/return/return.typeorm.repository'
@@ -12,6 +13,9 @@ import { ReturnConfirmedHandler } from '@/modules/inventory/application/handlers
 import { EventDispatcher } from '@/shared/events/event-dispatcher'
 import { InventoryService } from '@/modules/inventory/application/services/inventory.service'
 import { TypeOrmModule } from '@nestjs/typeorm'
+import { ReturnItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return-item.typeorm.entity'
+import { ReturnContestationTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return-contestation.typeorm.entity'
+import { ReturnContestationsService } from '@/modules/return/application/services/return-contestations.service'
 import { ReturnTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return.typeorm.entity'
 import { AppConfigService } from '@/shared/config/app-config.service'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
@@ -31,6 +35,8 @@ import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product
   imports: [
     TypeOrmModule.forFeature([
       ReturnTypeOrmEntity,
+      ReturnItemTypeOrmEntity,
+      ReturnContestationTypeOrmEntity,
       InventoryTypeOrmEntity,
       UserTypeOrmEntity,
       ProductTypeOrmEntity,
@@ -44,8 +50,10 @@ import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product
     AppConfigService,
     CreateReturnUseCase,
     GetAllReturnUseCase,
+    GetReturnPageUseCase,
     GetOneReturnUseCase,
-    UpdateReturnUseCase,
+    DecideReturnItemsUseCase,
+    ReturnContestationsService,
     DeleteReturnUseCase,
     UpdateReturnStatusUseCase,
     GetReturnsByResellerIdUseCase,

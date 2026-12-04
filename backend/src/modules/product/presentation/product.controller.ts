@@ -1,4 +1,7 @@
 import { DeleteProductUseCase } from '@/modules/product/application/use-cases/delete-product.use-case'
+import { GetProductsPageUseCase } from '@/modules/product/application/use-cases/get-products-page.use-case'
+import { ProductPageQueryDto } from '@/modules/product/application/dtos/product-page-query.dto'
+import { ProductPageResponseDto } from '@/modules/product/application/dtos/product-page-response.dto'
 import { GetAllProductUseCase } from '@/modules/product/application/use-cases/get-all-product.use-case'
 import { GetOneProductUseCase } from '@/modules/product/application/use-cases/get-one-product.use-case'
 import { UpdateProductUseCase } from '@/modules/product/application/use-cases/update-product.use-case'
@@ -12,6 +15,13 @@ import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interfa
 import { DeleteProductPolicy } from '@/shared/infra/auth/policies/product/delete-product.policy'
 import { ReadProductPolicy } from '@/shared/infra/auth/policies/product/read-product.policy'
 import { UpdateProductPolicy } from '@/shared/infra/auth/policies/product/update-product.policy'
+import { GetProductHoldersUseCase } from '@/modules/product/application/use-cases/get-product-holders.use-case'
+import {
+  ProductHolderDto,
+  ProductHoldersQueryDto
+} from '@/modules/product/application/dtos/product-holders.dto'
+import { GetProductsSummaryUseCase } from '@/modules/product/application/use-cases/get-products-summary.use-case'
+import { ProductSummaryRowDto } from '@/modules/product/application/dtos/product-summary.dto'
 import {
   Controller,
   Body,
@@ -20,7 +30,8 @@ import {
   Get,
   Delete,
   UseGuards,
-  HttpCode
+  HttpCode,
+  Query
 } from '@nestjs/common'
 import { UUID } from 'crypto'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
@@ -43,6 +54,9 @@ export class ProductController {
   constructor(
     private readonly updateProductUseCase: UpdateProductUseCase,
     private readonly getAllProductUseCase: GetAllProductUseCase,
+    private readonly getProductsPageUseCase: GetProductsPageUseCase,
+    private readonly getProductsSummaryUseCase: GetProductsSummaryUseCase,
+    private readonly getProductHoldersUseCase: GetProductHoldersUseCase,
     private readonly getOneProductUseCase: GetOneProductUseCase,
     private readonly deleteProductUseCase: DeleteProductUseCase,
     private readonly getAvailableProductsUseCase: GetAvailableProductsUseCase,
@@ -67,6 +81,74 @@ export class ProductController {
     )
     const products = await this.getAllProductUseCase.execute(user)
     return ProductResponseMapper.toDtoList(products)
+  }
+
+  @ApiOperation({
+    summary:
+      'Get a page of products (search, filters and sorting in the database)',
+    operationId: 'getProductsPage'
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Page of products returned successfully',
+    type: ProductPageResponseDto
+  })
+  @ApiResponse({ status: 400, description: 'Invalid query' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ReadProductPolicy())
+  @HttpCode(200)
+  @Get('page')
+  async getPage(
+    @CurrentUser() user: UserPayload,
+    @Query() query: ProductPageQueryDto
+  ): Promise<ProductPageResponseDto> {
+    this.logger.log(
+      `Getting products page - Requested by user ${user.email}`,
+      'ProductController'
+    )
+    const page = await this.getProductsPageUseCase.execute(query, user)
+    return {
+      items: ProductResponseMapper.toDtoList(page.items),
+      total: page.total,
+      page: query.page ?? 1,
+      limit: query.limit ?? 50,
+      statusCounts: page.statusCounts,
+      totals: page.totals
+    }
+  }
+
+  @ApiOperation({
+    summary:
+      'Count and sums of products per model and status (database aggregate)',
+    operationId: 'getProductsSummary'
+  })
+  @ApiResponse({ status: 200, type: [ProductSummaryRowDto] })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ReadProductPolicy())
+  @HttpCode(200)
+  @Get('summary')
+  async getSummary(@CurrentUser() user: UserPayload) {
+    return this.getProductsSummaryUseCase.execute(user)
+  }
+
+  @ApiOperation({
+    summary: 'Who holds each of the given products (admin and assistant)',
+    operationId: 'getProductHolders'
+  })
+  @ApiResponse({ status: 200, type: [ProductHolderDto] })
+  @ApiResponse({ status: 400, description: 'Invalid query' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ReadProductPolicy())
+  @HttpCode(200)
+  @Get('holders')
+  async getHolders(
+    @CurrentUser() user: UserPayload,
+    @Query() query: ProductHoldersQueryDto
+  ) {
+    return this.getProductHoldersUseCase.execute(query.ids, user)
   }
 
   @ApiOperation({

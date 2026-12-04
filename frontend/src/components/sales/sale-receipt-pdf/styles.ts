@@ -1,142 +1,155 @@
 import { StyleSheet } from '@react-pdf/renderer'
 
+// Paleta do comprovante (impresso: tons sóbrios, um único destaque).
+const ACCENT = '#8a0a96'
+const INK = '#1e293b'
+const MUTED = '#64748b'
+const LINE = '#e2e8f0'
+const SOFT = '#f8fafc'
+
 const styles = StyleSheet.create({
   page: {
-    padding: 40,
-    fontSize: 11,
+    paddingBottom: 56,
+    fontSize: 10.5,
+    color: INK,
     backgroundColor: '#ffffff'
   },
-  header: {
-    marginBottom: 20,
-    paddingBottom: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0'
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 6,
-    color: '#1e293b'
-  },
-  subtitle: {
-    fontSize: 10,
-    color: '#64748b',
-    marginTop: 4
-  },
-  infoGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    marginTop: 15,
-    gap: 15
-  },
-  infoCard: {
-    width: '47%',
-    marginBottom: 10
-  },
-  infoLabel: {
-    fontSize: 10,
-    fontWeight: 'bold',
-    color: '#475569',
-    marginBottom: 4
-  },
-  infoValue: {
-    fontSize: 11,
-    color: '#1e293b'
-  },
-  infoSubValue: {
-    fontSize: 9,
-    color: '#64748b',
-    marginTop: 2
-  },
-  separator: {
-    height: 1,
-    backgroundColor: '#e2e8f0',
-    marginVertical: 15
-  },
-  installmentsInfo: {
-    marginTop: 10,
-    padding: 10,
-    backgroundColor: '#f8fafc',
-    borderRadius: 4
-  },
-  installmentRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 5
-  },
-  productsSection: {
-    marginTop: 10
-  },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: 'bold',
-    marginBottom: 10,
-    color: '#1e293b'
-  },
-  productsList: {
-    borderWidth: 1,
-    borderColor: '#e2e8f0',
-    borderRadius: 4
-  },
-  productItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 10
-  },
-  productItemBorder: {
-    borderBottomWidth: 1,
-    borderBottomColor: '#e2e8f0'
-  },
-  productInfo: {
-    flex: 1
-  },
-  productName: {
-    fontSize: 11,
-    fontWeight: 'bold',
-    color: '#1e293b',
-    marginBottom: 3
-  },
-  productSerial: {
-    fontSize: 9,
-    color: '#64748b'
-  },
-  productPrice: {
-    fontSize: 11,
-    fontWeight: 'bold',
-    color: '#1e293b'
-  },
-  totalSection: {
-    marginTop: 20,
-    padding: 15,
-    backgroundColor: '#f1f5f9',
-    borderRadius: 4,
+  band: {
+    backgroundColor: ACCENT,
+    paddingHorizontal: 40,
+    paddingVertical: 22,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center'
   },
-  totalLabel: {
-    fontSize: 14,
+  brand: {
+    fontSize: 24,
     fontWeight: 'bold',
-    color: '#1e293b'
+    color: '#ffffff',
+    letterSpacing: 4
   },
-  totalValue: {
-    fontSize: 18,
+  bandRight: { alignItems: 'flex-end' },
+  bandTitle: { fontSize: 13, fontWeight: 'bold', color: '#ffffff' },
+  bandMeta: { fontSize: 9, color: '#f3d9f6', marginTop: 3 },
+  body: { paddingHorizontal: 40, paddingTop: 22 },
+  infoGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10
+  },
+  infoCard: {
+    width: '48.5%',
+    backgroundColor: SOFT,
+    borderWidth: 1,
+    borderColor: LINE,
+    borderRadius: 6,
+    padding: 10
+  },
+  infoLabel: {
+    fontSize: 8,
     fontWeight: 'bold',
-    color: '#1e293b'
+    color: MUTED,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+    marginBottom: 4
+  },
+  infoValue: { fontSize: 11, fontWeight: 'bold', color: INK },
+  infoSubValue: { fontSize: 9, color: MUTED, marginTop: 2 },
+  sectionTitle: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: INK,
+    marginTop: 22,
+    marginBottom: 8
+  },
+  table: {
+    borderWidth: 1,
+    borderColor: LINE,
+    borderRadius: 6,
+    overflow: 'hidden'
+  },
+  tableHead: {
+    flexDirection: 'row',
+    backgroundColor: SOFT,
+    borderBottomWidth: 1,
+    borderBottomColor: LINE,
+    paddingVertical: 6,
+    paddingHorizontal: 10
+  },
+  th: {
+    fontSize: 8,
+    fontWeight: 'bold',
+    color: MUTED,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8
+  },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 8,
+    paddingHorizontal: 10
+  },
+  rowBorder: { borderBottomWidth: 1, borderBottomColor: LINE },
+  colIndex: { width: 24, color: MUTED, fontSize: 9 },
+  colName: { flex: 1 },
+  colSerial: { width: 130, fontSize: 9, color: MUTED },
+  colPrice: { width: 80, textAlign: 'right', fontWeight: 'bold' },
+  productName: { fontSize: 10.5, fontWeight: 'bold' },
+  installmentRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 6,
+    paddingHorizontal: 10
+  },
+  totals: {
+    marginTop: 18,
+    marginLeft: 'auto',
+    width: '55%'
+  },
+  totalLine: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 4,
+    fontSize: 10,
+    color: MUTED
+  },
+  totalBox: {
+    marginTop: 6,
+    backgroundColor: ACCENT,
+    borderRadius: 6,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center'
+  },
+  totalLabel: { fontSize: 11, fontWeight: 'bold', color: '#ffffff' },
+  totalValue: { fontSize: 16, fontWeight: 'bold', color: '#ffffff' },
+  thanks: {
+    marginTop: 28,
+    textAlign: 'center',
+    fontSize: 11,
+    fontWeight: 'bold',
+    color: ACCENT
+  },
+  note: {
+    marginTop: 4,
+    textAlign: 'center',
+    fontSize: 8.5,
+    color: MUTED
   },
   footer: {
-    marginTop: 30,
-    paddingTop: 15,
+    position: 'absolute',
+    bottom: 24,
+    left: 40,
+    right: 40,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     borderTopWidth: 1,
-    borderTopColor: '#e2e8f0',
-    textAlign: 'center'
+    borderTopColor: LINE,
+    paddingTop: 8
   },
-  footerText: {
-    fontSize: 9,
-    color: '#94a3b8',
-    marginBottom: 3
-  }
+  footerText: { fontSize: 8, color: MUTED }
 })
 
 export default styles

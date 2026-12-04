@@ -1,3 +1,4 @@
+import { moneyString } from '@/shared/common/utils/money.helper'
 import { ParamsWithMandatoryPeriodDto } from '@/shared/common/dtos/params-with-mandatory-period.dto'
 import { Repository } from 'typeorm'
 import { ReturnTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return.typeorm.entity'
@@ -26,9 +27,11 @@ export async function returnsInPeriod(
       'return.id as "id"',
       'user.id as "resellerId"',
       `CONCAT(user.name, ' ', user.surname) as "resellerName"`,
-      'return.product_ids as "productIds"'
+      `COALESCE((SELECT array_agg(ri.product_id) FROM return_items ri WHERE ri.return_id = return.id AND ri.status NOT IN ('REJECTED', 'CANCELLED')), ARRAY[]::uuid[]) as "productIds"`
     ])
-  const filteredReturns = baseWhere(qb, qParams, 'return.created_at')
+  const filteredReturns = baseWhere(qb, qParams, 'return.created_at').andWhere(
+    "return.status NOT IN ('REJECTED', 'CANCELLED')"
+  )
 
   const resReturns = await filteredReturns.getRawMany<{
     id: UUID
@@ -62,7 +65,8 @@ export async function returnsInPeriod(
       'product.id as "productId"',
       'productModel.id as "productModelId"',
       'productModel.name as "productModelName"',
-      'product.serial_number as "serialNumber"'
+      'product.serial_number as "serialNumber"',
+      'product.sale_price as "salePrice"'
     ])
     .getRawMany<ReturnProduct>()
 
@@ -76,7 +80,8 @@ export async function returnsInPeriod(
         productId: product.productId,
         productModelId: product.productModelId,
         productModelName: product.productModelName,
-        serialNumber: product.serialNumber
+        serialNumber: product.serialNumber,
+        salePrice: moneyString(product.salePrice) ?? '0.00'
       }
     })
 

@@ -1,14 +1,10 @@
 import { CustomersPage } from '@/components/customers/customers-page'
-import { PageBreadcrumbHeader } from '@/components/layout/page-breadcrumb-header'
-import { getTranslations } from 'next-intl/server'
+import { PageShell } from '@/components/layout/page-shell'
 
-export default async function ResellerCustomersPage() {
-  const t = await getTranslations('Customers')
-
+export default function ResellerCustomersPage() {
   return (
-    <>
-      <PageBreadcrumbHeader homeHref="/my-space" title={t('title')} />
+    <PageShell area="reseller" pageId="customers" helpTopic="customers">
       <CustomersPage />
-    </>
+    </PageShell>
   )
 }

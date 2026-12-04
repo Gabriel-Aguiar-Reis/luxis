@@ -1,18 +1,29 @@
-import { IsDate, IsNotEmpty, IsOptional, IsUUID } from 'class-validator'
+import {
+  ArrayMaxSize,
+  ArrayNotEmpty,
+  ArrayUnique,
+  IsArray,
+  IsDate,
+  IsOptional,
+  IsUUID
+} from 'class-validator'
 import { UUID } from 'crypto'
 import { ApiProperty } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 
 export class CreateOwnershipTransferDto {
   @ApiProperty({
-    description: 'The ID of the product',
-    example: '123e4567-e89b-12d3-a456-426614174000',
-    type: String,
+    description: 'The IDs of the products to transfer (one or more)',
+    type: [String],
+    example: ['123e4567-e89b-12d3-a456-426614174000'],
     required: true
   })
-  @IsUUID()
-  @IsNotEmpty()
-  productId: UUID
+  @IsArray()
+  @ArrayNotEmpty()
+  @ArrayMaxSize(100)
+  @ArrayUnique()
+  @IsUUID('all', { each: true })
+  productIds: UUID[]
 
   @ApiProperty({
     description: 'The ID of the from reseller',
@@ -31,7 +42,6 @@ export class CreateOwnershipTransferDto {
     required: true
   })
   @IsUUID()
-  @IsNotEmpty()
   toResellerId: UUID
 
   @ApiProperty({
@@ -44,4 +54,14 @@ export class CreateOwnershipTransferDto {
   @IsDate()
   @IsOptional()
   transferDate?: Date
+
+  @ApiProperty({
+    description:
+      'A finished transfer this one corrects (the pieces go back to who gave them)',
+    type: String,
+    required: false
+  })
+  @IsUUID()
+  @IsOptional()
+  correctsId?: UUID
 }

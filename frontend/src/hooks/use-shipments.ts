@@ -1,19 +1,28 @@
 import {
   useGetAllShipments as useGetAllShipmentsRaw,
+  useGetShipmentsPage as useGetShipmentsPageRaw,
+  useGetLogisticsSummary as useGetLogisticsSummaryRaw,
   useUpdateShipment as useUpdateShipmentRaw,
   useDeleteShipment as useDeleteShipmentRaw,
   useCreateShipment as useCreateShipmentRaw,
   useUpdateShipmentStatus as useUpdateShipmentStatusRaw
 } from '@/api/shipments/shipments'
 import type {
+  GetShipmentsPageParams,
+  ShipmentPageResponseDto,
   GetShipmentDto,
   UpdateShipmentDto as OrvalUpdateShipmentDto,
   UpdateStatusShipmentDto as OrvalUpdateShipmentStatusDto,
   CreateShipmentDto as OrvalCreateShipmentDto
 } from '@/api/model'
+import type {
+  ReturnsSummaryData,
+  ShipmentsSummaryData,
+  TransfersSummaryData
+} from '@/lib/kpi/summary-metrics'
 import { queryKeys } from '@/lib/query-keys'
 import { unwrapResponse } from '@/lib/unwrap-response'
-import { QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, QueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
@@ -26,6 +35,26 @@ export type ShipmentStatus = GetShipmentDto['status']
 
 export type UpdateShipmentResponse = GetShipmentDto
 export type CreateShipmentResponse = GetShipmentDto
+
+/** Uma página (busca, filtros e ordenação no banco). */
+export function useShipmentsPage(
+  params: GetShipmentsPageParams,
+  enabled = true
+) {
+  const result = useGetShipmentsPageRaw(params, {
+    query: {
+      enabled,
+      // Sob a chave do recurso: toda invalidação recarrega as páginas.
+      queryKey: [...queryKeys.shipments.all(), 'page', params],
+      placeholderData: keepPreviousData,
+      staleTime: 30 * 1000
+    }
+  })
+  return {
+    ...result,
+    data: unwrapResponse<ShipmentPageResponseDto>(result.data)
+  }
+}
 
 export function useGetShipments() {
   const result = useGetAllShipmentsRaw({
@@ -175,4 +204,26 @@ export function useUpdateShipmentStatus(queryClient: QueryClient) {
     mutateAsync: ({ id, dto }: { id: string; dto: UpdateShipmentStatusDto }) =>
       mutation.mutateAsync({ id, data: dto })
   }
+}
+
+type LogisticsSummaryData = {
+  shipments: ShipmentsSummaryData
+  returns: ReturnsSummaryData
+  transfers: TransfersSummaryData
+}
+
+/**
+ * Romaneios, devoluções e transferências agregados no banco, para os KPIs de
+ * logística. Sob a chave de estoque: toda mutação desses três recursos já a
+ * invalida.
+ */
+export function useLogisticsSummary(enabled = true) {
+  const result = useGetLogisticsSummaryRaw({
+    query: {
+      enabled,
+      queryKey: [...queryKeys.inventory.all(), 'logistics-summary'],
+      staleTime: 60 * 1000
+    }
+  })
+  return { ...result, data: unwrapResponse<LogisticsSummaryData>(result.data) }
 }

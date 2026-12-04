@@ -1,14 +1,10 @@
-import { getTranslations } from 'next-intl/server'
 import { HelpPage } from '@/components/help/help-page'
-import { PageBreadcrumbHeader } from '@/components/layout/page-breadcrumb-header'
+import { PageShell } from '@/components/layout/page-shell'
 
-export default async function ResellerHelpPage() {
-  const t = await getTranslations('Help')
-
+export default function ResellerHelpPage() {
   return (
-    <>
-      <PageBreadcrumbHeader homeHref="/my-space" title={t('title')} />
+    <PageShell area="reseller" pageId="help" mode="scroll">
       <HelpPage area="reseller" />
-    </>
+    </PageShell>
   )
 }

@@ -1,10 +1,15 @@
+import { GetOwnershipTransferPageUseCase } from '@/modules/ownership-transfer/application/use-cases/get-ownership-transfer-page.use-case'
+import { OwnershipTransferPageQueryDto } from '@/modules/ownership-transfer/application/dtos/ownership-transfer-page-query.dto'
+import { OwnershipTransferPageResponseDto } from '@/modules/ownership-transfer/application/dtos/ownership-transfer-page-response.dto'
 import { CreateOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/create-ownership-transfer.use-case'
 import { DeleteOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/delete-ownership-transfer.use-case'
 import { GetAllOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/get-all-ownership-transfer.use-case'
 import { GetOneOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/get-one-ownership-transfer.use-case'
-import { UpdateOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/update-ownership-transfer.use-case'
+import { DecideOwnershipTransferItemsUseCase } from '@/modules/ownership-transfer/application/use-cases/decide-ownership-transfer-items.use-case'
+import { DecideItemsDto } from '@/shared/application/dtos/item-decisions.dto'
+import { ItemDecisionInput } from '@/shared/domain/decide-items'
+import { ItemStatus } from '@/shared/domain/item-decision'
 import { CreateOwnershipTransferDto } from '@/modules/ownership-transfer/application/dtos/create-ownership-transfer.dto'
-import { UpdateOwnershipTransferDto } from '@/modules/ownership-transfer/application/dtos/update-ownership-transfer.dto'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
 import {
   Controller,
@@ -15,7 +20,8 @@ import {
   Param,
   Patch,
   UseGuards,
-  HttpCode
+  HttpCode,
+  Query
 } from '@nestjs/common'
 import { UUID } from 'crypto'
 import { UpdateStatusOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/update-status-ownership-transfer.use-case'
@@ -46,8 +52,9 @@ import { UpdateOwnershipTransferStatusDto } from '@/modules/ownership-transfer/a
 @Controller('ownership-transfers')
 export class OwnershipTransferController {
   constructor(
+    private readonly getOwnershipTransferPageUseCase: GetOwnershipTransferPageUseCase,
     private readonly createOwnershipTransferUseCase: CreateOwnershipTransferUseCase,
-    private readonly updateOwnershipTransferUseCase: UpdateOwnershipTransferUseCase,
+    private readonly decideOwnershipTransferItemsUseCase: DecideOwnershipTransferItemsUseCase,
     private readonly getAllOwnershipTransferUseCase: GetAllOwnershipTransferUseCase,
     private readonly getOneOwnershipTransferUseCase: GetOneOwnershipTransferUseCase,
     private readonly deleteOwnershipTransferUseCase: DeleteOwnershipTransferUseCase,
@@ -80,6 +87,33 @@ export class OwnershipTransferController {
   }
 
   @ApiOperation({
+    summary:
+      'Get a page of ownership transfers (search, filters and sorting in the database)',
+    operationId: 'getOwnershipTransfersPage'
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Page returned successfully',
+    type: OwnershipTransferPageResponseDto
+  })
+  @ApiResponse({ status: 400, description: 'Invalid query' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ReadOwnershipTransferPolicy())
+  @HttpCode(200)
+  @Get('page')
+  async getPage(
+    @CurrentUser() user: UserPayload,
+    @Query() query: OwnershipTransferPageQueryDto
+  ): Promise<OwnershipTransferPageResponseDto> {
+    this.logger.log(
+      `Getting ownership-transfers page - Requested by user ${user.email}`,
+      'OwnershipTransferController'
+    )
+    return await this.getOwnershipTransferPageUseCase.execute(query, user)
+  }
+
+  @ApiOperation({
     summary: 'Get a specific ownership transfer',
     operationId: 'getOneOwnershipTransfer'
   })
@@ -100,7 +134,8 @@ export class OwnershipTransferController {
       `Getting ownership transfer ${id} - Requested by user ${user.email}`,
       'OwnershipTransferController'
     )
-    return await this.getOneOwnershipTransferUseCase.execute(id, user)
+    const transfer = await this.getOneOwnershipTransferUseCase.execute(id, user)
+    return (await this.getAllOwnershipTransferUseCase.enrich([transfer]))[0]
   }
 
   @ApiOperation({
@@ -130,31 +165,68 @@ export class OwnershipTransferController {
   }
 
   @ApiOperation({
-    summary: 'Update a ownership transfer',
-    operationId: 'updateOwnershipTransfer'
+    summary:
+      'Accept, reject or cancel pieces of a transfer (rules depend on who asks)',
+    operationId: 'decideOwnershipTransferItems'
   })
   @ApiParam({ name: 'id', description: 'Ownership transfer ID' })
-  @ApiBody({ type: UpdateOwnershipTransferDto })
+  @ApiBody({ type: DecideItemsDto })
   @ApiResponse({
     status: 200,
-    description: 'Ownership transfer updated successfully',
+    description: 'Decisions applied',
     type: OwnershipTransferWithSerialDto
   })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 400, description: 'Invalid decision' })
   @ApiResponse({ status: 403, description: 'Access denied' })
-  @CheckPolicies(new UpdateOwnershipTransferPolicy())
+  @ApiResponse({ status: 404, description: 'Ownership transfer not found' })
+  @CheckPolicies(new ReadOwnershipTransferPolicy())
   @HttpCode(200)
-  @Patch(':id')
-  async update(
+  @Patch(':id/items')
+  async decideItems(
     @Param('id') id: UUID,
-    @Body() dto: UpdateOwnershipTransferDto,
+    @Body() dto: DecideItemsDto,
     @CurrentUser() user: UserPayload
   ) {
     this.logger.warn(
-      `Updating ownership transfer ${id} - Requested by user ${user.email}`,
+      `Deciding items of ownership transfer ${id} - Requested by user ${user.email}`,
       'OwnershipTransferController'
     )
-    return await this.updateOwnershipTransferUseCase.execute(id, dto)
+    const transfer = await this.decideOwnershipTransferItemsUseCase.execute(
+      id,
+      dto.decisions as unknown as ItemDecisionInput[],
+      user
+    )
+    return (await this.getAllOwnershipTransferUseCase.enrich([transfer]))[0]
+  }
+
+  @ApiOperation({
+    summary: 'Cancel the whole transfer (its creator or an admin)',
+    operationId: 'cancelOwnershipTransfer'
+  })
+  @ApiParam({ name: 'id', description: 'Ownership transfer ID' })
+  @ApiResponse({
+    status: 200,
+    description: 'Transfer cancelled',
+    type: OwnershipTransferWithSerialDto
+  })
+  @ApiResponse({ status: 400, description: 'Nothing left to cancel' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @ApiResponse({ status: 404, description: 'Ownership transfer not found' })
+  @CheckPolicies(new ReadOwnershipTransferPolicy())
+  @HttpCode(200)
+  @Patch(':id/cancel')
+  async cancel(@Param('id') id: UUID, @CurrentUser() user: UserPayload) {
+    this.logger.warn(
+      `Cancelling ownership transfer ${id} - Requested by user ${user.email}`,
+      'OwnershipTransferController'
+    )
+    const transfer =
+      await this.decideOwnershipTransferItemsUseCase.executeForAll(
+        id,
+        ItemStatus.CANCELLED,
+        user
+      )
+    return (await this.getAllOwnershipTransferUseCase.enrich([transfer]))[0]
   }
 
   @ApiOperation({
@@ -165,7 +237,8 @@ export class OwnershipTransferController {
   @ApiBody({ type: UpdateOwnershipTransferStatusDto })
   @ApiResponse({
     status: 200,
-    description: 'Ownership transfer updated successfully'
+    description: 'Ownership transfer updated successfully',
+    type: OwnershipTransferWithSerialDto
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
@@ -181,11 +254,12 @@ export class OwnershipTransferController {
       `Updating status of ownership transfer ${id} to ${dto.status} - Requested by user ${user.email}`,
       'OwnershipTransferController'
     )
-    return await this.updateStatusOwnershipTransferUseCase.execute(
+    const transfer = await this.updateStatusOwnershipTransferUseCase.execute(
       id,
       dto,
       user
     )
+    return (await this.getAllOwnershipTransferUseCase.enrich([transfer]))[0]
   }
 
   @ApiOperation({

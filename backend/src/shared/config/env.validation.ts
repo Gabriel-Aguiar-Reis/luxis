@@ -14,6 +14,7 @@ export const envSchema = z.object({
   CORS_ORIGINS: z.string().optional(),
   THROTTLE_TTL: z.string().transform(Number).optional(),
   THROTTLE_LIMIT: z.string().transform(Number).optional(),
+  AUTH_THROTTLE_LIMIT: z.string().transform(Number).optional(),
   CACHE_TTL: z.string().transform(Number).optional(),
   CACHE_MAX: z.string().transform(Number).optional(),
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
@@ -23,6 +24,7 @@ export const envSchema = z.object({
   DB_PORT: z.string().transform(Number).optional(),
   DB_USER: z.string().optional(),
   DB_PASSWORD: z.string().optional(),
+  DB_SYNCHRONIZE: z.enum(['true', 'false']).optional(),
   DB_NAME: z.string().optional(),
   SUPERUSER_NAME: z.string().optional(),
   SUPERUSER_SURNAME: z.string().optional(),
@@ -35,6 +37,8 @@ export const envSchema = z.object({
   EMAIL_PORT: z.string().transform(Number).optional(),
   EMAIL_RESET_PASSWORD_URL: z.string().url().optional(),
   MAILERSEND_API_KEY: z.string().optional(),
+  MAILERSEND_API_URL: z.string().url().optional(),
+  CLOUDINARY_UPLOAD_PREFIX: z.string().url().optional(),
   EMAIL_FROM: z.string().optional()
 })
 

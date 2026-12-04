@@ -19,14 +19,15 @@ import type {
   GetOwnershipTransfersInPeriod200,
   GetOwnershipTransfersReceivedByResellerId200,
   GetOwnershipTransfersGivenByResellerId200,
-  GetReturnsByResellerId200,
+  GetReturnsKpiByResellerId200,
   GetTotalReturnsByResellerId200,
   GetReturnsByReseller200,
   GetTotalReturnsByReseller200,
   MonthlySalesDto,
   InventoryProductModelDto,
   SellingProductDto,
-  ProductInInventoryDto
+  ProductInInventoryDto,
+  ReturnsValueDto
 } from '@/api/model'
 
 import {
@@ -63,7 +64,7 @@ import {
 } from '@/api/admins-kpis-ownership-transfers/admins-kpis-ownership-transfers'
 
 import {
-  useGetReturnsByResellerId as useGetReturnsByResellerIdRaw,
+  useGetReturnsKpiByResellerId as useGetReturnsByResellerIdRaw,
   useGetTotalReturnsByResellerId as useGetTotalReturnsByResellerIdRaw,
   useGetReturnsByReseller as useGetReturnsByResellerRaw,
   useGetTotalReturnsByReseller as useGetTotalReturnsByResellerRaw,
@@ -71,6 +72,7 @@ import {
   useGetTotalReturnsInPeriod as useGetTotalReturnsInPeriodRaw
 } from '@/api/admins-kpis-returns/admins-kpis-returns'
 
+import { resellerReturnKpiGetReturnsValueMadeByReseller } from '@/api/reseller-kpis-returns/reseller-kpis-returns'
 import { resellerSaleKpiGetMonthlySales } from '@/api/reseller-kpis-sales/reseller-kpis-sales'
 import { resellerSaleKpiGetAverageTicket } from '@/api/reseller-kpis-sales/reseller-kpis-sales'
 import { resellerInventoryKpiGetCurrentInventory } from '@/api/reseller-kpis-inventory/reseller-kpis-inventory'
@@ -429,7 +431,7 @@ export function useReturnsByResellerId(id: string) {
   })
   return {
     ...result,
-    data: unwrapResponse<GetReturnsByResellerId200>(result.data)
+    data: unwrapResponse<GetReturnsKpiByResellerId200>(result.data)
   }
 }
 
@@ -573,6 +575,25 @@ export function useLongestTimeInInventory(params?: ParamsDto) {
           params ?? {}
         )
       return unwrapResponse<ProductInInventoryDto[]>(result) ?? []
+    },
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000
+  })
+}
+
+/** Valor (R$) das peças devolvidas pela revendedora no período. */
+export function useReturnsValue(
+  params?: ParamsDto,
+  options?: { enabled?: boolean }
+) {
+  return useQuery<ReturnsValueDto>({
+    enabled: options?.enabled ?? true,
+    queryKey: queryKeys.kpis.mySpace.returnValue(params),
+    queryFn: async () => {
+      const result = await resellerReturnKpiGetReturnsValueMadeByReseller(
+        params ?? {}
+      )
+      return unwrapResponse<ReturnsValueDto>(result) ?? { totalValue: '0.00' }
     },
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000

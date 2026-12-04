@@ -1,3 +1,4 @@
+import { GetCustomerPageUseCase } from '@/modules/customer/application/use-cases/get-customer-page.use-case'
 import { CustomerController } from '@/modules/customer/presentation/customer.controller'
 import { CreateCustomerUseCase } from '@/modules/customer/application/use-cases/create-customer.use-case'
 import { GetAllCustomerUseCase } from '@/modules/customer/application/use-cases/get-all-customer.use-case'
@@ -34,6 +35,7 @@ import { CustomerTransferredHandler } from '@/modules/customer-portfolio/applica
     AppConfigService,
     CreateCustomerUseCase,
     GetAllCustomerUseCase,
+    GetCustomerPageUseCase,
     GetOneCustomerUseCase,
     UpdateCustomerUseCase,
     DeleteCustomerUseCase,

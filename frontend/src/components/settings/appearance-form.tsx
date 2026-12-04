@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { useTheme } from '@/components/theme-provider'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
@@ -15,7 +15,7 @@ import {
   FormLabel,
   FormMessage
 } from '@/components/ui/form'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { toast } from 'sonner'
 import { Palette, Sun, Moon, Monitor } from 'lucide-react'
@@ -26,8 +26,17 @@ const appearanceFormSchema = z.object({
 
 type AppearanceFormValues = z.infer<typeof appearanceFormSchema>
 
+const subscribeNoop = () => () => {}
+
 export function AppearanceForm() {
   const { setTheme, theme } = useTheme()
+  // O tema salvo só existe no navegador: no servidor e na hidratação nenhuma
+  // opção vem marcada, senão o HTML do servidor não bate com o do cliente.
+  const hydrated = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false
+  )
   const form = useForm<AppearanceFormValues>({
     resolver: zodResolver(appearanceFormSchema),
     mode: 'onBlur',
@@ -48,17 +57,15 @@ export function AppearanceForm() {
 
   return (
     <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(handleSubmit)}
-        className="mx-4 space-y-6"
-      >
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-4">
         <Card>
-          <CardContent className="pt-6">
-            <div className="mb-6 flex items-center gap-2">
-              <Palette className="text-primary h-5 w-5" />
-              <h3 className="text-lg font-medium">Tema</h3>
-            </div>
-
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Palette className="text-primary size-4" />
+              Tema
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
             <FormField
               control={form.control}
               name="theme"
@@ -70,7 +77,7 @@ export function AppearanceForm() {
                   <FormControl>
                     <RadioGroup
                       onValueChange={field.onChange}
-                      defaultValue={field.value}
+                      value={hydrated ? field.value : ''}
                       className="grid grid-cols-1 gap-4 sm:grid-cols-3"
                     >
                       <FormItem>

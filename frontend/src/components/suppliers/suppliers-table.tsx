@@ -1,189 +1,327 @@
-import { Button } from '@/components/ui/button'
+'use client'
+
+import { useMemo } from 'react'
+import { PackagePlus, Pencil, Phone, Store, Trash2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import type { Supplier } from '@/lib/api-types'
+import type { BatchSummary } from '@/hooks/use-batches'
+import { formatBrPhone } from '@/lib/format-phone'
+import { useFormatters } from '@/lib/use-formatters'
+import { useRouter } from '@/lib/i18n/navigation'
 import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent
-} from '@/components/ui/card'
+  type DataTableAction,
+  DataTable
+} from '@/components/data-table/data-table'
+import { createDataTableColumnHelper } from '@/components/data-table/features'
 import {
-  Table,
-  TableHeader,
-  TableRow,
-  TableHead,
-  TableBody,
-  TableCell
-} from '@/components/ui/table'
-import { Supplier } from '@/lib/api-types'
-import { PhoneNumberUtil } from 'google-libphonenumber'
-import { Pencil, Trash2, ChevronLeft, ChevronRight } from 'lucide-react'
-import { useState } from 'react'
-import { Input } from '@/components/ui/input'
+  DetailActions,
+  DetailBody,
+  DetailDivider,
+  DetailFooter,
+  DetailHeader,
+  DetailList,
+  DetailListItem,
+  DetailPanel,
+  DetailSection,
+  DetailStats,
+  DetailTotal,
+  IconAction
+} from '@/components/data-table/detail-panel'
+import { useRegisterCommandRecords } from '@/components/layout/command-menu'
+
+export type SupplierRow = Supplier & {
+  phoneLabel: string
+  batchCount: number
+  itemCount: number
+  totalCost: number
+  lastArrival: string | null
+  batches: BatchSummary[]
+}
 
 type SuppliersTableProps = {
   suppliers: Supplier[]
+  batches: BatchSummary[]
+  isLoading?: boolean
+  emptyState?: React.ReactNode
   onEdit?: (supplier: Supplier) => void
   onDelete?: (supplier: Supplier) => void
-  phoneUtil: PhoneNumberUtil
-  onCreate?: () => void
-  suppliersPerPage?: number
 }
+
+const helper = createDataTableColumnHelper<SupplierRow>()
 
 export function SuppliersTable({
   suppliers,
+  batches,
+  isLoading,
+  emptyState,
   onEdit,
-  onDelete,
-  phoneUtil,
-  suppliersPerPage = 10
+  onDelete
 }: SuppliersTableProps) {
-  const [search, setSearch] = useState('')
-  const [currentPage, setCurrentPage] = useState(1)
+  const t = useTranslations('SuppliersTable')
+  const f = useFormatters()
+  const router = useRouter()
 
-  // Filtra fornecedores por nome ou telefone
-  const filteredSuppliers = suppliers.filter((supplier) => {
-    const name = supplier.name.value?.toLowerCase() || ''
-    const phone = supplier.phone.value?.toLowerCase() || ''
-    const searchTerm = search.toLowerCase()
-    return name.includes(searchTerm) || phone.includes(searchTerm)
-  })
+  const rows = useMemo<SupplierRow[]>(
+    () =>
+      suppliers.map((supplier) => {
+        const own = batches
+          .filter((batch) => batch.supplierId === supplier.id)
+          .sort((a, b) => b.arrivalDate.localeCompare(a.arrivalDate))
+        return {
+          ...supplier,
+          phoneLabel: formatBrPhone(supplier.phone.value),
+          batchCount: own.length,
+          itemCount: own.reduce((acc, batch) => acc + batch.totalItems, 0),
+          totalCost: own.reduce(
+            (acc, batch) => acc + Number(batch.totalCost),
+            0
+          ),
+          lastArrival: own[0]?.arrivalDate ?? null,
+          batches: own
+        }
+      }),
+    [suppliers, batches]
+  )
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredSuppliers.length / suppliersPerPage)
+  useRegisterCommandRecords(
+    rows.length
+      ? {
+          label: t('records'),
+          icon: Store,
+          records: rows.map((row) => ({
+            id: row.id,
+            label: row.name.value,
+            description: row.phoneLabel
+          }))
+        }
+      : null
   )
-  const paginatedSuppliers = filteredSuppliers.slice(
-    (currentPage - 1) * suppliersPerPage,
-    currentPage * suppliersPerPage
+
+  const columns = useMemo(
+    () =>
+      helper.columns([
+        helper.accessor((row) => row.name.value, {
+          id: 'name',
+          header: t('name'),
+          size: 260,
+          meta: { label: t('name') },
+          cell: ({ row }) => (
+            <span className="flex items-center gap-2.5">
+              <span className="bg-primary/10 text-primary flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
+                {row.original.name.value.slice(0, 1).toUpperCase()}
+              </span>
+              <span className="truncate font-medium">
+                {row.original.name.value}
+              </span>
+            </span>
+          )
+        }),
+        helper.accessor('phoneLabel', {
+          header: t('phone'),
+          size: 170,
+          meta: { label: t('phone') },
+          cell: ({ getValue }) => (
+            <span className="text-muted-foreground tabular">{getValue()}</span>
+          )
+        }),
+        helper.accessor('batchCount', {
+          header: t('batches'),
+          size: 110,
+          meta: {
+            label: t('batches'),
+            align: 'end',
+            export: { format: 'integer' },
+            filter: { variant: 'range' },
+            footerSum: true,
+            format: (v) => f.number(v)
+          }
+        }),
+        helper.accessor('itemCount', {
+          header: t('items'),
+          size: 110,
+          meta: {
+            label: t('items'),
+            align: 'end',
+            export: { format: 'integer' },
+            footerSum: true,
+            format: (v) => f.number(v)
+          }
+        }),
+        helper.accessor('totalCost', {
+          header: t('totalCost'),
+          size: 160,
+          meta: {
+            label: t('totalCost'),
+            align: 'end',
+            export: { format: 'currency' },
+            filter: { variant: 'range', format: f.currencyCompact },
+            footerSum: true,
+            format: f.currency
+          },
+          cell: ({ getValue }) => (
+            <span className="font-medium">{f.currency(getValue())}</span>
+          )
+        }),
+        helper.accessor('lastArrival', {
+          header: t('lastArrival'),
+          size: 150,
+          sortFn: 'datetime',
+          sortUndefined: 'last',
+          meta: {
+            label: t('lastArrival'),
+            export: { format: 'date' },
+            filter: { variant: 'date' },
+            format: (v) => f.date(v as string)
+          },
+          cell: ({ getValue }) => (
+            <span className="text-muted-foreground">{f.date(getValue())}</span>
+          )
+        })
+      ]),
+    [t, f]
   )
-  const emptyRows = suppliersPerPage - paginatedSuppliers.length
+
+  const rowActions = (row: SupplierRow): DataTableAction[] => [
+    {
+      id: 'batch',
+      label: t('registerBatch'),
+      icon: PackagePlus,
+      primary: true,
+      onSelect: () => router.push('/home/batches/create')
+    },
+    {
+      id: 'call',
+      label: t('call'),
+      icon: Phone,
+      onSelect: () => window.open(`tel:${row.phone.value}`)
+    },
+    ...(onEdit
+      ? [
+          {
+            id: 'edit',
+            label: t('edit'),
+            icon: Pencil,
+            onSelect: () => onEdit(row)
+          }
+        ]
+      : []),
+    ...(onDelete
+      ? [
+          {
+            id: 'delete',
+            label: t('delete'),
+            icon: Trash2,
+            destructive: true,
+            separator: true,
+            disabled: row.batchCount > 0,
+            onSelect: () => onDelete(row)
+          }
+        ]
+      : [])
+  ]
 
   return (
-    <div className="flex flex-col gap-4">
-      <Card>
-        <CardHeader className="pb-3">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <CardTitle className="text-lg sm:text-xl">
-              Gerenciamento de Fornecedores
-            </CardTitle>
-          </div>
-          <CardDescription>
-            Visualize, crie, edite e exclua fornecedores do catálogo
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="mb-4 flex w-full">
-            <Input
-              placeholder="Pesquisar por nome ou telefone..."
-              value={search}
-              onChange={(e) => {
-                setSearch(e.target.value)
-                setCurrentPage(1)
-              }}
-              className="w-full"
-            />
-          </div>
-          <div className="overflow-x-auto rounded-md border">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="min-w-[200px]">Nome</TableHead>
-                  <TableHead className="min-w-[150px]">Telefone</TableHead>
-                  <TableHead className="min-w-[100px] text-right">
-                    Ações
-                  </TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {paginatedSuppliers.length > 0 ? (
-                  <>
-                    {paginatedSuppliers.map((supplier) => (
-                      <TableRow key={supplier.id}>
-                        <TableCell>{supplier.name.value}</TableCell>
-                        <TableCell>
-                          {phoneUtil.formatInOriginalFormat(
-                            phoneUtil.parseAndKeepRawInput(
-                              supplier.phone.value,
-                              'BR'
-                            )
-                          )}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex justify-end space-x-2">
-                            {onEdit && (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                aria-label="Editar"
-                                onClick={() => onEdit(supplier)}
-                              >
-                                <Pencil className="h-4 w-4" />
-                              </Button>
-                            )}
-                            {onDelete && (
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                aria-label="Excluir"
-                                onClick={() => onDelete(supplier)}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                    {Array.from({ length: emptyRows > 0 ? emptyRows : 0 }).map(
-                      (_, idx) => (
-                        <TableRow key={`empty-${idx}`}>
-                          <TableCell colSpan={3} style={{ height: 57 }} />
-                        </TableRow>
-                      )
-                    )}
-                  </>
-                ) : (
-                  <TableRow>
-                    <TableCell colSpan={3} className="h-24 text-center">
-                      Nenhum fornecedor encontrado
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-          {totalPages > 1 && (
-            <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row sm:justify-end">
-              <div className="text-sm">
-                Página {currentPage} de {totalPages}
-              </div>
-              <div className="flex items-center space-x-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.max(prev - 1, 1))
-                  }
-                  disabled={currentPage === 1}
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  <span className="sr-only">Página anterior</span>
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                  }
-                  disabled={currentPage === totalPages}
-                >
-                  <ChevronRight className="h-4 w-4" />
-                  <span className="sr-only">Próxima página</span>
-                </Button>
-              </div>
+    <DataTable
+      data={rows}
+      columns={columns}
+      getRowId={(row) => row.id}
+      storageKey="admin-suppliers"
+      exportFileName={t('exportFileName')}
+      isLoading={isLoading}
+      emptyState={emptyState}
+      searchPlaceholder={t('search')}
+      initialSorting={[{ id: 'name', desc: false }]}
+      rowActions={rowActions}
+      detailLabel={(row) => row.name.value}
+      renderMobileItem={(row) => (
+        <div className="flex items-center gap-3">
+          <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
+            {row.name.value.slice(0, 1).toUpperCase()}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-medium">{row.name.value}</div>
+            <div className="text-muted-foreground text-xs tabular">
+              {row.phoneLabel}
             </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+          </div>
+          <div className="text-right">
+            <div className="text-sm font-semibold tabular">
+              {f.currency(row.totalCost)}
+            </div>
+            <div className="text-muted-foreground text-xs">
+              {t('batchCount', { count: row.batchCount })}
+            </div>
+          </div>
+        </div>
+      )}
+      renderDetail={(row, ctx) => (
+        <DetailPanel>
+          <DetailHeader
+            overline={t('overline')}
+            title={row.name.value}
+            subtitle={row.phoneLabel}
+            onClose={ctx.close}
+            onNext={ctx.next}
+            onPrevious={ctx.previous}
+            actions={
+              onEdit && (
+                <IconAction label={t('edit')} onClick={() => onEdit(row)}>
+                  <Pencil />
+                </IconAction>
+              )
+            }
+          />
+          <DetailStats
+            items={[
+              { label: t('batches'), value: f.number(row.batchCount) },
+              { label: t('items'), value: f.number(row.itemCount) },
+              { label: t('lastArrival'), value: f.dateShort(row.lastArrival) },
+              { label: t('since'), value: f.relative(row.lastArrival) }
+            ]}
+          />
+          <DetailDivider />
+          <DetailBody>
+            <DetailSection
+              title={t('recentBatches')}
+              aside={
+                <>
+                  <span>{t('items')}</span>
+                  <span>{t('cost')}</span>
+                </>
+              }
+            >
+              {row.batches.length === 0 ? (
+                <p className="text-muted-foreground py-6 text-center text-sm">
+                  {t('noBatches')}
+                </p>
+              ) : (
+                <DetailList>
+                  {row.batches.map((batch) => (
+                    <DetailListItem
+                      key={batch.id}
+                      title={f.date(batch.arrivalDate)}
+                      subtitle={t('modelsInBatch', {
+                        count: batch.modelCount
+                      })}
+                      quantity={batch.totalItems}
+                      value={f.currency(batch.totalCost)}
+                    />
+                  ))}
+                </DetailList>
+              )}
+            </DetailSection>
+          </DetailBody>
+          <DetailDivider />
+          <DetailFooter>
+            <DetailTotal
+              label={t('totalInvested')}
+              currency="R$"
+              value={f.amount(row.totalCost)}
+            />
+            <DetailActions actions={rowActions(row)} />
+          </DetailFooter>
+        </DetailPanel>
+      )}
+    />
   )
 }

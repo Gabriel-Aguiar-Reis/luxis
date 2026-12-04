@@ -6,7 +6,7 @@ import { PasswordHash } from '@/modules/user/domain/value-objects/password-hash.
 import { PhoneNumber } from '@/modules/user/domain/value-objects/phone-number.vo'
 import { Residence } from '@/modules/user/domain/value-objects/residence.vo'
 import { UUID } from 'crypto'
-import { ApiProperty } from '@nestjs/swagger'
+import { ApiHideProperty, ApiProperty } from '@nestjs/swagger'
 
 export class User {
   @ApiProperty({
@@ -44,11 +44,8 @@ export class User {
   })
   public email: Email
 
-  @ApiProperty({
-    description: 'The hashed password of the user',
-    example: '$2b$10$abcdefghijklmnopqrstuvwxyz',
-    type: String
-  })
+  /** Nunca sai em respostas da API: ver `toJSON`. */
+  @ApiHideProperty()
   public passwordHash: PasswordHash
 
   @ApiProperty({
@@ -105,5 +102,11 @@ export class User {
     this.role = role
     this.residence = residence
     this.status = status
+  }
+
+  /** O hash da senha nunca é serializado (respostas da API, logs). */
+  toJSON() {
+    const { passwordHash: _passwordHash, ...safe } = this
+    return safe
   }
 }

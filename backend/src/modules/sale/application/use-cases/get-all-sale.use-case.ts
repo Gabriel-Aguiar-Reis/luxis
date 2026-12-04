@@ -4,6 +4,7 @@ import { ProductModelRepository } from '@/modules/product-model/domain/repositor
 import { ProductRepository } from '@/modules/product/domain/repositories/product.repository'
 import { GetSaleDto } from '@/modules/sale/application/dtos/get-sale.dto'
 import { SaleResponseMapper } from '@/modules/sale/application/mappers/sale-response.mapper'
+import { Sale } from '@/modules/sale/domain/entities/sale.entity'
 import { SaleRepository } from '@/modules/sale/domain/repositories/sale.repository'
 import { Role } from '@/modules/user/domain/enums/user-role.enum'
 import { UserRepository } from '@/modules/user/domain/repositories/user.repository'
@@ -32,7 +33,11 @@ export class GetAllSaleUseCase {
       user.role === Role.RESELLER
         ? await this.saleRepository.findByResellerId(user.id)
         : await this.saleRepository.findAll()
+    return this.enrich(sales)
+  }
 
+  /** Junta cliente, revendedora e peças (com modelo e categoria) às vendas. */
+  async enrich(sales: Sale[]): Promise<GetSaleDto[]> {
     const customerIds = [
       ...new Set(sales.map((s) => s.customerId).filter(Boolean))
     ]

@@ -8,6 +8,25 @@ import { UserMapper } from '@/shared/infra/persistence/typeorm/user/mappers/user
 import { Role } from '@/modules/user/domain/enums/user-role.enum'
 import { UserStatus } from '@/modules/user/domain/enums/user-status.enum'
 import { UUID } from 'crypto'
+import { SelectQueryBuilder } from 'typeorm'
+import { UserPage } from '@/modules/user/domain/repositories/user.repository'
+import {
+  UserPageQueryDto,
+  UserSortField
+} from '@/modules/user/application/dtos/user-page-query.dto'
+import {
+  likeTerm,
+  runPage
+} from '@/shared/infra/persistence/typeorm/page-helpers'
+
+/** Colunas permitidas na ordenação (lista branca; nunca texto livre). */
+const SORT_COLUMNS: Record<UserSortField, string> = {
+  fullName: "CONCAT(u.name, ' ', u.surname)",
+  email: 'u.email',
+  phone: 'u.phone',
+  role: 'u.role',
+  status: 'u.status'
+}
 import { Email } from '@/shared/common/value-object/email.vo'
 
 @Injectable()
@@ -16,6 +35,34 @@ export class UserTypeOrmRepository implements UserRepository {
     @InjectRepository(UserTypeOrmEntity)
     private readonly repository: Repository<UserTypeOrmEntity>
   ) {}
+
+  async findPage(query: UserPageQueryDto): Promise<UserPage> {
+    const base = () =>
+      this.applyFilters(this.repository.createQueryBuilder('u'), query)
+    return runPage({
+      base,
+      alias: 'u',
+      sortColumns: SORT_COLUMNS,
+      defaultSort: ['fullName', 'ASC'],
+      query,
+      toDomain: (entities) => entities.map(UserMapper.toDomain)
+    })
+  }
+
+  private applyFilters(
+    qb: SelectQueryBuilder<UserTypeOrmEntity>,
+    query: UserPageQueryDto
+  ) {
+    const search = query.search?.trim()
+    if (search)
+      qb.andWhere(
+        "(CONCAT(u.name, ' ', u.surname) ILIKE :term OR u.email ILIKE :term OR u.phone ILIKE :term)",
+        { term: likeTerm(search) }
+      )
+    if (query.role?.length)
+      qb.andWhere('u.role IN (:...roles)', { roles: query.role })
+    return qb
+  }
 
   async findAll(): Promise<User[]> {
     const entities = await this.repository.find({

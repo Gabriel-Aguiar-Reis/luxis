@@ -32,7 +32,9 @@
           }
         ],
         "summary": "Get all batches",
-        "tags": ["Batches"]
+        "tags": [
+          "Batches"
+        ]
       },
       "post": {
         "operationId": "createBatch",
@@ -71,7 +73,138 @@
           }
         ],
         "summary": "Create a new batch",
-        "tags": ["Batches"]
+        "tags": [
+          "Batches"
+        ]
+      }
+    },
+    "/batches/page": {
+      "get": {
+        "operationId": "getBatchesPage",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Busca pelo nome do fornecedor.",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Ordenação \"campo:asc|desc\". Campos: arrivalDate, supplierName, totalItems, totalCost.",
+            "schema": {
+              "example": "arrivalDate:desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "arrivalFrom",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "arrivalTo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchPageResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List batches, paginated (search, sort and filters in the database)",
+        "tags": [
+          "Batches"
+        ]
+      }
+    },
+    "/batches/summary": {
+      "get": {
+        "operationId": "getBatchesSummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BatchSummaryDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List all batches without their pieces (totals aggregated in the database)",
+        "tags": [
+          "Batches"
+        ]
       }
     },
     "/batches/{id}": {
@@ -115,7 +248,9 @@
           }
         ],
         "summary": "Get a specific batch",
-        "tags": ["Batches"]
+        "tags": [
+          "Batches"
+        ]
       },
       "delete": {
         "operationId": "deleteBatch",
@@ -147,7 +282,9 @@
           }
         ],
         "summary": "Delete a batch",
-        "tags": ["Batches"]
+        "tags": [
+          "Batches"
+        ]
       }
     },
     "/categories": {
@@ -181,7 +318,9 @@
           }
         ],
         "summary": "Get all categories",
-        "tags": ["Categories"]
+        "tags": [
+          "Categories"
+        ]
       },
       "post": {
         "operationId": "createCategory",
@@ -220,7 +359,9 @@
           }
         ],
         "summary": "Create a new category",
-        "tags": ["Categories"]
+        "tags": [
+          "Categories"
+        ]
       }
     },
     "/categories/{id}": {
@@ -264,7 +405,9 @@
           }
         ],
         "summary": "Get a specific category",
-        "tags": ["Categories"]
+        "tags": [
+          "Categories"
+        ]
       },
       "patch": {
         "operationId": "updateCategory",
@@ -313,7 +456,9 @@
           }
         ],
         "summary": "Update a category",
-        "tags": ["Categories"]
+        "tags": [
+          "Categories"
+        ]
       },
       "delete": {
         "operationId": "deleteCategory",
@@ -352,7 +497,9 @@
           }
         ],
         "summary": "Delete a category",
-        "tags": ["Categories"]
+        "tags": [
+          "Categories"
+        ]
       }
     },
     "/categories/{id}/status": {
@@ -403,7 +550,9 @@
           }
         ],
         "summary": "Update the status of a category",
-        "tags": ["Categories"]
+        "tags": [
+          "Categories"
+        ]
       }
     },
     "/ownership-transfers": {
@@ -437,7 +586,9 @@
           }
         ],
         "summary": "Get all ownership transfers",
-        "tags": ["Ownership Transfers"]
+        "tags": [
+          "Ownership Transfers"
+        ]
       },
       "post": {
         "operationId": "createOwnershipTransfer",
@@ -476,7 +627,148 @@
           }
         ],
         "summary": "Create a new ownership transfer",
-        "tags": ["Ownership Transfers"]
+        "tags": [
+          "Ownership Transfers"
+        ]
+      }
+    },
+    "/ownership-transfers/page": {
+      "get": {
+        "operationId": "getOwnershipTransfersPage",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Busca por número de série, modelo ou nome das revendedoras.",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Ordenação \"campo:asc|desc\". Campos: transferDate, status, fromResellerName, toResellerName.",
+            "schema": {
+              "example": "transferDate:desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "PENDING",
+                  "APPROVED",
+                  "PARTIALLY_ACCEPTED",
+                  "REJECTED",
+                  "FINISHED",
+                  "CANCELLED"
+                ]
+              }
+            }
+          },
+          {
+            "name": "fromResellerId",
+            "required": false,
+            "in": "query",
+            "description": "Ids de revendedoras.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "toResellerId",
+            "required": false,
+            "in": "query",
+            "description": "Ids de revendedoras.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "transferredFrom",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "transferredTo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnershipTransferPageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a page of ownership transfers (search, filters and sorting in the database)",
+        "tags": [
+          "Ownership Transfers"
+        ]
       }
     },
     "/ownership-transfers/{id}": {
@@ -520,56 +812,9 @@
           }
         ],
         "summary": "Get a specific ownership transfer",
-        "tags": ["Ownership Transfers"]
-      },
-      "patch": {
-        "operationId": "updateOwnershipTransfer",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "Ownership transfer ID",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateOwnershipTransferDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Ownership transfer updated successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/OwnershipTransferWithSerialDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Access denied"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Update a ownership transfer",
-        "tags": ["Ownership Transfers"]
+        "tags": [
+          "Ownership Transfers"
+        ]
       },
       "delete": {
         "operationId": "deleteOwnershipTransfer",
@@ -601,7 +846,111 @@
           }
         ],
         "summary": "Delete a ownership transfer",
-        "tags": ["Ownership Transfers"]
+        "tags": [
+          "Ownership Transfers"
+        ]
+      }
+    },
+    "/ownership-transfers/{id}/items": {
+      "patch": {
+        "operationId": "decideOwnershipTransferItems",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Ownership transfer ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideItemsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decisions applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnershipTransferWithSerialDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid decision"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Ownership transfer not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept, reject or cancel pieces of a transfer (rules depend on who asks)",
+        "tags": [
+          "Ownership Transfers"
+        ]
+      }
+    },
+    "/ownership-transfers/{id}/cancel": {
+      "patch": {
+        "operationId": "cancelOwnershipTransfer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Ownership transfer ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Transfer cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnershipTransferWithSerialDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Nothing left to cancel"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Ownership transfer not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel the whole transfer (its creator or an admin)",
+        "tags": [
+          "Ownership Transfers"
+        ]
       }
     },
     "/ownership-transfers/{id}/status": {
@@ -630,7 +979,14 @@
         },
         "responses": {
           "200": {
-            "description": "Ownership transfer updated successfully"
+            "description": "Ownership transfer updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnershipTransferWithSerialDto"
+                }
+              }
+            }
           },
           "401": {
             "description": "Unauthorized"
@@ -645,7 +1001,9 @@
           }
         ],
         "summary": "Update the status of a ownership transfer",
-        "tags": ["Ownership Transfers"]
+        "tags": [
+          "Ownership Transfers"
+        ]
       }
     },
     "/products": {
@@ -679,7 +1037,266 @@
           }
         ],
         "summary": "Get all products",
-        "tags": ["Products"]
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/products/page": {
+      "get": {
+        "operationId": "getProductsPage",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Busca por número de série ou nome do modelo.",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Ordenação \"campo:asc|desc\". Campos: serialNumber, status, unitCost, salePrice, modelName, arrivalDate.",
+            "schema": {
+              "example": "serialNumber:asc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Um ou mais status (separados por vírgula).",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "IN_STOCK",
+                  "ASSIGNED",
+                  "SOLD"
+                ]
+              }
+            }
+          },
+          {
+            "name": "modelId",
+            "required": false,
+            "in": "query",
+            "description": "Ids de modelos.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "categoryId",
+            "required": false,
+            "in": "query",
+            "description": "Ids de categorias.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "supplierId",
+            "required": false,
+            "in": "query",
+            "description": "Ids de fornecedores.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "minPrice",
+            "required": false,
+            "in": "query",
+            "description": "Preço de venda mínimo.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxPrice",
+            "required": false,
+            "in": "query",
+            "description": "Preço de venda máximo.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "arrivedFrom",
+            "required": false,
+            "in": "query",
+            "description": "Chegada do lote a partir de.",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "arrivedTo",
+            "required": false,
+            "in": "query",
+            "description": "Chegada do lote até.",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of products returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductPageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a page of products (search, filters and sorting in the database)",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/products/summary": {
+      "get": {
+        "operationId": "getProductsSummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductSummaryRowDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Count and sums of products per model and status (database aggregate)",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/products/holders": {
+      "get": {
+        "operationId": "getProductHolders",
+        "parameters": [
+          {
+            "name": "ids",
+            "required": true,
+            "in": "query",
+            "description": "Ids das peças (até 200, as da página que está na tela).",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductHolderDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Who holds each of the given products (admin and assistant)",
+        "tags": [
+          "Products"
+        ]
       }
     },
     "/products/available/in-stock": {
@@ -713,7 +1330,9 @@
           }
         ],
         "summary": "Get available products (IN_STOCK)",
-        "tags": ["Products"]
+        "tags": [
+          "Products"
+        ]
       }
     },
     "/products/{id}": {
@@ -757,7 +1376,9 @@
           }
         ],
         "summary": "Get a specific product",
-        "tags": ["Products"]
+        "tags": [
+          "Products"
+        ]
       },
       "patch": {
         "operationId": "updateProduct",
@@ -806,7 +1427,9 @@
           }
         ],
         "summary": "Update a product",
-        "tags": ["Products"]
+        "tags": [
+          "Products"
+        ]
       },
       "delete": {
         "operationId": "deleteProduct",
@@ -838,41 +1461,9 @@
           }
         ],
         "summary": "Delete a product",
-        "tags": ["Products"]
-      }
-    },
-    "/products/{id}/sell": {
-      "patch": {
-        "operationId": "sellProduct",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "Product ID",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Product sold successfully"
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Access denied"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Sell a product",
-        "tags": ["Products"]
+        "tags": [
+          "Products"
+        ]
       }
     },
     "/product-models/cloudinary-signature": {
@@ -896,7 +1487,9 @@
           }
         ],
         "summary": "Get Cloudinary upload signature",
-        "tags": ["Product Models"]
+        "tags": [
+          "Product Models"
+        ]
       }
     },
     "/product-models": {
@@ -930,7 +1523,9 @@
           }
         ],
         "summary": "Get all product models",
-        "tags": ["Product Models"]
+        "tags": [
+          "Product Models"
+        ]
       },
       "post": {
         "operationId": "createProductModel",
@@ -969,7 +1564,9 @@
           }
         ],
         "summary": "Create a new product model",
-        "tags": ["Product Models"]
+        "tags": [
+          "Product Models"
+        ]
       }
     },
     "/product-models/{id}": {
@@ -1013,7 +1610,9 @@
           }
         ],
         "summary": "Get a specific product model",
-        "tags": ["Product Models"]
+        "tags": [
+          "Product Models"
+        ]
       },
       "patch": {
         "operationId": "updateProductModel",
@@ -1062,7 +1661,9 @@
           }
         ],
         "summary": "Update a product model",
-        "tags": ["Product Models"]
+        "tags": [
+          "Product Models"
+        ]
       },
       "delete": {
         "operationId": "deleteProductModel",
@@ -1094,7 +1695,9 @@
           }
         ],
         "summary": "Delete a product model",
-        "tags": ["Product Models"]
+        "tags": [
+          "Product Models"
+        ]
       }
     },
     "/sales/{id}/confirm": {
@@ -1122,7 +1725,9 @@
           }
         ],
         "summary": "Confirm a sale",
-        "tags": ["Sales"]
+        "tags": [
+          "Sales"
+        ]
       }
     },
     "/sales": {
@@ -1156,7 +1761,9 @@
           }
         ],
         "summary": "Get all sales",
-        "tags": ["Sales"]
+        "tags": [
+          "Sales"
+        ]
       },
       "post": {
         "operationId": "createSale",
@@ -1195,7 +1802,250 @@
           }
         ],
         "summary": "Create a new sale",
-        "tags": ["Sales"]
+        "tags": [
+          "Sales"
+        ]
+      }
+    },
+    "/sales/summary": {
+      "get": {
+        "operationId": "getSalesSummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleSummaryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sales aggregated by month, status and reseller (for KPIs)",
+        "tags": [
+          "Sales"
+        ]
+      }
+    },
+    "/sales/customer-facts": {
+      "get": {
+        "operationId": "getCustomerPurchaseFacts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerPurchaseFactsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Purchase facts per customer and buyers per month (for KPIs)",
+        "tags": [
+          "Sales"
+        ]
+      }
+    },
+    "/sales/page": {
+      "get": {
+        "operationId": "getSalesPage",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Busca por nome do cliente ou da revendedora.",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Ordenação \"campo:asc|desc\". Campos: saleDate, totalAmount, status, paymentMethod, customerName, resellerName.",
+            "schema": {
+              "example": "saleDate:desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "PENDING",
+                  "CONFIRMED",
+                  "CANCELLED",
+                  "INSTALLMENTS_PENDING",
+                  "INSTALLMENTS_PAID",
+                  "INSTALLMENTS_OVERDUE"
+                ]
+              }
+            }
+          },
+          {
+            "name": "paymentMethod",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "CASH",
+                  "PIX",
+                  "DEBIT",
+                  "CREDIT",
+                  "EXCHANGE"
+                ]
+              }
+            }
+          },
+          {
+            "name": "resellerId",
+            "required": false,
+            "in": "query",
+            "description": "Ids de revendedoras.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "customerId",
+            "required": false,
+            "in": "query",
+            "description": "Ids de clientes.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "minTotal",
+            "required": false,
+            "in": "query",
+            "description": "Total mínimo.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxTotal",
+            "required": false,
+            "in": "query",
+            "description": "Total máximo.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "soldFrom",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "soldTo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of sales returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalePageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a page of sales (search, filters and sorting in the database)",
+        "tags": [
+          "Sales"
+        ]
       }
     },
     "/sales/available-products": {
@@ -1226,7 +2076,9 @@
           }
         ],
         "summary": "Get available products to sell",
-        "tags": ["Sales"]
+        "tags": [
+          "Sales"
+        ]
       }
     },
     "/sales/{id}": {
@@ -1270,7 +2122,9 @@
           }
         ],
         "summary": "Get a specific sale",
-        "tags": ["Sales"]
+        "tags": [
+          "Sales"
+        ]
       },
       "patch": {
         "operationId": "updateSale",
@@ -1319,7 +2173,9 @@
           }
         ],
         "summary": "Update a sale",
-        "tags": ["Sales"]
+        "tags": [
+          "Sales"
+        ]
       },
       "delete": {
         "operationId": "deleteSale",
@@ -1351,7 +2207,9 @@
           }
         ],
         "summary": "Delete a sale",
-        "tags": ["Sales"]
+        "tags": [
+          "Sales"
+        ]
       }
     },
     "/sales/{id}/installments/mark-paid": {
@@ -1402,7 +2260,9 @@
           }
         ],
         "summary": "Mark installment as paid",
-        "tags": ["Sales"]
+        "tags": [
+          "Sales"
+        ]
       }
     },
     "/sales/{id}/status": {
@@ -1453,7 +2313,9 @@
           }
         ],
         "summary": "Update sale status",
-        "tags": ["Sales"]
+        "tags": [
+          "Sales"
+        ]
       }
     },
     "/shipments": {
@@ -1487,7 +2349,9 @@
           }
         ],
         "summary": "Get all shipments",
-        "tags": ["Shipments"]
+        "tags": [
+          "Shipments"
+        ]
       },
       "post": {
         "operationId": "createShipment",
@@ -1526,7 +2390,134 @@
           }
         ],
         "summary": "Create a new shipment",
-        "tags": ["Shipments"]
+        "tags": [
+          "Shipments"
+        ]
+      }
+    },
+    "/shipments/page": {
+      "get": {
+        "operationId": "getShipmentsPage",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Busca por nome da revendedora, série ou modelo das peças.",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Ordenação \"campo:asc|desc\". Campos: createdAt, status, resellerName, itemCount.",
+            "schema": {
+              "example": "createdAt:desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "PENDING",
+                  "APPROVED",
+                  "DELIVERED",
+                  "CANCELLED"
+                ]
+              }
+            }
+          },
+          {
+            "name": "resellerId",
+            "required": false,
+            "in": "query",
+            "description": "Ids de revendedoras.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "createdFrom",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "createdTo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShipmentPageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a page of shipments (search, filters and sorting in the database)",
+        "tags": [
+          "Shipments"
+        ]
       }
     },
     "/shipments/{id}": {
@@ -1570,7 +2561,9 @@
           }
         ],
         "summary": "Get a specific shipment",
-        "tags": ["Shipments"]
+        "tags": [
+          "Shipments"
+        ]
       },
       "patch": {
         "operationId": "updateShipment",
@@ -1619,7 +2612,9 @@
           }
         ],
         "summary": "Update a shipment",
-        "tags": ["Shipments"]
+        "tags": [
+          "Shipments"
+        ]
       },
       "delete": {
         "operationId": "deleteShipment",
@@ -1651,7 +2646,9 @@
           }
         ],
         "summary": "Delete a shipment",
-        "tags": ["Shipments"]
+        "tags": [
+          "Shipments"
+        ]
       }
     },
     "/shipments/{id}/status": {
@@ -1702,7 +2699,42 @@
           }
         ],
         "summary": "Update the status of a shipment",
-        "tags": ["Shipments"]
+        "tags": [
+          "Shipments"
+        ]
+      }
+    },
+    "/logistics-summary": {
+      "get": {
+        "operationId": "getLogisticsSummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogisticsSummaryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Shipments, returns and transfers aggregated by month and status (for KPIs)",
+        "tags": [
+          "Shipments"
+        ]
       }
     },
     "/users": {
@@ -1736,7 +2768,120 @@
           }
         ],
         "summary": "Get all users",
-        "tags": ["Users"]
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/users/page": {
+      "get": {
+        "operationId": "getUsersPage",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Busca por nome, e-mail ou telefone.",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Ordenação \"campo:asc|desc\". Campos: fullName, email, phone, role, status.",
+            "schema": {
+              "example": "fullName:asc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "ACTIVE",
+                  "DISABLED",
+                  "PENDING"
+                ]
+              }
+            }
+          },
+          {
+            "name": "role",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "ADMIN",
+                  "RESELLER",
+                  "ASSISTANT",
+                  "UNASSIGNED"
+                ]
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserPageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a page of users (search, filters and sorting in the database)",
+        "tags": [
+          "Users"
+        ]
       }
     },
     "/users/pending": {
@@ -1770,7 +2915,9 @@
           }
         ],
         "summary": "Get all pending users",
-        "tags": ["Users"]
+        "tags": [
+          "Users"
+        ]
       }
     },
     "/users/{id}": {
@@ -1814,7 +2961,9 @@
           }
         ],
         "summary": "Get a specific user",
-        "tags": ["Users"]
+        "tags": [
+          "Users"
+        ]
       },
       "patch": {
         "operationId": "updateUser",
@@ -1866,7 +3015,9 @@
           }
         ],
         "summary": "Update a user",
-        "tags": ["Users"]
+        "tags": [
+          "Users"
+        ]
       },
       "delete": {
         "operationId": "deleteUser",
@@ -1901,7 +3052,9 @@
           }
         ],
         "summary": "Delete a user",
-        "tags": ["Users"]
+        "tags": [
+          "Users"
+        ]
       }
     },
     "/users/signup": {
@@ -1939,7 +3092,9 @@
           }
         ],
         "summary": "Create a new user",
-        "tags": ["Users"]
+        "tags": [
+          "Users"
+        ]
       }
     },
     "/users/{id}/role": {
@@ -1993,7 +3148,9 @@
           }
         ],
         "summary": "Update a user role",
-        "tags": ["Users"]
+        "tags": [
+          "Users"
+        ]
       }
     },
     "/users/{id}/disable": {
@@ -2037,7 +3194,9 @@
           }
         ],
         "summary": "Disable a user",
-        "tags": ["Users"]
+        "tags": [
+          "Users"
+        ]
       }
     },
     "/users/{id}/status": {
@@ -2091,7 +3250,9 @@
           }
         ],
         "summary": "Update a user status",
-        "tags": ["Users"]
+        "tags": [
+          "Users"
+        ]
       }
     },
     "/users/{id}/products": {
@@ -2138,7 +3299,9 @@
           }
         ],
         "summary": "Get user products",
-        "tags": ["Users"]
+        "tags": [
+          "Users"
+        ]
       }
     },
     "/suppliers": {
@@ -2179,7 +3342,9 @@
           }
         ],
         "summary": "Create a new supplier",
-        "tags": ["Suppliers"]
+        "tags": [
+          "Suppliers"
+        ]
       },
       "get": {
         "operationId": "getAllSuppliers",
@@ -2211,7 +3376,9 @@
           }
         ],
         "summary": "Get all suppliers",
-        "tags": ["Suppliers"]
+        "tags": [
+          "Suppliers"
+        ]
       }
     },
     "/suppliers/{id}": {
@@ -2255,7 +3422,9 @@
           }
         ],
         "summary": "Get a specific supplier",
-        "tags": ["Suppliers"]
+        "tags": [
+          "Suppliers"
+        ]
       },
       "patch": {
         "operationId": "updateSupplier",
@@ -2304,7 +3473,9 @@
           }
         ],
         "summary": "Update a supplier",
-        "tags": ["Suppliers"]
+        "tags": [
+          "Suppliers"
+        ]
       },
       "delete": {
         "operationId": "deleteSupplier",
@@ -2336,7 +3507,9 @@
           }
         ],
         "summary": "Delete a supplier",
-        "tags": ["Suppliers"]
+        "tags": [
+          "Suppliers"
+        ]
       }
     },
     "/returns": {
@@ -2377,7 +3550,9 @@
           }
         ],
         "summary": "Create a new return",
-        "tags": ["Returns"]
+        "tags": [
+          "Returns"
+        ]
       },
       "get": {
         "operationId": "getAllReturns",
@@ -2409,7 +3584,179 @@
           }
         ],
         "summary": "Get all returns",
-        "tags": ["Returns"]
+        "tags": [
+          "Returns"
+        ]
+      }
+    },
+    "/returns/page": {
+      "get": {
+        "operationId": "getReturnsPage",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Busca por nome da revendedora, série ou modelo das peças.",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Ordenação \"campo:asc|desc\". Campos: createdAt, status, resellerName, itemCount.",
+            "schema": {
+              "example": "createdAt:desc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "PENDING",
+                  "APPROVED",
+                  "PARTIALLY_ACCEPTED",
+                  "REJECTED",
+                  "RETURNED",
+                  "CANCELLED"
+                ]
+              }
+            }
+          },
+          {
+            "name": "resellerId",
+            "required": false,
+            "in": "query",
+            "description": "Ids de revendedoras.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "createdFrom",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "createdTo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnPageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a page of returns (search, filters and sorting in the database)",
+        "tags": [
+          "Returns"
+        ]
+      }
+    },
+    "/returns/contestations": {
+      "get": {
+        "operationId": "getReturnContestations",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "enum": [
+                "OPEN",
+                "RESOLVED"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReturnContestationDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List return contestations (admin sees all; reseller sees her own)",
+        "tags": [
+          "Returns"
+        ]
       }
     },
     "/returns/{id}": {
@@ -2432,7 +3779,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GetOneReturnDto"
+                  "$ref": "#/components/schemas/GetAllReturnDto"
                 }
               }
             }
@@ -2453,56 +3800,9 @@
           }
         ],
         "summary": "Get a specific return",
-        "tags": ["Returns"]
-      },
-      "patch": {
-        "operationId": "updateReturn",
-        "parameters": [
-          {
-            "name": "id",
-            "required": true,
-            "in": "path",
-            "description": "Return ID",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UpdateReturnDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Return updated successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Return"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Access denied"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Update a return",
-        "tags": ["Returns"]
+        "tags": [
+          "Returns"
+        ]
       },
       "delete": {
         "operationId": "deleteReturn",
@@ -2541,7 +3841,111 @@
           }
         ],
         "summary": "Delete a return",
-        "tags": ["Returns"]
+        "tags": [
+          "Returns"
+        ]
+      }
+    },
+    "/returns/{id}/items": {
+      "patch": {
+        "operationId": "decideReturnItems",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Return ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideItemsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Decisions applied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetAllReturnDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid decision"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Return not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Accept, reject or cancel pieces of a return (rules depend on who asks)",
+        "tags": [
+          "Returns"
+        ]
+      }
+    },
+    "/returns/{id}/cancel": {
+      "patch": {
+        "operationId": "cancelReturn",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Return ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Return cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GetAllReturnDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Nothing left to cancel"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Return not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cancel the whole return (its creator or an admin)",
+        "tags": [
+          "Returns"
+        ]
       }
     },
     "/returns/{id}/status": {
@@ -2574,7 +3978,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Return"
+                  "$ref": "#/components/schemas/GetAllReturnDto"
                 }
               }
             }
@@ -2592,7 +3996,9 @@
           }
         ],
         "summary": "Update the status of a return",
-        "tags": ["Returns"]
+        "tags": [
+          "Returns"
+        ]
       }
     },
     "/returns/reseller/{resellerId}": {
@@ -2639,7 +4045,103 @@
           }
         ],
         "summary": "Get returns by reseller ID",
-        "tags": ["Returns"]
+        "tags": [
+          "Returns"
+        ]
+      }
+    },
+    "/returns/{id}/contestations": {
+      "post": {
+        "operationId": "createReturnContestation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Return ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReturnContestationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnContestationDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Contest a finished return (reseller of the return only)",
+        "tags": [
+          "Returns"
+        ]
+      }
+    },
+    "/returns/contestations/{id}/resolve": {
+      "patch": {
+        "operationId": "resolveReturnContestation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Contestation ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveReturnContestationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnContestationDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Resolve a return contestation (admin only)",
+        "tags": [
+          "Returns"
+        ]
       }
     },
     "/customers": {
@@ -2680,7 +4182,9 @@
           }
         ],
         "summary": "Create a new customer",
-        "tags": ["Customers"]
+        "tags": [
+          "Customers"
+        ]
       },
       "get": {
         "operationId": "getAllCustomers",
@@ -2712,7 +4216,141 @@
           }
         ],
         "summary": "Get all customers",
-        "tags": ["Customers"]
+        "tags": [
+          "Customers"
+        ]
+      }
+    },
+    "/customers/page": {
+      "get": {
+        "operationId": "getCustomersPage",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Busca por nome ou telefone.",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Ordenação \"campo:asc|desc\". Campos: name, phone, purchaseCount, totalSpent, lastPurchase.",
+            "schema": {
+              "example": "name:asc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "minPurchases",
+            "required": false,
+            "in": "query",
+            "description": "Compras mínimas.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxPurchases",
+            "required": false,
+            "in": "query",
+            "description": "Compras máximas.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "minSpent",
+            "required": false,
+            "in": "query",
+            "description": "Total gasto mínimo.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxSpent",
+            "required": false,
+            "in": "query",
+            "description": "Total gasto máximo.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "lastPurchaseFrom",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "lastPurchaseTo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerPageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a page of customers with purchase totals (search, filters and sorting in the database)",
+        "tags": [
+          "Customers"
+        ]
       }
     },
     "/customers/{id}": {
@@ -2756,7 +4394,9 @@
           }
         ],
         "summary": "Get a specific customer",
-        "tags": ["Customers"]
+        "tags": [
+          "Customers"
+        ]
       },
       "patch": {
         "operationId": "updateCustomer",
@@ -2805,7 +4445,9 @@
           }
         ],
         "summary": "Update a customer",
-        "tags": ["Customers"]
+        "tags": [
+          "Customers"
+        ]
       }
     },
     "/customers/{id}/from/{fromResellerId}": {
@@ -2848,7 +4490,9 @@
           }
         ],
         "summary": "Delete a customer",
-        "tags": ["Customers"]
+        "tags": [
+          "Customers"
+        ]
       }
     },
     "/customers/{id}/transfer": {
@@ -2892,7 +4536,9 @@
           }
         ],
         "summary": "Transfer a customer",
-        "tags": ["Customers"]
+        "tags": [
+          "Customers"
+        ]
       }
     },
     "/auth/login": {
@@ -2918,7 +4564,9 @@
           }
         },
         "summary": "Login",
-        "tags": ["Auth"]
+        "tags": [
+          "Auth"
+        ]
       }
     },
     "/auth/logout": {
@@ -2931,7 +4579,9 @@
           }
         },
         "summary": "Logout",
-        "tags": ["Auth"]
+        "tags": [
+          "Auth"
+        ]
       }
     },
     "/auth/forgot-password": {
@@ -2949,22 +4599,14 @@
           }
         },
         "responses": {
-          "201": {
-            "description": "Password reset request created",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PasswordResetRequestResponseDto"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "User not found"
+          "202": {
+            "description": "Request accepted. Same answer whether or not the email exists, and the token is never returned (the admin shares the link after approving)."
           }
         },
         "summary": "Forgot password",
-        "tags": ["Auth"]
+        "tags": [
+          "Auth"
+        ]
       }
     },
     "/auth/password-reset-requests": {
@@ -2992,7 +4634,9 @@
           }
         ],
         "summary": "List password reset requests (Admin only)",
-        "tags": ["Auth"]
+        "tags": [
+          "Auth"
+        ]
       }
     },
     "/auth/password-reset-requests/{id}/approve": {
@@ -3009,8 +4653,26 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "Request approved"
+          "200": {
+            "description": "Request approved; emailSent says if the person was notified by e-mail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "emailSent": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "emailSent"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request is not pending"
           },
           "404": {
             "description": "Request not found"
@@ -3022,7 +4684,9 @@
           }
         ],
         "summary": "Approve password reset request (Admin only)",
-        "tags": ["Auth"]
+        "tags": [
+          "Auth"
+        ]
       }
     },
     "/auth/password-reset-requests/{id}/reject": {
@@ -3039,8 +4703,26 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "Request rejected"
+          "200": {
+            "description": "Request rejected; emailSent says if the person was notified by e-mail",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "emailSent": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "emailSent"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request is not pending"
           },
           "404": {
             "description": "Request not found"
@@ -3052,7 +4734,9 @@
           }
         ],
         "summary": "Reject password reset request (Admin only)",
-        "tags": ["Auth"]
+        "tags": [
+          "Auth"
+        ]
       }
     },
     "/auth/reset-password": {
@@ -3078,7 +4762,9 @@
           }
         },
         "summary": "Reset password",
-        "tags": ["Auth"]
+        "tags": [
+          "Auth"
+        ]
       }
     },
     "/auth/change-password": {
@@ -3113,7 +4799,9 @@
           }
         ],
         "summary": "Change password",
-        "tags": ["Auth"]
+        "tags": [
+          "Auth"
+        ]
       }
     },
     "/auth/reset-password-page": {
@@ -3136,7 +4824,9 @@
           }
         },
         "summary": "Reset password page (Development only)",
-        "tags": ["Auth"]
+        "tags": [
+          "Auth"
+        ]
       }
     },
     "/auth/reset-password-page/styles.css": {
@@ -3148,7 +4838,9 @@
             "description": ""
           }
         },
-        "tags": ["Auth"]
+        "tags": [
+          "Auth"
+        ]
       }
     },
     "/auth/reset-password-page/script.js": {
@@ -3160,7 +4852,9 @@
             "description": ""
           }
         },
-        "tags": ["Auth"]
+        "tags": [
+          "Auth"
+        ]
       }
     },
     "/auth/verify": {
@@ -3202,7 +4896,9 @@
           }
         },
         "summary": "Verify JWT token",
-        "tags": ["Auth"]
+        "tags": [
+          "Auth"
+        ]
       }
     },
     "/inventory/{id}": {
@@ -3242,7 +4938,9 @@
           }
         ],
         "summary": "Get inventory by ID",
-        "tags": ["Inventory"]
+        "tags": [
+          "Inventory"
+        ]
       }
     },
     "/kpi/admin/products/in-stock/total": {
@@ -3322,7 +5020,9 @@
           }
         ],
         "summary": "Get Total Products In Stock",
-        "tags": ["Admins KPIs - Products"]
+        "tags": [
+          "Admins KPIs - Products"
+        ]
       }
     },
     "/kpi/admin/products/in-stock": {
@@ -3405,7 +5105,9 @@
           }
         ],
         "summary": "Get Products In Stock",
-        "tags": ["Admins KPIs - Products"]
+        "tags": [
+          "Admins KPIs - Products"
+        ]
       }
     },
     "/kpi/admin/products/with-resellers": {
@@ -3488,7 +5190,9 @@
           }
         ],
         "summary": "Get Products With Resellers",
-        "tags": ["Admins KPIs - Products"]
+        "tags": [
+          "Admins KPIs - Products"
+        ]
       }
     },
     "/kpi/admin/products/with-resellers/total": {
@@ -3568,7 +5272,9 @@
           }
         ],
         "summary": "Get Total Products With Resellers",
-        "tags": ["Admins KPIs - Products"]
+        "tags": [
+          "Admins KPIs - Products"
+        ]
       }
     },
     "/kpi/admin/products/in-stock/for-more-than/{days}": {
@@ -3659,7 +5365,9 @@
           }
         ],
         "summary": "Get Products In Stock For More Than X Days",
-        "tags": ["Admins KPIs - Products"]
+        "tags": [
+          "Admins KPIs - Products"
+        ]
       }
     },
     "/kpi/admin/products/in-stock/for-more-than/{days}/total": {
@@ -3747,7 +5455,9 @@
           }
         ],
         "summary": "Get Total Products In Stock For More Than X Days",
-        "tags": ["Admins KPIs - Products"]
+        "tags": [
+          "Admins KPIs - Products"
+        ]
       }
     },
     "/kpi/admin/sales/resellers/{id}": {
@@ -3838,7 +5548,9 @@
           }
         ],
         "summary": "Get Sales By Reseller Id",
-        "tags": ["Admins KPIs - Sales"]
+        "tags": [
+          "Admins KPIs - Sales"
+        ]
       }
     },
     "/kpi/admin/sales/resellers/{id}/total": {
@@ -3926,7 +5638,9 @@
           }
         ],
         "summary": "Get Total Sales By Reseller Id",
-        "tags": ["Admins KPIs - Sales"]
+        "tags": [
+          "Admins KPIs - Sales"
+        ]
       }
     },
     "/kpi/admin/sales": {
@@ -4006,7 +5720,9 @@
           }
         ],
         "summary": "Get Sales In Period",
-        "tags": ["Admins KPIs - Sales"]
+        "tags": [
+          "Admins KPIs - Sales"
+        ]
       }
     },
     "/kpi/admin/sales/total": {
@@ -4086,7 +5802,9 @@
           }
         ],
         "summary": "Get Total Sales In Period",
-        "tags": ["Admins KPIs - Sales"]
+        "tags": [
+          "Admins KPIs - Sales"
+        ]
       }
     },
     "/kpi/admin/sales/aggregated-by-day": {
@@ -4166,7 +5884,9 @@
           }
         ],
         "summary": "Get Sales Aggregated By Day",
-        "tags": ["Admins KPIs - Sales"]
+        "tags": [
+          "Admins KPIs - Sales"
+        ]
       }
     },
     "/kpi/admin/sales/resellers": {
@@ -4249,7 +5969,9 @@
           }
         ],
         "summary": "Get Sales By Reseller",
-        "tags": ["Admins KPIs - Sales"]
+        "tags": [
+          "Admins KPIs - Sales"
+        ]
       }
     },
     "/kpi/admin/sales/resellers/total": {
@@ -4329,7 +6051,9 @@
           }
         ],
         "summary": "Get Total Sales By Reseller",
-        "tags": ["Admins KPIs - Sales"]
+        "tags": [
+          "Admins KPIs - Sales"
+        ]
       }
     },
     "/kpi/admin/sales/billing/batch/{id}": {
@@ -4369,7 +6093,9 @@
           }
         ],
         "summary": "Get Total Billing By Batch Id",
-        "tags": ["Admins KPIs - Sales"]
+        "tags": [
+          "Admins KPIs - Sales"
+        ]
       }
     },
     "/kpi/admin/sales/billing/resellers/{resellerId}": {
@@ -4457,7 +6183,9 @@
           }
         ],
         "summary": "Get Total Billing By Reseller Id",
-        "tags": ["Admins KPIs - Sales"]
+        "tags": [
+          "Admins KPIs - Sales"
+        ]
       }
     },
     "/kpi/admin/sales/billing/period": {
@@ -4537,12 +6265,14 @@
           }
         ],
         "summary": "Get Total Billing By Period",
-        "tags": ["Admins KPIs - Sales"]
+        "tags": [
+          "Admins KPIs - Sales"
+        ]
       }
     },
     "/kpi/admin/returns/by-reseller/{id}": {
       "get": {
-        "operationId": "getReturnsByResellerId",
+        "operationId": "getReturnsKpiByResellerId",
         "parameters": [
           {
             "name": "id",
@@ -4625,7 +6355,9 @@
           }
         ],
         "summary": "Get Returns By Reseller Id",
-        "tags": ["Admins KPIs - Returns"]
+        "tags": [
+          "Admins KPIs - Returns"
+        ]
       }
     },
     "/kpi/admin/returns/by-reseller/{id}/total": {
@@ -4713,7 +6445,9 @@
           }
         ],
         "summary": "Get Total Returns By Reseller Id",
-        "tags": ["Admins KPIs - Returns"]
+        "tags": [
+          "Admins KPIs - Returns"
+        ]
       }
     },
     "/kpi/admin/returns/by-reseller": {
@@ -4793,7 +6527,9 @@
           }
         ],
         "summary": "Get Returns By Reseller",
-        "tags": ["Admins KPIs - Returns"]
+        "tags": [
+          "Admins KPIs - Returns"
+        ]
       }
     },
     "/kpi/admin/returns/by-reseller/total": {
@@ -4873,7 +6609,9 @@
           }
         ],
         "summary": "Get Total Returns By Reseller",
-        "tags": ["Admins KPIs - Returns"]
+        "tags": [
+          "Admins KPIs - Returns"
+        ]
       }
     },
     "/kpi/admin/returns/in-period": {
@@ -4953,7 +6691,9 @@
           }
         ],
         "summary": "Get Returns In Period",
-        "tags": ["Admins KPIs - Returns"]
+        "tags": [
+          "Admins KPIs - Returns"
+        ]
       }
     },
     "/kpi/admin/returns/in-period/total": {
@@ -5033,7 +6773,9 @@
           }
         ],
         "summary": "Get Total Returns In Period",
-        "tags": ["Admins KPIs - Returns"]
+        "tags": [
+          "Admins KPIs - Returns"
+        ]
       }
     },
     "/kpi/admin/ownership-transfers/by-reseller/{id}": {
@@ -5121,7 +6863,9 @@
           }
         ],
         "summary": "Get Ownership Transfers By Reseller Id",
-        "tags": ["Admins KPIs - Ownership Transfers"]
+        "tags": [
+          "Admins KPIs - Ownership Transfers"
+        ]
       }
     },
     "/kpi/admin/ownership-transfers/by-reseller/{id}/total": {
@@ -5209,7 +6953,9 @@
           }
         ],
         "summary": "Get Total Ownership Transfers By Reseller Id",
-        "tags": ["Admins KPIs - Ownership Transfers"]
+        "tags": [
+          "Admins KPIs - Ownership Transfers"
+        ]
       }
     },
     "/kpi/admin/ownership-transfers/in-period": {
@@ -5289,7 +7035,9 @@
           }
         ],
         "summary": "Get Ownership Transfers In Period",
-        "tags": ["Admins KPIs - Ownership Transfers"]
+        "tags": [
+          "Admins KPIs - Ownership Transfers"
+        ]
       }
     },
     "/kpi/admin/ownership-transfers/in-period/total": {
@@ -5369,7 +7117,9 @@
           }
         ],
         "summary": "Get Total Ownership Transfers In Period",
-        "tags": ["Admins KPIs - Ownership Transfers"]
+        "tags": [
+          "Admins KPIs - Ownership Transfers"
+        ]
       }
     },
     "/kpi/admin/ownership-transfers/received/by-reseller/{id}": {
@@ -5457,7 +7207,9 @@
           }
         ],
         "summary": "Get Ownership Transfers Received By Reseller Id",
-        "tags": ["Admins KPIs - Ownership Transfers"]
+        "tags": [
+          "Admins KPIs - Ownership Transfers"
+        ]
       }
     },
     "/kpi/admin/ownership-transfers/received/by-reseller/{id}/total": {
@@ -5545,7 +7297,9 @@
           }
         ],
         "summary": "Get Total Ownership Transfers Received By Reseller Id",
-        "tags": ["Admins KPIs - Ownership Transfers"]
+        "tags": [
+          "Admins KPIs - Ownership Transfers"
+        ]
       }
     },
     "/kpi/admin/ownership-transfers/given/by-reseller/{id}": {
@@ -5633,7 +7387,9 @@
           }
         ],
         "summary": "Get Ownership Transfers Given By Reseller Id",
-        "tags": ["Admins KPIs - Ownership Transfers"]
+        "tags": [
+          "Admins KPIs - Ownership Transfers"
+        ]
       }
     },
     "/kpi/admin/ownership-transfers/given/by-reseller/{id}/total": {
@@ -5721,7 +7477,9 @@
           }
         ],
         "summary": "Get Total Ownership Transfers Given By Reseller Id",
-        "tags": ["Admins KPIs - Ownership Transfers"]
+        "tags": [
+          "Admins KPIs - Ownership Transfers"
+        ]
       }
     },
     "/kpi/my-space/sales/monthly": {
@@ -5765,7 +7523,9 @@
           }
         ],
         "summary": "Get monthly sales for a reseller",
-        "tags": ["Reseller KPIs - Sales"]
+        "tags": [
+          "Reseller KPIs - Sales"
+        ]
       }
     },
     "/kpi/my-space/sales/average-ticket": {
@@ -5806,7 +7566,9 @@
           }
         ],
         "summary": "Get average ticket for a reseller",
-        "tags": ["Reseller KPIs - Sales"]
+        "tags": [
+          "Reseller KPIs - Sales"
+        ]
       }
     },
     "/kpi/my-space/inventory/current": {
@@ -5850,7 +7612,9 @@
           }
         ],
         "summary": "Get current inventory for a reseller",
-        "tags": ["Reseller KPIs - Inventory"]
+        "tags": [
+          "Reseller KPIs - Inventory"
+        ]
       }
     },
     "/kpi/my-space/products/top-selling": {
@@ -5894,7 +7658,9 @@
           }
         ],
         "summary": "Get top selling products for a reseller",
-        "tags": ["Reseller KPIs - Products"]
+        "tags": [
+          "Reseller KPIs - Products"
+        ]
       }
     },
     "/kpi/my-space/products/longest-time-in-inventory": {
@@ -5938,7 +7704,52 @@
           }
         ],
         "summary": "Get products with longest time in inventory for a reseller",
-        "tags": ["Reseller KPIs - Products"]
+        "tags": [
+          "Reseller KPIs - Products"
+        ]
+      }
+    },
+    "/kpi/my-space/products/stale-count": {
+      "get": {
+        "operationId": "ResellerProductKpi_getStaleProductsCount",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 30,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Count pieces held by the reseller for more than N days since they arrived",
+        "tags": [
+          "Reseller KPIs - Products"
+        ]
       }
     },
     "/kpi/my-space/returns/count": {
@@ -5979,7 +7790,66 @@
           }
         ],
         "summary": "Get number of returns made by a reseller",
-        "tags": ["Reseller KPIs - Returns"]
+        "tags": [
+          "Reseller KPIs - Returns"
+        ]
+      }
+    },
+    "/kpi/my-space/returns/value": {
+      "post": {
+        "operationId": "ResellerReturnKpi_getReturnsValueMadeByReseller",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParamsDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnsValueDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get the total value (R$) of the pieces returned by a reseller",
+        "tags": [
+          "Reseller KPIs - Returns"
+        ]
+      }
+    },
+    "/": {
+      "get": {
+        "operationId": "App_root",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": [
+          "App"
+        ]
       }
     },
     "/health": {
@@ -5991,7 +7861,9 @@
             "description": ""
           }
         },
-        "tags": ["App"]
+        "tags": [
+          "App"
+        ]
       }
     }
   },
@@ -6021,7 +7893,30 @@
             "example": "100.00"
           }
         },
-        "required": ["value"]
+        "required": [
+          "value"
+        ]
+      },
+      "SerialNumber": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "Serial number (MMYYL-CC-MOD-NNN)",
+            "example": "1226A-AN-SOL-001"
+          }
+        },
+        "required": [
+          "value"
+        ]
+      },
+      "ProductStatus": {
+        "type": "string",
+        "enum": [
+          "IN_STOCK",
+          "ASSIGNED",
+          "SOLD"
+        ]
       },
       "ModelName": {
         "type": "object",
@@ -6032,11 +7927,41 @@
             "example": "iPhone 13 Pro Max"
           }
         },
-        "required": ["value"]
+        "required": [
+          "value"
+        ]
       },
       "GetBatchProductDto": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serialNumber": {
+            "$ref": "#/components/schemas/SerialNumber"
+          },
+          "modelId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "batchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unitCost": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "salePrice": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductStatus"
+              }
+            ]
+          },
           "modelName": {
             "description": "The name of the product model",
             "example": "iPhone 13",
@@ -6052,7 +7977,17 @@
             "example": 100
           }
         },
-        "required": ["modelName", "quantity"]
+        "required": [
+          "id",
+          "serialNumber",
+          "modelId",
+          "batchId",
+          "unitCost",
+          "salePrice",
+          "status",
+          "modelName",
+          "quantity"
+        ]
       },
       "GetBatchDto": {
         "type": "object",
@@ -6110,6 +8045,72 @@
           "items"
         ]
       },
+      "BatchPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GetBatchDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "Total que atende aos filtros."
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ]
+      },
+      "BatchSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "arrivalDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "supplierId": {
+            "type": "string"
+          },
+          "supplierName": {
+            "type": "string"
+          },
+          "totalItems": {
+            "type": "number",
+            "description": "Peças do lote."
+          },
+          "totalCost": {
+            "type": "string",
+            "example": "1224.00"
+          },
+          "modelCount": {
+            "type": "number",
+            "description": "Modelos distintos no lote."
+          }
+        },
+        "required": [
+          "id",
+          "arrivalDate",
+          "supplierId",
+          "supplierName",
+          "totalItems",
+          "totalCost",
+          "modelCount"
+        ]
+      },
       "ProductEntryDto": {
         "type": "object",
         "properties": {
@@ -6149,7 +8150,11 @@
             "example": "https://example.com/image.jpg"
           }
         },
-        "required": ["quantity", "unitCost", "salePrice"]
+        "required": [
+          "quantity",
+          "unitCost",
+          "salePrice"
+        ]
       },
       "CreateBatchDto": {
         "type": "object",
@@ -6183,7 +8188,11 @@
             }
           }
         },
-        "required": ["arrivalDate", "supplierId", "entries"]
+        "required": [
+          "arrivalDate",
+          "supplierId",
+          "entries"
+        ]
       },
       "Batch": {
         "type": "object",
@@ -6205,7 +8214,11 @@
             "example": "123e4567-e89b-12d3-a456-426614174000"
           }
         },
-        "required": ["id", "arrivalDate", "supplierId"]
+        "required": [
+          "id",
+          "arrivalDate",
+          "supplierId"
+        ]
       },
       "CategoryName": {
         "type": "object",
@@ -6216,7 +8229,9 @@
             "example": "Smartphones"
           }
         },
-        "required": ["value"]
+        "required": [
+          "value"
+        ]
       },
       "Description": {
         "type": "object",
@@ -6228,7 +8243,9 @@
             "maxLength": 500
           }
         },
-        "required": ["value"]
+        "required": [
+          "value"
+        ]
       },
       "Category": {
         "type": "object",
@@ -6259,11 +8276,18 @@
           "status": {
             "type": "string",
             "description": "The status of the category",
-            "enum": ["ACTIVE", "INACTIVE"],
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ],
             "example": "ACTIVE"
           }
         },
-        "required": ["id", "name", "status"]
+        "required": [
+          "id",
+          "name",
+          "status"
+        ]
       },
       "CreateCategoryDto": {
         "type": "object",
@@ -6279,7 +8303,9 @@
             "example": "Category Description"
           }
         },
-        "required": ["name"]
+        "required": [
+          "name"
+        ]
       },
       "UpdateCategoryDto": {
         "type": "object",
@@ -6296,13 +8322,9 @@
           }
         }
       },
-      "OwnershipTransferWithSerialDto": {
+      "OwnershipTransferItemDto": {
         "type": "object",
         "properties": {
-          "id": {
-            "type": "string",
-            "description": "The ID of the ownership transfer"
-          },
           "productId": {
             "type": "string",
             "description": "The ID of the product"
@@ -6310,6 +8332,57 @@
           "serialNumber": {
             "type": "string",
             "description": "The serial number of the product"
+          },
+          "modelName": {
+            "type": "string",
+            "description": "The name of the product model (null if the model was removed)",
+            "nullable": true
+          },
+          "salePrice": {
+            "type": "string",
+            "description": "The sale price of the product (null if the product was removed)",
+            "example": "150.00",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "description": "The decision taken on this piece",
+            "enum": [
+              "PENDING",
+              "ACCEPTED",
+              "REJECTED",
+              "CANCELLED",
+              "DONE"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the piece was rejected or cancelled",
+            "nullable": true
+          }
+        },
+        "required": [
+          "productId",
+          "serialNumber",
+          "modelName",
+          "salePrice",
+          "status",
+          "reason"
+        ]
+      },
+      "OwnershipTransferWithSerialDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The ID of the ownership transfer"
+          },
+          "products": {
+            "description": "The pieces of the transfer, each with its own status",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnershipTransferItemDto"
+            }
           },
           "fromResellerId": {
             "type": "string",
@@ -6325,7 +8398,7 @@
           },
           "toResellerName": {
             "type": "string",
-            "description": "The name of the from reseller"
+            "description": "The name of the to reseller"
           },
           "transferDate": {
             "format": "date-time",
@@ -6334,29 +8407,87 @@
           },
           "status": {
             "type": "string",
-            "description": "The status of the ownership transfer",
-            "enum": ["PENDING", "APPROVED", "FINISHED", "CANCELLED"]
+            "description": "The status of the ownership transfer (calculated)",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "PARTIALLY_ACCEPTED",
+              "REJECTED",
+              "FINISHED",
+              "CANCELLED"
+            ]
+          },
+          "correctsId": {
+            "type": "string",
+            "description": "The finished transfer this one corrects (if any)",
+            "nullable": true
+          },
+          "correctedById": {
+            "type": "string",
+            "description": "The transfer that corrected this one (if any)",
+            "nullable": true
           }
         },
         "required": [
           "id",
-          "productId",
-          "serialNumber",
+          "products",
           "fromResellerId",
           "fromResellerName",
           "toResellerId",
           "toResellerName",
           "transferDate",
-          "status"
+          "status",
+          "correctsId",
+          "correctedById"
+        ]
+      },
+      "OwnershipTransferPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnershipTransferWithSerialDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "Total que atende aos filtros."
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "statusCounts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Quantidade por status, sem aplicar o filtro de status (para as abas)."
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit",
+          "statusCounts"
         ]
       },
       "CreateOwnershipTransferDto": {
         "type": "object",
         "properties": {
-          "productId": {
-            "type": "string",
-            "description": "The ID of the product",
-            "example": "123e4567-e89b-12d3-a456-426614174000"
+          "productIds": {
+            "description": "The IDs of the products to transfer (one or more)",
+            "example": [
+              "123e4567-e89b-12d3-a456-426614174000"
+            ],
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           },
           "fromResellerId": {
             "type": "string",
@@ -6373,9 +8504,55 @@
             "type": "string",
             "description": "The transfer date",
             "example": "2023-10-01T12:00:00Z"
+          },
+          "correctsId": {
+            "type": "string",
+            "description": "A finished transfer this one corrects (the pieces go back to who gave them)"
           }
         },
-        "required": ["productId", "toResellerId"]
+        "required": [
+          "productIds",
+          "toResellerId"
+        ]
+      },
+      "TransferItem": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "The ID of the product"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACCEPTED",
+              "REJECTED",
+              "CANCELLED",
+              "DONE"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "decidedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "productId",
+          "status",
+          "reason",
+          "decidedBy",
+          "decidedAt"
+        ]
       },
       "OwnershipTransfer": {
         "type": "object",
@@ -6385,10 +8562,12 @@
             "description": "The ID of the ownership transfer",
             "example": "123e4567-e89b-12d3-a456-426614174000"
           },
-          "productId": {
-            "type": "string",
-            "description": "The ID of the product",
-            "example": "123e4567-e89b-12d3-a456-426614174000"
+          "items": {
+            "description": "The pieces of the transfer, each with its own decision",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransferItem"
+            }
           },
           "fromResellerId": {
             "type": "string",
@@ -6408,49 +8587,89 @@
           },
           "status": {
             "type": "string",
-            "description": "The status of the ownership transfer",
-            "enum": ["PENDING", "APPROVED", "FINISHED", "CANCELLED"],
+            "description": "The status of the ownership transfer (calculated from the pieces)",
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "PARTIALLY_ACCEPTED",
+              "REJECTED",
+              "FINISHED",
+              "CANCELLED"
+            ],
             "example": "PENDING"
+          },
+          "correctsId": {
+            "type": "string",
+            "description": "The finished transfer this one corrects (if any)",
+            "nullable": true
           }
         },
         "required": [
           "id",
-          "productId",
+          "items",
           "fromResellerId",
           "toResellerId",
           "transferDate",
-          "status"
+          "status",
+          "correctsId"
         ]
       },
-      "UpdateOwnershipTransferDto": {
+      "ItemDecisionStatus": {
+        "type": "string",
+        "enum": [
+          "ACCEPTED",
+          "REJECTED",
+          "CANCELLED"
+        ]
+      },
+      "ItemDecisionDto": {
         "type": "object",
         "properties": {
           "productId": {
             "type": "string",
-            "description": "The ID of the product",
-            "example": "123e4567-e89b-12d3-a456-426614174000"
+            "description": "The product the decision is about"
           },
-          "fromResellerId": {
-            "type": "string",
-            "description": "The ID of the from reseller",
-            "example": "123e4567-e89b-12d3-a456-426614174000"
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ItemDecisionStatus"
+              }
+            ]
           },
-          "toResellerId": {
+          "reason": {
             "type": "string",
-            "description": "The ID of the to reseller",
-            "example": "123e4567-e89b-12d3-a456-426614174000"
-          },
-          "transferDate": {
-            "format": "date-time",
-            "type": "string",
-            "description": "The transfer date",
-            "example": "2021-01-01"
+            "maxLength": 200
           }
-        }
+        },
+        "required": [
+          "productId",
+          "status"
+        ]
+      },
+      "DecideItemsDto": {
+        "type": "object",
+        "properties": {
+          "decisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemDecisionDto"
+            }
+          }
+        },
+        "required": [
+          "decisions"
+        ]
       },
       "OwnershipTransferStatus": {
         "type": "string",
-        "enum": ["PENDING", "APPROVED", "FINISHED", "CANCELLED"],
+        "enum": [
+          "PENDING",
+          "APPROVED",
+          "PARTIALLY_ACCEPTED",
+          "REJECTED",
+          "FINISHED",
+          "CANCELLED"
+        ],
         "description": "The new status of the ownership transfer"
       },
       "UpdateOwnershipTransferStatusDto": {
@@ -6466,7 +8685,9 @@
             ]
           }
         },
-        "required": ["status"]
+        "required": [
+          "status"
+        ]
       },
       "ProductResponseDto": {
         "type": "object",
@@ -6497,7 +8718,11 @@
           },
           "status": {
             "type": "string",
-            "enum": ["IN_STOCK", "ASSIGNED", "SOLD"],
+            "enum": [
+              "IN_STOCK",
+              "ASSIGNED",
+              "SOLD"
+            ],
             "example": "IN_STOCK"
           }
         },
@@ -6509,6 +8734,128 @@
           "unitCost",
           "salePrice",
           "status"
+        ]
+      },
+      "ProductPageTotalsDto": {
+        "type": "object",
+        "properties": {
+          "unitCost": {
+            "type": "string",
+            "example": "1024.00"
+          },
+          "salePrice": {
+            "type": "string",
+            "example": "2417.80"
+          }
+        },
+        "required": [
+          "unitCost",
+          "salePrice"
+        ]
+      },
+      "ProductPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductResponseDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "Total que atende aos filtros."
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "statusCounts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Quantidade por status, sem aplicar o filtro de status (para as abas).",
+            "example": {
+              "IN_STOCK": 22,
+              "ASSIGNED": 20,
+              "SOLD": 20
+            }
+          },
+          "totals": {
+            "description": "Somas do conjunto filtrado (todas as páginas).",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductPageTotalsDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit",
+          "statusCounts",
+          "totals"
+        ]
+      },
+      "ProductSummaryRowDto": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "IN_STOCK",
+              "ASSIGNED",
+              "SOLD"
+            ]
+          },
+          "count": {
+            "type": "number"
+          },
+          "totalCost": {
+            "type": "string",
+            "example": "1250.00"
+          },
+          "totalSalePrice": {
+            "type": "string",
+            "example": "2500.00"
+          }
+        },
+        "required": [
+          "modelId",
+          "status",
+          "count",
+          "totalCost",
+          "totalSalePrice"
+        ]
+      },
+      "ProductHolderDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Revendedora com a peça."
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Desde quando (romaneio ou transferência concluída)."
+          }
+        },
+        "required": [
+          "productId",
+          "name",
+          "since"
         ]
       },
       "UpdateProductDto": {
@@ -6523,11 +8870,6 @@
             "type": "string",
             "description": "The sale price of the product",
             "example": "100.00"
-          },
-          "status": {
-            "type": "string",
-            "description": "The status of the product",
-            "example": "IN_STOCK"
           }
         }
       },
@@ -6540,7 +8882,9 @@
             "example": "https://example.com/iphone13.jpg"
           }
         },
-        "required": ["value"]
+        "required": [
+          "value"
+        ]
       },
       "ProductModel": {
         "type": "object",
@@ -6594,11 +8938,21 @@
           "status": {
             "type": "string",
             "description": "The status of the product model",
-            "enum": ["USED", "ACTIVE", "ARCHIVED"],
+            "enum": [
+              "USED",
+              "ACTIVE",
+              "ARCHIVED"
+            ],
             "example": "ACTIVE"
           }
         },
-        "required": ["id", "name", "categoryId", "suggestedPrice", "status"]
+        "required": [
+          "id",
+          "name",
+          "categoryId",
+          "suggestedPrice",
+          "status"
+        ]
       },
       "CreateProductModelDto": {
         "type": "object",
@@ -6634,7 +8988,11 @@
             "example": "https://res.cloudinary.com/.../image.jpg"
           }
         },
-        "required": ["name", "categoryId", "suggestedPrice"]
+        "required": [
+          "name",
+          "categoryId",
+          "suggestedPrice"
+        ]
       },
       "UpdateProductModelDto": {
         "type": "object",
@@ -6672,7 +9030,11 @@
           "status": {
             "type": "string",
             "description": "The status of the product model",
-            "enum": ["USED", "ACTIVE", "ARCHIVED"],
+            "enum": [
+              "USED",
+              "ACTIVE",
+              "ARCHIVED"
+            ],
             "example": "ACTIVE"
           }
         }
@@ -6780,7 +9142,13 @@
           "paymentMethod": {
             "type": "string",
             "description": "The payment method of the sale",
-            "enum": ["CASH", "PIX", "DEBIT", "CREDIT", "EXCHANGE"],
+            "enum": [
+              "CASH",
+              "PIX",
+              "DEBIT",
+              "CREDIT",
+              "EXCHANGE"
+            ],
             "example": "DEBIT"
           },
           "numberInstallments": {
@@ -6829,6 +9197,255 @@
           "installmentsPaid"
         ]
       },
+      "SaleDailyRowDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "example": "2026-11-20",
+            "description": "Dia da venda."
+          },
+          "resellerId": {
+            "type": "string"
+          },
+          "resellerName": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "totalAmount": {
+            "type": "string",
+            "example": "1224.00"
+          },
+          "pieces": {
+            "type": "number",
+            "description": "Peças vendidas."
+          }
+        },
+        "required": [
+          "day",
+          "resellerId",
+          "resellerName",
+          "count",
+          "totalAmount",
+          "pieces"
+        ]
+      },
+      "SaleStatusRowDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "totalAmount": {
+            "type": "string",
+            "example": "1224.00"
+          },
+          "outstanding": {
+            "type": "string",
+            "example": "300.00",
+            "description": "Saldo a receber das parcelas em aberto."
+          },
+          "openCount": {
+            "type": "number",
+            "description": "Vendas com saldo maior que zero."
+          }
+        },
+        "required": [
+          "status",
+          "count",
+          "totalAmount",
+          "outstanding",
+          "openCount"
+        ]
+      },
+      "SaleOverdueItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "customerId": {
+            "type": "string",
+            "nullable": true
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "resellerName": {
+            "type": "string"
+          },
+          "saleDate": {
+            "type": "string",
+            "example": "2026-10-05"
+          },
+          "outstanding": {
+            "type": "string",
+            "example": "300.00"
+          }
+        },
+        "required": [
+          "id",
+          "customerId",
+          "customerName",
+          "resellerName",
+          "saleDate",
+          "outstanding"
+        ]
+      },
+      "SaleSummaryDto": {
+        "type": "object",
+        "properties": {
+          "daily": {
+            "description": "Vendas que valem (sem pendentes nem canceladas), por dia e revendedora, nos últimos 6 meses.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleDailyRowDto"
+            }
+          },
+          "byStatus": {
+            "description": "Totais por status, sem recorte de data.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleStatusRowDto"
+            }
+          },
+          "topOverdue": {
+            "description": "As 20 atrasadas de maior saldo.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleOverdueItemDto"
+            }
+          }
+        },
+        "required": [
+          "daily",
+          "byStatus",
+          "topOverdue"
+        ]
+      },
+      "CustomerPurchaseDto": {
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "string"
+          },
+          "first": {
+            "type": "string",
+            "example": "2026-01-10"
+          },
+          "last": {
+            "type": "string",
+            "example": "2026-11-20"
+          },
+          "count": {
+            "type": "number"
+          },
+          "total": {
+            "type": "string",
+            "example": "1224.00"
+          }
+        },
+        "required": [
+          "customerId",
+          "first",
+          "last",
+          "count",
+          "total"
+        ]
+      },
+      "RecentPurchaseDto": {
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "string"
+          },
+          "day": {
+            "type": "string",
+            "example": "2026-11-20"
+          }
+        },
+        "required": [
+          "customerId",
+          "day"
+        ]
+      },
+      "CustomerPurchaseFactsDto": {
+        "type": "object",
+        "properties": {
+          "customers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerPurchaseDto"
+            }
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecentPurchaseDto"
+            }
+          }
+        },
+        "required": [
+          "customers",
+          "recent"
+        ]
+      },
+      "SalePageTotalsDto": {
+        "type": "object",
+        "properties": {
+          "totalAmount": {
+            "type": "string",
+            "example": "2417.80"
+          }
+        },
+        "required": [
+          "totalAmount"
+        ]
+      },
+      "SalePageResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GetSaleDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "Total que atende aos filtros."
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "statusCounts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Quantidade por status, sem aplicar o filtro de status (para as abas)."
+          },
+          "totals": {
+            "$ref": "#/components/schemas/SalePageTotalsDto"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit",
+          "statusCounts",
+          "totals"
+        ]
+      },
       "GetAvailableProductModelDto": {
         "type": "object",
         "properties": {
@@ -6855,7 +9472,11 @@
             }
           }
         },
-        "required": ["id", "modelName", "products"]
+        "required": [
+          "id",
+          "modelName",
+          "products"
+        ]
       },
       "GetAvailableCategoryDto": {
         "type": "object",
@@ -6878,7 +9499,11 @@
             }
           }
         },
-        "required": ["categoryId", "categoryName", "models"]
+        "required": [
+          "categoryId",
+          "categoryName",
+          "models"
+        ]
       },
       "GetAvailableProductsToSellDto": {
         "type": "object",
@@ -6891,11 +9516,19 @@
             }
           }
         },
-        "required": ["data"]
+        "required": [
+          "data"
+        ]
       },
       "PaymentMethod": {
         "type": "string",
-        "enum": ["CASH", "PIX", "DEBIT", "CREDIT", "EXCHANGE"],
+        "enum": [
+          "CASH",
+          "PIX",
+          "DEBIT",
+          "CREDIT",
+          "EXCHANGE"
+        ],
         "description": "The payment method of the sale"
       },
       "CreateSaleDto": {
@@ -6968,7 +9601,9 @@
             "example": "123e4567-e89b-12d3-a456-426614174002"
           },
           "productIds": {
-            "example": ["123e4567-e89b-12d3-a456-426614174003"],
+            "example": [
+              "123e4567-e89b-12d3-a456-426614174003"
+            ],
             "type": "array",
             "items": {
               "type": "string"
@@ -6985,7 +9620,13 @@
           },
           "paymentMethod": {
             "type": "string",
-            "enum": ["CASH", "PIX", "DEBIT", "CREDIT", "EXCHANGE"],
+            "enum": [
+              "CASH",
+              "PIX",
+              "DEBIT",
+              "CREDIT",
+              "EXCHANGE"
+            ],
             "example": "DEBIT"
           },
           "numberInstallments": {
@@ -7042,7 +9683,9 @@
             }
           }
         },
-        "required": ["productIds"]
+        "required": [
+          "productIds"
+        ]
       },
       "MarkInstallmentPaidDto": {
         "type": "object",
@@ -7053,7 +9696,9 @@
             "example": 2
           }
         },
-        "required": ["installmentNumber"]
+        "required": [
+          "installmentNumber"
+        ]
       },
       "UpdateSaleStatusDto": {
         "type": "object",
@@ -7072,11 +9717,9 @@
             ]
           }
         },
-        "required": ["status"]
-      },
-      "SerialNumber": {
-        "type": "object",
-        "properties": {}
+        "required": [
+          "status"
+        ]
       },
       "ShipmentProductDto": {
         "type": "object",
@@ -7119,7 +9762,13 @@
             ]
           }
         },
-        "required": ["id", "modelId", "modelName", "serialNumber", "salePrice"]
+        "required": [
+          "id",
+          "modelId",
+          "modelName",
+          "serialNumber",
+          "salePrice"
+        ]
       },
       "GetShipmentDto": {
         "type": "object",
@@ -7148,7 +9797,12 @@
           "status": {
             "type": "string",
             "description": "The status of the shipment",
-            "enum": ["PENDING", "APPROVED", "DELIVERED", "CANCELLED"],
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "DELIVERED",
+              "CANCELLED"
+            ],
             "example": "PENDING"
           },
           "products": {
@@ -7166,6 +9820,41 @@
           "createdAt",
           "status",
           "products"
+        ]
+      },
+      "ShipmentPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GetShipmentDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "Total que atende aos filtros."
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "statusCounts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Quantidade por status, sem aplicar o filtro de status (para as abas)."
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit",
+          "statusCounts"
         ]
       },
       "CreateShipmentDto": {
@@ -7188,7 +9877,10 @@
             }
           }
         },
-        "required": ["resellerId", "productIds"]
+        "required": [
+          "resellerId",
+          "productIds"
+        ]
       },
       "Shipment": {
         "type": "object",
@@ -7212,7 +9904,12 @@
           "status": {
             "type": "string",
             "description": "The status of the shipment",
-            "enum": ["PENDING", "APPROVED", "DELIVERED", "CANCELLED"],
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "DELIVERED",
+              "CANCELLED"
+            ],
             "example": "PENDING"
           },
           "productIds": {
@@ -7227,7 +9924,13 @@
             }
           }
         },
-        "required": ["id", "resellerId", "createdAt", "status", "productIds"]
+        "required": [
+          "id",
+          "resellerId",
+          "createdAt",
+          "status",
+          "productIds"
+        ]
       },
       "UpdateShipmentDto": {
         "type": "object",
@@ -7257,10 +9960,251 @@
             "type": "string",
             "description": "The status of the shipment",
             "example": "DELIVERED",
-            "enum": ["PENDING", "APPROVED", "DELIVERED", "CANCELLED"]
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "DELIVERED",
+              "CANCELLED"
+            ]
           }
         },
-        "required": ["status"]
+        "required": [
+          "status"
+        ]
+      },
+      "ShipmentDailyRowDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "example": "2026-11-20",
+            "description": "Dia (fuso do negócio)."
+          },
+          "status": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "pieces": {
+            "type": "number",
+            "description": "Peças nos romaneios."
+          }
+        },
+        "required": [
+          "day",
+          "status",
+          "count",
+          "pieces"
+        ]
+      },
+      "ShipmentStatusRowDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "pieces": {
+            "type": "number"
+          },
+          "value": {
+            "type": "string",
+            "example": "1224.00",
+            "description": "Preço de venda das peças."
+          }
+        },
+        "required": [
+          "status",
+          "count",
+          "pieces",
+          "value"
+        ]
+      },
+      "ShipmentSummaryDto": {
+        "type": "object",
+        "properties": {
+          "daily": {
+            "description": "Por dia e status, últimos 6 meses.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentDailyRowDto"
+            }
+          },
+          "byStatus": {
+            "description": "Por status, sem recorte de data.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentStatusRowDto"
+            }
+          }
+        },
+        "required": [
+          "daily",
+          "byStatus"
+        ]
+      },
+      "ReturnDailyRowDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "example": "2026-11-20",
+            "description": "Dia (fuso do negócio)."
+          },
+          "status": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "pieces": {
+            "type": "number",
+            "description": "Peças que seguem valendo (sem recusadas nem canceladas)."
+          }
+        },
+        "required": [
+          "day",
+          "status",
+          "count",
+          "pieces"
+        ]
+      },
+      "ReturnStatusRowDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "pieces": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "status",
+          "count",
+          "pieces"
+        ]
+      },
+      "ReturnSummaryDto": {
+        "type": "object",
+        "properties": {
+          "daily": {
+            "description": "Por dia e status, últimos 6 meses.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReturnDailyRowDto"
+            }
+          },
+          "byStatus": {
+            "description": "Por status, sem recorte de data.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReturnStatusRowDto"
+            }
+          }
+        },
+        "required": [
+          "daily",
+          "byStatus"
+        ]
+      },
+      "TransferDailyRowDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "example": "2026-11-20",
+            "description": "Dia (fuso do negócio)."
+          },
+          "status": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "value": {
+            "type": "string",
+            "example": "900.00",
+            "description": "Valor das peças de fato transferidas."
+          }
+        },
+        "required": [
+          "day",
+          "status",
+          "count",
+          "value"
+        ]
+      },
+      "TransferStatusRowDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "fromResellerId": {
+            "type": "string"
+          },
+          "toResellerId": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "status",
+          "fromResellerId",
+          "toResellerId",
+          "count"
+        ]
+      },
+      "TransferSummaryDto": {
+        "type": "object",
+        "properties": {
+          "daily": {
+            "description": "Por dia e status, últimos 6 meses.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransferDailyRowDto"
+            }
+          },
+          "byStatus": {
+            "description": "Por status e par de revendedoras, sem recorte de data.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransferStatusRowDto"
+            }
+          }
+        },
+        "required": [
+          "daily",
+          "byStatus"
+        ]
+      },
+      "LogisticsSummaryDto": {
+        "type": "object",
+        "properties": {
+          "shipments": {
+            "$ref": "#/components/schemas/ShipmentSummaryDto"
+          },
+          "returns": {
+            "$ref": "#/components/schemas/ReturnSummaryDto"
+          },
+          "transfers": {
+            "$ref": "#/components/schemas/TransferSummaryDto"
+          }
+        },
+        "required": [
+          "shipments",
+          "returns",
+          "transfers"
+        ]
       },
       "Name": {
         "type": "object",
@@ -7270,7 +10214,9 @@
             "description": "The name of the user"
           }
         },
-        "required": ["value"]
+        "required": [
+          "value"
+        ]
       },
       "PhoneNumber": {
         "type": "object",
@@ -7281,7 +10227,9 @@
             "example": "11987654321"
           }
         },
-        "required": ["value"]
+        "required": [
+          "value"
+        ]
       },
       "Email": {
         "type": "object",
@@ -7291,7 +10239,9 @@
             "description": "The email address of the user"
           }
         },
-        "required": ["value"]
+        "required": [
+          "value"
+        ]
       },
       "PostalCode": {
         "type": "object",
@@ -7302,7 +10252,9 @@
             "example": "01001000"
           }
         },
-        "required": ["value"]
+        "required": [
+          "value"
+        ]
       },
       "Address": {
         "type": "object",
@@ -7374,7 +10326,9 @@
             "type": "string",
             "description": "The country of the address",
             "example": "Brasil",
-            "enum": ["Brasil"]
+            "enum": [
+              "Brasil"
+            ]
           },
           "complement": {
             "type": "string",
@@ -7405,7 +10359,9 @@
             ]
           }
         },
-        "required": ["address"]
+        "required": [
+          "address"
+        ]
       },
       "User": {
         "type": "object",
@@ -7451,15 +10407,15 @@
               }
             ]
           },
-          "passwordHash": {
-            "type": "string",
-            "description": "The hashed password of the user",
-            "example": "$2b$10$abcdefghijklmnopqrstuvwxyz"
-          },
           "role": {
             "type": "string",
             "description": "The role of the user",
-            "enum": ["ADMIN", "RESELLER", "ASSISTANT", "UNASSIGNED"],
+            "enum": [
+              "ADMIN",
+              "RESELLER",
+              "ASSISTANT",
+              "UNASSIGNED"
+            ],
             "example": "RESELLER"
           },
           "residence": {
@@ -7487,7 +10443,11 @@
           "status": {
             "type": "string",
             "description": "The status of the user",
-            "enum": ["ACTIVE", "DISABLED", "PENDING"],
+            "enum": [
+              "ACTIVE",
+              "DISABLED",
+              "PENDING"
+            ],
             "example": "ACTIVE"
           }
         },
@@ -7497,10 +10457,44 @@
           "surname",
           "phone",
           "email",
-          "passwordHash",
           "role",
           "residence",
           "status"
+        ]
+      },
+      "UserPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/User"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "Total que atende aos filtros."
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "statusCounts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Quantidade por status, sem aplicar o filtro de status (para as abas)."
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit",
+          "statusCounts"
         ]
       },
       "FederativeUnit": {
@@ -7538,7 +10532,9 @@
       },
       "Country": {
         "type": "string",
-        "enum": ["Brasil"],
+        "enum": [
+          "Brasil"
+        ],
         "description": "Country"
       },
       "CreateUserDto": {
@@ -7723,12 +10719,21 @@
       },
       "Role": {
         "type": "string",
-        "enum": ["ADMIN", "RESELLER", "ASSISTANT", "UNASSIGNED"],
+        "enum": [
+          "ADMIN",
+          "RESELLER",
+          "ASSISTANT",
+          "UNASSIGNED"
+        ],
         "description": "The new role for the user"
       },
       "UserStatus": {
         "type": "string",
-        "enum": ["ACTIVE", "DISABLED", "PENDING"],
+        "enum": [
+          "ACTIVE",
+          "DISABLED",
+          "PENDING"
+        ],
         "description": "The new status for the user"
       },
       "UpdateUserRoleDto": {
@@ -7753,7 +10758,9 @@
             ]
           }
         },
-        "required": ["role"]
+        "required": [
+          "role"
+        ]
       },
       "UpdateUserStatusDto": {
         "type": "object",
@@ -7768,7 +10775,9 @@
             ]
           }
         },
-        "required": ["status"]
+        "required": [
+          "status"
+        ]
       },
       "UserProductDto": {
         "type": "object",
@@ -7805,7 +10814,11 @@
             "type": "string",
             "description": "Product status",
             "example": "IN_STOCK",
-            "enum": ["IN_STOCK", "ASSIGNED", "SOLD"]
+            "enum": [
+              "IN_STOCK",
+              "ASSIGNED",
+              "SOLD"
+            ]
           },
           "salePrice": {
             "description": "Product price",
@@ -7840,7 +10853,10 @@
             "example": "+5511999999999"
           }
         },
-        "required": ["name", "phone"]
+        "required": [
+          "name",
+          "phone"
+        ]
       },
       "SupplierName": {
         "type": "object",
@@ -7851,7 +10867,9 @@
             "example": "Apple Inc."
           }
         },
-        "required": ["value"]
+        "required": [
+          "value"
+        ]
       },
       "Supplier": {
         "type": "object",
@@ -7880,7 +10898,11 @@
             ]
           }
         },
-        "required": ["id", "name", "phone"]
+        "required": [
+          "id",
+          "name",
+          "phone"
+        ]
       },
       "UpdateSupplierDto": {
         "type": "object",
@@ -7918,6 +10940,45 @@
           }
         }
       },
+      "ReturnItem": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "description": "The ID of the product"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "ACCEPTED",
+              "REJECTED",
+              "CANCELLED",
+              "DONE"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "nullable": true
+          },
+          "decidedBy": {
+            "type": "string",
+            "nullable": true
+          },
+          "decidedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "productId",
+          "status",
+          "reason",
+          "decidedBy",
+          "decidedAt"
+        ]
+      },
       "Return": {
         "type": "object",
         "properties": {
@@ -7931,21 +10992,24 @@
             "description": "The ID of the reseller",
             "example": "123e4567-e89b-12d3-a456-426614174000"
           },
-          "productIds": {
-            "description": "The IDs of the products being returned",
-            "example": [
-              "123e4567-e89b-12d3-a456-426614174000",
-              "123e4567-e89b-12d3-a456-426614174001"
-            ],
+          "items": {
+            "description": "The pieces being returned, each with its own decision",
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/ReturnItem"
             }
           },
           "status": {
             "type": "string",
             "description": "The status of the return",
-            "enum": ["PENDING", "APPROVED", "RETURNED", "CANCELLED"],
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "PARTIALLY_ACCEPTED",
+              "REJECTED",
+              "RETURNED",
+              "CANCELLED"
+            ],
             "example": "PENDING"
           },
           "createdAt": {
@@ -7955,7 +11019,13 @@
             "example": "2024-01-01"
           }
         },
-        "required": ["id", "resellerId", "productIds", "status", "createdAt"]
+        "required": [
+          "id",
+          "resellerId",
+          "items",
+          "status",
+          "createdAt"
+        ]
       },
       "ReturnProductDto": {
         "type": "object",
@@ -7982,9 +11052,31 @@
                 "$ref": "#/components/schemas/SerialNumber"
               }
             ]
+          },
+          "status": {
+            "type": "string",
+            "description": "The decision taken on this piece",
+            "enum": [
+              "PENDING",
+              "ACCEPTED",
+              "REJECTED",
+              "CANCELLED",
+              "DONE"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the piece was rejected or cancelled",
+            "nullable": true
           }
         },
-        "required": ["productId", "productModelName", "serialNumber"]
+        "required": [
+          "productId",
+          "productModelName",
+          "serialNumber",
+          "status",
+          "reason"
+        ]
       },
       "GetAllReturnDto": {
         "type": "object",
@@ -8024,7 +11116,14 @@
           "status": {
             "type": "string",
             "description": "The status of the return",
-            "enum": ["PENDING", "APPROVED", "RETURNED", "CANCELLED"],
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "PARTIALLY_ACCEPTED",
+              "REJECTED",
+              "RETURNED",
+              "CANCELLED"
+            ],
             "example": "PENDING"
           },
           "createdAt": {
@@ -8043,83 +11142,91 @@
           "createdAt"
         ]
       },
-      "GetOneReturnDto": {
+      "ReturnPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GetAllReturnDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "Total que atende aos filtros."
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          },
+          "statusCounts": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "Quantidade por status, sem aplicar o filtro de status (para as abas)."
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit",
+          "statusCounts"
+        ]
+      },
+      "ReturnContestationDto": {
         "type": "object",
         "properties": {
           "id": {
-            "type": "string",
-            "description": "The ID of the return",
-            "example": "123e4567-e89b-12d3-a456-426614174000"
+            "type": "string"
+          },
+          "returnId": {
+            "type": "string"
           },
           "resellerId": {
-            "type": "string",
-            "description": "The ID of the reseller",
-            "example": "123e4567-e89b-12d3-a456-426614174000"
+            "type": "string"
           },
           "resellerName": {
-            "type": "string",
-            "description": "The name of the reseller",
-            "example": "Reseller XYZ"
+            "type": "string"
           },
-          "products": {
-            "description": "The IDs of the products being returned",
-            "example": [
-              {
-                "productId": "123e4567-e89b-12d3-a456-426614174000",
-                "productModelName": "Model XYZ"
-              },
-              {
-                "productId": "123e4567-e89b-12d3-a456-426614174001",
-                "productModelName": "Model ABC"
-              }
-            ],
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ReturnProductDto"
-            }
+          "reason": {
+            "type": "string"
           },
           "status": {
             "type": "string",
-            "description": "The status of the return",
-            "enum": ["PENDING", "APPROVED", "RETURNED", "CANCELLED"],
-            "example": "PENDING"
+            "enum": [
+              "OPEN",
+              "RESOLVED"
+            ]
           },
           "createdAt": {
             "format": "date-time",
+            "type": "string"
+          },
+          "resolvedAt": {
+            "format": "date-time",
             "type": "string",
-            "description": "The creation date of the return",
-            "example": "2024-01-01"
+            "nullable": true
+          },
+          "resolutionNote": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
           "id",
+          "returnId",
           "resellerId",
           "resellerName",
-          "products",
+          "reason",
           "status",
-          "createdAt"
+          "createdAt",
+          "resolvedAt",
+          "resolutionNote"
         ]
-      },
-      "UpdateReturnDto": {
-        "type": "object",
-        "properties": {
-          "resellerId": {
-            "type": "string",
-            "description": "The ID of the reseller",
-            "example": "123e4567-e89b-12d3-a456-426614174000"
-          },
-          "items": {
-            "description": "The IDs of the items",
-            "example": [
-              "123e4567-e89b-12d3-a456-426614174000",
-              "123e4567-e89b-12d3-a456-426614174001"
-            ],
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        }
       },
       "UpdateReturnStatusDto": {
         "type": "object",
@@ -8128,10 +11235,40 @@
             "type": "string",
             "description": "The status of the return",
             "example": "CANCELLED",
-            "enum": ["PENDING", "APPROVED", "RETURNED", "CANCELLED"]
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "PARTIALLY_ACCEPTED",
+              "REJECTED",
+              "RETURNED",
+              "CANCELLED"
+            ]
           }
         },
-        "required": ["status"]
+        "required": [
+          "status"
+        ]
+      },
+      "CreateReturnContestationDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "example": "A peça voltou mas eu não tinha devolvido essa."
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ResolveReturnContestationDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "example": "Peça reenviada no romaneio #12."
+          }
+        }
       },
       "CreateCustomerDto": {
         "type": "object",
@@ -8147,7 +11284,10 @@
             "example": "+5511999999999"
           }
         },
-        "required": ["name", "phone"]
+        "required": [
+          "name",
+          "phone"
+        ]
       },
       "Customer": {
         "type": "object",
@@ -8176,7 +11316,88 @@
             ]
           }
         },
-        "required": ["id", "name", "phone"]
+        "required": [
+          "id",
+          "name",
+          "phone"
+        ]
+      },
+      "CustomerPageItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The ID of the customer",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "name": {
+            "description": "The name of the customer",
+            "example": "John Doe",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Name"
+              }
+            ]
+          },
+          "phone": {
+            "description": "The phone number of the customer",
+            "example": "+5511999999999",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PhoneNumber"
+              }
+            ]
+          },
+          "purchaseCount": {
+            "type": "number",
+            "description": "Compras válidas (vendas não canceladas)."
+          },
+          "totalSpent": {
+            "type": "string",
+            "example": "1250.00"
+          },
+          "lastPurchase": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Data da última compra válida."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "purchaseCount",
+          "totalSpent",
+          "lastPurchase"
+        ]
+      },
+      "CustomerPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerPageItemDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "Total que atende aos filtros."
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ]
       },
       "UpdateCustomerDto": {
         "type": "object",
@@ -8207,7 +11428,10 @@
             "example": "123e4567-e89b-12d3-a456-426614174000"
           }
         },
-        "required": ["fromResellerId", "toResellerId"]
+        "required": [
+          "fromResellerId",
+          "toResellerId"
+        ]
       },
       "LoginDto": {
         "type": "object",
@@ -8223,7 +11447,10 @@
             "example": "Test@123456"
           }
         },
-        "required": ["email", "password"]
+        "required": [
+          "email",
+          "password"
+        ]
       },
       "RequestPasswordResetDto": {
         "type": "object",
@@ -8234,7 +11461,9 @@
             "example": "john.doe@example.com"
           }
         },
-        "required": ["email"]
+        "required": [
+          "email"
+        ]
       },
       "PasswordResetRequestResponseDto": {
         "type": "object",
@@ -8259,7 +11488,12 @@
           },
           "status": {
             "type": "string",
-            "enum": ["PENDING", "APPROVED", "REJECTED", "COMPLETED"]
+            "enum": [
+              "PENDING",
+              "APPROVED",
+              "REJECTED",
+              "COMPLETED"
+            ]
           },
           "createdAt": {
             "format": "date-time",
@@ -8307,7 +11541,10 @@
             "minLength": 10
           }
         },
-        "required": ["token", "newPassword"]
+        "required": [
+          "token",
+          "newPassword"
+        ]
       },
       "ChangePasswordDto": {
         "type": "object",
@@ -8319,7 +11556,9 @@
             "minLength": 10
           }
         },
-        "required": ["newPassword"]
+        "required": [
+          "newPassword"
+        ]
       },
       "UserPayloadDto": {
         "type": "object",
@@ -8338,14 +11577,23 @@
             "type": "string",
             "description": "The role of the user",
             "example": "ADMIN",
-            "enum": ["ADMIN", "RESELLER", "ASSISTANT", "UNASSIGNED"],
+            "enum": [
+              "ADMIN",
+              "RESELLER",
+              "ASSISTANT",
+              "UNASSIGNED"
+            ],
             "default": "ADMIN"
           },
           "status": {
             "type": "string",
             "description": "The status of the user",
             "example": "ACTIVE",
-            "enum": ["ACTIVE", "DISABLED", "PENDING"],
+            "enum": [
+              "ACTIVE",
+              "DISABLED",
+              "PENDING"
+            ],
             "default": "ACTIVE"
           },
           "name": {
@@ -8354,7 +11602,13 @@
             "example": "John Doe"
           }
         },
-        "required": ["id", "email", "role", "status", "name"]
+        "required": [
+          "id",
+          "email",
+          "role",
+          "status",
+          "name"
+        ]
       },
       "VerifyDto": {
         "type": "object",
@@ -8380,11 +11634,52 @@
             ]
           }
         },
-        "required": ["valid", "user"]
+        "required": [
+          "valid",
+          "user"
+        ]
       },
       "Product": {
         "type": "object",
-        "properties": {}
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "serialNumber": {
+            "$ref": "#/components/schemas/SerialNumber"
+          },
+          "modelId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "batchId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unitCost": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "salePrice": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "serialNumber",
+          "modelId",
+          "batchId",
+          "unitCost",
+          "salePrice",
+          "status"
+        ]
       },
       "GetInventoryByIdReturnDto": {
         "type": "object",
@@ -8436,7 +11731,12 @@
             }
           }
         },
-        "required": ["resellerId", "resellerName", "products", "productModels"]
+        "required": [
+          "resellerId",
+          "resellerName",
+          "products",
+          "productModels"
+        ]
       },
       "ParamsDto": {
         "type": "object",
@@ -8502,7 +11802,11 @@
           "status": {
             "type": "string",
             "description": "The status of the product",
-            "enum": ["IN_STOCK", "ASSIGNED", "SOLD"],
+            "enum": [
+              "IN_STOCK",
+              "ASSIGNED",
+              "SOLD"
+            ],
             "example": "IN_STOCK"
           }
         },
@@ -8649,7 +11953,13 @@
           "paymentMethod": {
             "type": "string",
             "description": "The payment method of the sale",
-            "enum": ["CASH", "PIX", "DEBIT", "CREDIT", "EXCHANGE"],
+            "enum": [
+              "CASH",
+              "PIX",
+              "DEBIT",
+              "CREDIT",
+              "EXCHANGE"
+            ],
             "example": "DEBIT"
           },
           "numberInstallments": {
@@ -8742,7 +12052,11 @@
             "example": 10
           }
         },
-        "required": ["resellerId", "resellerName", "salesCount"]
+        "required": [
+          "resellerId",
+          "resellerName",
+          "salesCount"
+        ]
       },
       "ParamsWithMandatoryPeriodDto": {
         "type": "object",
@@ -8766,7 +12080,10 @@
             "example": 1
           }
         },
-        "required": ["start", "end"]
+        "required": [
+          "start",
+          "end"
+        ]
       },
       "SaleReturnDto": {
         "type": "object",
@@ -8835,7 +12152,13 @@
           "paymentMethod": {
             "type": "string",
             "description": "The payment method of the sale",
-            "enum": ["CASH", "PIX", "DEBIT", "CREDIT", "EXCHANGE"],
+            "enum": [
+              "CASH",
+              "PIX",
+              "DEBIT",
+              "CREDIT",
+              "EXCHANGE"
+            ],
             "example": "DEBIT"
           },
           "numberInstallments": {
@@ -8908,7 +12231,11 @@
             }
           }
         },
-        "required": ["start", "end", "sales"]
+        "required": [
+          "start",
+          "end",
+          "sales"
+        ]
       },
       "TotalSalesInPeriodDto": {
         "type": "object",
@@ -8931,7 +12258,11 @@
             "example": 1000
           }
         },
-        "required": ["start", "end", "totalSales"]
+        "required": [
+          "start",
+          "end",
+          "totalSales"
+        ]
       },
       "SaleAggregatedByDayDto": {
         "type": "object",
@@ -8950,7 +12281,11 @@
             "example": "15000.50"
           }
         },
-        "required": ["date", "sales", "totalAmount"]
+        "required": [
+          "date",
+          "sales",
+          "totalAmount"
+        ]
       },
       "SalesAggregatedByDayDto": {
         "type": "object",
@@ -8970,7 +12305,11 @@
             }
           }
         },
-        "required": ["start", "end", "data"]
+        "required": [
+          "start",
+          "end",
+          "data"
+        ]
       },
       "TotalBillingReturnDto": {
         "type": "object",
@@ -8993,7 +12332,11 @@
             "example": "100.00"
           }
         },
-        "required": ["start", "end", "total"]
+        "required": [
+          "start",
+          "end",
+          "total"
+        ]
       },
       "ReturnProduct": {
         "type": "object",
@@ -9017,13 +12360,19 @@
             "type": "string",
             "description": "The serial number of the product",
             "example": "SN123456789"
+          },
+          "salePrice": {
+            "type": "string",
+            "description": "The sale price of the product (BRL, 2 decimals)",
+            "example": "150.00"
           }
         },
         "required": [
           "productId",
           "productModelId",
           "productModelName",
-          "serialNumber"
+          "serialNumber",
+          "salePrice"
         ]
       },
       "ReturnWithResellerDto": {
@@ -9052,7 +12401,12 @@
             }
           }
         },
-        "required": ["id", "resellerId", "resellerName", "products"]
+        "required": [
+          "id",
+          "resellerId",
+          "resellerName",
+          "products"
+        ]
       },
       "ReturnsInPeriodDto": {
         "type": "object",
@@ -9077,7 +12431,11 @@
             }
           }
         },
-        "required": ["start", "end", "returns"]
+        "required": [
+          "start",
+          "end",
+          "returns"
+        ]
       },
       "TotalReturnsInPeriodDto": {
         "type": "object",
@@ -9097,9 +12455,19 @@
           "totalReturns": {
             "type": "number",
             "description": "The total returns in the period"
+          },
+          "totalValue": {
+            "type": "string",
+            "description": "The total value (sum of sale prices) of the returned products",
+            "example": "230.50"
           }
         },
-        "required": ["start", "end", "totalReturns"]
+        "required": [
+          "start",
+          "end",
+          "totalReturns",
+          "totalValue"
+        ]
       },
       "MonthlySalesDto": {
         "type": "object",
@@ -9125,7 +12493,11 @@
             "description": "Year of sales"
           }
         },
-        "required": ["month", "countSales", "totalAmount"]
+        "required": [
+          "month",
+          "countSales",
+          "totalAmount"
+        ]
       },
       "InventoryProductDto": {
         "type": "object",
@@ -9146,7 +12518,11 @@
             "example": "150.00"
           }
         },
-        "required": ["id", "serialNumber", "salePrice"]
+        "required": [
+          "id",
+          "serialNumber",
+          "salePrice"
+        ]
       },
       "InventoryProductModelDto": {
         "type": "object",
@@ -9174,7 +12550,12 @@
             }
           }
         },
-        "required": ["modelId", "modelName", "quantity", "products"]
+        "required": [
+          "modelId",
+          "modelName",
+          "quantity",
+          "products"
+        ]
       },
       "SellingProductDto": {
         "type": "object",
@@ -9254,6 +12635,19 @@
           "modelName",
           "salePrice",
           "dateAcquired"
+        ]
+      },
+      "ReturnsValueDto": {
+        "type": "object",
+        "properties": {
+          "totalValue": {
+            "type": "string",
+            "description": "The total value (sum of sale prices) of the returned pieces",
+            "example": "230.50"
+          }
+        },
+        "required": [
+          "totalValue"
         ]
       }
     }

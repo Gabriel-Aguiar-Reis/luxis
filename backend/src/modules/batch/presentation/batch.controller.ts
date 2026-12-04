@@ -1,5 +1,10 @@
 import { CreateBatchUseCase } from '@/modules/batch/application/use-cases/create-batch.use-case'
 import { DeleteBatchUseCase } from '@/modules/batch/application/use-cases/delete-batch.use-case'
+import { GetBatchSummaryUseCase } from '@/modules/batch/application/use-cases/get-batch-summary.use-case'
+import { BatchSummaryDto } from '@/modules/batch/application/dtos/batch-summary.dto'
+import { GetBatchPageUseCase } from '@/modules/batch/application/use-cases/get-batch-page.use-case'
+import { BatchPageQueryDto } from '@/modules/batch/application/dtos/batch-page-query.dto'
+import { BatchPageResponseDto } from '@/modules/batch/application/dtos/batch-page-response.dto'
 import { GetAllBatchUseCase } from '@/modules/batch/application/use-cases/get-all-batch.use-case'
 import { GetOneBatchUseCase } from '@/modules/batch/application/use-cases/get-one-batch.use-case'
 import { CreateBatchDto } from '@/modules/batch/application/dtos/create-batch.dto'
@@ -17,6 +22,7 @@ import {
   Param,
   Delete,
   Get,
+  Query,
   HttpCode
 } from '@nestjs/common'
 import { UUID } from 'crypto'
@@ -42,6 +48,8 @@ export class BatchController {
   constructor(
     private readonly createBatchUseCase: CreateBatchUseCase,
     private readonly deleteBatchUseCase: DeleteBatchUseCase,
+    private readonly getBatchPageUseCase: GetBatchPageUseCase,
+    private readonly getBatchSummaryUseCase: GetBatchSummaryUseCase,
     private readonly getAllBatchUseCase: GetAllBatchUseCase,
     private readonly getOneBatchUseCase: GetOneBatchUseCase,
     private readonly logger: CustomLogger
@@ -64,6 +72,36 @@ export class BatchController {
       'BatchController'
     )
     return this.getAllBatchUseCase.execute()
+  }
+
+  @ApiOperation({
+    summary:
+      'List batches, paginated (search, sort and filters in the database)',
+    operationId: 'getBatchesPage'
+  })
+  @ApiResponse({ status: 200, type: BatchPageResponseDto })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ReadBatchPolicy())
+  @HttpCode(200)
+  @Get('page')
+  async getPage(@Query() query: BatchPageQueryDto) {
+    return this.getBatchPageUseCase.execute(query)
+  }
+
+  @ApiOperation({
+    summary:
+      'List all batches without their pieces (totals aggregated in the database)',
+    operationId: 'getBatchesSummary'
+  })
+  @ApiResponse({ status: 200, type: [BatchSummaryDto] })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ReadBatchPolicy())
+  @HttpCode(200)
+  @Get('summary')
+  async getSummary() {
+    return this.getBatchSummaryUseCase.execute()
   }
 
   @ApiOperation({ summary: 'Get a specific batch', operationId: 'getOneBatch' })

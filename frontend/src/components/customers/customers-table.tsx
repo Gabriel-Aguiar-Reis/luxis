@@ -1,278 +1,377 @@
 'use client'
 
-import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent
-} from '@/components/ui/card'
-import {
-  Table,
-  TableHeader,
-  TableRow,
-  TableHead,
-  TableBody,
-  TableCell
-} from '@/components/ui/table'
-import {
-  Pencil,
-  ChevronLeft,
-  ChevronRight,
-  Ellipsis,
-  Filter,
-  MessageCircle,
-  Phone
-} from 'lucide-react'
-import { useState } from 'react'
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem
-} from '@/components/ui/dropdown-menu'
-import { GetAllCustomersResponse } from '@/hooks/use-customers'
-import {
-  CustomersFilters,
-  CustomersFiltersType
-} from '@/components/customers/customers-filters'
+import { useMemo } from 'react'
+import { MessageCircle, Pencil, Phone, ShoppingBag, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import {
+  type GetAllCustomersResponse,
+  useCustomersPage
+} from '@/hooks/use-customers'
+import type { CustomerPageResponseDto } from '@/api/model'
+import { useServerPage } from '@/hooks/use-server-page'
+import { toCustomersPageParams } from '@/lib/page-params'
+import { type GetAllSalesResponse, useSalesPage } from '@/hooks/use-sales'
 import {
   formatBrPhone,
   phoneTelHref,
   phoneWhatsappHref
 } from '@/lib/format-phone'
+import { cn } from '@/lib/utils'
+import { useFormatters } from '@/lib/use-formatters'
+import { useRouter } from '@/lib/i18n/navigation'
+import {
+  type DataTableAction,
+  DataTable
+} from '@/components/data-table/data-table'
+import { createDataTableColumnHelper } from '@/components/data-table/features'
+import {
+  DetailActions,
+  DetailBody,
+  DetailDivider,
+  DetailField,
+  DetailFooter,
+  DetailHeader,
+  DetailList,
+  DetailListItem,
+  DetailPanel,
+  DetailSection,
+  DetailStats,
+  DetailTotal,
+  IconAction
+} from '@/components/data-table/detail-panel'
+import { useRegisterCommandRecords } from '@/components/layout/command-menu'
+
+type Customer = GetAllCustomersResponse[number]
+type CustomerPageItem = CustomerPageResponseDto['items'][number]
+type Sale = GetAllSalesResponse[number]
+
+export type CustomerRow = Omit<CustomerPageItem, 'totalSpent'> & {
+  nameLabel: string
+  phoneLabel: string
+  totalSpent: number
+}
 
 type CustomersTableProps = {
-  customers: GetAllCustomersResponse
-  onEdit: (customer: GetAllCustomersResponse[0]) => void
-  customersPerPage?: number
+  isLoading?: boolean
+  emptyState?: React.ReactNode
+  onEdit: (customer: Customer) => void
+}
+
+const INITIAL_PAGE = { page: 1, limit: 50 }
+
+const helper = createDataTableColumnHelper<CustomerRow>()
+
+// Mesmo mapeamento de cores dos badges de status da tela de vendas
+const statusBadgeClass: Record<Sale['status'], string> = {
+  INSTALLMENTS_OVERDUE: 'bg-badge-3 text-badge-text-3',
+  CANCELLED: 'bg-badge-6 text-badge-text-6',
+  INSTALLMENTS_PAID: 'bg-badge-4 text-badge-text-4',
+  PENDING: 'bg-badge-5 text-badge-text-5',
+  INSTALLMENTS_PENDING: 'bg-badge-5 text-badge-text-5',
+  CONFIRMED: 'bg-badge-2 text-badge-text-2'
+}
+
+const HISTORY_PARAMS = (customerId: string) => ({
+  customerId: [customerId],
+  limit: 20,
+  sort: 'saleDate:desc'
+})
+
+/** Últimas compras do cliente, buscadas só quando o painel de detalhe abre. */
+function CustomerPurchaseHistory({ customerId }: { customerId: string }) {
+  const t = useTranslations('CustomersTable')
+  const tConfirmation = useTranslations('SaleConfirmation')
+  const f = useFormatters()
+  const { data, isLoading } = useSalesPage(HISTORY_PARAMS(customerId))
+  const sales = data?.items ?? []
+
+  if (isLoading) {
+    return <p className="text-muted-foreground py-6 text-center text-sm">…</p>
+  }
+  if (sales.length === 0) {
+    return (
+      <p className="text-muted-foreground py-6 text-center text-sm">
+        {t('noPurchases')}
+      </p>
+    )
+  }
+  return (
+    <DetailList>
+      {sales.map((sale) => (
+        <DetailListItem
+          key={sale.id}
+          title={f.date(sale.saleDate)}
+          subtitle={
+            <>
+              <span>
+                {tConfirmation(`paymentMethods.${sale.paymentMethod}`)}
+              </span>
+              <span
+                className={cn(
+                  'rounded-full px-1.5 py-px text-[10px] font-medium',
+                  statusBadgeClass[sale.status]
+                )}
+              >
+                {tConfirmation(`statuses.${sale.status}`)}
+              </span>
+            </>
+          }
+          quantity={sale.products.length}
+          value={f.currency(sale.totalAmount)}
+        />
+      ))}
+    </DetailList>
+  )
 }
 
 export function CustomersTable({
-  customers,
-  onEdit,
-  customersPerPage = 10
+  isLoading,
+  emptyState,
+  onEdit
 }: CustomersTableProps) {
-  const tList = useTranslations('MobileList')
-  const [filters, setFilters] = useState<CustomersFiltersType>({})
-  const [isFiltersVisible, setIsFiltersVisible] = useState(false)
-  const [currentPage, setCurrentPage] = useState(1)
+  const t = useTranslations('CustomersTable')
+  const tConfirmation = useTranslations('SaleConfirmation')
+  const f = useFormatters()
+  const router = useRouter()
 
-  const filteredCustomers = customers.filter((customer) => {
-    let match = true
-
-    if (filters.name) {
-      match =
-        match &&
-        customer.name.value.toLowerCase().includes(filters.name.toLowerCase())
-    }
-
-    if (filters.phone) {
-      match = match && customer.phone.value.includes(filters.phone)
-    }
-
-    return match
+  const {
+    items: customers,
+    server,
+    isLoading: isLoadingPage
+  } = useServerPage({
+    translate: toCustomersPageParams,
+    initial: INITIAL_PAGE,
+    usePage: useCustomersPage
   })
 
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredCustomers.length / customersPerPage)
-  )
-  const paginatedCustomers = filteredCustomers.slice(
-    (currentPage - 1) * customersPerPage,
-    currentPage * customersPerPage
+  const rows = useMemo<CustomerRow[]>(
+    () =>
+      customers.map((customer) => ({
+        ...customer,
+        nameLabel: customer.name.value,
+        phoneLabel: formatBrPhone(customer.phone.value),
+        totalSpent: Number(customer.totalSpent) || 0
+      })),
+    [customers]
   )
 
+  useRegisterCommandRecords(
+    rows.length
+      ? {
+          label: t('records'),
+          icon: Users,
+          records: rows.map((row) => ({
+            id: row.id,
+            label: row.nameLabel,
+            description: row.phoneLabel
+          }))
+        }
+      : null
+  )
+
+  const columns = useMemo(
+    () =>
+      helper.columns([
+        helper.accessor('nameLabel', {
+          id: 'name',
+          header: t('name'),
+          size: 260,
+          meta: { label: t('name') },
+          cell: ({ row }) => (
+            <span className="flex items-center gap-2.5">
+              <span className="bg-primary/10 text-primary flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
+                {row.original.nameLabel.slice(0, 1).toUpperCase()}
+              </span>
+              <span className="truncate font-medium">
+                {row.original.nameLabel}
+              </span>
+            </span>
+          )
+        }),
+        helper.accessor('phoneLabel', {
+          id: 'phone',
+          header: t('phone'),
+          size: 170,
+          meta: { label: t('phone') },
+          cell: ({ getValue }) => (
+            <span className="text-muted-foreground tabular">{getValue()}</span>
+          )
+        }),
+        helper.accessor('purchaseCount', {
+          header: t('purchases'),
+          size: 120,
+          meta: {
+            label: t('purchases'),
+            align: 'end',
+            export: { format: 'integer' },
+            filter: { variant: 'range' },
+            format: (v) => f.number(v)
+          }
+        }),
+        helper.accessor('totalSpent', {
+          header: t('totalSpent'),
+          size: 160,
+          meta: {
+            label: t('totalSpent'),
+            align: 'end',
+            export: { format: 'currency' },
+            filter: { variant: 'range', format: f.currencyCompact },
+            format: f.currency
+          },
+          cell: ({ getValue }) => (
+            <span className="font-medium tabular">
+              {f.currency(getValue())}
+            </span>
+          )
+        }),
+        helper.accessor('lastPurchase', {
+          header: t('lastPurchase'),
+          size: 150,
+          sortFn: 'datetime',
+          sortUndefined: 'last',
+          meta: {
+            label: t('lastPurchase'),
+            export: { format: 'date' },
+            filter: { variant: 'date' },
+            format: (v) => f.date(v as string)
+          },
+          cell: ({ getValue }) => (
+            <span className="text-muted-foreground">{f.date(getValue())}</span>
+          )
+        })
+      ]),
+    [t, f]
+  )
+
+  const rowActions = (row: CustomerRow): DataTableAction[] => {
+    const tel = phoneTelHref(row.phone.value)
+    const wa = phoneWhatsappHref(row.phone.value)
+    return [
+      {
+        id: 'sale',
+        label: t('newSale'),
+        icon: ShoppingBag,
+        primary: true,
+        onSelect: () =>
+          router.push(`/my-space/sales/create?customerId=${row.id}`)
+      },
+      {
+        id: 'call',
+        label: t('call'),
+        icon: Phone,
+        disabled: !tel,
+        onSelect: () => tel && window.open(tel)
+      },
+      {
+        id: 'whatsapp',
+        label: t('whatsapp'),
+        icon: MessageCircle,
+        disabled: !wa,
+        onSelect: () => wa && window.open(wa, '_blank', 'noreferrer')
+      },
+      {
+        id: 'edit',
+        label: t('edit'),
+        icon: Pencil,
+        onSelect: () => onEdit(row)
+      }
+    ]
+  }
+
   return (
-    <>
-      <div className="flex flex-col gap-4">
-        <Card>
-          <CardHeader className="pb-3">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <CardTitle className="text-lg sm:text-xl">
-                Gerenciamento de Clientes
-              </CardTitle>
-              <Button
-                variant={isFiltersVisible ? 'secondary' : 'outline'}
-                size="sm"
-                onClick={() => setIsFiltersVisible(!isFiltersVisible)}
-                className="w-full sm:w-auto"
-              >
-                <Filter className="mr-2 h-4 w-4" />
-                Filtros
-              </Button>
+    <DataTable
+      data={rows}
+      columns={columns}
+      getRowId={(row) => row.id}
+      storageKey="reseller-customers"
+      exportFileName={t('exportFileName')}
+      isLoading={isLoading || isLoadingPage}
+      server={server}
+      emptyState={emptyState}
+      searchPlaceholder={t('search')}
+      initialSorting={[{ id: 'name', desc: false }]}
+      rowActions={rowActions}
+      detailLabel={(row) => row.nameLabel}
+      renderMobileItem={(row) => (
+        <div className="flex items-center gap-3">
+          <span className="bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold">
+            {row.nameLabel.slice(0, 1).toUpperCase()}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-medium">{row.nameLabel}</div>
+            <div className="text-muted-foreground text-xs tabular">
+              {row.phoneLabel}
             </div>
-            <CardDescription>
-              Visualize, crie e edite clientes do sistema
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isFiltersVisible && (
-              <CustomersFilters
-                onFilterChange={(f) => {
-                  setFilters(f)
-                  setCurrentPage(1)
-                }}
-                initialFilters={filters}
-              />
-            )}
-            {/* Mobile: cards */}
-            <div className="flex flex-col gap-2 md:hidden">
-              {paginatedCustomers.length > 0 ? (
-                paginatedCustomers.map((customer) => {
-                  const tel = phoneTelHref(customer.phone.value)
-                  const wa = phoneWhatsappHref(customer.phone.value)
-                  return (
-                    <div
-                      key={customer.id}
-                      className="flex items-center gap-2 rounded-lg border p-3"
-                    >
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate font-medium">
-                          {customer.name.value}
-                        </div>
-                        <div className="text-muted-foreground text-sm">
-                          {formatBrPhone(customer.phone.value)}
-                        </div>
-                      </div>
-                      {tel && (
-                        <Button
-                          asChild
-                          variant="outline"
-                          size="icon"
-                          aria-label={tList('callAria', {
-                            name: customer.name.value
-                          })}
-                        >
-                          <a href={tel}>
-                            <Phone />
-                          </a>
-                        </Button>
-                      )}
-                      {wa && (
-                        <Button
-                          asChild
-                          variant="outline"
-                          size="icon"
-                          aria-label={tList('whatsappAria', {
-                            name: customer.name.value
-                          })}
-                        >
-                          <a href={wa} target="_blank" rel="noreferrer">
-                            <MessageCircle />
-                          </a>
-                        </Button>
-                      )}
-                      <Button
-                        variant="outline"
-                        size="icon"
-                        onClick={() => onEdit(customer)}
-                        aria-label={tList('editAria', {
-                          name: customer.name.value
-                        })}
-                      >
-                        <Pencil />
-                      </Button>
-                    </div>
-                  )
-                })
-              ) : (
-                <p className="text-muted-foreground py-6 text-center text-sm">
-                  Nenhum cliente encontrado
-                </p>
-              )}
+          </div>
+          <div className="text-right">
+            <div className="text-sm font-semibold tabular">
+              {f.currency(row.totalSpent)}
             </div>
-            <div className="hidden overflow-x-auto rounded-md border md:block">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="min-w-[200px]">Nome</TableHead>
-                    <TableHead className="min-w-[150px]">Telefone</TableHead>
-                    <TableHead className="min-w-[100px] text-right">
-                      Ações
-                    </TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {paginatedCustomers.length > 0 ? (
-                    <>
-                      {paginatedCustomers.map((customer) => (
-                        <TableRow key={customer.id}>
-                          <TableCell className="font-medium">
-                            {customer.name.value}
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-2">
-                              <Phone className="text-muted-foreground h-4 w-4" />
-                              {formatBrPhone(customer.phone.value)}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <DropdownMenu modal={false}>
-                              <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="sm">
-                                  <Ellipsis />
-                                </Button>
-                              </DropdownMenuTrigger>
-                              <DropdownMenuContent align="end">
-                                <DropdownMenuItem
-                                  onClick={() => onEdit(customer)}
-                                >
-                                  <Pencil className="mr-2 h-4 w-4" />
-                                  Editar
-                                </DropdownMenuItem>
-                              </DropdownMenuContent>
-                            </DropdownMenu>
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </>
-                  ) : (
-                    <TableRow>
-                      <TableCell colSpan={3} className="h-24 text-center">
-                        Nenhum cliente encontrado
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
+            <div className="text-muted-foreground text-xs">
+              {t('purchaseCount', { count: row.purchaseCount })}
             </div>
-            {totalPages > 1 && (
-              <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row sm:justify-end">
-                <div className="text-sm">
-                  Página {currentPage} de {totalPages}
-                </div>
-                <div className="flex items-center space-x-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setCurrentPage((prev) => Math.max(prev - 1, 1))
-                    }
-                    disabled={currentPage === 1}
-                  >
-                    <ChevronLeft className="h-4 w-4" />
-                    <span className="sr-only">Página anterior</span>
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-                    }
-                    disabled={currentPage === totalPages}
-                  >
-                    <ChevronRight className="h-4 w-4" />
-                    <span className="sr-only">Próxima página</span>
-                  </Button>
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-    </>
+          </div>
+        </div>
+      )}
+      renderDetail={(row, ctx) => (
+        <DetailPanel>
+          <DetailHeader
+            overline={t('overline')}
+            title={row.nameLabel}
+            subtitle={row.phoneLabel}
+            onClose={ctx.close}
+            onNext={ctx.next}
+            onPrevious={ctx.previous}
+            actions={
+              <IconAction label={t('edit')} onClick={() => onEdit(row)}>
+                <Pencil />
+              </IconAction>
+            }
+          />
+          <DetailStats
+            items={[
+              { label: t('purchases'), value: f.number(row.purchaseCount) },
+              {
+                label: t('averageTicket'),
+                value: row.purchaseCount
+                  ? f.currencyCompact(row.totalSpent / row.purchaseCount)
+                  : '—'
+              },
+              {
+                label: t('lastPurchase'),
+                value: f.dateShort(row.lastPurchase)
+              },
+              { label: t('since'), value: f.relative(row.lastPurchase) }
+            ]}
+          />
+          <DetailDivider />
+          <DetailBody>
+            <DetailSection title={t('contact')}>
+              <DetailField label={t('phone')} value={row.phoneLabel} />
+            </DetailSection>
+            <DetailSection
+              title={t('purchaseHistory')}
+              aside={
+                <>
+                  <span>{t('items')}</span>
+                  <span>{t('value')}</span>
+                </>
+              }
+            >
+              <CustomerPurchaseHistory customerId={row.id} />
+            </DetailSection>
+          </DetailBody>
+          <DetailDivider />
+          <DetailFooter>
+            <DetailTotal
+              label={t('totalSpent')}
+              currency="R$"
+              value={f.amount(row.totalSpent)}
+            />
+            <DetailActions actions={rowActions(row)} />
+          </DetailFooter>
+        </DetailPanel>
+      )}
+    />
   )
 }

@@ -76,7 +76,7 @@ export function ForgotPasswordForm({
         'POST'
       )
       toast.success(
-        'Solicitação enviada com sucesso. Aguarde a aprovação do administrador.'
+        'Pedido enviado. Aguarde a aprovação da administradora: ela vai te mandar o link para criar a nova senha.'
       )
       router.push('/login')
     } catch (error) {

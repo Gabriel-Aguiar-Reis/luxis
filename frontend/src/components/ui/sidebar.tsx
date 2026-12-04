@@ -26,7 +26,12 @@ import { PanelLeftIcon } from 'lucide-react'
 
 const SIDEBAR_COOKIE_NAME = 'sidebar_state'
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7
-const SIDEBAR_WIDTH = '16rem'
+/** Largura padrão (px); a pessoa pode arrastar a borda entre o mínimo e o máximo. */
+const SIDEBAR_WIDTH_DEFAULT = 272
+const SIDEBAR_WIDTH_MIN = 224
+const SIDEBAR_WIDTH_MAX = 400
+const SIDEBAR_WIDTH_STEP = 16
+const SIDEBAR_WIDTH_STORAGE_KEY = 'luxis:sidebar-width'
 const SIDEBAR_WIDTH_MOBILE = '18rem'
 const SIDEBAR_WIDTH_ICON = '3rem'
 const SIDEBAR_KEYBOARD_SHORTCUT = 'b'
@@ -39,7 +44,17 @@ type SidebarContextProps = {
   setOpenMobile: (open: boolean) => void
   isMobile: boolean
   toggleSidebar: () => void
+  /** Largura atual da sidebar no desktop, em px. */
+  width: number
+  /** Ajusta a largura (com limites); `persist` grava no localStorage. */
+  setWidth: (width: number, persist?: boolean) => void
+  resetWidth: () => void
+  isResizing: boolean
+  setIsResizing: (value: boolean) => void
 }
+
+const clampWidth = (value: number) =>
+  Math.round(Math.min(SIDEBAR_WIDTH_MAX, Math.max(SIDEBAR_WIDTH_MIN, value)))
 
 const SidebarContext = React.createContext<SidebarContextProps | null>(null)
 
@@ -67,6 +82,38 @@ function SidebarProvider({
 }) {
   const isMobile = useIsMobile()
   const [openMobile, setOpenMobile] = React.useState(false)
+  const [width, setWidthState] = React.useState(SIDEBAR_WIDTH_DEFAULT)
+  const [isResizing, setIsResizing] = React.useState(false)
+
+  // Largura escolhida antes (lida depois de montar, para não quebrar a hidratação).
+  React.useEffect(() => {
+    try {
+      const stored = Number(localStorage.getItem(SIDEBAR_WIDTH_STORAGE_KEY))
+      if (stored) setWidthState(clampWidth(stored))
+    } catch {
+      // sem localStorage: fica a largura padrão
+    }
+  }, [])
+
+  const setWidth = React.useCallback((value: number, persist = true) => {
+    const next = clampWidth(value)
+    setWidthState(next)
+    if (!persist) return
+    try {
+      if (next === SIDEBAR_WIDTH_DEFAULT) {
+        localStorage.removeItem(SIDEBAR_WIDTH_STORAGE_KEY)
+      } else {
+        localStorage.setItem(SIDEBAR_WIDTH_STORAGE_KEY, String(next))
+      }
+    } catch {
+      // sem localStorage: vale só nesta sessão
+    }
+  }, [])
+
+  const resetWidth = React.useCallback(
+    () => setWidth(SIDEBAR_WIDTH_DEFAULT),
+    [setWidth]
+  )
 
   // This is the internal state of the sidebar.
   // We use openProp and setOpenProp for control from outside the component.
@@ -120,9 +167,26 @@ function SidebarProvider({
       isMobile,
       openMobile,
       setOpenMobile,
-      toggleSidebar
+      toggleSidebar,
+      width,
+      setWidth,
+      resetWidth,
+      isResizing,
+      setIsResizing
     }),
-    [state, open, setOpen, isMobile, openMobile, setOpenMobile, toggleSidebar]
+    [
+      state,
+      open,
+      setOpen,
+      isMobile,
+      openMobile,
+      setOpenMobile,
+      toggleSidebar,
+      width,
+      setWidth,
+      resetWidth,
+      isResizing
+    ]
   )
 
   return (
@@ -131,7 +195,7 @@ function SidebarProvider({
         data-slot="sidebar-wrapper"
         style={
           {
-            '--sidebar-width': SIDEBAR_WIDTH,
+            '--sidebar-width': `${width}px`,
             '--sidebar-width-icon': SIDEBAR_WIDTH_ICON,
             ...style
           } as React.CSSProperties
@@ -161,7 +225,8 @@ function Sidebar({
   variant?: 'sidebar' | 'floating' | 'inset'
   collapsible?: 'offcanvas' | 'icon' | 'none'
 }) {
-  const { isMobile, state, openMobile, setOpenMobile } = useSidebar()
+  const { isMobile, state, openMobile, setOpenMobile, isResizing } =
+    useSidebar()
 
   if (collapsible === 'none') {
     return (
@@ -220,6 +285,7 @@ function Sidebar({
           'relative w-(--sidebar-width) bg-transparent transition-[width] duration-200 ease-linear',
           'group-data-[collapsible=offcanvas]:w-0',
           'group-data-[side=right]:rotate-180',
+          isResizing && 'transition-none',
           variant === 'floating' || variant === 'inset'
             ? 'group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4)))]'
             : 'group-data-[collapsible=icon]:w-(--sidebar-width-icon)'
@@ -234,6 +300,7 @@ function Sidebar({
           variant === 'floating' || variant === 'inset'
             ? 'p-2 group-data-[collapsible=icon]:w-[calc(var(--sidebar-width-icon)+(--spacing(4))+2px)]'
             : 'group-data-[collapsible=icon]:w-(--sidebar-width-icon) group-data-[side=left]:border-r group-data-[side=right]:border-l',
+          isResizing && 'transition-none',
           className
         )}
         {...props}
@@ -297,6 +364,92 @@ function SidebarRail({ className, ...props }: React.ComponentProps<'button'>) {
         className
       )}
       {...props}
+    />
+  )
+}
+
+/**
+ * Alça para redimensionar a sidebar no desktop: arrastar a borda, setas do
+ * teclado (Shift = passo maior), Home/End para mínimo/máximo e duplo clique
+ * para voltar à largura padrão. No celular não aparece.
+ */
+function SidebarResizeHandle({
+  label,
+  hint,
+  className
+}: {
+  label: string
+  hint?: string
+  className?: string
+}) {
+  const { isMobile, state, width, setWidth, resetWidth, setIsResizing } =
+    useSidebar()
+  const drag = React.useRef<{ x: number; width: number } | null>(null)
+
+  if (isMobile || state === 'collapsed') return null
+
+  const stop = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!drag.current) return
+    const delta = event.clientX - drag.current.x
+    setWidth(drag.current.width + delta, true)
+    drag.current = null
+    setIsResizing(false)
+    document.body.style.removeProperty('cursor')
+    document.body.style.removeProperty('user-select')
+  }
+
+  return (
+    // Separador focável no padrão WAI-ARIA "window splitter"
+    <div
+      role="separator"
+      aria-orientation="vertical"
+      aria-label={label}
+      aria-valuenow={width}
+      aria-valuemin={SIDEBAR_WIDTH_MIN}
+      aria-valuemax={SIDEBAR_WIDTH_MAX}
+      title={hint}
+      tabIndex={0}
+      data-slot="sidebar-resize-handle"
+      onPointerDown={(event) => {
+        if (event.button !== 0) return
+        event.preventDefault()
+        event.currentTarget.setPointerCapture(event.pointerId)
+        drag.current = { x: event.clientX, width }
+        setIsResizing(true)
+        document.body.style.cursor = 'col-resize'
+        document.body.style.userSelect = 'none'
+      }}
+      onPointerMove={(event) => {
+        if (!drag.current) return
+        setWidth(drag.current.width + event.clientX - drag.current.x, false)
+      }}
+      onPointerUp={stop}
+      onPointerCancel={stop}
+      onDoubleClick={resetWidth}
+      onKeyDown={(event) => {
+        const step = event.shiftKey
+          ? SIDEBAR_WIDTH_STEP * 4
+          : SIDEBAR_WIDTH_STEP
+        const keys: Record<string, number> = {
+          ArrowLeft: width - step,
+          ArrowRight: width + step,
+          Home: SIDEBAR_WIDTH_MIN,
+          End: SIDEBAR_WIDTH_MAX
+        }
+        if (event.key in keys) {
+          event.preventDefault()
+          setWidth(keys[event.key])
+        } else if (event.key === 'Enter') {
+          event.preventDefault()
+          resetWidth()
+        }
+      }}
+      className={cn(
+        'absolute inset-y-3 -right-0.5 z-20 hidden w-2.5 cursor-col-resize touch-none rounded-full outline-none md:block',
+        'after:absolute after:inset-y-0 after:left-1/2 after:w-0.5 after:-translate-x-1/2 after:rounded-full after:transition-colors',
+        'hover:after:bg-sidebar-border focus-visible:after:w-1 focus-visible:after:bg-ring active:after:bg-ring',
+        className
+      )}
     />
   )
 }
@@ -696,6 +849,7 @@ export {
   SidebarMenuSubItem,
   SidebarProvider,
   SidebarRail,
+  SidebarResizeHandle,
   SidebarSeparator,
   SidebarTrigger,
   useSidebar

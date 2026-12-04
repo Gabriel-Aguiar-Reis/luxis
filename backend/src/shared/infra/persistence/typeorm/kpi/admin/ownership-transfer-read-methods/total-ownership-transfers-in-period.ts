@@ -8,6 +8,10 @@ export async function totalOwnershipTransfersInPeriod(
   qParams: ParamsWithMandatoryPeriodDto
 ): Promise<number> {
   const qb = repo.createQueryBuilder('ownership_transfer')
-  const filtered = baseWhere(qb, qParams, 'ownership_transfer.transfer_date')
+  const filtered = baseWhere(
+    qb,
+    qParams,
+    'ownership_transfer.transfer_date'
+  ).andWhere("ownership_transfer.status NOT IN ('REJECTED', 'CANCELLED')")
   return filtered.getCount()
 }

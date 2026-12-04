@@ -1,5 +1,8 @@
+import { useEffect, useMemo, useState } from 'react'
 import {
   useGetAllUsers as useGetAllUsersRaw,
+  useGetUsersPage as useGetUsersPageRaw,
+  useGetOneUser as useGetOneUserRaw,
   useGetAllPendingUsers as useGetAllPendingUsersRaw,
   useGetUserProducts as useGetUserProductsRaw,
   useCreateUser as useCreateUserRaw,
@@ -8,13 +11,16 @@ import {
   useUpdateUserStatus as useUpdateUserStatusRaw
 } from '@/api/users/users'
 import type {
+  GetUsersPageParams,
+  UserPageResponseDto,
   User,
   UserProductDto,
   CreateUserDto as OrvalCreateUserDto,
   Role,
   UserStatus
 } from '@/api/model'
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, keepPreviousData } from '@tanstack/react-query'
+import { resellerOptions } from '@/components/form/options'
 import { queryKeys } from '@/lib/query-keys'
 import { unwrapResponse } from '@/lib/unwrap-response'
 import { useTranslations } from 'next-intl'
@@ -185,4 +191,99 @@ export function useGetUserProducts(userId: string) {
     ...result,
     data: unwrapResponse<UserProductDto[]>(result.data)
   }
+}
+
+const one = (extra: Partial<GetUsersPageParams>) =>
+  ({ page: 1, limit: 1, ...extra }) as GetUsersPageParams
+
+/** Contagens de usuárias para os KPIs, direto do banco (páginas de 1 item, só o total). */
+export function useUserCounts(enabled = true) {
+  const activeResellers = useUsersPage(
+    one({ status: ['ACTIVE'], role: ['RESELLER'] }),
+    enabled
+  )
+  const pending = useUsersPage(one({ status: ['PENDING'] }), enabled)
+  const disabled = useUsersPage(one({ status: ['DISABLED'] }), enabled)
+  const team = useUsersPage(
+    one({ status: ['ACTIVE'], role: ['ADMIN', 'ASSISTANT'] }),
+    enabled
+  )
+  const all = [activeResellers, pending, disabled, team]
+  return {
+    isLoading: all.some((q) => q.isLoading),
+    data: {
+      activeResellers: activeResellers.data?.total ?? 0,
+      pending: pending.data?.total ?? 0,
+      disabled: disabled.data?.total ?? 0,
+      team: team.data?.total ?? 0
+    }
+  }
+}
+
+/**
+ * Opções de um seletor de revendedora com busca no servidor: as 50 primeiras
+ * (ou as que casam com o texto digitado) e, sempre, a já escolhida (buscada
+ * pelo id, mesmo que não esteja entre as listadas).
+ */
+export function useResellerPicker(selectedId?: string, enabled = true) {
+  const [typed, setTyped] = useState('')
+  const [term, setTerm] = useState('')
+  useEffect(() => {
+    const timer = setTimeout(() => setTerm(typed.trim()), 250)
+    return () => clearTimeout(timer)
+  }, [typed])
+  const params = {
+    page: 1,
+    limit: 50,
+    sort: 'fullName:asc',
+    role: ['RESELLER'],
+    ...(term ? { search: term } : {})
+  } as GetUsersPageParams
+  const page = useUsersPage(params, enabled)
+  const chosen = useGetOneUserRaw(selectedId ?? '', {
+    query: {
+      enabled: enabled && !!selectedId,
+      queryKey: [...queryKeys.users.all(), 'one', selectedId],
+      staleTime: 60 * 1000
+    }
+  })
+  const chosenUser = unwrapResponse<User>(chosen.data)
+  const options = useMemo(() => {
+    const list = resellerOptions(page.data?.items)
+    if (chosenUser && !list.some((o) => o.value === chosenUser.id)) {
+      list.unshift(...resellerOptions([chosenUser]))
+    }
+    return list
+  }, [page.data?.items, chosenUser])
+  return {
+    options,
+    isLoading: page.isLoading,
+    onSearchChange: setTyped
+  }
+}
+
+/** Opções do filtro de coluna "revendedora": 50 por vez, com busca no servidor. */
+export function useResellerFilter(enabled = true) {
+  const { options, onSearchChange } = useResellerPicker(undefined, enabled)
+  return {
+    options: useMemo(
+      () => options.map(({ label, value }) => ({ label, value })),
+      [options]
+    ),
+    onSearch: onSearchChange
+  }
+}
+
+/** Uma página de usuárias (busca, filtros e ordenação no banco). */
+export function useUsersPage(params: GetUsersPageParams, enabled = true) {
+  const result = useGetUsersPageRaw(params, {
+    query: {
+      enabled,
+      // Sob a chave do recurso: toda invalidação recarrega as páginas.
+      queryKey: [...queryKeys.users.all(), 'page', params],
+      placeholderData: keepPreviousData,
+      staleTime: 30 * 1000
+    }
+  })
+  return { ...result, data: unwrapResponse<UserPageResponseDto>(result.data) }
 }

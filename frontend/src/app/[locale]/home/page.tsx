@@ -1,36 +1,10 @@
-import { getTranslations } from 'next-intl/server'
 import { AdminHome } from '@/components/dashboard/admin-home'
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbPage
-} from '@/components/ui/breadcrumb'
-import { Separator } from '@/components/ui/separator'
-import { SidebarTrigger } from '@/components/ui/sidebar'
+import { PageShell } from '@/components/layout/page-shell'
 
-export default async function AdminDashboardPage() {
-  const t = await getTranslations('Common')
-
+export default function AdminDashboardPage() {
   return (
-    <>
-      <header className="flex h-16 shrink-0 items-center gap-2">
-        <div className="flex items-center gap-2 px-4">
-          <SidebarTrigger className="-ml-1" />
-          <Separator
-            orientation="vertical"
-            className="mr-2 data-[orientation=vertical]:h-4"
-          />
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>
-                <BreadcrumbPage>{t('Dashboard')}</BreadcrumbPage>
-              </BreadcrumbItem>
-            </BreadcrumbList>
-          </Breadcrumb>
-        </div>
-      </header>
+    <PageShell area="admin" pageId="dashboard">
       <AdminHome />
-    </>
+    </PageShell>
   )
 }

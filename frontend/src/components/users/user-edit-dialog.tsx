@@ -1,26 +1,11 @@
 'use client'
 
-import { useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { FieldLabel } from '@/components/ui/field'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue
-} from '@/components/ui/select'
-import { User } from '@/lib/api-types'
-import { useUpdateUserRole } from '@/hooks/use-users'
+import { useEffect } from 'react'
+import { useForm } from 'react-hook-form'
 import { useQueryClient } from '@tanstack/react-query'
+import { FormChoiceGroup, FormField, FormShell } from '@/components/form'
+import { useUpdateUserRole } from '@/hooks/use-users'
+import type { User } from '@/lib/api-types'
 
 type UserRole = User['role']
 
@@ -30,95 +15,69 @@ type UserDialogProps = {
   onClose: () => void
 }
 
-export function UserEditDialog({ user, isOpen, onClose }: UserDialogProps) {
-  const [selectedRole, setSelectedRole] = useState<UserRole>(
-    user?.role || 'RESELLER'
-  )
+const ROLE_HINTS: Partial<Record<UserRole, string>> = {
+  ADMIN: 'Administradores têm acesso completo ao sistema.',
+  RESELLER: 'Revendedoras gerenciam o próprio estoque, clientes e vendas.',
+  ASSISTANT:
+    'O suporte consulta tudo e edita modelos e produtos, mas não cria lotes, romaneios nem vendas.'
+}
 
+export function UserEditDialog({ user, isOpen, onClose }: UserDialogProps) {
+  const form = useForm<{ role: UserRole }>({
+    defaultValues: { role: user?.role || 'RESELLER' }
+  })
   const { mutate: updateUserRole } = useUpdateUserRole(useQueryClient())
 
-  const handleRoleChange = (value: string) => {
-    setSelectedRole(value as UserRole)
-  }
+  useEffect(() => {
+    form.reset({ role: user?.role || 'RESELLER' })
+  }, [user, form])
 
-  const handleSave = () => {
-    if (!user) return
-
-    updateUserRole({
-      userId: user.id,
-      role: selectedRole,
-      status: user.status
-    })
-
-    onClose()
-  }
+  const role = form.watch('role')
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-106.25">
-        <DialogHeader>
-          <DialogTitle className="text-base sm:text-lg">
-            Editar Função do Usuário
-          </DialogTitle>
-          <DialogDescription className="text-xs sm:text-sm">
-            Altere a função do usuário {user?.name?.value ?? 'N/A'}{' '}
-            {user?.surname?.value ?? ''}.
-          </DialogDescription>
-        </DialogHeader>
-
-        <div className="grid gap-3 py-3 sm:gap-4 sm:py-4">
-          <div className="space-y-2">
-            <FieldLabel htmlFor="role" className="text-xs sm:text-sm">
-              Função
-            </FieldLabel>
-            <Select value={selectedRole} onValueChange={handleRoleChange}>
-              <SelectTrigger
-                id="role"
-                className="h-9 text-xs sm:h-10 sm:text-sm"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="ADMIN" className="text-xs sm:text-sm">
-                  Administradora
-                </SelectItem>
-                <SelectItem value="RESELLER" className="text-xs sm:text-sm">
-                  Revendedora
-                </SelectItem>
-                <SelectItem value="ASSISTANT" className="text-xs sm:text-sm">
-                  Suporte
-                </SelectItem>
-              </SelectContent>
-            </Select>
-            <p className="text-muted-foreground text-[10px] sm:text-xs">
-              {selectedRole === 'ADMIN' &&
-                'Administradores têm acesso completo ao sistema.'}
-              {selectedRole === 'RESELLER' &&
-                'Revendedoras gerenciam o próprio estoque, clientes e vendas.'}
-              {selectedRole === 'ASSISTANT' &&
-                'O suporte consulta tudo e edita modelos e produtos, mas não cria lotes, romaneios nem vendas.'}
-            </p>
-          </div>
-        </div>
-
-        <DialogFooter className="flex-col gap-2 sm:flex-row sm:gap-0">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            className="w-full text-xs sm:w-auto sm:text-sm"
-          >
-            Cancelar
-          </Button>
-          <Button
-            type="button"
-            onClick={handleSave}
-            className="w-full text-xs sm:w-auto sm:text-sm"
-          >
-            Salvar Alterações
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <FormShell
+      variant="sheet"
+      open={isOpen}
+      onClose={onClose}
+      form={form}
+      onSubmit={(values) => {
+        if (!user) return
+        updateUserRole({
+          userId: user.id,
+          role: values.role,
+          status: user.status
+        })
+        onClose()
+      }}
+      title="Editar função do usuário"
+      description={`Altere a função do usuário ${user?.name?.value ?? 'N/A'} ${user?.surname?.value ?? ''}.`}
+      submitLabel="Salvar alterações"
+      cancelLabel="Cancelar"
+      sections={[
+        {
+          id: 'role',
+          title: 'Função',
+          fields: ['role'],
+          content: (
+            <FormField
+              control={form.control}
+              name="role"
+              label="Função"
+              hint={ROLE_HINTS[role]}
+              render={({ field }) => (
+                <FormChoiceGroup
+                  {...field}
+                  options={[
+                    { value: 'ADMIN', label: 'Administradora' },
+                    { value: 'RESELLER', label: 'Revendedora' },
+                    { value: 'ASSISTANT', label: 'Suporte' }
+                  ]}
+                />
+              )}
+            />
+          )
+        }
+      ]}
+    />
   )
 }

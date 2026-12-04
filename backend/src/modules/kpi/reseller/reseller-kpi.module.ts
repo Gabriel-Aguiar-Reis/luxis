@@ -11,7 +11,9 @@ import { GetMonthlySalesUseCase } from '@/modules/kpi/reseller/application/use-c
 import { GetAverageTicketUseCase } from '@/modules/kpi/reseller/application/use-cases/sale/get-average-ticket.use-case'
 import { GetCurrentInventoryUseCase } from '@/modules/kpi/reseller/application/use-cases/inventory/get-current-inventory.use-case'
 import { GetTopSellingProductsUseCase } from '@/modules/kpi/reseller/application/use-cases/product/get-top-selling-products.use-case'
+import { GetStaleProductsCountUseCase } from '@/modules/kpi/reseller/application/use-cases/product/get-stale-products-count.use-case'
 import { GetProductsWithLongestTimeInInventoryUseCase } from '@/modules/kpi/reseller/application/use-cases/product/get-products-with-longest-time-in-inventory.use-case'
+import { GetReturnsValueMadeByResellerUseCase } from '@/modules/kpi/reseller/application/use-cases/return/get-returns-value-made-by-reseller.use-case'
 import { GetReturnsMadeByResellerUseCase } from '@/modules/kpi/reseller/application/use-cases/return/get-returns-made-by-reseller.use-case'
 
 import { SaleReadTypeormRepository } from '@/shared/infra/persistence/typeorm/kpi/reseller/sale-read.typeorm.repository'
@@ -54,7 +56,9 @@ import { AppConfigService } from '@/shared/config/app-config.service'
     GetCurrentInventoryUseCase,
     GetTopSellingProductsUseCase,
     GetProductsWithLongestTimeInInventoryUseCase,
+    GetStaleProductsCountUseCase,
     GetReturnsMadeByResellerUseCase,
+    GetReturnsValueMadeByResellerUseCase,
     ResellerKpiControllerGuard,
     { provide: 'CaslAbilityFactory', useClass: CaslAbilityFactory },
     { provide: 'SaleReadRepository', useClass: SaleReadTypeormRepository },

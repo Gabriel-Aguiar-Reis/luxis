@@ -12,6 +12,10 @@ export async function totalOwnershipTransfersGivenByResellerId(
   const qb = repo
     .createQueryBuilder('ownership_transfer')
     .where('ownership_transfer.from_reseller_id = :id', { id })
-  const filtered = baseWhere(qb, qParams, 'ownership_transfer.transfer_date')
+  const filtered = baseWhere(
+    qb,
+    qParams,
+    'ownership_transfer.transfer_date'
+  ).andWhere("ownership_transfer.status NOT IN ('REJECTED', 'CANCELLED')")
   return filtered.getCount()
 }

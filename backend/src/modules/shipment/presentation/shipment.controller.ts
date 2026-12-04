@@ -1,3 +1,6 @@
+import { GetShipmentPageUseCase } from '@/modules/shipment/application/use-cases/get-shipment-page.use-case'
+import { ShipmentPageQueryDto } from '@/modules/shipment/application/dtos/shipment-page-query.dto'
+import { ShipmentPageResponseDto } from '@/modules/shipment/application/dtos/shipment-page-response.dto'
 import { CreateShipmentUseCase } from '@/modules/shipment/application/use-cases/create-shipment.use-case'
 import { DeleteShipmentUseCase } from '@/modules/shipment/application/use-cases/delete-shipment.use-case'
 import { GetAllShipmentUseCase } from '@/modules/shipment/application/use-cases/get-all-shipment.use-case'
@@ -24,7 +27,8 @@ import {
   Delete,
   Get,
   Patch,
-  HttpCode
+  HttpCode,
+  Query
 } from '@nestjs/common'
 import { UUID } from 'crypto'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
@@ -46,6 +50,7 @@ import { GetShipmentDto } from '@/modules/shipment/application/dtos/get-shipment
 @Controller('shipments')
 export class ShipmentController {
   constructor(
+    private readonly getShipmentPageUseCase: GetShipmentPageUseCase,
     private readonly createShipmentUseCase: CreateShipmentUseCase,
     private readonly deleteShipmentUseCase: DeleteShipmentUseCase,
     private readonly getAllShipmentUseCase: GetAllShipmentUseCase,
@@ -75,6 +80,33 @@ export class ShipmentController {
       'ShipmentController'
     )
     return this.getAllShipmentUseCase.execute(user)
+  }
+
+  @ApiOperation({
+    summary:
+      'Get a page of shipments (search, filters and sorting in the database)',
+    operationId: 'getShipmentsPage'
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Page returned successfully',
+    type: ShipmentPageResponseDto
+  })
+  @ApiResponse({ status: 400, description: 'Invalid query' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ReadShipmentPolicy())
+  @HttpCode(200)
+  @Get('page')
+  async getPage(
+    @CurrentUser() user: UserPayload,
+    @Query() query: ShipmentPageQueryDto
+  ): Promise<ShipmentPageResponseDto> {
+    this.logger.log(
+      `Getting shipments page - Requested by user ${user.email}`,
+      'ShipmentController'
+    )
+    return await this.getShipmentPageUseCase.execute(query, user)
   }
 
   @ApiOperation({

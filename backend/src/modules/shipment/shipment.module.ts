@@ -1,3 +1,6 @@
+import { LogisticsSummaryController } from '@/modules/shipment/presentation/logistics-summary.controller'
+import { GetLogisticsSummaryUseCase } from '@/modules/shipment/application/use-cases/get-logistics-summary.use-case'
+import { GetShipmentPageUseCase } from '@/modules/shipment/application/use-cases/get-shipment-page.use-case'
 import { CreateShipmentUseCase } from '@/modules/shipment/application/use-cases/create-shipment.use-case'
 import { DeleteShipmentUseCase } from '@/modules/shipment/application/use-cases/delete-shipment.use-case'
 import { GetAllShipmentUseCase } from '@/modules/shipment/application/use-cases/get-all-shipment.use-case'
@@ -37,14 +40,16 @@ import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.
     ]),
     forwardRef(() => AppModule)
   ],
-  controllers: [ShipmentController],
+  controllers: [ShipmentController, LogisticsSummaryController],
   providers: [
     CustomLogger,
+    GetLogisticsSummaryUseCase,
     AppConfigService,
     EventDispatcher,
     ShipmentDispatchedHandler,
     CreateShipmentUseCase,
     GetAllShipmentUseCase,
+    GetShipmentPageUseCase,
     GetOneShipmentUseCase,
     UpdateShipmentUseCase,
     UpdateStatusShipmentUseCase,

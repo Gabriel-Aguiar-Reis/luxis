@@ -7,6 +7,8 @@ import { SaleController } from '@/modules/sale/presentation/sale.controller'
 import { InventoryOwnershipVerifierService } from '@/modules/sale/application/services/inventory-ownership-verify.service'
 import { UpdateSaleUseCase } from '@/modules/sale/application/use-cases/update/update-sale.use-case'
 import { GetAllSaleUseCase } from '@/modules/sale/application/use-cases/get-all-sale.use-case'
+import { GetSalesSummaryUseCase } from '@/modules/sale/application/use-cases/get-sales-summary.use-case'
+import { GetSalesPageUseCase } from '@/modules/sale/application/use-cases/get-sales-page.use-case'
 import { DeleteSaleUseCase } from '@/modules/sale/application/use-cases/delete-sale.use-case'
 import { TypeOrmModule } from '@nestjs/typeorm'
 import { SaleTypeOrmEntity } from '@/shared/infra/persistence/typeorm/sale/sale.typeorm.entity'
@@ -68,6 +70,8 @@ import { CustomerPortfolioCustomerTypeOrmEntity } from '@/shared/infra/persisten
     CreateSaleUseCase,
     GetOneSaleUseCase,
     GetAllSaleUseCase,
+    GetSalesPageUseCase,
+    GetSalesSummaryUseCase,
     UpdateSaleUseCase,
     DeleteSaleUseCase,
     ConfirmSaleUseCase,

@@ -1,48 +1,27 @@
 'use client'
 
 import { useState } from 'react'
+import { Shapes, Tag } from 'lucide-react'
+import { useForm } from 'react-hook-form'
+import { useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+import { v4 as uuidv4 } from 'uuid'
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter
-} from '@/components/ui/dialog'
-import { useCloudinaryUpload } from '@/hooks/use-cloudinary-upload'
-import { FieldDescription, FieldLabel } from '@/components/ui/field'
+  FormCombobox,
+  FormField,
+  FormFieldLayout,
+  FormInput,
+  FormShell
+} from '@/components/form'
 import { Input } from '@/components/ui/input'
-import { Button } from '@/components/ui/button'
-import { Category } from '@/lib/api-types'
+import { NewCategoryDialog } from '@/components/categories/new-category-dialog'
+import { useCloudinaryUpload } from '@/hooks/use-cloudinary-upload'
 import {
-  CreateCategoryDto,
-  GetAllCategoriesResponse,
+  type CreateCategoryDto,
+  type GetAllCategoriesResponse,
   useCreateCategory
 } from '@/hooks/use-categories'
-import { useQueryClient } from '@tanstack/react-query'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger
-} from '@/components/ui/popover'
-import { ChevronsUpDown, Plus } from 'lucide-react'
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList
-} from '@/components/ui/command'
-import { NewCategoryDialog } from '@/components/categories/new-category-dialog'
-
-import { v4 as uuidv4 } from 'uuid'
-import { useTranslations } from 'next-intl'
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText
-} from '@/components/ui/input-group'
+import type { Category } from '@/lib/api-types'
 import {
   fieldHints,
   sanitizeDecimalInput,
@@ -56,6 +35,20 @@ export type NewModelDialogProps = {
   onAdd: (entry: any) => void
 }
 
+type NewModelValues = {
+  modelName: string
+  categoryId: string
+  suggestedPrice: string
+}
+
+const EMPTY: NewModelValues = {
+  modelName: '',
+  categoryId: '',
+  suggestedPrice: ''
+}
+
+const clean = (label: string) => label.replace(/\s*\*$/, '').trim()
+
 export function NewModelDialog({
   open,
   onClose,
@@ -64,211 +57,168 @@ export function NewModelDialog({
 }: NewModelDialogProps) {
   const t = useTranslations('NewModelDialog')
   const queryClient = useQueryClient()
-
-  const [modelName, setModelName] = useState('')
-  const [categoryId, setCategoryId] = useState('')
-  const [suggestedPrice, setSuggestedPrice] = useState('')
+  const form = useForm<NewModelValues>({ defaultValues: EMPTY })
   const [photoUrl, setPhotoUrl] = useState('')
-  const [_photoFile, setPhotoFile] = useState<File | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const { upload, loading: uploadingImage } = useCloudinaryUpload()
-
-  // CATEGORY
-  const [openCategory, setOpenCategory] = useState(false)
-  const [searchCategory, setSearchCategory] = useState('')
-  const [selectedCategory, setSelectedCategory] = useState<Category | null>(
-    null
-  )
+  const [uploadError, setUploadError] = useState<string | null>(null)
   const [showNewCategoryDialog, setShowNewCategoryDialog] = useState(false)
-
+  const [extraCategories, setExtraCategories] = useState<Category[]>([])
+  const { upload, loading: uploadingImage } = useCloudinaryUpload()
   const { mutateAsync: createCategory } = useCreateCategory(queryClient)
+
+  const options = [...(categories ?? []), ...extraCategories]
+    .filter((c, i, all) => all.findIndex((o) => o.id === c.id) === i)
+    .map((c) => ({ value: c.id, label: c.name.value }))
+  const required = (value: string) => (value ? true : t('requiredFieldsError'))
 
   async function handleCreateCategory(data: CreateCategoryDto) {
     const response = await createCategory(data)
-    const newCategory = (response as any)?.data as Category
-    return {
-      ...newCategory,
-      status: newCategory?.status || 'ACTIVE'
-    } as Category
+    const created = (response as any)?.data as Category
+    return { ...created, status: created?.status || 'ACTIVE' } as Category
   }
 
   async function handleUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
-    if (file) {
-      setPhotoFile(file)
-      try {
-        const url = await upload(file)
-        setPhotoUrl(url)
-      } catch (_err) {
-        setError(t('uploadImageError'))
-      }
+    if (!file) return
+    setUploadError(null)
+    try {
+      setPhotoUrl(await upload(file))
+    } catch {
+      setUploadError(t('uploadImageError'))
     }
   }
 
-  function handleSave() {
-    if (!modelName || !categoryId || !suggestedPrice) {
-      setError(t('requiredFieldsError'))
-      return
-    }
-    const dto = {
-      modelId: uuidv4(),
-      modelName,
-      categoryId,
-      quantity: 1,
-      unitCost: toCurrencyString(suggestedPrice),
-      salePrice: toCurrencyString(suggestedPrice),
-      photoUrl:
-        photoUrl !== ''
-          ? photoUrl
-          : 'https://dummyimage.com/500x500/cccccc/000000.png&text=Luxis'
-    }
-    onAdd(dto)
-    setModelName('')
-    setCategoryId('')
-    setSelectedCategory(null)
-    setSuggestedPrice('')
+  const reset = () => {
+    form.reset(EMPTY)
     setPhotoUrl('')
-    setPhotoFile(null)
-    setError(null)
-    onClose()
+    setUploadError(null)
   }
 
   return (
-    <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('title')}</DialogTitle>
-        </DialogHeader>
-        <div className="flex flex-col gap-4">
-          <div>
-            <FieldLabel>{t('modelName')}</FieldLabel>
-            <Input
-              value={modelName}
-              onChange={(e) => setModelName(e.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <FieldLabel>{t('category')}</FieldLabel>
-            <Popover open={openCategory} onOpenChange={setOpenCategory}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="outline"
-                  role="combobox"
-                  aria-expanded={openCategory}
-                  className="w-full justify-between"
-                >
-                  {selectedCategory
-                    ? selectedCategory.name.value
-                    : t('selectCategory')}
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="w-full p-0">
-                <Command shouldFilter={false}>
-                  <CommandInput
-                    placeholder={t('searchCategory')}
-                    value={searchCategory}
-                    onValueChange={setSearchCategory}
-                  />
-                  <CommandList>
-                    <CommandEmpty>{t('noCategoriesFound')}</CommandEmpty>
-                    <CommandGroup>
-                      {categories &&
-                        categories
-                          .filter((category) => {
-                            if (!searchCategory) return true
-                            return category.name.value
-                              .toLowerCase()
-                              .includes(searchCategory.toLowerCase())
-                          })
-                          .map((category) => (
-                            <CommandItem
-                              key={category.id}
-                              value={category.id}
-                              onSelect={() => {
-                                setSelectedCategory(category)
-                                setCategoryId(category.id)
-                                setOpenCategory(false)
-                                setSearchCategory('')
-                              }}
-                            >
-                              {category.name.value}
-                            </CommandItem>
-                          ))}
-                      <CommandItem
-                        value="__new__"
-                        className="text-primary mt-2 flex items-center"
-                        onSelect={() => setShowNewCategoryDialog(true)}
-                      >
-                        <Plus className="mr-2 h-4 w-4" />
-                        {t('createNewCategory')}
-                      </CommandItem>
-                    </CommandGroup>
-                  </CommandList>
-                </Command>
-              </PopoverContent>
-            </Popover>
-            <NewCategoryDialog
-              open={showNewCategoryDialog}
-              onClose={() => setShowNewCategoryDialog(false)}
-              onAdd={(category) => {
-                setSelectedCategory(category)
-                setShowNewCategoryDialog(false)
-              }}
-              onCreateCategory={async (name: string) => {
-                return handleCreateCategory({ name })
-              }}
-            />
-          </div>
-          <div>
-            <FieldLabel>{t('suggestedPrice')}</FieldLabel>
-            <InputGroup>
-              <InputGroupAddon>
-                <InputGroupText>R$</InputGroupText>
-              </InputGroupAddon>
-              <InputGroupInput
-                type="text"
-                inputMode="decimal"
-                value={suggestedPrice}
-                onChange={(e) => {
-                  setSuggestedPrice(sanitizeDecimalInput(e.target.value))
-                }}
-                placeholder="149,90"
-                maxLength={10}
-                aria-describedby="new-model-price-hint"
-              />
-            </InputGroup>
-            <FieldDescription id="new-model-price-hint" className="text-xs">
-              {fieldHints.currency}
-            </FieldDescription>
-          </div>
-          <div>
-            <FieldLabel>{t('optionalImage')}</FieldLabel>
-            <Input
-              type="file"
-              accept="image/*"
-              onChange={handleUpload}
-              disabled={uploadingImage}
-            />
-            {photoUrl && (
-              <img
-                src={photoUrl}
-                alt={t('imagePreviewAlt')}
-                className="mt-2 h-16 w-16 rounded object-cover"
-              />
-            )}
-          </div>
-          {error && <span className="text-xs text-red-500">{error}</span>}
-        </div>
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            {t('cancel')}
-          </Button>
-          <Button type="button" onClick={handleSave} disabled={uploadingImage}>
-            {t('add')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <>
+      <FormShell
+        variant="dialog"
+        open={open}
+        onClose={() => {
+          reset()
+          onClose()
+        }}
+        form={form}
+        isSubmitting={uploadingImage}
+        onSubmit={(values) => {
+          onAdd({
+            modelId: uuidv4(),
+            modelName: values.modelName.trim(),
+            categoryId: values.categoryId,
+            quantity: 1,
+            unitCost: toCurrencyString(values.suggestedPrice),
+            salePrice: toCurrencyString(values.suggestedPrice),
+            photoUrl:
+              photoUrl !== ''
+                ? photoUrl
+                : 'https://dummyimage.com/500x500/cccccc/000000.png&text=Luxis'
+          })
+          reset()
+          onClose()
+        }}
+        title={t('title')}
+        submitLabel={t('add')}
+        cancelLabel={t('cancel')}
+        error={uploadError ?? undefined}
+        sections={[
+          {
+            id: 'model',
+            title: t('title'),
+            fields: ['modelName', 'categoryId', 'suggestedPrice'],
+            content: (
+              <>
+                <FormField
+                  control={form.control}
+                  name="modelName"
+                  label={clean(t('modelName'))}
+                  required
+                  rules={{ validate: (v) => required(v.trim()) }}
+                  render={({ field }) => (
+                    <FormInput {...field} icon={Tag} maxLength={80} />
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="categoryId"
+                  label={clean(t('category'))}
+                  required
+                  rules={{ validate: required }}
+                  render={({ field }) => (
+                    <FormCombobox
+                      {...field}
+                      icon={Shapes}
+                      options={options}
+                      placeholder={t('selectCategory')}
+                      searchPlaceholder={t('searchCategory')}
+                      emptyText={t('noCategoriesFound')}
+                      createAction={{
+                        label: t('createNewCategory'),
+                        onSelect: () => setShowNewCategoryDialog(true)
+                      }}
+                    />
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="suggestedPrice"
+                  label={clean(t('suggestedPrice'))}
+                  hint={fieldHints.currency}
+                  required
+                  rules={{ validate: required }}
+                  render={({ field }) => (
+                    <FormInput
+                      {...field}
+                      prefix="R$"
+                      inputMode="decimal"
+                      placeholder="149,90"
+                      maxLength={10}
+                      onChange={(e) =>
+                        field.onChange(sanitizeDecimalInput(e.target.value))
+                      }
+                    />
+                  )}
+                />
+                <FormFieldLayout label={t('optionalImage')} optional>
+                  {(ids) => (
+                    <>
+                      <Input
+                        {...ids}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleUpload}
+                        disabled={uploadingImage}
+                      />
+                      {photoUrl && (
+                        <img
+                          src={photoUrl}
+                          alt={t('imagePreviewAlt')}
+                          className="mt-2 size-16 rounded object-cover"
+                        />
+                      )}
+                    </>
+                  )}
+                </FormFieldLayout>
+              </>
+            )
+          }
+        ]}
+      />
+      <NewCategoryDialog
+        open={showNewCategoryDialog}
+        onClose={() => setShowNewCategoryDialog(false)}
+        onAdd={(category) => {
+          setExtraCategories((prev) => [...prev, category])
+          form.setValue('categoryId', category.id, { shouldValidate: true })
+          setShowNewCategoryDialog(false)
+        }}
+        onCreateCategory={async (name: string) =>
+          handleCreateCategory({ name })
+        }
+      />
+    </>
   )
 }

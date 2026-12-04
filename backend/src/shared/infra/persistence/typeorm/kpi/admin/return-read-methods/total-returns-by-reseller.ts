@@ -18,6 +18,8 @@ export async function totalReturnsByReseller(
       'COUNT(return.id) as "totalReturns"'
     ])
     .groupBy('user.id, user.name, user.surname')
-  const filteredReturns = baseWhere(qb, qParams, 'return.created_at')
+  const filteredReturns = baseWhere(qb, qParams, 'return.created_at').andWhere(
+    "return.status NOT IN ('REJECTED', 'CANCELLED')"
+  )
   return filteredReturns.getRawMany<TotalReturnsByResellerDto>()
 }

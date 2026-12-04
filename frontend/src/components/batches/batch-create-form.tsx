@@ -1,88 +1,59 @@
 'use client'
 
+import { useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
 import { zodResolver } from '@hookform/resolvers/zod'
-import {
-  Form,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormControl,
-  FormMessage
-} from '@/components/ui/form'
-import { Button } from '@/components/ui/button'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger
-} from '@/components/ui/popover'
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList
-} from '@/components/ui/command'
-import {
-  ChevronsUpDown,
-  Square,
-  SquareCheck,
-  Plus,
-  Trash2,
-  PenBox
-} from 'lucide-react'
+import { Boxes, Gem, PencilLine, Plus, Trash2, Truck } from 'lucide-react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 import { SupplierCreateDialog } from '@/components/suppliers/supplier-create-dialog'
-import { ChevronDownIcon } from 'lucide-react'
-import { Calendar } from '@/components/ui/calendar'
-import { ptBR } from 'date-fns/locale'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle
-} from '@/components/ui/card'
-
+import { NewModelDialog } from '@/components/models/new-model-dialog'
+import { Button } from '@/components/ui/button'
 import { useCreateSupplier, useGetSuppliers } from '@/hooks/use-suppliers'
 import { useGetModels } from '@/hooks/use-product-models'
 import { useGetCategories } from '@/hooks/use-categories'
-import { NewModelDialog } from '@/components/models/new-model-dialog'
-import { useQueryClient } from '@tanstack/react-query'
-
-import { ProductModel } from '@/lib/api-types'
-import { ModelAddFields } from './model-add-fields-dialog'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell
-} from '@/components/ui/table'
-import { useState } from 'react'
 import { CreateBatchDto, useCreateBatch } from '@/hooks/use-batches'
+import { ProductModel } from '@/lib/api-types'
 import { useRouter } from '@/lib/i18n/navigation'
+import { cloudinaryThumb } from '@/lib/cloudinary'
+import { useFormatters } from '@/lib/use-formatters'
+import {
+  FormCombobox,
+  FormDatePicker,
+  FormField,
+  FormRow,
+  FormShell,
+  type FormShellSection,
+  FormSummary,
+  readValue
+} from '@/components/form'
+import { ModelAddFields } from './model-add-fields-dialog'
 
 export function BatchCreateForm() {
+  const t = useTranslations('BatchCreateForm')
+  const { currency, date, number } = useFormatters()
   const batchSchema = z.object({
-    supplier: z.string().min(1, 'Fornecedor obrigatório'),
-    arrivalDate: z.string().min(1, 'Data obrigatória'),
-    entries: z.array(
-      z.object({
-        modelId: z.optional(z.string()),
-        modelName: z.optional(z.string()),
-        categoryId: z.optional(z.string()),
-        quantity: z.number().min(1, 'Quantidade obrigatória'),
-        unitCost: z.string().min(1, 'Custo unitário obrigatório'),
-        salePrice: z.string().min(1, 'Preço de venda obrigatório'),
-        photoUrl: z.optional(z.string())
-      })
-    )
+    supplier: z.string().min(1, t('validation.supplier')),
+    arrivalDate: z.string().min(1, t('validation.arrivalDate')),
+    entries: z
+      .array(
+        z.object({
+          modelId: z.optional(z.string()),
+          modelName: z.optional(z.string()),
+          categoryId: z.optional(z.string()),
+          quantity: z.number().min(1, t('validation.quantity')),
+          unitCost: z.string().min(1, t('validation.unitCost')),
+          salePrice: z.string().min(1, t('validation.salePrice')),
+          photoUrl: z.optional(z.string())
+        })
+      )
+      // Mesmo limite do backend (ArrayNotEmpty): lote sem modelo é recusado.
+      .min(1, t('validation.entries'))
   })
 
   type BatchFormValues = z.infer<typeof batchSchema>
+  type BatchEntry = BatchFormValues['entries'][number]
 
   const form = useForm<BatchFormValues>({
     resolver: zodResolver(batchSchema),
@@ -95,23 +66,21 @@ export function BatchCreateForm() {
     }
   })
 
-  const supplier = useWatch({ control: form.control, name: 'supplier' })
-  const arrivalDate = useWatch({ control: form.control, name: 'arrivalDate' })
-  const entries = useWatch({ control: form.control, name: 'entries' }) ?? []
+  const [supplier, arrivalDate, watchedEntries] = useWatch({
+    control: form.control,
+    name: ['supplier', 'arrivalDate', 'entries']
+  })
+  const entries = watchedEntries ?? []
 
-  const { data: suppliers } = useGetSuppliers()
-  const [openSupplier, setOpenSupplier] = useState(false)
-  const [searchSupplier, setSearchSupplier] = useState('')
+  const queryClient = useQueryClient()
+  const { data: suppliers, isLoading: isLoadingSuppliers } = useGetSuppliers()
   const [showNewSupplierDialog, setShowNewSupplierDialog] = useState(false)
-
-  const { mutateAsync: createSupplier } = useCreateSupplier(useQueryClient())
-  const { mutateAsync: createBatch } = useCreateBatch(useQueryClient())
+  const { mutateAsync: createSupplier } = useCreateSupplier(queryClient)
+  const { mutateAsync: createBatch } = useCreateBatch(queryClient)
 
   // MODELS
-  const { data: models } = useGetModels()
+  const { data: models, isLoading: isLoadingModels } = useGetModels()
   const { data: categories } = useGetCategories()
-  const [openModel, setOpenModel] = useState(false)
-  const [searchModel, setSearchModel] = useState('')
   const [selectedModel, setSelectedModel] = useState<ProductModel | null>(null)
   // Estado para controlar edição de entry
   const [editingEntryIdx, setEditingEntryIdx] = useState<number | undefined>(
@@ -119,8 +88,6 @@ export function BatchCreateForm() {
   )
   const [showModelAddDialog, setShowModelAddDialog] = useState(false)
   const [showNewModelDialog, setShowNewModelDialog] = useState(false)
-
-  const [step, setStep] = useState(1)
 
   const router = useRouter()
   const editingEntry =
@@ -154,6 +121,13 @@ export function BatchCreateForm() {
     createSupplier(dto)
   }
 
+  function setEntries(next: BatchEntry[]) {
+    form.setValue('entries', next, {
+      shouldDirty: true,
+      shouldValidate: form.formState.isSubmitted
+    })
+  }
+
   function handleAddModel(
     model: ProductModel,
     quantity: number,
@@ -162,7 +136,7 @@ export function BatchCreateForm() {
   ) {
     const exists = form.getValues('entries').some((e) => e.modelId === model.id)
     if (!exists) {
-      form.setValue('entries', [
+      setEntries([
         ...form.getValues('entries'),
         {
           modelId: model.id,
@@ -177,389 +151,333 @@ export function BatchCreateForm() {
     }
   }
 
+  function startEdit(idx: number) {
+    const entry = entries[idx]
+    const foundModel = models?.find((m) => m.id === entry.modelId)
+    setSelectedModel(
+      foundModel ??
+        ({
+          id: entry.modelId,
+          name: { value: entry.modelName },
+          categoryId: entry.categoryId,
+          photoUrl: { value: entry.photoUrl }
+        } as ProductModel)
+    )
+    setEditingEntryIdx(idx)
+    setShowModelAddDialog(true)
+  }
+
+  function removeEntry(idx: number) {
+    const next = [...form.getValues('entries')]
+    next.splice(idx, 1)
+    setEntries(next)
+  }
+
+  const supplierOptions = useMemo(
+    () =>
+      (suppliers ?? []).map((s) => ({
+        value: s.id,
+        label: readValue(s.name) || s.id
+      })),
+    [suppliers]
+  )
+  const usedModelIds = new Set(entries.map((e) => e.modelId))
+  const modelOptions = useMemo(
+    () =>
+      (models ?? []).map((m) => ({
+        value: m.id,
+        label: m.name.value,
+        description: categories?.find((c) => c.id === m.categoryId)?.name.value
+      })),
+    [models, categories]
+  )
+  const supplierName = supplierOptions.find((s) => s.value === supplier)?.label
+
+  const totals = entries.reduce(
+    (acc, e) => ({
+      units: acc.units + (e.quantity || 0),
+      cost: acc.cost + (Number(e.unitCost) || 0) * (e.quantity || 0),
+      sale: acc.sale + (Number(e.salePrice) || 0) * (e.quantity || 0)
+    }),
+    { units: 0, cost: 0, sale: 0 }
+  )
+
+  const entriesList = entries.length > 0 && (
+    <div className="bg-card overflow-hidden rounded-xl border">
+      <ul className="divide-y">
+        {entries.map((entry, idx) => {
+          const model = models?.find((m) => m.id === entry.modelId)
+          const category = categories?.find((c) => c.id === entry.categoryId)
+          const photo = entry.photoUrl || model?.photoUrl?.value
+          const name = entry.modelName || model?.name.value || ''
+          return (
+            <li
+              key={`${entry.modelId}-${idx}`}
+              className="flex items-center gap-3 px-3 py-3"
+            >
+              {photo ? (
+                <img
+                  src={cloudinaryThumb(photo, 96)}
+                  alt={name}
+                  loading="lazy"
+                  className="ring-border size-11 shrink-0 rounded-md object-cover ring-1"
+                />
+              ) : (
+                <span className="bg-muted text-muted-foreground flex size-11 shrink-0 items-center justify-center rounded-md">
+                  <Gem className="size-4" aria-hidden />
+                </span>
+              )}
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium">{name}</p>
+                <p className="text-muted-foreground truncate text-xs">
+                  {[
+                    category?.name.value,
+                    t('entryLine', {
+                      quantity: entry.quantity,
+                      cost: currency(entry.unitCost),
+                      price: currency(entry.salePrice)
+                    })
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </p>
+              </div>
+              <div className="flex shrink-0 items-center gap-0.5">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => startEdit(idx)}
+                  aria-label={t('editEntry', { name })}
+                >
+                  <PencilLine />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="hover:text-destructive"
+                  onClick={() => removeEntry(idx)}
+                  aria-label={t('removeEntry', { name })}
+                >
+                  <Trash2 />
+                </Button>
+              </div>
+            </li>
+          )
+        })}
+      </ul>
+      <div className="bg-muted/40 grid grid-cols-3 gap-2 border-t px-3 py-2.5 text-xs">
+        <span>
+          <span className="text-muted-foreground block">{t('totalUnits')}</span>
+          <span className="tabular text-sm font-semibold">
+            {number(totals.units)}
+          </span>
+        </span>
+        <span>
+          <span className="text-muted-foreground block">{t('totalCost')}</span>
+          <span className="tabular text-sm font-semibold">
+            {currency(totals.cost)}
+          </span>
+        </span>
+        <span>
+          <span className="text-muted-foreground block">{t('totalSale')}</span>
+          <span className="tabular text-sm font-semibold">
+            {currency(totals.sale)}
+          </span>
+        </span>
+      </div>
+    </div>
+  )
+
+  const sections: FormShellSection<BatchFormValues>[] = [
+    {
+      id: 'arrival',
+      title: t('sections.arrival'),
+      stepLabel: t('sections.arrivalShort'),
+      description: t('sections.arrivalHint'),
+      icon: Truck,
+      fields: ['supplier', 'arrivalDate'],
+      content: (
+        <FormRow>
+          <FormField
+            control={form.control}
+            name="supplier"
+            label={t('supplier')}
+            required
+            render={({ field }) => (
+              <FormCombobox
+                {...field}
+                icon={Truck}
+                options={supplierOptions}
+                loading={isLoadingSuppliers}
+                placeholder={t('selectSupplier')}
+                searchPlaceholder={t('searchSupplier')}
+                emptyText={t('noSupplierFound')}
+                createAction={{
+                  label: t('createSupplier'),
+                  onSelect: () => setShowNewSupplierDialog(true)
+                }}
+              />
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="arrivalDate"
+            label={t('arrivalDate')}
+            required
+            render={({ field }) => (
+              <FormDatePicker
+                {...field}
+                captionLayout="dropdown"
+                placeholder={t('selectDate')}
+              />
+            )}
+          />
+        </FormRow>
+      ),
+      summary: (
+        <FormSummary
+          items={[
+            { label: t('supplier'), value: supplierName },
+            {
+              label: t('arrivalDate'),
+              value: arrivalDate ? date(arrivalDate) : undefined
+            }
+          ]}
+        />
+      )
+    },
+    {
+      id: 'models',
+      title: t('sections.models'),
+      stepLabel: t('sections.modelsShort'),
+      description: t('sections.modelsHint'),
+      icon: Boxes,
+      fields: ['entries'],
+      content: (
+        <>
+          <FormField
+            control={form.control}
+            name="entries"
+            label={t('addModel')}
+            required
+            render={({ field }) => (
+              <FormCombobox
+                value=""
+                name={field.name}
+                ref={field.ref}
+                onBlur={field.onBlur}
+                onChange={(id) => {
+                  const model = models?.find((m) => m.id === id)
+                  if (!model) return
+                  const idx = entries.findIndex((e) => e.modelId === id)
+                  if (idx >= 0) {
+                    startEdit(idx)
+                    return
+                  }
+                  setEditingEntryIdx(undefined)
+                  setSelectedModel(model)
+                  setShowModelAddDialog(true)
+                }}
+                icon={Plus}
+                options={modelOptions.map((o) => ({
+                  ...o,
+                  description: usedModelIds.has(o.value)
+                    ? t('alreadyAdded')
+                    : o.description
+                }))}
+                loading={isLoadingModels}
+                placeholder={t('selectModel')}
+                searchPlaceholder={t('searchModel')}
+                emptyText={t('noModelFound')}
+                createAction={{
+                  label: t('createModel'),
+                  onSelect: () => setShowNewModelDialog(true)
+                }}
+              />
+            )}
+          />
+          {entriesList || (
+            <p className="text-muted-foreground rounded-xl border border-dashed px-4 py-6 text-center text-sm">
+              {t('noEntries')}
+            </p>
+          )}
+        </>
+      ),
+      summary: entriesList ? (
+        <FormSummary
+          items={[
+            { label: t('modelsCount'), value: number(entries.length) },
+            { label: t('totalUnits'), value: number(totals.units) },
+            { label: t('totalCost'), value: currency(totals.cost) },
+            { label: t('totalSale'), value: currency(totals.sale) }
+          ]}
+        />
+      ) : undefined
+    }
+  ]
+
   return (
     <>
-      <Card className="max-h-[80dvh] min-w-[50%] max-w-[90%] self-center overflow-auto">
-        <CardHeader>
-          <CardTitle className="mb-4 text-2xl">Criar Lote</CardTitle>
-          <CardDescription className="mb-6">
-            Preencha o formulário abaixo para criar um novo lote de produtos.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="max-h-[70dvh] overflow-auto">
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-              {step === 1 && (
-                <>
-                  <FormField
-                    control={form.control}
-                    name="supplier"
-                    render={({ field }) => {
-                      const selectedSupplier = suppliers?.find(
-                        (s) => s.id === field.value
-                      )
-                      return (
-                        <FormItem>
-                          <FormLabel>Fornecedor</FormLabel>
-                          <FormControl>
-                            <Popover
-                              open={openSupplier}
-                              onOpenChange={setOpenSupplier}
-                            >
-                              <PopoverTrigger asChild>
-                                <Button
-                                  variant="outline"
-                                  role="combobox"
-                                  aria-expanded={openSupplier}
-                                  className="w-full justify-between"
-                                >
-                                  {selectedSupplier &&
-                                  selectedSupplier.name?.value
-                                    ? selectedSupplier.name.value
-                                    : 'Selecionar fornecedor'}
-                                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                </Button>
-                              </PopoverTrigger>
-                              <PopoverContent className="w-full p-0">
-                                <Command shouldFilter={false}>
-                                  <CommandInput
-                                    placeholder="Buscar fornecedor..."
-                                    value={searchSupplier}
-                                    onValueChange={setSearchSupplier}
-                                  />
-                                  <CommandList>
-                                    <CommandEmpty>
-                                      Nenhum fornecedor encontrado.
-                                    </CommandEmpty>
-                                    <CommandGroup>
-                                      {suppliers &&
-                                        suppliers
-                                          .filter((supplier) => {
-                                            if (!searchSupplier) return true
-                                            return supplier.name?.value
-                                              ?.toLowerCase()
-                                              .includes(
-                                                searchSupplier.toLowerCase()
-                                              )
-                                          })
-                                          .map((supplier) => (
-                                            <CommandItem
-                                              key={supplier.id}
-                                              value={supplier.id}
-                                              className="flex justify-between"
-                                              onSelect={() => {
-                                                field.onChange(supplier.id)
-                                                setOpenSupplier(false)
-                                                setSearchSupplier('')
-                                              }}
-                                            >
-                                              {supplier.name?.value}
-                                              {field.value === supplier.id ? (
-                                                <SquareCheck className="h-4 w-4" />
-                                              ) : (
-                                                <Square className="h-4 w-4" />
-                                              )}
-                                            </CommandItem>
-                                          ))}
-                                      <CommandItem
-                                        value="__new__"
-                                        className="text-primary mt-2 flex items-center"
-                                        onSelect={() => {
-                                          setShowNewSupplierDialog(true)
-                                        }}
-                                      >
-                                        <Plus className="mr-2 h-4 w-4" />
-                                        Criar novo fornecedor
-                                      </CommandItem>
-                                    </CommandGroup>
-                                  </CommandList>
-                                </Command>
-                              </PopoverContent>
-                            </Popover>
-                          </FormControl>
-                          <FormMessage />
-                          {/* O diálogo de novo fornecedor será renderizado fora do form principal */}
-                        </FormItem>
-                      )
-                    }}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="arrivalDate"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Data de chegada</FormLabel>
-                        <FormControl>
-                          <Popover>
-                            <PopoverTrigger asChild>
-                              <Button
-                                variant="outline"
-                                className="w-40 justify-between font-normal"
-                              >
-                                {field.value
-                                  ? new Date(field.value).toLocaleDateString()
-                                  : 'Selecionar data'}
-                                <ChevronDownIcon />
-                              </Button>
-                            </PopoverTrigger>
-                            <PopoverContent
-                              className="w-auto overflow-hidden p-0"
-                              align="start"
-                            >
-                              <Calendar
-                                mode="single"
-                                locale={ptBR}
-                                selected={
-                                  field.value
-                                    ? new Date(field.value)
-                                    : undefined
-                                }
-                                captionLayout="dropdown"
-                                onSelect={(date) => {
-                                  field.onChange(date ? date.toISOString() : '')
-                                }}
-                              />
-                            </PopoverContent>
-                          </Popover>
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <div className="mt-4 flex justify-end gap-2">
-                    <Button
-                      type="button"
-                      onClick={() => setStep(2)}
-                      disabled={!supplier || !arrivalDate}
-                    >
-                      Próximo
-                    </Button>
-                  </div>
-                </>
-              )}
-              {step === 2 && (
-                <>
-                  {/* MODELS COMBOBOX */}
-                  <div className="space-y-2">
-                    <FormLabel>Modelos</FormLabel>
-                    <Popover open={openModel} onOpenChange={setOpenModel}>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          role="combobox"
-                          aria-expanded={openModel}
-                          className="w-full justify-between"
-                        >
-                          Selecionar modelo
-                          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                        </Button>
-                      </PopoverTrigger>
-                      <PopoverContent className="w-full p-0">
-                        <Command shouldFilter={false}>
-                          <CommandInput
-                            placeholder="Buscar modelo..."
-                            value={searchModel}
-                            onValueChange={setSearchModel}
-                          />
-                          <CommandList>
-                            <CommandEmpty>
-                              Nenhum modelo encontrado.
-                            </CommandEmpty>
-                            <CommandGroup>
-                              {models &&
-                                models
-                                  .filter((model) => {
-                                    if (!searchModel) return true
-                                    return model.name.value
-                                      .toLowerCase()
-                                      .includes(searchModel.toLowerCase())
-                                  })
-                                  .map((model) => (
-                                    <CommandItem
-                                      key={model.id}
-                                      value={model.id}
-                                      onSelect={() => {
-                                        setSelectedModel(model)
-                                        setShowModelAddDialog(true)
-                                      }}
-                                    >
-                                      {model.name.value}
-                                    </CommandItem>
-                                  ))}
-                              <CommandItem
-                                value="__new__"
-                                className="text-primary mt-2 flex items-center"
-                                onSelect={() => setShowNewModelDialog(true)}
-                              >
-                                <Plus className="mr-2 h-4 w-4" />
-                                Criar novo modelo
-                              </CommandItem>
-                              {/* Dialog para criar novo modelo */}
-                              {/* O diálogo de novo modelo será renderizado fora do form principal */}
-                            </CommandGroup>
-                          </CommandList>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
-                    {selectedModel && (
-                      <ModelAddFields
-                        dto={{
-                          name: selectedModel.name.value,
-                          ...(typeof editingEntryIdx === 'number' &&
-                          editingEntry
-                            ? {
-                                quantity: editingEntry.quantity,
-                                unitCost: editingEntry.unitCost,
-                                salePrice: editingEntry.salePrice
-                              }
-                            : {})
-                        }}
-                        isEdit={typeof editingEntryIdx === 'number'}
-                        onAdd={({ quantity, unitCost, salePrice }) => {
-                          if (typeof editingEntryIdx === 'number') {
-                            // Edita o item existente
-                            const newEntries = [...form.getValues('entries')]
-                            newEntries[editingEntryIdx] = {
-                              ...newEntries[editingEntryIdx],
-                              quantity,
-                              unitCost,
-                              salePrice
-                            }
-                            form.setValue('entries', newEntries)
-                            setEditingEntryIdx(undefined)
-                          } else {
-                            handleAddModel(
-                              selectedModel,
-                              quantity,
-                              unitCost,
-                              salePrice
-                            )
-                          }
-                          setShowModelAddDialog(false)
-                          setSelectedModel(null)
-                        }}
-                        onCancel={() => {
-                          setShowModelAddDialog(false)
-                          setSelectedModel(null)
-                          setEditingEntryIdx(undefined)
-                        }}
-                        showModelAddDialog={showModelAddDialog}
-                        setShowModelAddDialog={setShowModelAddDialog}
-                        setSelectedModel={setSelectedModel}
-                      />
-                    )}
-                    {entries.length > 0 && (
-                      <div className="mt-6">
-                        <h3 className="mb-2 text-lg font-semibold">
-                          Modelos adicionados
-                        </h3>
-                        <div className="relative max-h-64 overflow-auto rounded border">
-                          <Table>
-                            <TableHeader className="bg-muted sticky top-0 z-10">
-                              <TableRow>
-                                <TableHead>Modelo</TableHead>
-                                <TableHead>Categoria</TableHead>
-                                <TableHead>Qtd</TableHead>
-                                <TableHead>Custo unit.</TableHead>
-                                <TableHead>Preço venda</TableHead>
-                                <TableHead>Ações</TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {entries.map((entry, idx) => {
-                                const model = models?.find(
-                                  (m) => m.id === entry.modelId
-                                )
-                                const category = categories?.find(
-                                  (c) => c.id === entry.categoryId
-                                )
-                                return (
-                                  <TableRow key={idx}>
-                                    <TableCell>
-                                      {entry.modelName || model?.name.value}
-                                    </TableCell>
-                                    <TableCell>
-                                      {category?.name.value || '-'}
-                                    </TableCell>
-                                    <TableCell className="text-center">
-                                      {entry.quantity}
-                                    </TableCell>
-                                    <TableCell className="text-center">
-                                      R$ {entry.unitCost.replace('.', ',')}
-                                    </TableCell>
-                                    <TableCell className="text-center">
-                                      R$ {entry.salePrice.replace('.', ',')}
-                                    </TableCell>
-                                    <TableCell className="flex gap-2">
-                                      <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() => {
-                                          setShowModelAddDialog(true)
-                                          const foundModel = models?.find(
-                                            (m) => m.id === entry.modelId
-                                          )
-                                          if (foundModel) {
-                                            setSelectedModel(foundModel)
-                                          } else {
-                                            setSelectedModel({
-                                              id: entry.modelId,
-                                              name: { value: entry.modelName },
-                                              categoryId: entry.categoryId,
-                                              photoUrl: {
-                                                value: entry.photoUrl
-                                              }
-                                            } as ProductModel)
-                                          }
-                                          setEditingEntryIdx(idx)
-                                        }}
-                                      >
-                                        <PenBox className="h-4 w-4" />
-                                      </Button>
-                                      <Button
-                                        type="button"
-                                        size="sm"
-                                        variant="outline"
-                                        onClick={() => {
-                                          const newEntries = [
-                                            ...form.getValues('entries')
-                                          ]
-                                          newEntries.splice(idx, 1)
-                                          form.setValue('entries', newEntries)
-                                        }}
-                                      >
-                                        <Trash2 className="h-4 w-4" />
-                                      </Button>
-                                    </TableCell>
-                                  </TableRow>
-                                )
-                              })}
-                            </TableBody>
-                          </Table>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                  <div className="mt-4 flex justify-between gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setStep(1)}
-                    >
-                      Voltar
-                    </Button>
-                    <Button type="submit" loading={form.formState.isSubmitting}>
-                      Registrar lote
-                    </Button>
-                  </div>
-                </>
-              )}
-            </form>
-          </Form>
-        </CardContent>
-      </Card>
-      {/* Renderize os diálogos fora do <form> principal para evitar submit acidental */}
+      <FormShell
+        variant="page"
+        form={form}
+        onSubmit={onSubmit}
+        sections={sections}
+        title={t('title')}
+        description={t('description')}
+        submitLabel={t('submit')}
+        onClose={() => router.push('/home/batches')}
+        footerSummary={
+          entries.length > 0
+            ? t('footerSummary', {
+                models: entries.length,
+                units: totals.units
+              })
+            : undefined
+        }
+      />
+      {/* Diálogos fora do <form> principal */}
+      {selectedModel && (
+        <ModelAddFields
+          open={showModelAddDialog}
+          modelName={selectedModel.name.value}
+          initial={
+            typeof editingEntryIdx === 'number' && editingEntry
+              ? {
+                  quantity: editingEntry.quantity,
+                  unitCost: editingEntry.unitCost,
+                  salePrice: editingEntry.salePrice
+                }
+              : undefined
+          }
+          isEdit={typeof editingEntryIdx === 'number'}
+          onAdd={({ quantity, unitCost, salePrice }) => {
+            if (typeof editingEntryIdx === 'number') {
+              // Edita o item existente
+              const newEntries = [...form.getValues('entries')]
+              newEntries[editingEntryIdx] = {
+                ...newEntries[editingEntryIdx],
+                quantity,
+                unitCost,
+                salePrice
+              }
+              setEntries(newEntries)
+              setEditingEntryIdx(undefined)
+            } else {
+              handleAddModel(selectedModel, quantity, unitCost, salePrice)
+            }
+            setShowModelAddDialog(false)
+            setSelectedModel(null)
+          }}
+          onCancel={() => {
+            setShowModelAddDialog(false)
+            setSelectedModel(null)
+            setEditingEntryIdx(undefined)
+          }}
+        />
+      )}
       <SupplierCreateDialog
         isOpen={showNewSupplierDialog}
         onClose={() => setShowNewSupplierDialog(false)}
@@ -571,7 +489,7 @@ export function BatchCreateForm() {
           onClose={() => setShowNewModelDialog(false)}
           categories={categories}
           onAdd={(entry) => {
-            form.setValue('entries', [...form.getValues('entries'), entry])
+            setEntries([...form.getValues('entries'), entry])
             setShowNewModelDialog(false)
           }}
         />

@@ -10,7 +10,7 @@ import {
   CardTitle
 } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
-import { Separator } from '@/components/ui/separator'
+import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import {
   CheckCircle2,
@@ -67,11 +67,11 @@ export function SaleConfirmationCard({
 
   // Extrai dados da venda
   const saleDate = sale.saleDate || new Date().toISOString()
-  const customerName = sale.customerName?.value || t('customerNotProvided')
-  const customerPhone = sale.customerPhone?.value || ''
+  const customerName = sale.customerName || t('customerNotProvided')
+  const customerPhone = sale.customerPhone || ''
   const paymentMethod = sale.paymentMethod || 'CASH'
   const status = sale.status || 'PENDING'
-  const totalAmount = sale.totalAmount?.value || 0
+  const totalAmount = sale.totalAmount || 0
   const products = sale.products || []
 
   const paymentMethodLabels: Record<string, string> = {
@@ -112,157 +112,121 @@ export function SaleConfirmationCard({
     }
   }
 
+  const info = [
+    {
+      icon: User,
+      label: t('customer'),
+      value: customerName,
+      extra: customerPhone
+        ? phoneUtil.formatInOriginalFormat(
+            phoneUtil.parseAndKeepRawInput(customerPhone, 'BR')
+          )
+        : undefined
+    },
+    {
+      icon: Calendar,
+      label: t('saleDate'),
+      value: format(new Date(saleDate), 'PPP', { locale: currentDateLocale })
+    },
+    {
+      icon: CreditCard,
+      label: t('paymentMethod'),
+      value: paymentMethodLabels[paymentMethod]
+    },
+    {
+      icon: ShoppingCart,
+      label: t('totalProducts'),
+      value: `${products.length} ${products.length === 1 ? t('item') : t('items')}`
+    }
+  ]
+
   return (
-    <Card className="w-full">
-      <CardHeader className="space-y-1">
-        <div className="flex items-start justify-between">
-          <div>
-            <CardTitle className="text-2xl font-bold">{t('title')}</CardTitle>
-            <CardDescription className="mt-2">
-              {t('description')}
-            </CardDescription>
-          </div>
-          <div className="flex items-center gap-2">
-            <Badge className={statusMap[status].className} variant="default">
-              {statusMap[status].label}
-            </Badge>
-          </div>
+    <Card className="w-full gap-0 py-0">
+      <CardHeader className="flex flex-row items-start gap-3 border-b p-4 md:p-6">
+        <span className="bg-primary/10 text-primary flex size-10 shrink-0 items-center justify-center rounded-full">
+          <CheckCircle2 className="size-5" aria-hidden />
+        </span>
+        <div className="min-w-0 flex-1 space-y-1">
+          <CardTitle className="text-lg leading-tight font-bold md:text-2xl">
+            {t('title')}
+          </CardTitle>
+          <CardDescription>{t('description')}</CardDescription>
+          <Badge
+            className={cn('mt-1', statusMap[status].className)}
+            variant="default"
+          >
+            {statusMap[status].label}
+          </Badge>
         </div>
       </CardHeader>
-      <CardContent className="space-y-6">
-        {/* Informações da venda */}
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="flex items-start gap-3">
-            <Calendar className="text-muted-foreground mt-0.5 h-5 w-5" />
-            <div className="space-y-1">
-              <p className="text-sm font-medium">{t('saleDate')}</p>
-              <p className="text-muted-foreground text-sm">
-                {format(new Date(saleDate), 'PPP', {
-                  locale: currentDateLocale
-                })}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <User className="text-muted-foreground mt-0.5 h-5 w-5" />
-            <div className="space-y-1">
-              <p className="text-sm font-medium">{t('customer')}</p>
-              <p className="text-muted-foreground text-sm">{customerName}</p>
-              {customerPhone && (
-                <p className="text-muted-foreground text-xs">
-                  {phoneUtil.formatInOriginalFormat(
-                    phoneUtil.parseAndKeepRawInput(customerPhone, 'BR')
-                  )}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <CreditCard className="text-muted-foreground mt-0.5 h-5 w-5" />
-            <div className="space-y-1">
-              <p className="text-sm font-medium">{t('paymentMethod')}</p>
-              <p className="text-muted-foreground text-sm">
-                {paymentMethodLabels[paymentMethod]}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <ShoppingCart className="text-muted-foreground mt-0.5 h-5 w-5" />
-            <div className="space-y-1">
-              <p className="text-sm font-medium">{t('totalProducts')}</p>
-              <p className="text-muted-foreground text-sm">
-                {products.length}{' '}
-                {products.length === 1 ? t('item') : t('items')}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <Separator />
-
-        {/* Lista de produtos */}
-        {products.length > 0 && (
-          <div className="space-y-3">
-            <h3 className="font-semibold">{t('products')}</h3>
-            <div className="rounded-md border">
-              <div className="max-h-60 overflow-auto">
-                {products.map((product: any, index: number) => {
-                  const serialNumber =
-                    product.serialNumber?.value ||
-                    product.serialNumber ||
-                    t('notAvailable')
-                  const modelName =
-                    product.modelName?.value ||
-                    product.modelName ||
-                    t('productFallback')
-                  const price =
-                    product.salePrice?.value || product.salePrice || 0
-
-                  return (
-                    <div
-                      key={index}
-                      className="flex items-center justify-between border-b p-3 last:border-b-0"
-                    >
-                      <div className="space-y-1">
-                        <p className="text-sm font-medium">{modelName}</p>
-                        <p className="text-muted-foreground text-xs">
-                          {t('serialNumber')}: {serialNumber}
-                        </p>
-                      </div>
-                      <p className="text-sm font-semibold">
-                        {currencyFormatter.format(Number(price))}
-                      </p>
-                    </div>
-                  )
-                })}
+      <CardContent className="space-y-5 p-4 md:p-6">
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+          {info.map(({ icon: Icon, label, value, extra }) => (
+            <div key={label} className="flex items-start gap-3">
+              <Icon
+                className="text-muted-foreground mt-0.5 size-4 shrink-0"
+                aria-hidden
+              />
+              <div className="min-w-0">
+                <dt className="text-muted-foreground text-xs">{label}</dt>
+                <dd className="text-sm font-medium break-words">{value}</dd>
+                {extra && (
+                  <dd className="text-muted-foreground text-xs">{extra}</dd>
+                )}
               </div>
             </div>
-          </div>
+          ))}
+        </dl>
+
+        {products.length > 0 && (
+          <section className="space-y-2" aria-label={t('products')}>
+            <h3 className="text-sm font-semibold">{t('products')}</h3>
+            <ul className="divide-y rounded-xl border">
+              {products.map((product: any, index: number) => {
+                const serialNumber =
+                  product.serialNumber?.value ||
+                  product.serialNumber ||
+                  t('notAvailable')
+                const modelName =
+                  product.modelName?.value ||
+                  product.modelName ||
+                  t('productFallback')
+                const price = product.salePrice?.value || product.salePrice || 0
+                return (
+                  <li
+                    key={index}
+                    className="flex items-center justify-between gap-3 p-3"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">
+                        {modelName}
+                      </p>
+                      <p className="text-muted-foreground truncate font-mono text-xs">
+                        {serialNumber}
+                      </p>
+                    </div>
+                    <p className="tabular shrink-0 text-sm font-semibold">
+                      {currencyFormatter.format(Number(price))}
+                    </p>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
         )}
 
-        <Separator />
-
-        {/* Total */}
-        <div className="bg-muted flex items-center justify-between rounded-lg p-4">
-          <span className="text-lg font-semibold">{t('saleTotal')}</span>
-          <span className="text-2xl font-bold">
+        <div className="bg-muted flex items-center justify-between rounded-xl p-4">
+          <span className="font-semibold">{t('saleTotal')}</span>
+          <span className="tabular text-2xl font-bold">
             {currencyFormatter.format(Number(totalAmount))}
           </span>
         </div>
 
-        {/* Botão de confirmar venda */}
-        {status === 'PENDING' && (
-          <div className="flex justify-end">
-            <Button
-              onClick={handleConfirmSale}
-              size="lg"
-              className="min-w-[200px]"
-              disabled={isConfirming}
-            >
-              {isConfirming ? (
-                <>
-                  <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                  {t('confirming')}
-                </>
-              ) : (
-                <>
-                  <CheckCircle2 className="mr-2 h-5 w-5" />
-                  {t('confirmSale')}
-                </>
-              )}
-            </Button>
-          </div>
-        )}
-
-        {/* Mensagem de sucesso após confirmação */}
         {(status === 'INSTALLMENTS_PAID' ||
           status === 'INSTALLMENTS_PENDING') && (
-          <div className="rounded-lg border border-green-200 bg-green-50 p-4 dark:border-green-800 dark:bg-green-950">
+          <div className="rounded-xl border border-green-200 bg-green-50 p-4 dark:border-green-800 dark:bg-green-950">
             <div className="flex items-center gap-3">
-              <CheckCircle2 className="h-5 w-5 text-green-600 dark:text-green-400" />
+              <CheckCircle2 className="size-5 shrink-0 text-green-600 dark:text-green-400" />
               <div>
                 <p className="text-sm font-semibold text-green-900 dark:text-green-100">
                   {t('confirmedTitle')}
@@ -277,6 +241,29 @@ export function SaleConfirmationCard({
           </div>
         )}
       </CardContent>
+
+      {status === 'PENDING' && (
+        <div className="bg-card/95 sticky bottom-0 z-10 rounded-b-xl border-t p-3 backdrop-blur md:static md:flex md:justify-end md:p-4">
+          <Button
+            onClick={handleConfirmSale}
+            size="lg"
+            className="h-11 w-full md:h-9 md:w-auto md:min-w-[200px]"
+            disabled={isConfirming}
+          >
+            {isConfirming ? (
+              <>
+                <Loader2 className="mr-2 size-5 animate-spin" />
+                {t('confirming')}
+              </>
+            ) : (
+              <>
+                <CheckCircle2 className="mr-2 size-5" />
+                {t('confirmSale')}
+              </>
+            )}
+          </Button>
+        </div>
+      )}
     </Card>
   )
 }

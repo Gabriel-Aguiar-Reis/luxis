@@ -1,193 +1,169 @@
-import * as React from 'react'
-import { Button } from '@/components/ui/button'
-import { ProductModel } from '@/lib/api-types'
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText
-} from '@/components/ui/input-group'
-import { FieldDescription, FieldLabel } from '@/components/ui/field'
-import { fieldHints } from '@/lib/form-guidance'
+import { useEffect } from 'react'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { z } from 'zod'
+import { useTranslations } from 'next-intl'
+import { FormField, FormInput, FormRow, FormShell } from '@/components/form'
+import { fieldHints, sanitizeDecimalInput } from '@/lib/form-guidance'
+
+type ModelEntryValues = {
+  quantity: number
+  unitCost: string
+  salePrice: string
+}
 
 type ModelAddFieldsProps = {
-  dto: {
-    name: string
-    quantity?: number
-    unitCost?: string
-    salePrice?: string
-  }
-  onAdd: (data: {
-    quantity: number
-    unitCost: string
-    salePrice: string
-  }) => void
+  open: boolean
+  modelName: string
+  initial?: Partial<ModelEntryValues>
+  onAdd: (data: ModelEntryValues) => void
   onCancel: () => void
-  showModelAddDialog: boolean
-  setShowModelAddDialog: (show: boolean) => void
-  setSelectedModel: (model: ProductModel | null) => void
   isEdit?: boolean
 }
 
+function parseBRLToNumericString(value: string): string {
+  // Se já está no formato 100.00, retorna como está
+  if (/^\d+(\.\d{1,2})?$/.test(value)) {
+    return Number(value).toFixed(2)
+  }
+  // Se está no formato brasileiro (com vírgula), converte
+  let clean = value.replace(/[^\d,]/g, '')
+  clean = clean.replace(',', '.')
+  if (!clean) return '0.00'
+  const num = Number(clean)
+  return num.toFixed(2)
+}
+
+/** Quantidade e preços de um modelo no lote (janela curta). */
 export function ModelAddFields({
-  dto,
+  open,
+  modelName,
+  initial,
   onAdd,
   onCancel,
-  showModelAddDialog,
-  setShowModelAddDialog,
-  setSelectedModel,
   isEdit
 }: ModelAddFieldsProps) {
-  const [quantity, setQuantity] = React.useState<number>(dto.quantity || 1)
-  const [unitCost, setUnitCost] = React.useState(dto.unitCost || '')
-  const [salePrice, setSalePrice] = React.useState(dto.salePrice || '')
-  const [error, setError] = React.useState<string | null>(null)
+  const t = useTranslations('BatchCreateForm')
+  const schema = z.object({
+    quantity: z
+      .number({ error: t('validation.quantity') })
+      .int(t('validation.quantity'))
+      .min(1, t('validation.quantity')),
+    unitCost: z.string().trim().min(1, t('validation.unitCost')),
+    salePrice: z.string().trim().min(1, t('validation.salePrice'))
+  })
 
-  function parseBRLToNumericString(value: string): string {
-    // Se já está no formato 100.00, retorna como está
-    if (/^\d+(\.\d{1,2})?$/.test(value)) {
-      return Number(value).toFixed(2)
+  const form = useForm<ModelEntryValues>({
+    resolver: zodResolver(schema),
+    mode: 'onSubmit',
+    reValidateMode: 'onChange',
+    defaultValues: {
+      quantity: initial?.quantity || 1,
+      unitCost: initial?.unitCost || '',
+      salePrice: initial?.salePrice || ''
     }
-    // Se está no formato brasileiro (com vírgula), converte
-    let clean = value.replace(/[^\d,]/g, '')
-    clean = clean.replace(',', '.')
-    if (!clean) return '0.00'
-    const num = Number(clean)
-    return num.toFixed(2)
-  }
+  })
+  const { reset } = form
 
-  function handleAdd() {
-    if (!quantity || quantity < 1) {
-      setError('Quantidade obrigatória')
-      return
+  // Cada abertura começa dos valores do item (edição) ou do zero.
+  useEffect(() => {
+    if (open) {
+      reset({
+        quantity: initial?.quantity || 1,
+        unitCost: initial?.unitCost || '',
+        salePrice: initial?.salePrice || ''
+      })
     }
-    if (!unitCost) {
-      setError('Custo unitário obrigatório')
-      return
-    }
-    if (!salePrice) {
-      setError('Preço de venda obrigatório')
-      return
-    }
-    setError(null)
-    onAdd({
-      quantity,
-      unitCost: parseBRLToNumericString(unitCost),
-      salePrice: parseBRLToNumericString(salePrice)
-    })
-  }
+  }, [open, initial?.quantity, initial?.unitCost, initial?.salePrice, reset])
 
   return (
-    <Dialog
-      open={showModelAddDialog}
-      onOpenChange={(open) => {
-        setShowModelAddDialog(open)
-        if (!open) setSelectedModel(null)
-      }}
-    >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>
-            {isEdit ? 'Edite modelo do lote' : 'Adicionar modelo ao lote'}
-          </DialogTitle>
-        </DialogHeader>
-        <Card>
-          <CardHeader>
-            <CardTitle>{dto.name}</CardTitle>
-          </CardHeader>
-          <CardContent className="grid gap-4 sm:grid-cols-3">
-            <div className="space-y-2">
-              <FieldLabel>Quantidade (un)</FieldLabel>
-              <InputGroup>
-                <InputGroupInput
-                  type="number"
-                  min={1}
-                  value={quantity}
-                  onChange={(e) => setQuantity(Number(e.target.value))}
-                  placeholder="Qtd"
-                  step={1}
-                  inputMode="numeric"
-                  aria-describedby="batch-quantity-hint"
+    <FormShell
+      variant="dialog"
+      open={open}
+      onClose={onCancel}
+      form={form}
+      onSubmit={(values) =>
+        onAdd({
+          quantity: values.quantity,
+          unitCost: parseBRLToNumericString(values.unitCost),
+          salePrice: parseBRLToNumericString(values.salePrice)
+        })
+      }
+      title={isEdit ? t('modelDialog.editTitle') : t('modelDialog.addTitle')}
+      description={modelName}
+      submitLabel={isEdit ? t('modelDialog.save') : t('modelDialog.add')}
+      sections={[
+        {
+          id: 'entry',
+          title: modelName,
+          fields: ['quantity', 'unitCost', 'salePrice'],
+          content: (
+            <>
+              <FormField
+                control={form.control}
+                name="quantity"
+                label={t('modelDialog.quantity')}
+                hint={fieldHints.quantity}
+                required
+                render={({ field }) => (
+                  <FormInput
+                    type="number"
+                    min={1}
+                    step={1}
+                    inputMode="numeric"
+                    suffix={t('modelDialog.unit')}
+                    name={field.name}
+                    ref={field.ref}
+                    onBlur={field.onBlur}
+                    value={Number.isNaN(field.value) ? '' : field.value}
+                    onChange={(e) => field.onChange(e.target.valueAsNumber)}
+                  />
+                )}
+              />
+              <FormRow>
+                <FormField
+                  control={form.control}
+                  name="unitCost"
+                  label={t('modelDialog.unitCost')}
+                  hint={fieldHints.currency}
+                  required
+                  render={({ field }) => (
+                    <FormInput
+                      {...field}
+                      prefix="R$"
+                      inputMode="decimal"
+                      placeholder="0,00"
+                      maxLength={10}
+                      onChange={(e) =>
+                        field.onChange(sanitizeDecimalInput(e.target.value))
+                      }
+                    />
+                  )}
                 />
-                <InputGroupAddon align="inline-end">
-                  <InputGroupText>un</InputGroupText>
-                </InputGroupAddon>
-              </InputGroup>
-              <FieldDescription id="batch-quantity-hint" className="text-xs">
-                {fieldHints.quantity}
-              </FieldDescription>
-            </div>
-            <div className="space-y-2">
-              <FieldLabel>Custo Unitário R$</FieldLabel>
-              <InputGroup>
-                <InputGroupAddon>
-                  <InputGroupText>R$</InputGroupText>
-                </InputGroupAddon>
-                <InputGroupInput
-                  type="number"
-                  inputMode="decimal"
-                  value={unitCost}
-                  onChange={(e) => {
-                    setUnitCost(e.target.value)
-                  }}
-                  placeholder="123.45"
-                  maxLength={10}
-                  step={0.01}
-                  aria-describedby="batch-unit-cost-hint"
+                <FormField
+                  control={form.control}
+                  name="salePrice"
+                  label={t('modelDialog.salePrice')}
+                  hint={fieldHints.currency}
+                  required
+                  render={({ field }) => (
+                    <FormInput
+                      {...field}
+                      prefix="R$"
+                      inputMode="decimal"
+                      placeholder="0,00"
+                      maxLength={10}
+                      onChange={(e) =>
+                        field.onChange(sanitizeDecimalInput(e.target.value))
+                      }
+                    />
+                  )}
                 />
-              </InputGroup>
-              <FieldDescription id="batch-unit-cost-hint" className="text-xs">
-                {fieldHints.currency}
-              </FieldDescription>
-            </div>
-            <div className="space-y-2">
-              <FieldLabel>Preço de Venda R$</FieldLabel>
-              <InputGroup>
-                <InputGroupAddon>
-                  <InputGroupText>R$</InputGroupText>
-                </InputGroupAddon>
-                <InputGroupInput
-                  type="number"
-                  inputMode="decimal"
-                  value={salePrice}
-                  onChange={(e) => {
-                    setSalePrice(e.target.value)
-                  }}
-                  placeholder="123.45"
-                  maxLength={10}
-                  step={0.01}
-                  aria-describedby="batch-sale-price-hint"
-                />
-              </InputGroup>
-              <FieldDescription id="batch-sale-price-hint" className="text-xs">
-                {fieldHints.currency}
-              </FieldDescription>
-            </div>
-          </CardContent>
-          {error && <span className="ml-2 text-xs text-red-500">{error}</span>}
-        </Card>
-        <DialogFooter>
-          <Button type="button" size="sm" onClick={handleAdd}>
-            Adicionar
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            variant="destructive"
-            onClick={onCancel}
-          >
-            Cancelar
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+              </FormRow>
+            </>
+          )
+        }
+      ]}
+    />
   )
 }

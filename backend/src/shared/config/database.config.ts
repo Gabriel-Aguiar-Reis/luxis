@@ -1,5 +1,6 @@
 import { TypeOrmModuleOptions } from '@nestjs/typeorm'
 import { AppConfigService } from '@/shared/config/app-config.service'
+import { migrations } from '@/shared/infra/database/migrations'
 import { BadRequestException } from '@nestjs/common'
 
 export const databaseConfig = (
@@ -28,7 +29,10 @@ export const databaseConfig = (
         password: appConfigService.getDatabasePassword(),
         database: appConfigService.getDatabaseName(),
         entities,
-        synchronize: true
+        // Schema de dev vem das migrações; synchronize só sob demanda
+        synchronize: process.env.DB_SYNCHRONIZE === 'true',
+        migrations,
+        migrationsRun: false
       }
 
     case 'test':

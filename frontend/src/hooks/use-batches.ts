@@ -1,21 +1,60 @@
 import {
   useGetAllBatches as useGetAllBatchesRaw,
+  useGetBatchesPage as useGetBatchesPageRaw,
+  useGetBatchesSummary as useGetBatchesSummaryRaw,
   useCreateBatch as useCreateBatchRaw,
   useDeleteBatch as useDeleteBatchRaw
 } from '@/api/batches/batches'
 import type {
+  BatchPageResponseDto,
+  BatchSummaryDto,
+  GetBatchesPageParams,
   GetBatchDto,
   CreateBatchDto as OrvalCreateBatchDto
 } from '@/api/model'
 import { queryKeys } from '@/lib/query-keys'
 import { unwrapResponse } from '@/lib/unwrap-response'
-import { QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, QueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
 export type GetOneBatchResponse = GetBatchDto
 export type GetAllBatchesResponse = GetBatchDto[]
+/** Lote sem as peças (totais já somados no banco). */
+export type BatchSummary = BatchSummaryDto
 export type CreateBatchDto = OrvalCreateBatchDto
+
+/** Uma página de lotes (busca, filtros e ordenação no banco). */
+export function useBatchesPage(params: GetBatchesPageParams, enabled = true) {
+  const result = useGetBatchesPageRaw(params, {
+    query: {
+      enabled,
+      // Sob a chave do recurso: toda invalidação recarrega as páginas.
+      queryKey: [...queryKeys.batches.all(), 'page', params],
+      placeholderData: keepPreviousData,
+      staleTime: 30 * 1000
+    }
+  })
+  return { ...result, data: unwrapResponse<BatchPageResponseDto>(result.data) }
+}
+
+/**
+ * Todos os lotes sem as peças: o bastante para totais, KPIs, nomes e datas.
+ * Sob a chave de lotes, toda invalidação também o recarrega.
+ */
+export function useBatchesSummary(enabled = true) {
+  const result = useGetBatchesSummaryRaw({
+    query: {
+      enabled,
+      queryKey: [...queryKeys.batches.all(), 'summary'],
+      staleTime: 5 * 60 * 1000
+    }
+  })
+  return {
+    ...result,
+    data: unwrapResponse<BatchSummaryDto[]>(result.data)
+  }
+}
 
 export function useGetBatches() {
   const result = useGetAllBatchesRaw({

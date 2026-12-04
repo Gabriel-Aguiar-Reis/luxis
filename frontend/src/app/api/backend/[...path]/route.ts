@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { applyDevLatency } from '@/lib/dev-latency'
 import { cookies } from 'next/headers'
 import { AUTH_TOKEN_COOKIE } from '@/lib/auth-cookie'
 
@@ -39,6 +40,7 @@ async function proxy(request: NextRequest, { params }: RouteParams) {
 
   let backendResponse: Response
   try {
+    await applyDevLatency()
     backendResponse = await fetch(
       `${API_URL}${targetPath}${request.nextUrl.search}`,
       {

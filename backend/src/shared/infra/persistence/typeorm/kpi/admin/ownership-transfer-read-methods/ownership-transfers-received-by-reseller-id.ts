@@ -29,6 +29,10 @@ export async function ownershipTransfersReceivedByResellerId(
       'ownership_transfer.transfer_date as "transferDate"',
       'ownership_transfer.status as "status"'
     ])
-  const filtered = baseWhere(qb, qParams, 'ownership_transfer.transfer_date')
+  const filtered = baseWhere(
+    qb,
+    qParams,
+    'ownership_transfer.transfer_date'
+  ).andWhere("ownership_transfer.status NOT IN ('REJECTED', 'CANCELLED')")
   return filtered.getRawMany<OwnershipTransferRawResult>()
 }
