@@ -40,7 +40,7 @@ STATUS: IN_PROGRESS
 | 0.7 | DNS (Route 53) | S | DONE | merge (task/infra-b-standard) | Route 53 + registros (apex/www/app/api, DKIM, ACM) só com domínio |
 | 0.8 | Cognito (user pool de clientes) | S+O | DONE | merge 822b535 | Módulo `auth` conforme ADR; textos do código de verificação com a marca pública. Aplicação real na 0.12 |
 | 0.9 | Alertas e orçamento | S | DONE | merge (task/infra-b-standard) | SNS + alarmes (só `standard`) + Budgets atrás de `enable_budgets` (H10). **Defeito provável:** SNS com `alias/aws/sns` impede o CloudWatch de publicar; trocar por chave própria com política para `cloudwatch.amazonaws.com` (~US$ 1/mês) antes do `standard` |
-| 0.10 | CI/CD (GitHub Actions, OIDC) | S | PENDING | | |
+| 0.10 | CI/CD (GitHub Actions, OIDC) | S | IN_PROGRESS (2026-12-04) | | |
 | 0.11 | Configuração, `.env.example` e runbook | S + H | PENDING | | |
 | 0.12 | Aplicar o perfil `free` (estado, IAM, Cognito, SES, ECR, logs, SSM) | O | PENDING | | Aguarda **H1** |
 | 0.13 | Validação de custo (`free` ≈ US$ 0; `standard` ≤ US$ 90) | O | PENDING | | |
@@ -54,11 +54,11 @@ STATUS: IN_PROGRESS
 | 1.0 | Workspace `site/` | S (+H) | DONE | merge 71cc5c8 | `site/` (Next 16, next-intl pt-BR `as-needed`, Tailwind 4, Vitest) em `:3002`; proxy `/api/backend/public/v1/*` endurecido (revisão achou escape por `%2F..%2F`, corrigido com teste); 10 testes; build ok. `site_enabled` passa a `true` na INFRA-B |
 | 1.1 | Identidade e fotos do Instagram | S (rev. O) | DONE | merge (task/1.1-marca) | Só avatar e dados do perfil estavam no HTML público (sem fotos de posts nem bio): paleta turquesa/marfim/dourado, tipografia e voz marcadas como proposta; 6 placeholders; `BRAND-PENDING.md` lista o que falta (**H6**: Gabriel exporta fotos e roda `--from-dir`). 16 testes do site |
 | 1.2 | Sistema de design | S | DONE | merge (task/1.2-design-system) | Tokens `@theme`, fontes, Header com gaveta acessível, Footer, Button, Card, Gallery, CategoryChip, Skeleton; 50 testes do site, build ok. Foco usa `accent-strong` (acento puro tem contraste 2,92). Não verificado a 390 px (fica na 1.10); rotas do menu 404 até a 1.3 |
-| 1.3 | Páginas institucionais (lorem ipsum onde faltar) | S (+H) | PENDING | | **H4**, **H6** |
+| 1.3 | Páginas institucionais (lorem ipsum onde faltar) | S (+H) | IN_PROGRESS (2026-12-04) | | **H4**, **H6** |
 | 1.4 | Esquema de publicação (slug, destaque, imagens) | S+O | DONE | merge 4a34590 | Slug (VO + colisão), `published_at`, destaque, ordem, galeria `product_model_images` (máx. 10; `photo_url` = posição 0); rotas só admin (`Manage`); publicar exige foto. Migração `1789080000000` testada run/revert/run e com colisão de nomes acentuados; drift só a linha de base; 283 testes |
 | 1.5 | Módulo público `catalog` + teste de vazamento | S+O | DONE | merge (task/1.5-catalogo) | `/public/v1/{catalog,catalog/featured,catalog/:slug,categories}`; SELECT explícito + DTO em lista branca + teste de vazamento recursivo; cache 60 s, throttle 120/min; visível = publicado ≤ now, modelo e categoria ACTIVE, ≥1 imagem, ≥1 unidade IN_STOCK/ASSIGNED; categoria só por UUID (não há slug); cliente do site gerado só da tag `public`. 330 testes backend. Pendente: declarar `orval` em `site/package.json` (registry falhou) |
 | 1.6 | Configurações do site (`site_settings`) | S | DONE | merge (task/1.6-site-settings) | Tabela de linha única (CHECK id=1); `GET /public/v1/site-settings` (controller com o caminho completo, sem prefixo global; `@ApiTags('public')`, Cache-Control 60 s); admin GET/PATCH só ADMIN; tela `/home/site-settings`. Conflito em `migrations/index.ts` resolvido (1.4 + 1.6); migrações rodam juntas, drift só a linha de base; 301 testes backend, 212 frontend. **H5** segue aberto (WhatsApp placeholder). Não exercitada por HTTP real |
-| 1.7 | Admin do catálogo + relatório de saúde | S + H | PENDING | | |
+| 1.7 | Admin do catálogo + relatório de saúde | S + H | IN_PROGRESS (2026-12-04) | | |
 | 1.8 | Catálogo no site + SEO | S | PENDING | | |
 | 1.9 | Seed de desenvolvimento | S/H | PENDING | | |
 | 1.10 | Verificação mobile e Lighthouse | S | PENDING | | |
