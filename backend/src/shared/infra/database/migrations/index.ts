@@ -8,6 +8,7 @@ import { AddRelationalIndexes1789078800000 } from './1789078800000-AddRelational
 import { AlignSchemaWithEntities1789078900000 } from './1789078900000-AlignSchemaWithEntities'
 import { CreateReturnContestations1789079100000 } from './1789079100000-CreateReturnContestations'
 import { CreateTransferAndReturnItems1789079000000 } from './1789079000000-CreateTransferAndReturnItems'
+import { CreateSiteSettings1789080100000 } from './1789080100000-CreateSiteSettings'
 
 export const migrations = [
   Init1749406833692,
@@ -19,5 +20,6 @@ export const migrations = [
   AddRelationalIndexes1789078800000,
   AlignSchemaWithEntities1789078900000,
   CreateTransferAndReturnItems1789079000000,
-  CreateReturnContestations1789079100000
+  CreateReturnContestations1789079100000,
+  CreateSiteSettings1789080100000
 ]
