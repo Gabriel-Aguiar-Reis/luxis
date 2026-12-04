@@ -3152,7 +3152,6 @@
       }
     }
   },
-<<<<<<< HEAD
   "Attention": {
     "signals": {
       "salesOverdue": "{count, plural, one {# com parcela atrasada} other {# com parcelas atrasadas}}",
@@ -3373,7 +3372,7 @@
   "SidebarResize": {
     "label": "Redimensionar o menu lateral",
     "hint": "Arraste ou use as setas. Duplo clique volta ao tamanho padrão."
-=======
+  },
   "Forms": {
     "required": "obrigatório",
     "optional": "opcional",
@@ -3472,6 +3471,5 @@
       "salePrice": "Preço de venda obrigatório",
       "entries": "Adicione pelo menos um modelo ao lote"
     }
->>>>>>> worktree-agent-a1daa2661334f23d0
   }
 }

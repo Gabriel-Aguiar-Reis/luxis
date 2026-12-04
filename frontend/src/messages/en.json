@@ -3147,7 +3147,6 @@
       }
     }
   },
-<<<<<<< HEAD
   "Attention": {
     "signals": {
       "salesOverdue": "{count, plural, one {# with an overdue installment} other {# with overdue installments}}",
@@ -3368,7 +3367,7 @@
   "SidebarResize": {
     "label": "Resize the side menu",
     "hint": "Drag or use the arrow keys. Double-click resets the default size."
-=======
+  },
   "Forms": {
     "required": "required",
     "optional": "optional",
@@ -3467,6 +3466,5 @@
       "salePrice": "Sale price is required",
       "entries": "Add at least one model to the batch"
     }
->>>>>>> worktree-agent-a1daa2661334f23d0
   }
 }
