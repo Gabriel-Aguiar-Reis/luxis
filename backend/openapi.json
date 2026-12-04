@@ -3400,6 +3400,45 @@
         ]
       }
     },
+    "/returns/contestations": {
+      "get": {
+        "operationId": "getReturnContestations",
+        "parameters": [
+          {
+            "name": "status",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReturnContestationDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List return contestations (admin sees all; reseller sees her own)",
+        "tags": [
+          "Returns"
+        ]
+      }
+    },
     "/returns/{id}": {
       "get": {
         "operationId": "getOneReturn",
@@ -3686,6 +3725,100 @@
           }
         ],
         "summary": "Get returns by reseller ID",
+        "tags": [
+          "Returns"
+        ]
+      }
+    },
+    "/returns/{id}/contestations": {
+      "post": {
+        "operationId": "createReturnContestation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Return ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateReturnContestationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnContestationDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Contest a finished return (reseller of the return only)",
+        "tags": [
+          "Returns"
+        ]
+      }
+    },
+    "/returns/contestations/{id}/resolve": {
+      "patch": {
+        "operationId": "resolveReturnContestation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Contestation ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveReturnContestationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnContestationDto"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Resolve a return contestation (admin only)",
         "tags": [
           "Returns"
         ]
@@ -10127,6 +10260,57 @@
           "statusCounts"
         ]
       },
+      "ReturnContestationDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "returnId": {
+            "type": "string"
+          },
+          "resellerId": {
+            "type": "string"
+          },
+          "resellerName": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "OPEN",
+              "RESOLVED"
+            ]
+          },
+          "createdAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "resolvedAt": {
+            "format": "date-time",
+            "type": "string",
+            "nullable": true
+          },
+          "resolutionNote": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "returnId",
+          "resellerId",
+          "resellerName",
+          "reason",
+          "status",
+          "createdAt",
+          "resolvedAt",
+          "resolutionNote"
+        ]
+      },
       "UpdateReturnStatusDto": {
         "type": "object",
         "properties": {
@@ -10147,6 +10331,27 @@
         "required": [
           "status"
         ]
+      },
+      "CreateReturnContestationDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "example": "A peça voltou mas eu não tinha devolvido essa."
+          }
+        },
+        "required": [
+          "reason"
+        ]
+      },
+      "ResolveReturnContestationDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "example": "Peça reenviada no romaneio #12."
+          }
+        }
       },
       "CreateCustomerDto": {
         "type": "object",

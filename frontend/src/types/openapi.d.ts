@@ -742,6 +742,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/returns/contestations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List return contestations (admin sees all; reseller sees her own) */
+        get: operations["getReturnContestations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/returns/{id}": {
         parameters: {
             query?: never;
@@ -826,6 +843,40 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/returns/{id}/contestations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Contest a finished return (reseller of the return only) */
+        post: operations["createReturnContestation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/returns/contestations/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Resolve a return contestation (admin only) */
+        patch: operations["resolveReturnContestation"];
         trace?: never;
     };
     "/customers": {
@@ -3271,6 +3322,20 @@ export interface components {
                 [key: string]: number;
             };
         };
+        ReturnContestationDto: {
+            id: string;
+            returnId: string;
+            resellerId: string;
+            resellerName: string;
+            reason: string;
+            /** @enum {string} */
+            status: "OPEN" | "RESOLVED";
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            resolvedAt: string | null;
+            resolutionNote: string | null;
+        };
         UpdateReturnStatusDto: {
             /**
              * @description The status of the return
@@ -3278,6 +3343,14 @@ export interface components {
              * @enum {string}
              */
             status: "PENDING" | "APPROVED" | "PARTIALLY_ACCEPTED" | "REJECTED" | "RETURNED" | "CANCELLED";
+        };
+        CreateReturnContestationDto: {
+            /** @example A peça voltou mas eu não tinha devolvido essa. */
+            reason: string;
+        };
+        ResolveReturnContestationDto: {
+            /** @example Peça reenviada no romaneio #12. */
+            note?: string;
         };
         CreateCustomerDto: {
             /**
@@ -6796,6 +6869,27 @@ export interface operations {
             };
         };
     };
+    getReturnContestations: {
+        parameters: {
+            query: {
+                status: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnContestationDto"][];
+                };
+            };
+        };
+    };
     getOneReturn: {
         parameters: {
             query?: never;
@@ -7051,6 +7145,58 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    createReturnContestation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Return ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateReturnContestationDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnContestationDto"];
+                };
+            };
+        };
+    };
+    resolveReturnContestation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Contestation ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveReturnContestationDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnContestationDto"];
+                };
             };
         };
     };

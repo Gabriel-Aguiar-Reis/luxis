@@ -25,11 +25,15 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CreateReturnContestationDto,
   CreateReturnDto,
   DecideItemsDto,
   GetAllReturnDto,
+  GetReturnContestationsParams,
   GetReturnsPageParams,
+  ResolveReturnContestationDto,
   Return,
+  ReturnContestationDto,
   ReturnPageResponseDto,
   UpdateReturnStatusDto
 } from '../model';
@@ -425,6 +429,125 @@ export function useGetReturnsPage<TData = Awaited<ReturnType<typeof getReturnsPa
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetReturnsPageQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type getReturnContestationsResponse200 = {
+  data: ReturnContestationDto[]
+  status: 200
+}
+
+export type getReturnContestationsResponseSuccess = (getReturnContestationsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getReturnContestationsResponse = (getReturnContestationsResponseSuccess)
+
+export const getGetReturnContestationsUrl = (params: GetReturnContestationsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/returns/contestations?${stringifiedParams}` : `/returns/contestations`
+}
+
+/**
+ * @summary List return contestations (admin sees all; reseller sees her own)
+ */
+export const getReturnContestations = async (params: GetReturnContestationsParams, options?: Parameters<typeof customInstance>[1]): Promise<getReturnContestationsResponse> => {
+
+  return customInstance<getReturnContestationsResponse>(getGetReturnContestationsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetReturnContestationsQueryKey = (params?: GetReturnContestationsParams,) => {
+    return [
+    `/returns/contestations`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetReturnContestationsQueryOptions = <TData = Awaited<ReturnType<typeof getReturnContestations>>, TError = ErrorType<unknown>>(params: GetReturnContestationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnContestations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetReturnContestationsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getReturnContestations>>> = ({ signal }) => getReturnContestations(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getReturnContestations>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetReturnContestationsQueryResult = NonNullable<Awaited<ReturnType<typeof getReturnContestations>>>
+export type GetReturnContestationsQueryError = ErrorType<unknown>
+
+
+export function useGetReturnContestations<TData = Awaited<ReturnType<typeof getReturnContestations>>, TError = ErrorType<unknown>>(
+ params: GetReturnContestationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnContestations>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getReturnContestations>>,
+          TError,
+          Awaited<ReturnType<typeof getReturnContestations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetReturnContestations<TData = Awaited<ReturnType<typeof getReturnContestations>>, TError = ErrorType<unknown>>(
+ params: GetReturnContestationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnContestations>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getReturnContestations>>,
+          TError,
+          Awaited<ReturnType<typeof getReturnContestations>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetReturnContestations<TData = Awaited<ReturnType<typeof getReturnContestations>>, TError = ErrorType<unknown>>(
+ params: GetReturnContestationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnContestations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List return contestations (admin sees all; reseller sees her own)
+ */
+
+export function useGetReturnContestations<TData = Awaited<ReturnType<typeof getReturnContestations>>, TError = ErrorType<unknown>>(
+ params: GetReturnContestationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnContestations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetReturnContestationsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -1122,3 +1245,203 @@ export function useGetReturnsByResellerId<TData = Awaited<ReturnType<typeof getR
 
 
 
+export type createReturnContestationResponse201 = {
+  data: ReturnContestationDto
+  status: 201
+}
+
+export type createReturnContestationResponseSuccess = (createReturnContestationResponse201) & {
+  headers: Headers;
+};
+;
+
+export type createReturnContestationResponse = (createReturnContestationResponseSuccess)
+
+export const getCreateReturnContestationUrl = (id: string,) => {
+
+
+
+
+  return `/returns/${id}/contestations`
+}
+
+/**
+ * @summary Contest a finished return (reseller of the return only)
+ */
+export const createReturnContestation = async (id: string,
+    createReturnContestationDto: CreateReturnContestationDto, options?: Parameters<typeof customInstance>[1]): Promise<createReturnContestationResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<createReturnContestationResponse>(getCreateReturnContestationUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(createReturnContestationDto)
+  }
+);}
+
+
+
+
+
+export const getCreateReturnContestationMutationKey = () => ['createReturnContestation'] as const;
+
+export const getCreateReturnContestationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createReturnContestation>>, TError,CreateReturnContestationMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createReturnContestation>>, TError,CreateReturnContestationMutationVariables, TContext> => {
+
+const mutationKey = getCreateReturnContestationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createReturnContestation>>, CreateReturnContestationMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createReturnContestation(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateReturnContestationMutationResult = NonNullable<Awaited<ReturnType<typeof createReturnContestation>>>
+    export type CreateReturnContestationMutationBody = CreateReturnContestationDto
+    export type CreateReturnContestationMutationError = ErrorType<unknown>
+    export type CreateReturnContestationMutationVariables = {id: string;data: CreateReturnContestationDto}
+
+    /**
+ * @summary Contest a finished return (reseller of the return only)
+ */
+export const useCreateReturnContestation = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createReturnContestation>>, TError,CreateReturnContestationMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createReturnContestation>>,
+        TError,
+        CreateReturnContestationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateReturnContestationMutationOptions(options), queryClient);
+    }
+    export type resolveReturnContestationResponse200 = {
+  data: ReturnContestationDto
+  status: 200
+}
+
+export type resolveReturnContestationResponseSuccess = (resolveReturnContestationResponse200) & {
+  headers: Headers;
+};
+;
+
+export type resolveReturnContestationResponse = (resolveReturnContestationResponseSuccess)
+
+export const getResolveReturnContestationUrl = (id: string,) => {
+
+
+
+
+  return `/returns/contestations/${id}/resolve`
+}
+
+/**
+ * @summary Resolve a return contestation (admin only)
+ */
+export const resolveReturnContestation = async (id: string,
+    resolveReturnContestationDto: ResolveReturnContestationDto, options?: Parameters<typeof customInstance>[1]): Promise<resolveReturnContestationResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<resolveReturnContestationResponse>(getResolveReturnContestationUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(resolveReturnContestationDto)
+  }
+);}
+
+
+
+
+
+export const getResolveReturnContestationMutationKey = () => ['resolveReturnContestation'] as const;
+
+export const getResolveReturnContestationMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveReturnContestation>>, TError,ResolveReturnContestationMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof resolveReturnContestation>>, TError,ResolveReturnContestationMutationVariables, TContext> => {
+
+const mutationKey = getResolveReturnContestationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resolveReturnContestation>>, ResolveReturnContestationMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  resolveReturnContestation(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResolveReturnContestationMutationResult = NonNullable<Awaited<ReturnType<typeof resolveReturnContestation>>>
+    export type ResolveReturnContestationMutationBody = ResolveReturnContestationDto
+    export type ResolveReturnContestationMutationError = ErrorType<unknown>
+    export type ResolveReturnContestationMutationVariables = {id: string;data: ResolveReturnContestationDto}
+
+    /**
+ * @summary Resolve a return contestation (admin only)
+ */
+export const useResolveReturnContestation = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveReturnContestation>>, TError,ResolveReturnContestationMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resolveReturnContestation>>,
+        TError,
+        ResolveReturnContestationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getResolveReturnContestationMutationOptions(options), queryClient);
+    }

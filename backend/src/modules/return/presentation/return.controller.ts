@@ -1,6 +1,12 @@
 import { GetReturnPageUseCase } from '@/modules/return/application/use-cases/get-return-page.use-case'
 import { ReturnPageQueryDto } from '@/modules/return/application/dtos/return-page-query.dto'
 import { ReturnPageResponseDto } from '@/modules/return/application/dtos/return-page-response.dto'
+import { ReturnContestationsService } from '@/modules/return/application/services/return-contestations.service'
+import {
+  CreateReturnContestationDto,
+  ResolveReturnContestationDto,
+  ReturnContestationDto
+} from '@/modules/return/application/dtos/return-contestation.dto'
 import {
   Body,
   Controller,
@@ -61,6 +67,7 @@ export class ReturnController {
     private readonly deleteReturnUseCase: DeleteReturnUseCase,
     private readonly updateReturnStatusUseCase: UpdateReturnStatusUseCase,
     private readonly getReturnsByResellerIdUseCase: GetReturnsByResellerIdUseCase,
+    private readonly contestations: ReturnContestationsService,
     private readonly logger: CustomLogger
   ) {}
 
@@ -131,6 +138,25 @@ export class ReturnController {
       'ReturnController'
     )
     return await this.getReturnPageUseCase.execute(query, user)
+  }
+
+  @ApiOperation({
+    summary:
+      'List return contestations (admin sees all; reseller sees her own)',
+    operationId: 'getReturnContestations'
+  })
+  @ApiResponse({ status: 200, type: [ReturnContestationDto] })
+  @CheckPolicies(new ReadReturnPolicy())
+  @HttpCode(200)
+  @Get('contestations')
+  async listContestations(
+    @CurrentUser() user: UserPayload,
+    @Query('status') status?: 'OPEN' | 'RESOLVED'
+  ) {
+    return await this.contestations.list(
+      user,
+      status === 'OPEN' || status === 'RESOLVED' ? status : undefined
+    )
   }
 
   @ApiOperation({
@@ -302,5 +328,41 @@ export class ReturnController {
       'ReturnController'
     )
     return await this.getReturnsByResellerIdUseCase.execute(user, resellerId)
+  }
+
+  @ApiOperation({
+    summary: 'Contest a finished return (reseller of the return only)',
+    operationId: 'createReturnContestation'
+  })
+  @ApiParam({ name: 'id', description: 'Return ID' })
+  @ApiBody({ type: CreateReturnContestationDto })
+  @ApiResponse({ status: 201, type: ReturnContestationDto })
+  @CheckPolicies(new ReadReturnPolicy())
+  @HttpCode(201)
+  @Post(':id/contestations')
+  async contest(
+    @Param('id') id: UUID,
+    @Body() input: CreateReturnContestationDto,
+    @CurrentUser() user: UserPayload
+  ) {
+    return await this.contestations.create(id, input.reason, user)
+  }
+
+  @ApiOperation({
+    summary: 'Resolve a return contestation (admin only)',
+    operationId: 'resolveReturnContestation'
+  })
+  @ApiParam({ name: 'id', description: 'Contestation ID' })
+  @ApiBody({ type: ResolveReturnContestationDto })
+  @ApiResponse({ status: 200, type: ReturnContestationDto })
+  @CheckPolicies(new ReadReturnPolicy())
+  @HttpCode(200)
+  @Patch('contestations/:id/resolve')
+  async resolveContestation(
+    @Param('id') id: UUID,
+    @Body() input: ResolveReturnContestationDto,
+    @CurrentUser() user: UserPayload
+  ) {
+    return await this.contestations.resolve(id, input.note, user)
   }
 }

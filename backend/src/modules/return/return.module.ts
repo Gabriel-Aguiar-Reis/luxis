@@ -14,6 +14,8 @@ import { EventDispatcher } from '@/shared/events/event-dispatcher'
 import { InventoryService } from '@/modules/inventory/application/services/inventory.service'
 import { TypeOrmModule } from '@nestjs/typeorm'
 import { ReturnItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return-item.typeorm.entity'
+import { ReturnContestationTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return-contestation.typeorm.entity'
+import { ReturnContestationsService } from '@/modules/return/application/services/return-contestations.service'
 import { ReturnTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return.typeorm.entity'
 import { AppConfigService } from '@/shared/config/app-config.service'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
@@ -34,6 +36,7 @@ import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product
     TypeOrmModule.forFeature([
       ReturnTypeOrmEntity,
       ReturnItemTypeOrmEntity,
+      ReturnContestationTypeOrmEntity,
       InventoryTypeOrmEntity,
       UserTypeOrmEntity,
       ProductTypeOrmEntity,
@@ -50,6 +53,7 @@ import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product
     GetReturnPageUseCase,
     GetOneReturnUseCase,
     DecideReturnItemsUseCase,
+    ReturnContestationsService,
     DeleteReturnUseCase,
     UpdateReturnStatusUseCase,
     GetReturnsByResellerIdUseCase,
