@@ -52,7 +52,7 @@ STATUS: IN_PROGRESS
 | ID | Tarefa | Tier | Status | Branch / commit | Notas |
 |---|---|---|---|---|---|
 | 1.0 | Workspace `site/` | S (+H) | DONE | merge 71cc5c8 | `site/` (Next 16, next-intl pt-BR `as-needed`, Tailwind 4, Vitest) em `:3002`; proxy `/api/backend/public/v1/*` endurecido (revisão achou escape por `%2F..%2F`, corrigido com teste); 10 testes; build ok. `site_enabled` passa a `true` na INFRA-B |
-| 1.1 | Identidade e fotos do Instagram | S (rev. O) | IN_PROGRESS (2026-12-04) | | Portão **H7** se bloqueado |
+| 1.1 | Identidade e fotos do Instagram | S (rev. O) | DONE | merge (task/1.1-marca) | Só avatar e dados do perfil estavam no HTML público (sem fotos de posts nem bio): paleta turquesa/marfim/dourado, tipografia e voz marcadas como proposta; 6 placeholders; `BRAND-PENDING.md` lista o que falta (**H6**: Gabriel exporta fotos e roda `--from-dir`). 16 testes do site |
 | 1.2 | Sistema de design | S | PENDING | | |
 | 1.3 | Páginas institucionais (lorem ipsum onde faltar) | S (+H) | PENDING | | **H4**, **H6** |
 | 1.4 | Esquema de publicação (slug, destaque, imagens) | S+O | DONE | merge 4a34590 | Slug (VO + colisão), `published_at`, destaque, ordem, galeria `product_model_images` (máx. 10; `photo_url` = posição 0); rotas só admin (`Manage`); publicar exige foto. Migração `1789080000000` testada run/revert/run e com colisão de nomes acentuados; drift só a linha de base; 283 testes |
