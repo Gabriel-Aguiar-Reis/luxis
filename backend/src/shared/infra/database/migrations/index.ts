@@ -6,6 +6,7 @@ import { CreateSaleProducts1789078600000 } from './1789078600000-CreateSaleProdu
 import { CreateInventoryAndPortfolioRelations1789078700000 } from './1789078700000-CreateInventoryAndPortfolioRelations'
 import { AddRelationalIndexes1789078800000 } from './1789078800000-AddRelationalIndexes'
 import { AlignSchemaWithEntities1789078900000 } from './1789078900000-AlignSchemaWithEntities'
+import { CreateTransferAndReturnItems1789079000000 } from './1789079000000-CreateTransferAndReturnItems'
 
 export const migrations = [
   Init1749406833692,
@@ -15,5 +16,6 @@ export const migrations = [
   CreateSaleProducts1789078600000,
   CreateInventoryAndPortfolioRelations1789078700000,
   AddRelationalIndexes1789078800000,
-  AlignSchemaWithEntities1789078900000
+  AlignSchemaWithEntities1789078900000,
+  CreateTransferAndReturnItems1789079000000
 ]

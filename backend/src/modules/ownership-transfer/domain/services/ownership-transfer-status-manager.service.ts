@@ -13,6 +13,11 @@ export class OwnershipTransferStatusManager {
       OwnershipTransferStatus.FINISHED,
       OwnershipTransferStatus.CANCELLED
     ],
+    [OwnershipTransferStatus.PARTIALLY_ACCEPTED]: [
+      OwnershipTransferStatus.FINISHED,
+      OwnershipTransferStatus.CANCELLED
+    ],
+    [OwnershipTransferStatus.REJECTED]: [],
     [OwnershipTransferStatus.FINISHED]: [],
     [OwnershipTransferStatus.CANCELLED]: []
   }

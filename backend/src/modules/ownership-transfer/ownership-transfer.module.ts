@@ -6,6 +6,7 @@ import { GetOneOwnershipTransferUseCase } from '@/modules/ownership-transfer/app
 import { UpdateOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/update-ownership-transfer.use-case'
 import { OwnershipTransferController } from '@/modules/ownership-transfer/presentation/ownership-transfer.controller'
 import { CaslAbilityFactory } from '@/shared/infra/auth/casl/casl-ability.factory'
+import { TransferItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/ownership-transfer/transfer-item.typeorm.entity'
 import { OwnershipTransferTypeOrmEntity } from '@/shared/infra/persistence/typeorm/ownership-transfer/ownership-transfer.typeorm.entity'
 import { OwnershipTransferTypeOrmRepository } from '@/shared/infra/persistence/typeorm/ownership-transfer/ownership-transfer.typeorm.repository'
 import { Module, forwardRef } from '@nestjs/common'
@@ -31,6 +32,7 @@ import { InventoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/inven
   imports: [
     TypeOrmModule.forFeature([
       OwnershipTransferTypeOrmEntity,
+      TransferItemTypeOrmEntity,
       ProductTypeOrmEntity,
       ProductModelTypeOrmEntity,
       UserTypeOrmEntity,

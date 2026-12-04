@@ -13,6 +13,7 @@ import { ReturnConfirmedHandler } from '@/modules/inventory/application/handlers
 import { EventDispatcher } from '@/shared/events/event-dispatcher'
 import { InventoryService } from '@/modules/inventory/application/services/inventory.service'
 import { TypeOrmModule } from '@nestjs/typeorm'
+import { ReturnItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return-item.typeorm.entity'
 import { ReturnTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return.typeorm.entity'
 import { AppConfigService } from '@/shared/config/app-config.service'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
@@ -32,6 +33,7 @@ import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product
   imports: [
     TypeOrmModule.forFeature([
       ReturnTypeOrmEntity,
+      ReturnItemTypeOrmEntity,
       InventoryTypeOrmEntity,
       UserTypeOrmEntity,
       ProductTypeOrmEntity,

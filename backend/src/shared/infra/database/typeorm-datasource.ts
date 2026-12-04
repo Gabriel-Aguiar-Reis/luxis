@@ -11,6 +11,8 @@ import { BatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/batch/bat
 import { CategoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/category/category.typeorm.entity'
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
 import { SupplierTypeOrmEntity } from '@/shared/infra/persistence/typeorm/supplier/supplier.typeorm.entity'
+import { TransferItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/ownership-transfer/transfer-item.typeorm.entity'
+import { ReturnItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return-item.typeorm.entity'
 import { ReturnTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return.typeorm.entity'
 import { AppConfigService } from '@/shared/config/app-config.service'
 import { ConfigService } from '@nestjs/config'
@@ -31,6 +33,10 @@ const commonConfig = {
     InventoryTypeOrmEntity,
     InventoryProductTypeOrmEntity,
     OwnershipTransferTypeOrmEntity,
+    TransferItemTypeOrmEntity,
+    ReturnItemTypeOrmEntity,
+    TransferItemTypeOrmEntity,
+    ReturnItemTypeOrmEntity,
     SaleTypeOrmEntity,
     SaleProductTypeOrmEntity,
     BatchTypeOrmEntity,

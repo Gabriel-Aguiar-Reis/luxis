@@ -7,6 +7,11 @@ export class ReturnStatusManager {
   > = {
     [ReturnStatus.PENDING]: [ReturnStatus.APPROVED, ReturnStatus.CANCELLED],
     [ReturnStatus.APPROVED]: [ReturnStatus.RETURNED, ReturnStatus.CANCELLED],
+    [ReturnStatus.PARTIALLY_ACCEPTED]: [
+      ReturnStatus.RETURNED,
+      ReturnStatus.CANCELLED
+    ],
+    [ReturnStatus.REJECTED]: [],
     [ReturnStatus.RETURNED]: [],
     [ReturnStatus.CANCELLED]: []
   }

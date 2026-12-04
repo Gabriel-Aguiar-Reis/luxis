@@ -23,6 +23,8 @@ import { SupplierTypeOrmEntity } from '@/shared/infra/persistence/typeorm/suppli
 import { BatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/batch/batch.typeorm.entity'
 import { CustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer/customer.typeorm.entity'
 import { OwnershipTransferTypeOrmEntity } from '@/shared/infra/persistence/typeorm/ownership-transfer/ownership-transfer.typeorm.entity'
+import { TransferItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/ownership-transfer/transfer-item.typeorm.entity'
+import { ReturnItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return-item.typeorm.entity'
 import { ReturnTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return.typeorm.entity'
 import { SaleTypeOrmEntity } from '@/shared/infra/persistence/typeorm/sale/sale.typeorm.entity'
 import { ShipmentTypeOrmEntity } from '@/shared/infra/persistence/typeorm/shipment/shipment.typeorm.entity'
@@ -83,6 +85,8 @@ import { ReturnConfirmedHandler } from '@/modules/inventory/application/handlers
       ReturnTypeOrmEntity,
       SaleTypeOrmEntity,
       OwnershipTransferTypeOrmEntity,
+      TransferItemTypeOrmEntity,
+      ReturnItemTypeOrmEntity,
       ShipmentTypeOrmEntity,
       CustomerPortfolioTypeOrmEntity,
       InventoryTypeOrmEntity,

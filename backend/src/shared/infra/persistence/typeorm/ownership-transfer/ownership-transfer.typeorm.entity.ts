@@ -22,6 +22,9 @@ export class OwnershipTransferTypeOrmEntity {
   @Column('date', { name: 'transfer_date' })
   transferDate: Date
 
+  @Column('uuid', { name: 'corrects_id', nullable: true })
+  correctsId: UUID | null
+
   @Column('enum', { name: 'status', enum: OwnershipTransferStatus })
   status: OwnershipTransferStatus
 }
