@@ -5,13 +5,11 @@ import { Plus } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ErrorState } from '@/components/ui/error-state'
 import {
   GetOneShipmentResponse,
   UpdateShipmentStatusDto,
   useCreateShipment,
   useDeleteShipment,
-  useGetShipments,
   useUpdateShipment,
   useUpdateShipmentStatus
 } from '@/hooks/use-shipments'
@@ -28,8 +26,6 @@ import { can } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
 import { ShipmentsKpis } from '@/components/kpi/screens/logistics-kpis'
 import { KpiStripBody } from '@/components/kpi/kpi-strip'
-
-const EMPTY: never[] = []
 
 export function ShipmentsPage() {
   const t = useTranslations('ShipmentsPage')
@@ -49,8 +45,6 @@ export function ShipmentsPage() {
 
   const queryClient = useQueryClient()
   const role = useAuthStore((state) => state.user?.role)
-
-  const { data: shipments, isLoading, isError, refetch } = useGetShipments()
 
   const { mutate: updateShipment } = useUpdateShipment(queryClient)
   const { mutate: updateShipmentStatus } = useUpdateShipmentStatus(queryClient)
@@ -87,14 +81,8 @@ export function ShipmentsPage() {
 
       <ShipmentsKpis />
       <KpiStripBody>
-        {isError ? (
-          <div className="p-4">
-            <ErrorState onRetry={() => refetch()} />
-          </div>
-        ) : (
+        {
           <ShipmentsTable
-            shipments={shipments ?? EMPTY}
-            isLoading={isLoading}
             isReseller={isReseller}
             emptyState={
               <EmptyState
@@ -144,7 +132,7 @@ export function ShipmentsPage() {
                 : undefined
             }
           />
-        )}
+        }
       </KpiStripBody>
 
       <ShipmentDialog

@@ -26,7 +26,9 @@ import type {
 
 import type {
   CreateOwnershipTransferDto,
+  GetOwnershipTransfersPageParams,
   OwnershipTransfer,
+  OwnershipTransferPageResponseDto,
   OwnershipTransferWithSerialDto,
   UpdateOwnershipTransferDto,
   UpdateOwnershipTransferStatusDto
@@ -290,7 +292,151 @@ export const useCreateOwnershipTransfer = <TError = ErrorType<void>,
       > => {
       return useMutation(getCreateOwnershipTransferMutationOptions(options), queryClient);
     }
-    export type getOneOwnershipTransferResponse200 = {
+    export type getOwnershipTransfersPageResponse200 = {
+  data: OwnershipTransferPageResponseDto
+  status: 200
+}
+
+export type getOwnershipTransfersPageResponse400 = {
+  data: void
+  status: 400
+}
+
+export type getOwnershipTransfersPageResponse401 = {
+  data: void
+  status: 401
+}
+
+export type getOwnershipTransfersPageResponse403 = {
+  data: void
+  status: 403
+}
+
+export type getOwnershipTransfersPageResponseSuccess = (getOwnershipTransfersPageResponse200) & {
+  headers: Headers;
+};
+export type getOwnershipTransfersPageResponseError = (getOwnershipTransfersPageResponse400 | getOwnershipTransfersPageResponse401 | getOwnershipTransfersPageResponse403) & {
+  headers: Headers;
+};
+
+export type getOwnershipTransfersPageResponse = (getOwnershipTransfersPageResponseSuccess | getOwnershipTransfersPageResponseError)
+
+export const getGetOwnershipTransfersPageUrl = (params?: GetOwnershipTransfersPageParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["status","fromResellerId","toResellerId"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/ownership-transfers/page?${stringifiedParams}` : `/ownership-transfers/page`
+}
+
+/**
+ * @summary Get a page of ownership transfers (search, filters and sorting in the database)
+ */
+export const getOwnershipTransfersPage = async (params?: GetOwnershipTransfersPageParams, options?: Parameters<typeof customInstance>[1]): Promise<getOwnershipTransfersPageResponse> => {
+
+  return customInstance<getOwnershipTransfersPageResponse>(getGetOwnershipTransfersPageUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOwnershipTransfersPageQueryKey = (params?: GetOwnershipTransfersPageParams,) => {
+    return [
+    `/ownership-transfers/page`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetOwnershipTransfersPageQueryOptions = <TData = Awaited<ReturnType<typeof getOwnershipTransfersPage>>, TError = ErrorType<void>>(params?: GetOwnershipTransfersPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOwnershipTransfersPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOwnershipTransfersPageQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOwnershipTransfersPage>>> = ({ signal }) => getOwnershipTransfersPage(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOwnershipTransfersPage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOwnershipTransfersPageQueryResult = NonNullable<Awaited<ReturnType<typeof getOwnershipTransfersPage>>>
+export type GetOwnershipTransfersPageQueryError = ErrorType<void>
+
+
+export function useGetOwnershipTransfersPage<TData = Awaited<ReturnType<typeof getOwnershipTransfersPage>>, TError = ErrorType<void>>(
+ params: undefined |  GetOwnershipTransfersPageParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOwnershipTransfersPage>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOwnershipTransfersPage>>,
+          TError,
+          Awaited<ReturnType<typeof getOwnershipTransfersPage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOwnershipTransfersPage<TData = Awaited<ReturnType<typeof getOwnershipTransfersPage>>, TError = ErrorType<void>>(
+ params?: GetOwnershipTransfersPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOwnershipTransfersPage>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOwnershipTransfersPage>>,
+          TError,
+          Awaited<ReturnType<typeof getOwnershipTransfersPage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOwnershipTransfersPage<TData = Awaited<ReturnType<typeof getOwnershipTransfersPage>>, TError = ErrorType<void>>(
+ params?: GetOwnershipTransfersPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOwnershipTransfersPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a page of ownership transfers (search, filters and sorting in the database)
+ */
+
+export function useGetOwnershipTransfersPage<TData = Awaited<ReturnType<typeof getOwnershipTransfersPage>>, TError = ErrorType<void>>(
+ params?: GetOwnershipTransfersPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOwnershipTransfersPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetOwnershipTransfersPageQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type getOneOwnershipTransferResponse200 = {
   data: OwnershipTransferWithSerialDto
   status: 200
 }

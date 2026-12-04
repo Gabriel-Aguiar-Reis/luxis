@@ -1,11 +1,14 @@
 import {
   useGetAllReturns as useGetAllReturnsRaw,
+  useGetReturnsPage as useGetReturnsPageRaw,
   useCreateReturn as useCreateReturnRaw,
   useDeleteReturn as useDeleteReturnRaw,
   useUpdateReturn as useUpdateReturnRaw,
   useUpdateReturnStatus as useUpdateReturnStatusRaw
 } from '@/api/returns/returns'
 import type {
+  GetReturnsPageParams,
+  ReturnPageResponseDto,
   GetAllReturnDto,
   GetOneReturnDto,
   CreateReturnDto as OrvalCreateReturnDto,
@@ -14,7 +17,7 @@ import type {
 } from '@/api/model'
 import { queryKeys } from '@/lib/query-keys'
 import { unwrapResponse } from '@/lib/unwrap-response'
-import { QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, QueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
@@ -23,6 +26,20 @@ export type GetOneReturnResponse = GetOneReturnDto
 export type CreateReturnDto = OrvalCreateReturnDto
 export type UpdateReturnDto = OrvalUpdateReturnDto
 export type UpdateReturnStatusDto = OrvalUpdateReturnStatusDto
+
+/** Uma página (busca, filtros e ordenação no banco). */
+export function useReturnsPage(params: GetReturnsPageParams, enabled = true) {
+  const result = useGetReturnsPageRaw(params, {
+    query: {
+      enabled,
+      // Sob a chave do recurso: toda invalidação recarrega as páginas.
+      queryKey: [...queryKeys.returns.all(), 'page', params],
+      placeholderData: keepPreviousData,
+      staleTime: 30 * 1000
+    }
+  })
+  return { ...result, data: unwrapResponse<ReturnPageResponseDto>(result.data) }
+}
 
 export function useGetReturns() {
   const result = useGetAllReturnsRaw({

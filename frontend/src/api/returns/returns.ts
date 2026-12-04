@@ -28,7 +28,9 @@ import type {
   CreateReturnDto,
   GetAllReturnDto,
   GetOneReturnDto,
+  GetReturnsPageParams,
   Return,
+  ReturnPageResponseDto,
   UpdateReturnDto,
   UpdateReturnStatusDto
 } from '../model';
@@ -280,6 +282,150 @@ export function useGetAllReturns<TData = Awaited<ReturnType<typeof getAllReturns
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetAllReturnsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type getReturnsPageResponse200 = {
+  data: ReturnPageResponseDto
+  status: 200
+}
+
+export type getReturnsPageResponse400 = {
+  data: void
+  status: 400
+}
+
+export type getReturnsPageResponse401 = {
+  data: void
+  status: 401
+}
+
+export type getReturnsPageResponse403 = {
+  data: void
+  status: 403
+}
+
+export type getReturnsPageResponseSuccess = (getReturnsPageResponse200) & {
+  headers: Headers;
+};
+export type getReturnsPageResponseError = (getReturnsPageResponse400 | getReturnsPageResponse401 | getReturnsPageResponse403) & {
+  headers: Headers;
+};
+
+export type getReturnsPageResponse = (getReturnsPageResponseSuccess | getReturnsPageResponseError)
+
+export const getGetReturnsPageUrl = (params?: GetReturnsPageParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["status","resellerId"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/returns/page?${stringifiedParams}` : `/returns/page`
+}
+
+/**
+ * @summary Get a page of returns (search, filters and sorting in the database)
+ */
+export const getReturnsPage = async (params?: GetReturnsPageParams, options?: Parameters<typeof customInstance>[1]): Promise<getReturnsPageResponse> => {
+
+  return customInstance<getReturnsPageResponse>(getGetReturnsPageUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetReturnsPageQueryKey = (params?: GetReturnsPageParams,) => {
+    return [
+    `/returns/page`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetReturnsPageQueryOptions = <TData = Awaited<ReturnType<typeof getReturnsPage>>, TError = ErrorType<void>>(params?: GetReturnsPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnsPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetReturnsPageQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getReturnsPage>>> = ({ signal }) => getReturnsPage(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getReturnsPage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetReturnsPageQueryResult = NonNullable<Awaited<ReturnType<typeof getReturnsPage>>>
+export type GetReturnsPageQueryError = ErrorType<void>
+
+
+export function useGetReturnsPage<TData = Awaited<ReturnType<typeof getReturnsPage>>, TError = ErrorType<void>>(
+ params: undefined |  GetReturnsPageParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnsPage>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getReturnsPage>>,
+          TError,
+          Awaited<ReturnType<typeof getReturnsPage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetReturnsPage<TData = Awaited<ReturnType<typeof getReturnsPage>>, TError = ErrorType<void>>(
+ params?: GetReturnsPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnsPage>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getReturnsPage>>,
+          TError,
+          Awaited<ReturnType<typeof getReturnsPage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetReturnsPage<TData = Awaited<ReturnType<typeof getReturnsPage>>, TError = ErrorType<void>>(
+ params?: GetReturnsPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnsPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a page of returns (search, filters and sorting in the database)
+ */
+
+export function useGetReturnsPage<TData = Awaited<ReturnType<typeof getReturnsPage>>, TError = ErrorType<void>>(
+ params?: GetReturnsPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnsPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetReturnsPageQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

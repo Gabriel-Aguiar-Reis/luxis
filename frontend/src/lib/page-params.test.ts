@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest'
+import {
+  toReturnsPageParams,
+  toShipmentsPageParams,
+  toTransfersPageParams
+} from './page-params'
+
+const base = {
+  pageIndex: 1,
+  pageSize: 25,
+  sorting: [],
+  columnFilters: [],
+  globalFilter: ''
+}
+
+describe.each([
+  ['romaneios', toShipmentsPageParams, 'createdAt', 'createdFrom', 'createdTo'],
+  ['devoluções', toReturnsPageParams, 'createdAt', 'createdFrom', 'createdTo']
+] as const)('%s', (_name, translate, dateColumn, fromKey, toKey) => {
+  it('traduz página, busca e ordenação', () => {
+    expect(
+      translate({
+        ...base,
+        globalFilter: ' BPC ',
+        sorting: [{ id: 'itemCount', desc: true }]
+      })
+    ).toEqual({ page: 2, limit: 25, search: 'BPC', sort: 'itemCount:desc' })
+  })
+
+  it('ignora ordenação de coluna sem equivalente no servidor', () => {
+    expect(
+      translate({ ...base, sorting: [{ id: 'models', desc: false }] }).sort
+    ).toBeUndefined()
+  })
+
+  it('a aba vence o filtro de coluna; inválidos são descartados', () => {
+    expect(translate({ ...base, viewId: 'pending' }).status).toEqual([
+      'PENDING'
+    ])
+    expect(
+      translate({
+        ...base,
+        viewId: 'all',
+        columnFilters: [{ id: 'status', value: ['APPROVED', 'LOST'] }]
+      }).status
+    ).toEqual(['APPROVED'])
+  })
+
+  it('traduz revendedora e datas', () => {
+    const params = translate({
+      ...base,
+      columnFilters: [
+        { id: 'resellerName', value: ['r1'] },
+        { id: dateColumn, value: { from: '2026-01-01' } }
+      ]
+    }) as Record<string, unknown>
+    expect(params.resellerId).toEqual(['r1'])
+    expect(params[fromKey]).toBe('2026-01-01')
+    expect(params[toKey]).toBeUndefined()
+  })
+})
+
+describe('transferências', () => {
+  it('mapeia a coluna de peça para o número de série', () => {
+    expect(
+      toTransfersPageParams({
+        ...base,
+        sorting: [{ id: 'product', desc: false }]
+      }).sort
+    ).toBe('serialNumber:asc')
+  })
+
+  it('traduz origem, destino, status e datas', () => {
+    const params = toTransfersPageParams({
+      ...base,
+      viewId: 'finished',
+      columnFilters: [
+        { id: 'fromResellerName', value: ['a'] },
+        { id: 'toResellerName', value: ['b'] },
+        { id: 'transferDate', value: { from: '2026-01-01', to: '2026-02-01' } }
+      ]
+    })
+    expect(params).toMatchObject({
+      status: ['FINISHED'],
+      fromResellerId: ['a'],
+      toResellerId: ['b'],
+      transferredFrom: '2026-01-01',
+      transferredTo: '2026-02-01'
+    })
+  })
+})

@@ -27,7 +27,9 @@ import type {
 import type {
   CreateShipmentDto,
   GetShipmentDto,
+  GetShipmentsPageParams,
   Shipment,
+  ShipmentPageResponseDto,
   UpdateShipmentDto,
   UpdateStatusShipmentDto
 } from '../model';
@@ -290,7 +292,151 @@ export const useCreateShipment = <TError = ErrorType<void>,
       > => {
       return useMutation(getCreateShipmentMutationOptions(options), queryClient);
     }
-    export type getOneShipmentResponse200 = {
+    export type getShipmentsPageResponse200 = {
+  data: ShipmentPageResponseDto
+  status: 200
+}
+
+export type getShipmentsPageResponse400 = {
+  data: void
+  status: 400
+}
+
+export type getShipmentsPageResponse401 = {
+  data: void
+  status: 401
+}
+
+export type getShipmentsPageResponse403 = {
+  data: void
+  status: 403
+}
+
+export type getShipmentsPageResponseSuccess = (getShipmentsPageResponse200) & {
+  headers: Headers;
+};
+export type getShipmentsPageResponseError = (getShipmentsPageResponse400 | getShipmentsPageResponse401 | getShipmentsPageResponse403) & {
+  headers: Headers;
+};
+
+export type getShipmentsPageResponse = (getShipmentsPageResponseSuccess | getShipmentsPageResponseError)
+
+export const getGetShipmentsPageUrl = (params?: GetShipmentsPageParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["status","resellerId"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/shipments/page?${stringifiedParams}` : `/shipments/page`
+}
+
+/**
+ * @summary Get a page of shipments (search, filters and sorting in the database)
+ */
+export const getShipmentsPage = async (params?: GetShipmentsPageParams, options?: Parameters<typeof customInstance>[1]): Promise<getShipmentsPageResponse> => {
+
+  return customInstance<getShipmentsPageResponse>(getGetShipmentsPageUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetShipmentsPageQueryKey = (params?: GetShipmentsPageParams,) => {
+    return [
+    `/shipments/page`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetShipmentsPageQueryOptions = <TData = Awaited<ReturnType<typeof getShipmentsPage>>, TError = ErrorType<void>>(params?: GetShipmentsPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShipmentsPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetShipmentsPageQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getShipmentsPage>>> = ({ signal }) => getShipmentsPage(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getShipmentsPage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetShipmentsPageQueryResult = NonNullable<Awaited<ReturnType<typeof getShipmentsPage>>>
+export type GetShipmentsPageQueryError = ErrorType<void>
+
+
+export function useGetShipmentsPage<TData = Awaited<ReturnType<typeof getShipmentsPage>>, TError = ErrorType<void>>(
+ params: undefined |  GetShipmentsPageParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShipmentsPage>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getShipmentsPage>>,
+          TError,
+          Awaited<ReturnType<typeof getShipmentsPage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetShipmentsPage<TData = Awaited<ReturnType<typeof getShipmentsPage>>, TError = ErrorType<void>>(
+ params?: GetShipmentsPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShipmentsPage>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getShipmentsPage>>,
+          TError,
+          Awaited<ReturnType<typeof getShipmentsPage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetShipmentsPage<TData = Awaited<ReturnType<typeof getShipmentsPage>>, TError = ErrorType<void>>(
+ params?: GetShipmentsPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShipmentsPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a page of shipments (search, filters and sorting in the database)
+ */
+
+export function useGetShipmentsPage<TData = Awaited<ReturnType<typeof getShipmentsPage>>, TError = ErrorType<void>>(
+ params?: GetShipmentsPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getShipmentsPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetShipmentsPageQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type getOneShipmentResponse200 = {
   data: GetShipmentDto
   status: 200
 }

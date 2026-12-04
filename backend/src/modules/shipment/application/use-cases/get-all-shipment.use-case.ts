@@ -1,11 +1,22 @@
-import { Injectable, Inject, NotFoundException } from '@nestjs/common'
+import { Injectable, Inject } from '@nestjs/common'
 import { ShipmentRepository } from '@/modules/shipment/domain/repositories/shipment.repository'
+import { Shipment } from '@/modules/shipment/domain/entities/shipment.entity'
 import { UserRepository } from '@/modules/user/domain/repositories/user.repository'
 import { ProductRepository } from '@/modules/product/domain/repositories/product.repository'
 import { ProductModelRepository } from '@/modules/product-model/domain/repositories/product-model.repository'
 import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
 import { Role } from '@/modules/user/domain/enums/user-role.enum'
 import { GetShipmentDto } from '@/modules/shipment/application/dtos/get-shipment.dto'
+
+function getFullName(user?: {
+  name?: { getValue?: () => string }
+  surname?: { getValue?: () => string }
+}) {
+  if (!user) return ''
+  const name = user.name?.getValue?.() || ''
+  const surname = user.surname?.getValue?.() || ''
+  return (name + ' ' + surname).trim()
+}
 
 @Injectable()
 export class GetAllShipmentUseCase {
@@ -21,94 +32,52 @@ export class GetAllShipmentUseCase {
   ) {}
 
   async execute(user: UserPayload): Promise<GetShipmentDto[]> {
-    function getFullName(user?: {
-      name?: { getValue?: () => string }
-      surname?: { getValue?: () => string }
-    }) {
-      if (!user) return ''
-      const name = user.name?.getValue?.() || ''
-      const surname = user.surname?.getValue?.() || ''
-      return (name + ' ' + surname).trim()
-    }
+    const shipments =
+      user.role === Role.RESELLER
+        ? await this.shipmentRepository.findAllByResellerId(user.id)
+        : await this.shipmentRepository.findAll()
+    return this.enrich(shipments)
+  }
 
-    if (user.role === Role.RESELLER) {
-      const shipments = await this.shipmentRepository.findAllByResellerId(
-        user.id
-      )
-      const allProductIds = shipments.flatMap((s) => s.productIds)
-      const products = await this.productRepository.findManyByIds(allProductIds)
-      const productMap = new Map(products.map((p) => [p.id, p]))
-      const allModelIds = [...new Set(products.map((p) => p.modelId))]
-      const models =
-        await this.productModelRepository.findManyByIds(allModelIds)
-      const modelMap = new Map(models.map((m) => [m.id, m]))
-      const reseller = await this.userRepository.findById(user.id)
-      if (!reseller) {
-        throw new NotFoundException('Reseller not found')
-      }
-      const resellerName = getFullName(reseller)
-      return shipments.map((shipment) => {
-        const productsForShipment = shipment.productIds
-          .map((id) => productMap.get(id))
-          .filter((p): p is (typeof products)[number] => !!p)
-          .map((p) => {
-            const model = modelMap.get(p.modelId)
-            if (!model) return undefined
-            return {
-              id: p.id,
-              modelId: p.modelId,
-              modelName: model.name,
-              serialNumber: p.serialNumber,
-              salePrice: p.salePrice
-            }
-          })
-          .filter((p): p is NonNullable<typeof p> => !!p)
-        return {
-          id: shipment.id,
-          resellerId: shipment.resellerId,
-          resellerName,
-          createdAt: shipment.createdAt,
-          status: shipment.status,
-          products: productsForShipment
-        }
-      })
-    }
-
-    const shipments = await this.shipmentRepository.findAll()
-    const resellerIds = [...new Set(shipments.flatMap((s) => s.resellerId))]
+  /** Junta revendedora e peças (com modelo) aos romaneios. */
+  async enrich(shipments: Shipment[]): Promise<GetShipmentDto[]> {
+    if (shipments.length === 0) return []
+    const resellerIds = [...new Set(shipments.map((s) => s.resellerId))]
     const allProductIds = shipments.flatMap((s) => s.productIds)
-    const resellers = await this.userRepository.findManyByIds(resellerIds)
-    const products = await this.productRepository.findManyByIds(allProductIds)
+    const [resellers, products] = await Promise.all([
+      this.userRepository.findManyByIds(resellerIds),
+      this.productRepository.findManyByIds(allProductIds)
+    ])
     const allModelIds = [...new Set(products.map((p) => p.modelId))]
-    const models = await this.productModelRepository.findManyByIds(allModelIds)
+    const models =
+      allModelIds.length > 0
+        ? await this.productModelRepository.findManyByIds(allModelIds)
+        : []
     const resellerMap = new Map(resellers.map((r) => [r.id, r]))
     const productMap = new Map(products.map((p) => [p.id, p]))
     const modelMap = new Map(models.map((m) => [m.id, m]))
-    return shipments.map((shipment) => {
-      const reseller = resellerMap.get(shipment.resellerId)
-      const resellerName = getFullName(reseller)
-      return {
-        id: shipment.id,
-        resellerId: shipment.resellerId,
-        resellerName,
-        createdAt: shipment.createdAt,
-        status: shipment.status,
-        products: shipment.productIds
-          .map((id) => productMap.get(id))
-          .filter((p): p is (typeof products)[number] => !!p)
-          .map((p) => {
-            const model = modelMap.get(p.modelId)
-            if (!model) return undefined
-            return {
-              id: p.id,
-              modelId: p.modelId,
-              modelName: model.name,
-              serialNumber: p.serialNumber,
-              salePrice: p.salePrice
-            }
-          })
-          .filter((p): p is NonNullable<typeof p> => !!p)
-      }
-    })
+
+    return shipments.map((shipment) => ({
+      id: shipment.id,
+      resellerId: shipment.resellerId,
+      resellerName: getFullName(resellerMap.get(shipment.resellerId)),
+      createdAt: shipment.createdAt,
+      status: shipment.status,
+      products: shipment.productIds
+        .map((id) => productMap.get(id))
+        .filter((p): p is (typeof products)[number] => !!p)
+        .map((p) => {
+          const model = modelMap.get(p.modelId)
+          if (!model) return undefined
+          return {
+            id: p.id,
+            modelId: p.modelId,
+            modelName: model.name,
+            serialNumber: p.serialNumber,
+            salePrice: p.salePrice
+          }
+        })
+        .filter((p): p is NonNullable<typeof p> => !!p)
+    }))
   }
 }

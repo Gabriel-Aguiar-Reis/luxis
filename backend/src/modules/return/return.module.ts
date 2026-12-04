@@ -1,3 +1,4 @@
+import { GetReturnPageUseCase } from '@/modules/return/application/use-cases/get-return-page.use-case'
 import { CreateReturnUseCase } from '@/modules/return/application/use-cases/create-return.use-case'
 import { DeleteReturnUseCase } from '@/modules/return/application/use-cases/delete-return.use-case'
 import { GetAllReturnUseCase } from '@/modules/return/application/use-cases/get-all-return.use-case'
@@ -44,6 +45,7 @@ import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product
     AppConfigService,
     CreateReturnUseCase,
     GetAllReturnUseCase,
+    GetReturnPageUseCase,
     GetOneReturnUseCase,
     UpdateReturnUseCase,
     DeleteReturnUseCase,

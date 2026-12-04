@@ -10,14 +10,12 @@ import {
 import {
   useCreateTransfer,
   useDeleteTransfer,
-  useGetTransfers,
   useUpdateTransfer,
   useUpdateTransferStatus
 } from '@/hooks/use-transfers'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ErrorState } from '@/components/ui/error-state'
 import { TransferCreateDialog } from '@/components/transfers/transfer-create-dialog'
 import { TransferDeleteDialog } from '@/components/transfers/transfer-delete-dialog'
 import { TransferDialog } from '@/components/transfers/transfer-dialog'
@@ -30,8 +28,6 @@ import { can } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
 import { TransfersKpis } from '@/components/kpi/screens/logistics-kpis'
 import { KpiStripBody } from '@/components/kpi/kpi-strip'
-
-const EMPTY: never[] = []
 
 export function TransfersPage() {
   const t = useTranslations('TransfersPage')
@@ -54,8 +50,6 @@ export function TransfersPage() {
 
   const queryClient = useQueryClient()
   const role = useAuthStore((state) => state.user?.role)
-
-  const { data: transfers, isLoading, isError, refetch } = useGetTransfers()
 
   const { mutate: updateTransfer } = useUpdateTransfer(queryClient)
   const { mutate: updateTransferStatus } = useUpdateTransferStatus(queryClient)
@@ -84,14 +78,8 @@ export function TransfersPage() {
 
       <TransfersKpis />
       <KpiStripBody>
-        {isError ? (
-          <div className="p-4">
-            <ErrorState onRetry={() => refetch()} />
-          </div>
-        ) : (
+        {
           <TransfersTable
-            transfers={transfers ?? EMPTY}
-            isLoading={isLoading}
             isReseller={isReseller}
             emptyState={
               <EmptyState
@@ -146,7 +134,7 @@ export function TransfersPage() {
                 : undefined
             }
           />
-        )}
+        }
       </KpiStripBody>
 
       <TransferDialog

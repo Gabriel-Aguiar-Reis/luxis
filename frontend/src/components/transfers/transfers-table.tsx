@@ -1,6 +1,10 @@
 'use client'
 
 import { type ReactNode, useMemo } from 'react'
+import { useServerPage } from '@/hooks/use-server-page'
+import { useResellerOptions } from '@/hooks/use-users'
+import { useTransfersPage } from '@/hooks/use-transfers'
+import { toTransfersPageParams } from '@/lib/page-params'
 import {
   ArrowRight,
   ArrowRightLeft,
@@ -48,7 +52,6 @@ type Transfer = GetAllOwnershipTransferReturn[number]
 export type TransferRow = Transfer & { code: string }
 
 type TransfersTableProps = {
-  transfers: GetAllOwnershipTransferReturn
   isLoading?: boolean
   emptyState?: ReactNode
   isReseller?: boolean
@@ -104,6 +107,8 @@ const NEXT_STATUS: Partial<
   APPROVED: 'FINISHED'
 }
 
+const INITIAL_PAGE = { page: 1, limit: 50 }
+
 const helper = createDataTableColumnHelper<TransferRow>()
 
 function TransferStatusBadge({ status }: { status: OwnershipTransferStatus }) {
@@ -132,7 +137,6 @@ function ResellerCell({ name }: { name: string }) {
 }
 
 export function TransfersTable({
-  transfers,
   isLoading,
   emptyState,
   isReseller,
@@ -141,6 +145,24 @@ export function TransfersTable({
   onChangeStatus,
   onDelete
 }: TransfersTableProps) {
+  const {
+    items: transfers,
+    server,
+    isLoading: isLoadingPage
+  } = useServerPage({
+    translate: toTransfersPageParams,
+    initial: INITIAL_PAGE,
+    usePage: useTransfersPage,
+    statuses: STATUSES
+  })
+  const resellers = useResellerOptions(!isReseller)
+  const resellerOptions = useMemo(
+    () =>
+      resellers
+        .map((r) => ({ label: r.name, value: r.id }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [resellers]
+  )
   const t = useTranslations('TransfersTable')
   const f = useFormatters()
 
@@ -171,6 +193,7 @@ export function TransfersTable({
     () =>
       helper.columns([
         helper.accessor('code', {
+          enableSorting: false,
           header: t('code'),
           size: 120,
           meta: { label: t('code') },
@@ -231,13 +254,23 @@ export function TransfersTable({
         helper.accessor('fromResellerName', {
           header: t('from'),
           size: 200,
-          meta: { label: t('from'), filter: { variant: 'select' } },
+          meta: {
+            label: t('from'),
+            filter: isReseller
+              ? undefined
+              : { variant: 'select', options: resellerOptions }
+          },
           cell: ({ getValue }) => <ResellerCell name={getValue()} />
         }),
         helper.accessor('toResellerName', {
           header: t('to'),
           size: 200,
-          meta: { label: t('to'), filter: { variant: 'select' } },
+          meta: {
+            label: t('to'),
+            filter: isReseller
+              ? undefined
+              : { variant: 'select', options: resellerOptions }
+          },
           cell: ({ getValue }) => <ResellerCell name={getValue()} />
         }),
         helper.accessor('status', {
@@ -261,7 +294,7 @@ export function TransfersTable({
           cell: ({ getValue }) => <TransferStatusBadge status={getValue()} />
         })
       ]),
-    [t, f]
+    [t, f, isReseller, resellerOptions]
   )
 
   const views = useMemo<DataTableView<TransferRow>[]>(
@@ -327,7 +360,8 @@ export function TransfersTable({
       getRowId={(row) => row.id}
       storageKey={isReseller ? 'reseller-transfers' : 'admin-transfers'}
       exportFileName={t('exportFileName')}
-      isLoading={isLoading}
+      isLoading={isLoading || isLoadingPage}
+      server={server}
       emptyState={emptyState}
       searchPlaceholder={t('search')}
       initialSorting={[{ id: 'transferDate', desc: true }]}

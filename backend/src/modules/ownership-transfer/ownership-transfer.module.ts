@@ -1,3 +1,4 @@
+import { GetOwnershipTransferPageUseCase } from '@/modules/ownership-transfer/application/use-cases/get-ownership-transfer-page.use-case'
 import { CreateOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/create-ownership-transfer.use-case'
 import { DeleteOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/delete-ownership-transfer.use-case'
 import { GetAllOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/get-all-ownership-transfer.use-case'
@@ -47,6 +48,7 @@ import { InventoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/inven
     { provide: 'InventoryRepository', useClass: InventoryTypeOrmRepository },
     CreateOwnershipTransferUseCase,
     GetAllOwnershipTransferUseCase,
+    GetOwnershipTransferPageUseCase,
     GetOneOwnershipTransferUseCase,
     UpdateOwnershipTransferUseCase,
     UpdateStatusOwnershipTransferUseCase,

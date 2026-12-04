@@ -1,11 +1,14 @@
 import {
   useGetAllShipments as useGetAllShipmentsRaw,
+  useGetShipmentsPage as useGetShipmentsPageRaw,
   useUpdateShipment as useUpdateShipmentRaw,
   useDeleteShipment as useDeleteShipmentRaw,
   useCreateShipment as useCreateShipmentRaw,
   useUpdateShipmentStatus as useUpdateShipmentStatusRaw
 } from '@/api/shipments/shipments'
 import type {
+  GetShipmentsPageParams,
+  ShipmentPageResponseDto,
   GetShipmentDto,
   UpdateShipmentDto as OrvalUpdateShipmentDto,
   UpdateStatusShipmentDto as OrvalUpdateShipmentStatusDto,
@@ -13,7 +16,7 @@ import type {
 } from '@/api/model'
 import { queryKeys } from '@/lib/query-keys'
 import { unwrapResponse } from '@/lib/unwrap-response'
-import { QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, QueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
@@ -26,6 +29,26 @@ export type ShipmentStatus = GetShipmentDto['status']
 
 export type UpdateShipmentResponse = GetShipmentDto
 export type CreateShipmentResponse = GetShipmentDto
+
+/** Uma página (busca, filtros e ordenação no banco). */
+export function useShipmentsPage(
+  params: GetShipmentsPageParams,
+  enabled = true
+) {
+  const result = useGetShipmentsPageRaw(params, {
+    query: {
+      enabled,
+      // Sob a chave do recurso: toda invalidação recarrega as páginas.
+      queryKey: [...queryKeys.shipments.all(), 'page', params],
+      placeholderData: keepPreviousData,
+      staleTime: 30 * 1000
+    }
+  })
+  return {
+    ...result,
+    data: unwrapResponse<ShipmentPageResponseDto>(result.data)
+  }
+}
 
 export function useGetShipments() {
   const result = useGetAllShipmentsRaw({

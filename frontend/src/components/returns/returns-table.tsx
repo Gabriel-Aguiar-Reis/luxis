@@ -1,6 +1,10 @@
 'use client'
 
 import { type ReactNode, useMemo } from 'react'
+import { useServerPage } from '@/hooks/use-server-page'
+import { useResellerOptions } from '@/hooks/use-users'
+import { useReturnsPage } from '@/hooks/use-returns'
+import { toReturnsPageParams } from '@/lib/page-params'
 import {
   CheckCircle2,
   FilePen,
@@ -51,7 +55,6 @@ export type ReturnRow = GetOneReturnResponse & {
 }
 
 type ReturnsTableProps = {
-  returns: GetAllReturnsResponse
   isLoading?: boolean
   emptyState?: ReactNode
   /** Área da revendedora: esconde a coluna de revendedora e usa outra chave. */
@@ -106,6 +109,8 @@ const NEXT_STATUS: Partial<Record<ReturnStatus, ReturnStatus>> = {
   APPROVED: 'RETURNED'
 }
 
+const INITIAL_PAGE = { page: 1, limit: 50 }
+
 const helper = createDataTableColumnHelper<ReturnRow>()
 
 function ReturnStatusBadge({ status }: { status: ReturnStatus }) {
@@ -123,7 +128,6 @@ function ReturnStatusBadge({ status }: { status: ReturnStatus }) {
 }
 
 export function ReturnsTable({
-  returns,
   isLoading,
   emptyState,
   isReseller,
@@ -132,6 +136,24 @@ export function ReturnsTable({
   onChangeStatus,
   onDelete
 }: ReturnsTableProps) {
+  const {
+    items: returns,
+    server,
+    isLoading: isLoadingPage
+  } = useServerPage({
+    translate: toReturnsPageParams,
+    initial: INITIAL_PAGE,
+    usePage: useReturnsPage,
+    statuses: STATUSES
+  })
+  const resellers = useResellerOptions(!isReseller)
+  const resellerOptions = useMemo(
+    () =>
+      resellers
+        .map((r) => ({ label: r.name, value: r.id }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [resellers]
+  )
   const t = useTranslations('ReturnsTable')
   const f = useFormatters()
 
@@ -169,6 +191,7 @@ export function ReturnsTable({
     () =>
       helper.columns([
         helper.accessor('code', {
+          enableSorting: false,
           header: t('code'),
           size: 120,
           meta: { label: t('code') },
@@ -195,7 +218,12 @@ export function ReturnsTable({
         helper.accessor('resellerName', {
           header: t('reseller'),
           size: 220,
-          meta: { label: t('reseller'), filter: { variant: 'select' } },
+          meta: {
+            label: t('reseller'),
+            filter: isReseller
+              ? undefined
+              : { variant: 'select', options: resellerOptions }
+          },
           cell: ({ getValue }) => (
             <span className="flex items-center gap-2.5">
               <span className="bg-primary/10 text-primary flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
@@ -226,6 +254,7 @@ export function ReturnsTable({
           cell: ({ getValue }) => <ReturnStatusBadge status={getValue()} />
         }),
         helper.accessor('models', {
+          enableSorting: false,
           header: t('models'),
           size: 240,
           meta: { label: t('models') },
@@ -234,6 +263,7 @@ export function ReturnsTable({
           )
         }),
         helper.accessor('serials', {
+          enableSorting: false,
           header: t('serials'),
           size: 240,
           meta: { label: t('serials') },
@@ -250,8 +280,6 @@ export function ReturnsTable({
             label: t('items'),
             align: 'end',
             export: { format: 'integer' },
-            filter: { variant: 'range' },
-            footerSum: true,
             format: (v) => f.number(v)
           },
           cell: ({ getValue }) => (
@@ -259,7 +287,7 @@ export function ReturnsTable({
           )
         })
       ]),
-    [t, f]
+    [t, f, isReseller, resellerOptions]
   )
 
   const views = useMemo<DataTableView<ReturnRow>[]>(
@@ -325,7 +353,8 @@ export function ReturnsTable({
       getRowId={(row) => row.id}
       storageKey={isReseller ? 'reseller-returns' : 'admin-returns'}
       exportFileName={t('exportFileName')}
-      isLoading={isLoading}
+      isLoading={isLoading || isLoadingPage}
+      server={server}
       emptyState={emptyState}
       searchPlaceholder={t('search')}
       initialSorting={[{ id: 'createdAt', desc: true }]}

@@ -6,14 +6,12 @@ import {
   GetOneReturnResponse,
   useCreateReturn,
   useDeleteReturn,
-  useGetReturns,
   useUpdateReturn,
   useUpdateReturnStatus
 } from '@/hooks/use-returns'
 import { useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ErrorState } from '@/components/ui/error-state'
 import { ReturnsTable } from '@/components/returns/returns-table'
 import { ReturnEditStatusDialog } from '@/components/returns/return-edit-status-dialog'
 import { ReturnDeleteDialog } from '@/components/returns/return-delete-dialog'
@@ -28,8 +26,6 @@ import { can } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
 import { ReturnsKpis } from '@/components/kpi/screens/logistics-kpis'
 import { KpiStripBody } from '@/components/kpi/kpi-strip'
-
-const EMPTY: never[] = []
 
 export function ReturnsPage() {
   const t = useTranslations('ReturnsPage')
@@ -49,8 +45,6 @@ export function ReturnsPage() {
 
   const queryClient = useQueryClient()
   const role = useAuthStore((state) => state.user?.role)
-
-  const { data: returns, isLoading, isError, refetch } = useGetReturns()
 
   const { mutate: updateReturn } = useUpdateReturn(queryClient)
   const { mutate: updateReturnStatus } = useUpdateReturnStatus(queryClient)
@@ -81,14 +75,8 @@ export function ReturnsPage() {
 
       <ReturnsKpis />
       <KpiStripBody>
-        {isError ? (
-          <div className="p-4">
-            <ErrorState onRetry={() => refetch()} />
-          </div>
-        ) : (
+        {
           <ReturnsTable
-            returns={returns ?? EMPTY}
-            isLoading={isLoading}
             isReseller={isReseller}
             emptyState={
               <EmptyState
@@ -138,7 +126,7 @@ export function ReturnsPage() {
                 : undefined
             }
           />
-        )}
+        }
       </KpiStripBody>
 
       <ReturnDialog

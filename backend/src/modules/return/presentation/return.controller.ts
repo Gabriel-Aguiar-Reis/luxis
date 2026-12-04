@@ -1,9 +1,13 @@
+import { GetReturnPageUseCase } from '@/modules/return/application/use-cases/get-return-page.use-case'
+import { ReturnPageQueryDto } from '@/modules/return/application/dtos/return-page-query.dto'
+import { ReturnPageResponseDto } from '@/modules/return/application/dtos/return-page-response.dto'
 import {
   Body,
   Controller,
   Delete,
   Get,
   HttpCode,
+  Query,
   Param,
   Patch,
   Post,
@@ -48,6 +52,7 @@ import { UpdateReturnStatusDto } from '@/modules/return/application/dtos/update-
 @Controller('returns')
 export class ReturnController {
   constructor(
+    private readonly getReturnPageUseCase: GetReturnPageUseCase,
     private readonly createReturnUseCase: CreateReturnUseCase,
     private readonly getAllReturnUseCase: GetAllReturnUseCase,
     private readonly getOneReturnUseCase: GetOneReturnUseCase,
@@ -98,6 +103,33 @@ export class ReturnController {
       'ReturnController'
     )
     return this.getAllReturnUseCase.execute(user)
+  }
+
+  @ApiOperation({
+    summary:
+      'Get a page of returns (search, filters and sorting in the database)',
+    operationId: 'getReturnsPage'
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Page returned successfully',
+    type: ReturnPageResponseDto
+  })
+  @ApiResponse({ status: 400, description: 'Invalid query' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ReadReturnPolicy())
+  @HttpCode(200)
+  @Get('page')
+  async getPage(
+    @CurrentUser() user: UserPayload,
+    @Query() query: ReturnPageQueryDto
+  ): Promise<ReturnPageResponseDto> {
+    this.logger.log(
+      `Getting returns page - Requested by user ${user.email}`,
+      'ReturnController'
+    )
+    return await this.getReturnPageUseCase.execute(query, user)
   }
 
   @ApiOperation({

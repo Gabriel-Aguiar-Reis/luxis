@@ -107,3 +107,6 @@ Resposta esperada:
 ```
 
 O timestamp e variavel; o exemplo mostra apenas o formato.
+
+## Listagens paginadas
+`GET /products/page`, `/sales/page`, `/shipments/page`, `/returns/page` e `/ownership-transfers/page` aceitam `page`, `limit` (≤ 200), `search`, `sort=campo:asc|desc`, `status` e filtros próprios de cada recurso, e devolvem `{ items, total, page, limit, statusCounts }` (produtos e vendas também `totals`). A revendedora só enxerga os próprios registros. As rotas sem `/page` seguem devolvendo o array completo.

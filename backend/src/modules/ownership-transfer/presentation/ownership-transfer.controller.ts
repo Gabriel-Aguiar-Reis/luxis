@@ -1,3 +1,6 @@
+import { GetOwnershipTransferPageUseCase } from '@/modules/ownership-transfer/application/use-cases/get-ownership-transfer-page.use-case'
+import { OwnershipTransferPageQueryDto } from '@/modules/ownership-transfer/application/dtos/ownership-transfer-page-query.dto'
+import { OwnershipTransferPageResponseDto } from '@/modules/ownership-transfer/application/dtos/ownership-transfer-page-response.dto'
 import { CreateOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/create-ownership-transfer.use-case'
 import { DeleteOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/delete-ownership-transfer.use-case'
 import { GetAllOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/get-all-ownership-transfer.use-case'
@@ -15,7 +18,8 @@ import {
   Param,
   Patch,
   UseGuards,
-  HttpCode
+  HttpCode,
+  Query
 } from '@nestjs/common'
 import { UUID } from 'crypto'
 import { UpdateStatusOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/update-status-ownership-transfer.use-case'
@@ -46,6 +50,7 @@ import { UpdateOwnershipTransferStatusDto } from '@/modules/ownership-transfer/a
 @Controller('ownership-transfers')
 export class OwnershipTransferController {
   constructor(
+    private readonly getOwnershipTransferPageUseCase: GetOwnershipTransferPageUseCase,
     private readonly createOwnershipTransferUseCase: CreateOwnershipTransferUseCase,
     private readonly updateOwnershipTransferUseCase: UpdateOwnershipTransferUseCase,
     private readonly getAllOwnershipTransferUseCase: GetAllOwnershipTransferUseCase,
@@ -77,6 +82,33 @@ export class OwnershipTransferController {
       'OwnershipTransferController'
     )
     return await this.getAllOwnershipTransferUseCase.execute(user)
+  }
+
+  @ApiOperation({
+    summary:
+      'Get a page of ownership transfers (search, filters and sorting in the database)',
+    operationId: 'getOwnershipTransfersPage'
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Page returned successfully',
+    type: OwnershipTransferPageResponseDto
+  })
+  @ApiResponse({ status: 400, description: 'Invalid query' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ReadOwnershipTransferPolicy())
+  @HttpCode(200)
+  @Get('page')
+  async getPage(
+    @CurrentUser() user: UserPayload,
+    @Query() query: OwnershipTransferPageQueryDto
+  ): Promise<OwnershipTransferPageResponseDto> {
+    this.logger.log(
+      `Getting ownership-transfers page - Requested by user ${user.email}`,
+      'OwnershipTransferController'
+    )
+    return await this.getOwnershipTransferPageUseCase.execute(query, user)
   }
 
   @ApiOperation({

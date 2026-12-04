@@ -30,7 +30,13 @@ export class GetAllOwnershipTransferUseCase {
         user.id
       )
     }
+    return this.enrich(transfers)
+  }
 
+  /** Junta peça, modelo e revendedoras às transferências. */
+  async enrich(
+    transfers: OwnershipTransfer[]
+  ): Promise<OwnershipTransferWithSerialDto[]> {
     const productIds = [...new Set(transfers.map((t) => t.productId))]
     const resellerIds = [
       ...new Set(transfers.flatMap((t) => [t.fromResellerId, t.toResellerId]))

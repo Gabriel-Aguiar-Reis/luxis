@@ -1,6 +1,10 @@
 'use client'
 
 import { type ReactNode, useMemo } from 'react'
+import { useServerPage } from '@/hooks/use-server-page'
+import { useResellerOptions } from '@/hooks/use-users'
+import { useShipmentsPage } from '@/hooks/use-shipments'
+import { toShipmentsPageParams } from '@/lib/page-params'
 import {
   CheckCircle2,
   FilePen,
@@ -51,7 +55,6 @@ export type ShipmentRow = GetOneShipmentResponse & {
 }
 
 type ShipmentsTableProps = {
-  shipments: GetAllShipmentsResponse
   isLoading?: boolean
   emptyState?: ReactNode
   /** Área da revendedora: esconde a coluna de revendedora e usa outra chave. */
@@ -109,6 +112,8 @@ const NEXT_STATUS: Partial<Record<ShipmentStatus, ShipmentStatus>> = {
   APPROVED: 'DELIVERED'
 }
 
+const INITIAL_PAGE = { page: 1, limit: 50 }
+
 const helper = createDataTableColumnHelper<ShipmentRow>()
 
 function ShipmentStatusBadge({ status }: { status: ShipmentStatus }) {
@@ -126,7 +131,6 @@ function ShipmentStatusBadge({ status }: { status: ShipmentStatus }) {
 }
 
 export function ShipmentsTable({
-  shipments,
   isLoading,
   emptyState,
   isReseller,
@@ -135,6 +139,24 @@ export function ShipmentsTable({
   onChangeStatus,
   onDelete
 }: ShipmentsTableProps) {
+  const {
+    items: shipments,
+    server,
+    isLoading: isLoadingPage
+  } = useServerPage({
+    translate: toShipmentsPageParams,
+    initial: INITIAL_PAGE,
+    usePage: useShipmentsPage,
+    statuses: STATUSES
+  })
+  const resellers = useResellerOptions(!isReseller)
+  const resellerOptions = useMemo(
+    () =>
+      resellers
+        .map((r) => ({ label: r.name, value: r.id }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [resellers]
+  )
   const t = useTranslations('ShipmentsTable')
   const f = useFormatters()
 
@@ -174,6 +196,7 @@ export function ShipmentsTable({
     () =>
       helper.columns([
         helper.accessor('code', {
+          enableSorting: false,
           header: t('code'),
           size: 120,
           meta: { label: t('code') },
@@ -200,7 +223,12 @@ export function ShipmentsTable({
         helper.accessor('resellerName', {
           header: t('reseller'),
           size: 220,
-          meta: { label: t('reseller'), filter: { variant: 'select' } },
+          meta: {
+            label: t('reseller'),
+            filter: isReseller
+              ? undefined
+              : { variant: 'select', options: resellerOptions }
+          },
           cell: ({ getValue }) => (
             <span className="flex items-center gap-2.5">
               <span className="bg-primary/10 text-primary flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold">
@@ -231,6 +259,7 @@ export function ShipmentsTable({
           cell: ({ getValue }) => <ShipmentStatusBadge status={getValue()} />
         }),
         helper.accessor('models', {
+          enableSorting: false,
           header: t('models'),
           size: 240,
           meta: { label: t('models') },
@@ -239,6 +268,7 @@ export function ShipmentsTable({
           )
         }),
         helper.accessor('serials', {
+          enableSorting: false,
           header: t('serials'),
           size: 240,
           meta: { label: t('serials') },
@@ -255,8 +285,6 @@ export function ShipmentsTable({
             label: t('items'),
             align: 'end',
             export: { format: 'integer' },
-            filter: { variant: 'range' },
-            footerSum: true,
             format: (v) => f.number(v)
           },
           cell: ({ getValue }) => (
@@ -264,14 +292,13 @@ export function ShipmentsTable({
           )
         }),
         helper.accessor('totalValue', {
+          enableSorting: false,
           header: t('value'),
           size: 150,
           meta: {
             label: t('value'),
             align: 'end',
             export: { format: 'currency' },
-            filter: { variant: 'range', format: f.currencyCompact },
-            footerSum: true,
             format: f.currency
           },
           cell: ({ getValue }) => (
@@ -281,7 +308,7 @@ export function ShipmentsTable({
           )
         })
       ]),
-    [t, f]
+    [t, f, isReseller, resellerOptions]
   )
 
   const views = useMemo<DataTableView<ShipmentRow>[]>(
@@ -347,7 +374,8 @@ export function ShipmentsTable({
       getRowId={(row) => row.id}
       storageKey={isReseller ? 'reseller-shipments' : 'admin-shipments'}
       exportFileName={t('exportFileName')}
-      isLoading={isLoading}
+      isLoading={isLoading || isLoadingPage}
+      server={server}
       emptyState={emptyState}
       searchPlaceholder={t('search')}
       initialSorting={[{ id: 'createdAt', desc: true }]}

@@ -112,6 +112,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/ownership-transfers/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a page of ownership transfers (search, filters and sorting in the database) */
+        get: operations["getOwnershipTransfersPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/ownership-transfers/{id}": {
         parameters: {
             query?: never;
@@ -412,6 +429,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/shipments/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a page of shipments (search, filters and sorting in the database) */
+        get: operations["getShipmentsPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/shipments/{id}": {
         parameters: {
             query?: never;
@@ -635,6 +669,23 @@ export interface paths {
         put?: never;
         /** Create a new return */
         post: operations["createReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/returns/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a page of returns (search, filters and sorting in the database) */
+        get: operations["getReturnsPage"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1904,6 +1955,17 @@ export interface components {
              */
             status: "PENDING" | "APPROVED" | "FINISHED" | "CANCELLED";
         };
+        OwnershipTransferPageResponseDto: {
+            items: components["schemas"]["OwnershipTransferWithSerialDto"][];
+            /** @description Total que atende aos filtros. */
+            total: number;
+            page: number;
+            limit: number;
+            /** @description Quantidade por status, sem aplicar o filtro de status (para as abas). */
+            statusCounts: {
+                [key: string]: number;
+            };
+        };
         CreateOwnershipTransferDto: {
             /**
              * @description The ID of the product
@@ -2491,6 +2553,17 @@ export interface components {
             /** @description The products included in the shipment */
             products: components["schemas"]["ShipmentProductDto"][];
         };
+        ShipmentPageResponseDto: {
+            items: components["schemas"]["GetShipmentDto"][];
+            /** @description Total que atende aos filtros. */
+            total: number;
+            page: number;
+            limit: number;
+            /** @description Quantidade por status, sem aplicar o filtro de status (para as abas). */
+            statusCounts: {
+                [key: string]: number;
+            };
+        };
         CreateShipmentDto: {
             /**
              * @description The ID of the reseller
@@ -3053,6 +3126,17 @@ export interface components {
              * @example 2024-01-01
              */
             createdAt: string;
+        };
+        ReturnPageResponseDto: {
+            items: components["schemas"]["GetAllReturnDto"][];
+            /** @description Total que atende aos filtros. */
+            total: number;
+            page: number;
+            limit: number;
+            /** @description Quantidade por status, sem aplicar o filtro de status (para as abas). */
+            statusCounts: {
+                [key: string]: number;
+            };
         };
         GetOneReturnDto: {
             /**
@@ -4403,6 +4487,61 @@ export interface operations {
             };
         };
     };
+    getOwnershipTransfersPage: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description Busca por número de série, modelo ou nome das revendedoras. */
+                search?: string;
+                /** @description Ordenação "campo:asc|desc". Campos: transferDate, status, fromResellerName, toResellerName, serialNumber, salePrice. */
+                sort?: string;
+                status?: ("PENDING" | "APPROVED" | "FINISHED" | "CANCELLED")[];
+                /** @description Ids de revendedoras. */
+                fromResellerId?: string[];
+                /** @description Ids de revendedoras. */
+                toResellerId?: string[];
+                transferredFrom?: string;
+                transferredTo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page returned successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnershipTransferPageResponseDto"];
+                };
+            };
+            /** @description Invalid query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getOneOwnershipTransfer: {
         parameters: {
             query?: never;
@@ -5496,6 +5635,59 @@ export interface operations {
             };
         };
     };
+    getShipmentsPage: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description Busca por nome da revendedora. */
+                search?: string;
+                /** @description Ordenação "campo:asc|desc". Campos: createdAt, status, resellerName, itemCount. */
+                sort?: string;
+                status?: ("PENDING" | "APPROVED" | "DELIVERED" | "CANCELLED")[];
+                /** @description Ids de revendedoras. */
+                resellerId?: string[];
+                createdFrom?: string;
+                createdTo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page returned successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShipmentPageResponseDto"];
+                };
+            };
+            /** @description Invalid query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getOneShipment: {
         parameters: {
             query?: never;
@@ -6321,6 +6513,59 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Return"];
                 };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getReturnsPage: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description Busca por nome da revendedora. */
+                search?: string;
+                /** @description Ordenação "campo:asc|desc". Campos: createdAt, status, resellerName, itemCount. */
+                sort?: string;
+                status?: ("PENDING" | "APPROVED" | "RETURNED" | "CANCELLED")[];
+                /** @description Ids de revendedoras. */
+                resellerId?: string[];
+                createdFrom?: string;
+                createdTo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page returned successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnPageResponseDto"];
+                };
+            };
+            /** @description Invalid query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {

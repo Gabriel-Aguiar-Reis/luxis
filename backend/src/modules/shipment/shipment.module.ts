@@ -1,3 +1,4 @@
+import { GetShipmentPageUseCase } from '@/modules/shipment/application/use-cases/get-shipment-page.use-case'
 import { CreateShipmentUseCase } from '@/modules/shipment/application/use-cases/create-shipment.use-case'
 import { DeleteShipmentUseCase } from '@/modules/shipment/application/use-cases/delete-shipment.use-case'
 import { GetAllShipmentUseCase } from '@/modules/shipment/application/use-cases/get-all-shipment.use-case'
@@ -45,6 +46,7 @@ import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.
     ShipmentDispatchedHandler,
     CreateShipmentUseCase,
     GetAllShipmentUseCase,
+    GetShipmentPageUseCase,
     GetOneShipmentUseCase,
     UpdateShipmentUseCase,
     UpdateStatusShipmentUseCase,

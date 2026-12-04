@@ -1,11 +1,14 @@
 import {
   useGetAllOwnershipTransfers as useGetAllOwnershipTransfersRaw,
+  useGetOwnershipTransfersPage as useGetOwnershipTransfersPageRaw,
   useCreateOwnershipTransfer as useCreateOwnershipTransferRaw,
   useDeleteOwnershipTransfer as useDeleteOwnershipTransferRaw,
   useUpdateOwnershipTransfer as useUpdateOwnershipTransferRaw,
   useUpdateOwnershipTransferStatus as useUpdateOwnershipTransferStatusRaw
 } from '@/api/ownership-transfers/ownership-transfers'
 import type {
+  GetOwnershipTransfersPageParams,
+  OwnershipTransferPageResponseDto,
   OwnershipTransferWithSerialDto,
   CreateOwnershipTransferDto as OrvalCreateTransferDto,
   UpdateOwnershipTransferDto as OrvalUpdateTransferDto,
@@ -13,7 +16,7 @@ import type {
 } from '@/api/model'
 import { queryKeys } from '@/lib/query-keys'
 import { unwrapResponse } from '@/lib/unwrap-response'
-import { QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, QueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
@@ -21,6 +24,26 @@ export type CreateTransferDto = OrvalCreateTransferDto
 export type UpdateTransferDto = OrvalUpdateTransferDto
 export type UpdateTransferStatusDto = OrvalUpdateTransferStatusDto
 export type UpdateOwnershipTransferStatusDto = OrvalUpdateTransferStatusDto
+
+/** Uma página (busca, filtros e ordenação no banco). */
+export function useTransfersPage(
+  params: GetOwnershipTransfersPageParams,
+  enabled = true
+) {
+  const result = useGetOwnershipTransfersPageRaw(params, {
+    query: {
+      enabled,
+      // Sob a chave do recurso: toda invalidação recarrega as páginas.
+      queryKey: [...queryKeys.transfers.all(), 'page', params],
+      placeholderData: keepPreviousData,
+      staleTime: 30 * 1000
+    }
+  })
+  return {
+    ...result,
+    data: unwrapResponse<OwnershipTransferPageResponseDto>(result.data)
+  }
+}
 
 export function useGetTransfers() {
   const result = useGetAllOwnershipTransfersRaw({

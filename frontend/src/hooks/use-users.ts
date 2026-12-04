@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import {
   useGetAllUsers as useGetAllUsersRaw,
   useGetAllPendingUsers as useGetAllPendingUsersRaw,
@@ -185,4 +186,26 @@ export function useGetUserProducts(userId: string) {
     ...result,
     data: unwrapResponse<UserProductDto[]>(result.data)
   }
+}
+
+/** Revendedoras (id + nome) para filtros de coluna; só consulta se `enabled` (admin/suporte). */
+export function useResellerOptions(enabled: boolean) {
+  const result = useGetAllUsersRaw({
+    query: {
+      queryKey: queryKeys.users.all(),
+      staleTime: 2 * 60 * 1000,
+      enabled
+    }
+  })
+  const users = unwrapResponse<User[]>(result.data)
+  return useMemo(
+    () =>
+      (users ?? [])
+        .filter((user) => user.role === 'RESELLER')
+        .map((user) => ({
+          id: user.id,
+          name: `${user.name.value} ${user.surname.value}`.trim()
+        })),
+    [users]
+  )
 }
