@@ -79,6 +79,31 @@ npm run db:reset
 
 O volume `postgres_data` persiste os dados entre reinicios. `db:reset` remove esse volume e e destrutivo.
 
+## E-mail (SES)
+
+O envio de e-mail passa pela porta `EmailSender`; o adaptador vem de `EMAIL_PROVIDER`.
+
+| `EMAIL_PROVIDER` | Comportamento |
+| --- | --- |
+| `mailersend` | MailerSend (`MAILERSEND_API_KEY`; em dev, `MAILERSEND_API_URL` aponta o simulado que entrega no Mailpit) |
+| `ses` | Amazon SES v2. Regiao em `AWS_REGION` (padrao `us-east-2`), remetente em `EMAIL_FROM`, `SES_CONFIGURATION_SET` opcional. Credenciais pela cadeia padrao do SDK (papel da tarefa); nunca ha chave no codigo nem no `.env` |
+| `log` | Nao envia: registra assunto e destinatario mascarado (`a***@dominio`). Util em teste/CI |
+| ausente | Usa MailerSend se houver `MAILERSEND_API_KEY`; senao e-mails desligados (aviso no log) |
+
+Para trocar de provedor, mude `EMAIL_PROVIDER` no ambiente e reinicie o backend. Falha de envio nunca derruba a operacao: o servico devolve `false` e o fluxo manual segue valendo. Os logs de envio nao trazem o e-mail em claro.
+
+### Sandbox do SES
+
+Conta nova do SES comeca em sandbox: so envia para destinatarios (e remetentes) verificados e com cota baixa. Para producao, verifique a identidade do dominio (DKIM) e peca a saida do sandbox (pedido H3) no console do SES, em Account dashboard, Request production access.
+
+Texto pronto do pedido (portugues):
+
+> Tipo de e-mail: transacional. Enviamos confirmacao de cadastro, recuperacao de senha e avisos de conta da plataforma Luxis (`<dominio>`). Volume estimado: baixo, menos de 1.000 e-mails por mes. Tratamento de bounce e complaint: usamos um configuration set com a lista de supressao do SES habilitada, de modo que enderecos que retornam bounce ou reclamacao deixam de receber. A lista de destinatarios e formada somente por usuarios que se cadastraram na plataforma; nao ha compra nem importacao de listas e nao enviamos marketing.
+
+Texto pronto do pedido (ingles):
+
+> Mail type: transactional. We send sign-up confirmation, password recovery and account notices for the Luxis platform (`<dominio>`). Estimated volume: low, under 1,000 emails per month. Bounce and complaint handling: we use a configuration set with the SES suppression list enabled, so addresses that bounce or complain stop receiving mail. Recipients are only users who signed up on the platform; we do not buy or import lists and we do not send marketing email.
+
 ## Troubleshooting
 
 ### O frontend nao acessa a API

@@ -202,4 +202,20 @@ export class AppConfigService {
   getEmailFrom(): string | undefined {
     return this.config.get<string>('EMAIL_FROM')
   }
+
+  /** Provedor de e-mail explícito; ausente = decidido pela presença da chave do MailerSend. */
+  getEmailProvider(): 'mailersend' | 'ses' | 'log' | undefined {
+    return (
+      this.config.get<'mailersend' | 'ses' | 'log'>('EMAIL_PROVIDER') ||
+      undefined
+    )
+  }
+
+  getSesConfigurationSet(): string | undefined {
+    return this.config.get<string>('SES_CONFIGURATION_SET') || undefined
+  }
+
+  getAwsRegion(): string {
+    return this.config.get<string>('AWS_REGION') || 'us-east-2'
+  }
 }
