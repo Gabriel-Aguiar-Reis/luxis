@@ -1,3 +1,13 @@
+output "alb_dns_name" {
+  description = "DNS do ALB (vazio no free)."
+  value       = local.is_standard ? module.backend[0].alb_dns_name : ""
+}
+
+output "name_servers" {
+  description = "Servidores de nomes da zona Route 53 (vazio sem domínio ou no free)."
+  value       = local.is_standard && local.has_domain ? module.dns[0].name_servers : []
+}
+
 output "deployment_profile" {
   description = "Perfil de implantação em uso."
   value       = var.deployment_profile
