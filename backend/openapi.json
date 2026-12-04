@@ -1247,6 +1247,58 @@
         ]
       }
     },
+    "/products/holders": {
+      "get": {
+        "operationId": "getProductHolders",
+        "parameters": [
+          {
+            "name": "ids",
+            "required": true,
+            "in": "query",
+            "description": "Ids das peças (até 200, as da página que está na tela).",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductHolderDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Who holds each of the given products (admin and assistant)",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
     "/products/available/in-stock": {
       "get": {
         "operationId": "getAvailableProducts",
@@ -1750,6 +1802,72 @@
           }
         ],
         "summary": "Create a new sale",
+        "tags": [
+          "Sales"
+        ]
+      }
+    },
+    "/sales/summary": {
+      "get": {
+        "operationId": "getSalesSummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleSummaryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Sales aggregated by month, status and reseller (for KPIs)",
+        "tags": [
+          "Sales"
+        ]
+      }
+    },
+    "/sales/customer-facts": {
+      "get": {
+        "operationId": "getCustomerPurchaseFacts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerPurchaseFactsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Purchase facts per customer and buyers per month (for KPIs)",
         "tags": [
           "Sales"
         ]
@@ -2581,6 +2699,39 @@
           }
         ],
         "summary": "Update the status of a shipment",
+        "tags": [
+          "Shipments"
+        ]
+      }
+    },
+    "/logistics-summary": {
+      "get": {
+        "operationId": "getLogisticsSummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LogisticsSummaryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Shipments, returns and transfers aggregated by month and status (for KPIs)",
         "tags": [
           "Shipments"
         ]
@@ -8685,6 +8836,28 @@
           "totalSalePrice"
         ]
       },
+      "ProductHolderDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "Revendedora com a peça."
+          },
+          "since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Desde quando (romaneio ou transferência concluída)."
+          }
+        },
+        "required": [
+          "productId",
+          "name",
+          "since"
+        ]
+      },
       "UpdateProductDto": {
         "type": "object",
         "properties": {
@@ -9022,6 +9195,204 @@
           "status",
           "installmentsInterval",
           "installmentsPaid"
+        ]
+      },
+      "SaleDailyRowDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "example": "2026-11-20",
+            "description": "Dia da venda."
+          },
+          "resellerId": {
+            "type": "string"
+          },
+          "resellerName": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "totalAmount": {
+            "type": "string",
+            "example": "1224.00"
+          },
+          "pieces": {
+            "type": "number",
+            "description": "Peças vendidas."
+          }
+        },
+        "required": [
+          "day",
+          "resellerId",
+          "resellerName",
+          "count",
+          "totalAmount",
+          "pieces"
+        ]
+      },
+      "SaleStatusRowDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "totalAmount": {
+            "type": "string",
+            "example": "1224.00"
+          },
+          "outstanding": {
+            "type": "string",
+            "example": "300.00",
+            "description": "Saldo a receber das parcelas em aberto."
+          },
+          "openCount": {
+            "type": "number",
+            "description": "Vendas com saldo maior que zero."
+          }
+        },
+        "required": [
+          "status",
+          "count",
+          "totalAmount",
+          "outstanding",
+          "openCount"
+        ]
+      },
+      "SaleOverdueItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "customerId": {
+            "type": "string",
+            "nullable": true
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "resellerName": {
+            "type": "string"
+          },
+          "saleDate": {
+            "type": "string",
+            "example": "2026-10-05"
+          },
+          "outstanding": {
+            "type": "string",
+            "example": "300.00"
+          }
+        },
+        "required": [
+          "id",
+          "customerId",
+          "customerName",
+          "resellerName",
+          "saleDate",
+          "outstanding"
+        ]
+      },
+      "SaleSummaryDto": {
+        "type": "object",
+        "properties": {
+          "daily": {
+            "description": "Vendas que valem (sem pendentes nem canceladas), por dia e revendedora, nos últimos 6 meses.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleDailyRowDto"
+            }
+          },
+          "byStatus": {
+            "description": "Totais por status, sem recorte de data.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleStatusRowDto"
+            }
+          },
+          "topOverdue": {
+            "description": "As 20 atrasadas de maior saldo.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleOverdueItemDto"
+            }
+          }
+        },
+        "required": [
+          "daily",
+          "byStatus",
+          "topOverdue"
+        ]
+      },
+      "CustomerPurchaseDto": {
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "string"
+          },
+          "first": {
+            "type": "string",
+            "example": "2026-01-10"
+          },
+          "last": {
+            "type": "string",
+            "example": "2026-11-20"
+          },
+          "count": {
+            "type": "number"
+          },
+          "total": {
+            "type": "string",
+            "example": "1224.00"
+          }
+        },
+        "required": [
+          "customerId",
+          "first",
+          "last",
+          "count",
+          "total"
+        ]
+      },
+      "RecentPurchaseDto": {
+        "type": "object",
+        "properties": {
+          "customerId": {
+            "type": "string"
+          },
+          "day": {
+            "type": "string",
+            "example": "2026-11-20"
+          }
+        },
+        "required": [
+          "customerId",
+          "day"
+        ]
+      },
+      "CustomerPurchaseFactsDto": {
+        "type": "object",
+        "properties": {
+          "customers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerPurchaseDto"
+            }
+          },
+          "recent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RecentPurchaseDto"
+            }
+          }
+        },
+        "required": [
+          "customers",
+          "recent"
         ]
       },
       "SalePageTotalsDto": {
@@ -9599,6 +9970,240 @@
         },
         "required": [
           "status"
+        ]
+      },
+      "ShipmentDailyRowDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "example": "2026-11-20",
+            "description": "Dia (fuso do negócio)."
+          },
+          "status": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "pieces": {
+            "type": "number",
+            "description": "Peças nos romaneios."
+          }
+        },
+        "required": [
+          "day",
+          "status",
+          "count",
+          "pieces"
+        ]
+      },
+      "ShipmentStatusRowDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "pieces": {
+            "type": "number"
+          },
+          "value": {
+            "type": "string",
+            "example": "1224.00",
+            "description": "Preço de venda das peças."
+          }
+        },
+        "required": [
+          "status",
+          "count",
+          "pieces",
+          "value"
+        ]
+      },
+      "ShipmentSummaryDto": {
+        "type": "object",
+        "properties": {
+          "daily": {
+            "description": "Por dia e status, últimos 6 meses.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentDailyRowDto"
+            }
+          },
+          "byStatus": {
+            "description": "Por status, sem recorte de data.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipmentStatusRowDto"
+            }
+          }
+        },
+        "required": [
+          "daily",
+          "byStatus"
+        ]
+      },
+      "ReturnDailyRowDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "example": "2026-11-20",
+            "description": "Dia (fuso do negócio)."
+          },
+          "status": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "pieces": {
+            "type": "number",
+            "description": "Peças que seguem valendo (sem recusadas nem canceladas)."
+          }
+        },
+        "required": [
+          "day",
+          "status",
+          "count",
+          "pieces"
+        ]
+      },
+      "ReturnStatusRowDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "pieces": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "status",
+          "count",
+          "pieces"
+        ]
+      },
+      "ReturnSummaryDto": {
+        "type": "object",
+        "properties": {
+          "daily": {
+            "description": "Por dia e status, últimos 6 meses.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReturnDailyRowDto"
+            }
+          },
+          "byStatus": {
+            "description": "Por status, sem recorte de data.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReturnStatusRowDto"
+            }
+          }
+        },
+        "required": [
+          "daily",
+          "byStatus"
+        ]
+      },
+      "TransferDailyRowDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "example": "2026-11-20",
+            "description": "Dia (fuso do negócio)."
+          },
+          "status": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "value": {
+            "type": "string",
+            "example": "900.00",
+            "description": "Valor das peças de fato transferidas."
+          }
+        },
+        "required": [
+          "day",
+          "status",
+          "count",
+          "value"
+        ]
+      },
+      "TransferStatusRowDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "fromResellerId": {
+            "type": "string"
+          },
+          "toResellerId": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "status",
+          "fromResellerId",
+          "toResellerId",
+          "count"
+        ]
+      },
+      "TransferSummaryDto": {
+        "type": "object",
+        "properties": {
+          "daily": {
+            "description": "Por dia e status, últimos 6 meses.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransferDailyRowDto"
+            }
+          },
+          "byStatus": {
+            "description": "Por status e par de revendedoras, sem recorte de data.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TransferStatusRowDto"
+            }
+          }
+        },
+        "required": [
+          "daily",
+          "byStatus"
+        ]
+      },
+      "LogisticsSummaryDto": {
+        "type": "object",
+        "properties": {
+          "shipments": {
+            "$ref": "#/components/schemas/ShipmentSummaryDto"
+          },
+          "returns": {
+            "$ref": "#/components/schemas/ReturnSummaryDto"
+          },
+          "transfers": {
+            "$ref": "#/components/schemas/TransferSummaryDto"
+          }
+        },
+        "required": [
+          "shipments",
+          "returns",
+          "transfers"
         ]
       },
       "Name": {

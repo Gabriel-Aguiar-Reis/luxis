@@ -2,6 +2,7 @@ import { InventoryService } from '@/modules/inventory/application/services/inven
 import { CreateProductUseCase } from '@/modules/product/application/use-cases/create-product.use-case'
 import { DeleteProductUseCase } from '@/modules/product/application/use-cases/delete-product.use-case'
 import { GetAllProductUseCase } from '@/modules/product/application/use-cases/get-all-product.use-case'
+import { GetProductHoldersUseCase } from '@/modules/product/application/use-cases/get-product-holders.use-case'
 import { GetProductsSummaryUseCase } from '@/modules/product/application/use-cases/get-products-summary.use-case'
 import { GetProductsPageUseCase } from '@/modules/product/application/use-cases/get-products-page.use-case'
 import { GetOneProductUseCase } from '@/modules/product/application/use-cases/get-one-product.use-case'
@@ -33,6 +34,7 @@ import { CaslAbilityFactory } from '@/shared/infra/auth/casl/casl-ability.factor
     GetAllProductUseCase,
     GetProductsPageUseCase,
     GetProductsSummaryUseCase,
+    GetProductHoldersUseCase,
     GetAvailableProductsUseCase,
     UpdateProductUseCase,
     DeleteProductUseCase,

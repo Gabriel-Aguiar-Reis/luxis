@@ -27,16 +27,18 @@ import { useGetCategories } from '@/hooks/use-categories'
 import { useGetCustomers } from '@/hooks/use-customers'
 import { useGetModels } from '@/hooks/use-product-models'
 import { useProductsSummary } from '@/hooks/use-products'
-import { useGetSales } from '@/hooks/use-sales'
+import { useCustomerPurchaseFacts, useSalesSummary } from '@/hooks/use-sales'
 import { useGetSuppliers } from '@/hooks/use-suppliers'
 import { useGetUsers } from '@/hooks/use-users'
 import {
-  customersMetrics,
   modelsMetricsFromSummary,
-  revenueByReseller,
   suppliersMetrics,
   usersMetrics
 } from '@/lib/kpi/metrics'
+import {
+  customersMetricsFromFacts,
+  revenueByResellerFromSummary
+} from '@/lib/kpi/summary-metrics'
 
 /** Usuárias: revendedoras ativas (com ranking do mês), pendentes, inativas e equipe. */
 export function UsersKpis() {
@@ -44,10 +46,14 @@ export function UsersKpis() {
   const f = useKpiFormat()
   const now = useNow()
   const { data: users, isLoading } = useGetUsers()
-  const sales = useGetSales()
+  const sales = useSalesSummary()
   const m = useMemo(() => usersMetrics(users ?? []), [users])
   const ranking = useMemo(
-    () => revenueByReseller(sales.data ?? [], now),
+    () =>
+      revenueByResellerFromSummary(
+        sales.data ?? { daily: [], byStatus: [], topOverdue: [] },
+        now
+      ),
     [sales.data, now]
   )
 
@@ -243,17 +249,17 @@ export function CustomersKpis() {
   const f = useKpiFormat()
   const now = useNow()
   const customers = useGetCustomers()
-  const sales = useGetSales()
-  const isLoading = customers.isLoading || sales.isLoading
+  const facts = useCustomerPurchaseFacts()
+  const isLoading = customers.isLoading || facts.isLoading
   const m = useMemo(
     () =>
-      customersMetrics(
+      customersMetricsFromFacts(
         customers.data ?? [],
-        sales.data ?? [],
+        facts.data ?? { customers: [], recent: [] },
         now,
         INACTIVE_DAYS
       ),
-    [customers.data, sales.data, now]
+    [customers.data, facts.data, now]
   )
 
   return (

@@ -3,8 +3,10 @@ import { InjectRepository } from '@nestjs/typeorm'
 import { DataSource, Repository, SelectQueryBuilder } from 'typeorm'
 import { Sale } from '@/modules/sale/domain/entities/sale.entity'
 import {
+  CustomerPurchaseFacts,
   SalePage,
-  SaleRepository
+  SaleRepository,
+  SaleSummary
 } from '@/modules/sale/domain/repositories/sale.repository'
 import {
   SalePageQueryDto,
@@ -34,6 +36,83 @@ export class SaleTypeOrmRepository implements SaleRepository {
     private readonly repository: Repository<SaleTypeOrmEntity>,
     private readonly dataSource: DataSource
   ) {}
+
+  /** Saldo das parcelas em aberto de uma venda (mesma regra do KPI no cliente). */
+  private static readonly OUTSTANDING_SQL =
+    `CASE WHEN s.status IN ('INSTALLMENTS_PENDING','INSTALLMENTS_OVERDUE')
+    THEN s.total_amount * (GREATEST(1, s.number_installments) - LEAST(GREATEST(1, s.number_installments), GREATEST(0, s.installments_paid)))
+         / GREATEST(1, s.number_installments)
+    ELSE 0 END`
+
+  async summarize(scopeResellerId?: UUID): Promise<SaleSummary> {
+    const params: unknown[] = scopeResellerId ? [scopeResellerId] : []
+    const and = scopeResellerId ? 'AND s.reseller_id = $1' : ''
+    const outstanding = SaleTypeOrmRepository.OUTSTANDING_SQL
+    const [daily, byStatus, overdue] = await Promise.all([
+      this.repository.query(
+        `SELECT to_char(s.sale_date, 'YYYY-MM-DD') AS day, s.reseller_id AS "resellerId",
+                TRIM(CONCAT(u.name, ' ', u.surname)) AS "resellerName",
+                COUNT(*)::int AS count,
+                COALESCE(SUM(s.total_amount), 0)::text AS "totalAmount",
+                COALESCE(SUM((SELECT COUNT(*) FROM sale_products sp WHERE sp.sale_id = s.id)), 0)::int AS pieces
+           FROM sales s LEFT JOIN users u ON u.id = s.reseller_id
+          WHERE s.status NOT IN ('PENDING', 'CANCELLED')
+            AND s.sale_date >= date_trunc('month', CURRENT_DATE - interval '5 months')::date ${and}
+          GROUP BY 1, 2, 3 ORDER BY 1`,
+        params
+      ),
+      this.repository.query(
+        `SELECT s.status AS status, COUNT(*)::int AS count,
+                COALESCE(SUM(s.total_amount), 0)::text AS "totalAmount",
+                COALESCE(SUM(${outstanding}), 0)::text AS outstanding,
+                (COUNT(*) FILTER (WHERE (${outstanding}) > 0))::int AS "openCount"
+           FROM sales s WHERE TRUE ${and}
+          GROUP BY s.status`,
+        params
+      ),
+      this.repository.query(
+        `SELECT s.id, s.customer_id AS "customerId", COALESCE(c.name, '') AS "customerName",
+                TRIM(CONCAT(u.name, ' ', u.surname)) AS "resellerName",
+                to_char(s.sale_date, 'YYYY-MM-DD') AS "saleDate",
+                (${outstanding})::text AS outstanding
+           FROM sales s
+           LEFT JOIN customers c ON c.id = s.customer_id
+           LEFT JOIN users u ON u.id = s.reseller_id
+          WHERE s.status = 'INSTALLMENTS_OVERDUE' ${and}
+          ORDER BY (${outstanding}) DESC, s.id
+          LIMIT 20`,
+        params
+      )
+    ])
+    return { daily, byStatus, topOverdue: overdue }
+  }
+
+  async customerFacts(scopeResellerId?: UUID): Promise<CustomerPurchaseFacts> {
+    const params: unknown[] = scopeResellerId ? [scopeResellerId] : []
+    const scope = scopeResellerId ? 'AND s.reseller_id = $1' : ''
+    const [customers, recent] = await Promise.all([
+      this.repository.query(
+        `SELECT s.customer_id AS "customerId",
+                to_char(MIN(s.sale_date), 'YYYY-MM-DD') AS first,
+                to_char(MAX(s.sale_date), 'YYYY-MM-DD') AS last,
+                COUNT(*)::int AS count,
+                COALESCE(SUM(s.total_amount), 0)::text AS total
+           FROM sales s
+          WHERE s.status <> 'CANCELLED' AND s.customer_id IS NOT NULL ${scope}
+          GROUP BY s.customer_id`,
+        params
+      ),
+      this.repository.query(
+        `SELECT DISTINCT s.customer_id AS "customerId", to_char(s.sale_date, 'YYYY-MM-DD') AS day
+           FROM sales s
+          WHERE s.status <> 'CANCELLED' AND s.customer_id IS NOT NULL
+            AND s.sale_date >= date_trunc('month', CURRENT_DATE - interval '5 months')::date ${scope}
+          ORDER BY day`,
+        params
+      )
+    ])
+    return { customers, recent }
+  }
 
   async update(sale: Sale): Promise<Sale> {
     const updatedEntity = await this.persistWithProducts(sale)

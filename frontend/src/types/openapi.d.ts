@@ -283,6 +283,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/products/holders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Who holds each of the given products (admin and assistant) */
+        get: operations["getProductHolders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/products/available/in-stock": {
         parameters: {
             query?: never;
@@ -402,6 +419,40 @@ export interface paths {
         put?: never;
         /** Create a new sale */
         post: operations["createSale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sales/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sales aggregated by month, status and reseller (for KPIs) */
+        get: operations["getSalesSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sales/customer-facts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Purchase facts per customer and buyers per month (for KPIs) */
+        get: operations["getCustomerPurchaseFacts"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -564,6 +615,23 @@ export interface paths {
         head?: never;
         /** Update the status of a shipment */
         patch: operations["updateShipmentStatus"];
+        trace?: never;
+    };
+    "/logistics-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Shipments, returns and transfers aggregated by month and status (for KPIs) */
+        get: operations["getLogisticsSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/users": {
@@ -2368,6 +2436,16 @@ export interface components {
             /** @example 2500.00 */
             totalSalePrice: string;
         };
+        ProductHolderDto: {
+            productId: string;
+            /** @description Revendedora com a peça. */
+            name: string;
+            /**
+             * Format: date-time
+             * @description Desde quando (romaneio ou transferência concluída).
+             */
+            since: string;
+        };
         UpdateProductDto: {
             /**
              * @description The unit cost of the product
@@ -2603,6 +2681,70 @@ export interface components {
              * @example 3
              */
             installmentsPaid: number;
+        };
+        SaleDailyRowDto: {
+            /**
+             * @description Dia da venda.
+             * @example 2026-11-20
+             */
+            day: string;
+            resellerId: string;
+            resellerName: string;
+            count: number;
+            /** @example 1224.00 */
+            totalAmount: string;
+            /** @description Peças vendidas. */
+            pieces: number;
+        };
+        SaleStatusRowDto: {
+            status: string;
+            count: number;
+            /** @example 1224.00 */
+            totalAmount: string;
+            /**
+             * @description Saldo a receber das parcelas em aberto.
+             * @example 300.00
+             */
+            outstanding: string;
+            /** @description Vendas com saldo maior que zero. */
+            openCount: number;
+        };
+        SaleOverdueItemDto: {
+            id: string;
+            customerId: string | null;
+            customerName: string;
+            resellerName: string;
+            /** @example 2026-10-05 */
+            saleDate: string;
+            /** @example 300.00 */
+            outstanding: string;
+        };
+        SaleSummaryDto: {
+            /** @description Vendas que valem (sem pendentes nem canceladas), por dia e revendedora, nos últimos 6 meses. */
+            daily: components["schemas"]["SaleDailyRowDto"][];
+            /** @description Totais por status, sem recorte de data. */
+            byStatus: components["schemas"]["SaleStatusRowDto"][];
+            /** @description As 20 atrasadas de maior saldo. */
+            topOverdue: components["schemas"]["SaleOverdueItemDto"][];
+        };
+        CustomerPurchaseDto: {
+            customerId: string;
+            /** @example 2026-01-10 */
+            first: string;
+            /** @example 2026-11-20 */
+            last: string;
+            count: number;
+            /** @example 1224.00 */
+            total: string;
+        };
+        RecentPurchaseDto: {
+            customerId: string;
+            /** @example 2026-11-20 */
+            day: string;
+        };
+        CustomerPurchaseFactsDto: {
+            customers: components["schemas"]["CustomerPurchaseDto"][];
+            recent: components["schemas"]["RecentPurchaseDto"][];
         };
         SalePageTotalsDto: {
             /** @example 2417.80 */
@@ -2898,6 +3040,86 @@ export interface components {
              * @enum {string}
              */
             status: "PENDING" | "APPROVED" | "DELIVERED" | "CANCELLED";
+        };
+        ShipmentDailyRowDto: {
+            /**
+             * @description Dia (fuso do negócio).
+             * @example 2026-11-20
+             */
+            day: string;
+            status: string;
+            count: number;
+            /** @description Peças nos romaneios. */
+            pieces: number;
+        };
+        ShipmentStatusRowDto: {
+            status: string;
+            count: number;
+            pieces: number;
+            /**
+             * @description Preço de venda das peças.
+             * @example 1224.00
+             */
+            value: string;
+        };
+        ShipmentSummaryDto: {
+            /** @description Por dia e status, últimos 6 meses. */
+            daily: components["schemas"]["ShipmentDailyRowDto"][];
+            /** @description Por status, sem recorte de data. */
+            byStatus: components["schemas"]["ShipmentStatusRowDto"][];
+        };
+        ReturnDailyRowDto: {
+            /**
+             * @description Dia (fuso do negócio).
+             * @example 2026-11-20
+             */
+            day: string;
+            status: string;
+            count: number;
+            /** @description Peças que seguem valendo (sem recusadas nem canceladas). */
+            pieces: number;
+        };
+        ReturnStatusRowDto: {
+            status: string;
+            count: number;
+            pieces: number;
+        };
+        ReturnSummaryDto: {
+            /** @description Por dia e status, últimos 6 meses. */
+            daily: components["schemas"]["ReturnDailyRowDto"][];
+            /** @description Por status, sem recorte de data. */
+            byStatus: components["schemas"]["ReturnStatusRowDto"][];
+        };
+        TransferDailyRowDto: {
+            /**
+             * @description Dia (fuso do negócio).
+             * @example 2026-11-20
+             */
+            day: string;
+            status: string;
+            count: number;
+            /**
+             * @description Valor das peças de fato transferidas.
+             * @example 900.00
+             */
+            value: string;
+        };
+        TransferStatusRowDto: {
+            status: string;
+            fromResellerId: string;
+            toResellerId: string;
+            count: number;
+        };
+        TransferSummaryDto: {
+            /** @description Por dia e status, últimos 6 meses. */
+            daily: components["schemas"]["TransferDailyRowDto"][];
+            /** @description Por status e par de revendedoras, sem recorte de data. */
+            byStatus: components["schemas"]["TransferStatusRowDto"][];
+        };
+        LogisticsSummaryDto: {
+            shipments: components["schemas"]["ShipmentSummaryDto"];
+            returns: components["schemas"]["ReturnSummaryDto"];
+            transfers: components["schemas"]["TransferSummaryDto"];
         };
         Name: {
             /** @description The name of the user */
@@ -5239,6 +5461,49 @@ export interface operations {
             };
         };
     };
+    getProductHolders: {
+        parameters: {
+            query: {
+                /** @description Ids das peças (até 200, as da página que está na tela). */
+                ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductHolderDto"][];
+                };
+            };
+            /** @description Invalid query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getAvailableProducts: {
         parameters: {
             query?: never;
@@ -5691,6 +5956,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SaleResponseDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSalesSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleSummaryDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCustomerPurchaseFacts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerPurchaseFactsDto"];
                 };
             };
             /** @description Unauthorized */
@@ -6273,6 +6604,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Shipment"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getLogisticsSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LogisticsSummaryDto"];
                 };
             };
             /** @description Unauthorized */

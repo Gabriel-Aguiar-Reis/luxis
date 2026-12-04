@@ -12,17 +12,24 @@ import {
 import { KpiChart, KpiList, KpiStat } from '@/components/kpi/kpi'
 import { KpiStrip } from '@/components/kpi/kpi-strip'
 import { useKpiFormat, useNow } from '@/components/kpi/use-kpi-format'
-import { useGetSales } from '@/hooks/use-sales'
-import { salesMetrics } from '@/lib/kpi/metrics'
+import { useSalesSummary } from '@/hooks/use-sales'
+import { salesMetricsFromSummary } from '@/lib/kpi/summary-metrics'
 
 /** Vendas: faturamento do mês, ticket, a receber, atrasadas e a confirmar. */
 export function SalesKpis({ role }: { role: 'ADMIN' | 'RESELLER' }) {
   const t = useTranslations('PageKpis')
   const f = useKpiFormat()
   const now = useNow()
-  const { data: sales, isLoading } = useGetSales()
+  const { data: summary, isLoading } = useSalesSummary()
 
-  const m = useMemo(() => salesMetrics(sales ?? [], now), [sales, now])
+  const m = useMemo(
+    () =>
+      salesMetricsFromSummary(
+        summary ?? { daily: [], byStatus: [], topOverdue: [] },
+        now
+      ),
+    [summary, now]
+  )
 
   const overdueItems = m.overdueList.map(({ sale, outstanding }) => ({
     id: sale.id,

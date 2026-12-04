@@ -21,16 +21,13 @@ import { KpiStrip } from '@/components/kpi/kpi-strip'
 import { useKpiFormat, useNow } from '@/components/kpi/use-kpi-format'
 import { useBatchesSummary } from '@/hooks/use-batches'
 import { useReturnsValue, useTotalReturnsInPeriod } from '@/hooks/use-kpis'
-import { useGetReturns } from '@/hooks/use-returns'
-import { useGetShipments } from '@/hooks/use-shipments'
-import { useGetTransfers } from '@/hooks/use-transfers'
+import { useLogisticsSummary } from '@/hooks/use-shipments'
 import {
-  batchesMetrics,
-  monthWindows,
-  returnsMetrics,
-  shipmentsMetrics,
-  transfersMetrics
-} from '@/lib/kpi/metrics'
+  returnsMetricsFromSummary,
+  shipmentsMetricsFromSummary,
+  transfersMetricsFromSummary
+} from '@/lib/kpi/summary-metrics'
+import { batchesMetrics, monthWindows } from '@/lib/kpi/metrics'
 import { useAuthStore } from '@/stores/use-auth-store'
 
 /** Lotes: peças recebidas no mês, custo do mês, custo médio e último lote. */
@@ -99,10 +96,14 @@ export function ShipmentsKpis() {
   const now = useNow()
   const role = useAuthStore((state) => state.user?.role)
   const isReseller = role === 'RESELLER'
-  const { data: shipments, isLoading } = useGetShipments()
+  const { data: summary, isLoading } = useLogisticsSummary()
   const m = useMemo(
-    () => shipmentsMetrics(shipments ?? [], now),
-    [shipments, now]
+    () =>
+      shipmentsMetricsFromSummary(
+        summary?.shipments ?? { daily: [], byStatus: [] },
+        now
+      ),
+    [summary, now]
   )
   const who = isReseller ? 'reseller' : 'admin'
 
@@ -178,7 +179,7 @@ export function ReturnsKpis() {
   const isReseller = role === 'RESELLER'
   const who = isReseller ? 'reseller' : 'admin'
   const range = useMonthRange(now)
-  const { data: returns, isLoading } = useGetReturns()
+  const { data: summary, isLoading } = useLogisticsSummary()
   // Cada perfil só pode chamar o seu endpoint de valor.
   const adminValue = useTotalReturnsInPeriod(
     isReseller ? { start: '', end: '' } : range
@@ -190,7 +191,14 @@ export function ReturnsKpis() {
   const valueLoading = isReseller
     ? resellerValue.isLoading
     : adminValue.isLoading
-  const m = useMemo(() => returnsMetrics(returns ?? [], now), [returns, now])
+  const m = useMemo(
+    () =>
+      returnsMetricsFromSummary(
+        summary?.returns ?? { daily: [], byStatus: [] },
+        now
+      ),
+    [summary, now]
+  )
 
   return (
     <KpiStrip
@@ -247,10 +255,15 @@ export function TransfersKpis() {
   const user = useAuthStore((state) => state.user)
   const isReseller = user?.role === 'RESELLER'
   const who = isReseller ? 'reseller' : 'admin'
-  const { data: transfers, isLoading } = useGetTransfers()
+  const { data: summary, isLoading } = useLogisticsSummary()
   const m = useMemo(
-    () => transfersMetrics(transfers ?? [], now, user?.id),
-    [transfers, now, user?.id]
+    () =>
+      transfersMetricsFromSummary(
+        summary?.transfers ?? { daily: [], byStatus: [] },
+        now,
+        user?.id
+      ),
+    [summary, now, user?.id]
   )
 
   return (

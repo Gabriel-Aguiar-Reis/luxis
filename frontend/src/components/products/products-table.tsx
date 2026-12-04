@@ -10,7 +10,7 @@ import type {
   ProductStatus
 } from '@/lib/api-types'
 import type { BatchSummary } from '@/hooks/use-batches'
-import { useProductsPage } from '@/hooks/use-products'
+import { useProductHolders, useProductsPage } from '@/hooks/use-products'
 import { toProductsPageParams } from '@/components/products/products-query'
 import { cloudinaryThumb } from '@/lib/cloudinary'
 import { useFormatters } from '@/lib/use-formatters'
@@ -62,7 +62,6 @@ type ProductsTableProps = {
   categories: Category[]
   suppliers?: { id: string; name: string }[]
   batches?: BatchSummary[]
-  holders?: Map<string, ProductHolder>
   isLoading?: boolean
   emptyState?: React.ReactNode
   onEdit?: (product: Product) => void
@@ -91,6 +90,7 @@ const STATUS_STYLES: Record<
 }
 
 const EMPTY: never[] = []
+const EMPTY_IDS: string[] = []
 
 const STATUSES: ProductStatus[] = ['IN_STOCK', 'ASSIGNED', 'SOLD']
 
@@ -129,7 +129,6 @@ export function ProductsTable({
   categories,
   suppliers,
   batches,
-  holders,
   isLoading,
   emptyState,
   onEdit,
@@ -158,6 +157,26 @@ export function ProductsTable({
     isFetching
   } = useProductsPage(params, !!query)
   const products = page?.items ?? EMPTY
+  // Quem está com as peças que aparecem na página (só admin; peça em estoque
+  // central não tem titular).
+  const holderIds = useMemo(
+    () =>
+      isAdmin
+        ? products.filter((p) => p.status !== 'IN_STOCK').map((p) => p.id)
+        : EMPTY_IDS,
+    [products, isAdmin]
+  )
+  const { data: holderRows } = useProductHolders(holderIds, isAdmin)
+  const holders = useMemo(
+    () =>
+      new Map<string, ProductHolder>(
+        (holderRows ?? []).map((h) => [
+          h.productId,
+          { name: h.name, since: h.since }
+        ])
+      ),
+    [holderRows]
+  )
   const server = useMemo(() => {
     // Sem página ainda, o modo servidor segue ativo: é ele que dispara a 1ª consulta.
     const counts = (page?.statusCounts ?? {}) as Record<string, number>
@@ -204,7 +223,7 @@ export function ProductsTable({
     return products.map((product) => {
       const model = modelsById.get(product.modelId)
       const batch = batchesById.get(product.batchId)
-      const holder = holders?.get(product.id)
+      const holder = holders.get(product.id)
       const cost = Number(product.unitCost.value) || 0
       const price = Number(product.salePrice.value) || 0
       let holderName: string

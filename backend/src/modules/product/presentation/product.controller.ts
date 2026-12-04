@@ -15,6 +15,11 @@ import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interfa
 import { DeleteProductPolicy } from '@/shared/infra/auth/policies/product/delete-product.policy'
 import { ReadProductPolicy } from '@/shared/infra/auth/policies/product/read-product.policy'
 import { UpdateProductPolicy } from '@/shared/infra/auth/policies/product/update-product.policy'
+import { GetProductHoldersUseCase } from '@/modules/product/application/use-cases/get-product-holders.use-case'
+import {
+  ProductHolderDto,
+  ProductHoldersQueryDto
+} from '@/modules/product/application/dtos/product-holders.dto'
 import { GetProductsSummaryUseCase } from '@/modules/product/application/use-cases/get-products-summary.use-case'
 import { ProductSummaryRowDto } from '@/modules/product/application/dtos/product-summary.dto'
 import {
@@ -51,6 +56,7 @@ export class ProductController {
     private readonly getAllProductUseCase: GetAllProductUseCase,
     private readonly getProductsPageUseCase: GetProductsPageUseCase,
     private readonly getProductsSummaryUseCase: GetProductsSummaryUseCase,
+    private readonly getProductHoldersUseCase: GetProductHoldersUseCase,
     private readonly getOneProductUseCase: GetOneProductUseCase,
     private readonly deleteProductUseCase: DeleteProductUseCase,
     private readonly getAvailableProductsUseCase: GetAvailableProductsUseCase,
@@ -125,6 +131,24 @@ export class ProductController {
   @Get('summary')
   async getSummary(@CurrentUser() user: UserPayload) {
     return this.getProductsSummaryUseCase.execute(user)
+  }
+
+  @ApiOperation({
+    summary: 'Who holds each of the given products (admin and assistant)',
+    operationId: 'getProductHolders'
+  })
+  @ApiResponse({ status: 200, type: [ProductHolderDto] })
+  @ApiResponse({ status: 400, description: 'Invalid query' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ReadProductPolicy())
+  @HttpCode(200)
+  @Get('holders')
+  async getHolders(
+    @CurrentUser() user: UserPayload,
+    @Query() query: ProductHoldersQueryDto
+  ) {
+    return this.getProductHoldersUseCase.execute(query.ids, user)
   }
 
   @ApiOperation({

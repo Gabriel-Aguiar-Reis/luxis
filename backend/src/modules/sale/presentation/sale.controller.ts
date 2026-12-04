@@ -1,6 +1,11 @@
 import { CreateSaleUseCase } from '@/modules/sale/application/use-cases/create/create-sale.use-case'
 import { ConfirmSaleUseCase } from '@/modules/sale/application/use-cases/confirm-sale.use-case'
 import { DeleteSaleUseCase } from '@/modules/sale/application/use-cases/delete-sale.use-case'
+import { GetSalesSummaryUseCase } from '@/modules/sale/application/use-cases/get-sales-summary.use-case'
+import {
+  CustomerPurchaseFactsDto,
+  SaleSummaryDto
+} from '@/modules/sale/application/dtos/sale-summary.dto'
 import { GetSalesPageUseCase } from '@/modules/sale/application/use-cases/get-sales-page.use-case'
 import { SalePageQueryDto } from '@/modules/sale/application/dtos/sale-page-query.dto'
 import { SalePageResponseDto } from '@/modules/sale/application/dtos/sale-page-response.dto'
@@ -59,6 +64,7 @@ export class SaleController {
     private readonly createSaleUseCase: CreateSaleUseCase,
     private readonly getAllSaleUseCase: GetAllSaleUseCase,
     private readonly getSalesPageUseCase: GetSalesPageUseCase,
+    private readonly getSalesSummaryUseCase: GetSalesSummaryUseCase,
     private readonly getOneSaleUseCase: GetOneSaleUseCase,
     private readonly updateSaleUseCase: UpdateSaleUseCase,
 
@@ -103,6 +109,34 @@ export class SaleController {
       'SaleController'
     )
     return await this.getAllSaleUseCase.execute(user)
+  }
+
+  @ApiOperation({
+    summary: 'Sales aggregated by month, status and reseller (for KPIs)',
+    operationId: 'getSalesSummary'
+  })
+  @ApiResponse({ status: 200, type: SaleSummaryDto })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ReadSalePolicy())
+  @HttpCode(200)
+  @Get('summary')
+  async getSummary(@CurrentUser() user: UserPayload) {
+    return await this.getSalesSummaryUseCase.summary(user)
+  }
+
+  @ApiOperation({
+    summary: 'Purchase facts per customer and buyers per month (for KPIs)',
+    operationId: 'getCustomerPurchaseFacts'
+  })
+  @ApiResponse({ status: 200, type: CustomerPurchaseFactsDto })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ReadSalePolicy())
+  @HttpCode(200)
+  @Get('customer-facts')
+  async getCustomerFacts(@CurrentUser() user: UserPayload) {
+    return await this.getSalesSummaryUseCase.customerFacts(user)
   }
 
   @ApiOperation({

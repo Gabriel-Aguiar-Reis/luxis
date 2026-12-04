@@ -5,17 +5,12 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import type { Category, Product, ProductModel } from '@/lib/api-types'
 import { ProductDialog } from '@/components/products/product-dialog'
-import {
-  type ProductHolder,
-  ProductsTable
-} from '@/components/products/products-table'
+import { ProductsTable } from '@/components/products/products-table'
 import { type UpdateProductDto, useChangeProduct } from '@/hooks/use-products'
 import { useGetCategories } from '@/hooks/use-categories'
 import { useGetModels } from '@/hooks/use-product-models'
 import { useGetSuppliers } from '@/hooks/use-suppliers'
 import { useBatchesSummary } from '@/hooks/use-batches'
-import { useGetShipments } from '@/hooks/use-shipments'
-import { useGetTransfers } from '@/hooks/use-transfers'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import { Button } from '@/components/ui/button'
@@ -48,35 +43,6 @@ function AdminProducts({
     () => (suppliers ?? []).map((s) => ({ id: s.id, name: s.name.value })),
     [suppliers]
   )
-  const { data: shipments } = useGetShipments()
-  const { data: transfers } = useGetTransfers()
-
-  const holders = useMemo(() => {
-    const map = new Map<string, ProductHolder>()
-    const register = (productId: string, name: string, since: string) => {
-      const current = map.get(productId)
-      if (!current || since > current.since) map.set(productId, { name, since })
-    }
-    for (const shipment of shipments ?? []) {
-      if (shipment.status === 'CANCELLED') continue
-      for (const product of shipment.products) {
-        register(product.id, shipment.resellerName, shipment.createdAt)
-      }
-    }
-    for (const transfer of transfers ?? []) {
-      // só as peças de fato transferidas mudam de titular
-      for (const piece of transfer.products) {
-        if (piece.status !== 'DONE') continue
-        register(
-          piece.productId,
-          transfer.toResellerName,
-          transfer.transferDate
-        )
-      }
-    }
-    return map
-  }, [shipments, transfers])
-
   return (
     <ProductsTable
       variant="admin"
@@ -84,7 +50,6 @@ function AdminProducts({
       isLoading={props.isLoading || isLoadingBatches}
       suppliers={supplierList}
       batches={batches ?? EMPTY}
-      holders={holders}
       onEdit={onEdit}
     />
   )

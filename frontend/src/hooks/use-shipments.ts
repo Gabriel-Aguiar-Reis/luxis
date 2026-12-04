@@ -1,6 +1,7 @@
 import {
   useGetAllShipments as useGetAllShipmentsRaw,
   useGetShipmentsPage as useGetShipmentsPageRaw,
+  useGetLogisticsSummary as useGetLogisticsSummaryRaw,
   useUpdateShipment as useUpdateShipmentRaw,
   useDeleteShipment as useDeleteShipmentRaw,
   useCreateShipment as useCreateShipmentRaw,
@@ -14,6 +15,11 @@ import type {
   UpdateStatusShipmentDto as OrvalUpdateShipmentStatusDto,
   CreateShipmentDto as OrvalCreateShipmentDto
 } from '@/api/model'
+import type {
+  ReturnsSummaryData,
+  ShipmentsSummaryData,
+  TransfersSummaryData
+} from '@/lib/kpi/summary-metrics'
 import { queryKeys } from '@/lib/query-keys'
 import { unwrapResponse } from '@/lib/unwrap-response'
 import { keepPreviousData, QueryClient } from '@tanstack/react-query'
@@ -198,4 +204,26 @@ export function useUpdateShipmentStatus(queryClient: QueryClient) {
     mutateAsync: ({ id, dto }: { id: string; dto: UpdateShipmentStatusDto }) =>
       mutation.mutateAsync({ id, data: dto })
   }
+}
+
+type LogisticsSummaryData = {
+  shipments: ShipmentsSummaryData
+  returns: ReturnsSummaryData
+  transfers: TransfersSummaryData
+}
+
+/**
+ * Romaneios, devoluções e transferências agregados no banco, para os KPIs de
+ * logística. Sob a chave de estoque: toda mutação desses três recursos já a
+ * invalida.
+ */
+export function useLogisticsSummary(enabled = true) {
+  const result = useGetLogisticsSummaryRaw({
+    query: {
+      enabled,
+      queryKey: [...queryKeys.inventory.all(), 'logistics-summary'],
+      staleTime: 60 * 1000
+    }
+  })
+  return { ...result, data: unwrapResponse<LogisticsSummaryData>(result.data) }
 }

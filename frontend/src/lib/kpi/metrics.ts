@@ -348,13 +348,14 @@ export function stockMetricsFromSummary(rows: ProductSummaryRow[]) {
 export function stockByCategoryFromSummary(
   rows: ProductSummaryRow[],
   models: ModelLike[],
-  categories: CategoryLike[]
+  categories: CategoryLike[],
+  status = 'IN_STOCK'
 ) {
   const categoryOfModel = new Map(models.map((m) => [m.id, m.categoryId]))
   const names = new Map(categories.map((c) => [c.id, text(c.name)]))
   const groups = new Map<string, Ranked>()
   for (const row of rows) {
-    if (row.status !== 'IN_STOCK') continue
+    if (row.status !== status) continue
     const id = categoryOfModel.get(row.modelId) ?? ''
     const group = groups.get(id) ?? {
       id,

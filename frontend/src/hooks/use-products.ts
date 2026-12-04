@@ -2,6 +2,7 @@ import {
   useGetAllProducts as useGetAllProductsRaw,
   useGetProductsPage as useGetProductsPageRaw,
   useGetProductsSummary as useGetProductsSummaryRaw,
+  useGetProductHolders as useGetProductHoldersRaw,
   useGetAvailableProducts as useGetAvailableProductsRaw,
   useUpdateProduct as useUpdateProductRaw
 } from '@/api/products/products'
@@ -9,6 +10,7 @@ import type {
   GetProductsPageParams,
   Product,
   ProductPageResponseDto,
+  ProductHolderDto,
   ProductSummaryRowDto,
   UpdateProductDto as OrvalUpdateProductDto
 } from '@/api/model'
@@ -131,5 +133,26 @@ export function useChangeProduct(queryClient: QueryClient) {
       mutation.mutate({ id, data: dto }),
     mutateAsync: ({ id, dto }: { id: string; dto: UpdateProductDto }) =>
       mutation.mutateAsync({ id, data: dto })
+  }
+}
+
+/**
+ * Quem está com cada peça da página que está na tela (admin). Sob a chave de
+ * produtos: romaneio, transferência e venda a recarregam.
+ */
+export function useProductHolders(ids: string[], enabled = true) {
+  const result = useGetProductHoldersRaw(
+    { ids },
+    {
+      query: {
+        enabled: enabled && ids.length > 0,
+        queryKey: [...queryKeys.products.all(), 'holders', ids],
+        staleTime: 60 * 1000
+      }
+    }
+  )
+  return {
+    ...result,
+    data: unwrapResponse<ProductHolderDto[]>(result.data)
   }
 }

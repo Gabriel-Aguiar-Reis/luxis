@@ -8,7 +8,9 @@ import {
   useUpdateSale as useUpdateSaleRaw,
   useMarkInstallmentPaid as useMarkInstallmentPaidRaw,
   useUpdateSaleStatus as useUpdateSaleStatusRaw,
-  useConfirmSale as useConfirmSaleRaw
+  useConfirmSale as useConfirmSaleRaw,
+  useGetSalesSummary as useGetSalesSummaryRaw,
+  useGetCustomerPurchaseFacts as useGetCustomerPurchaseFactsRaw
 } from '@/api/sales/sales'
 import type {
   GetSalesPageParams,
@@ -20,6 +22,10 @@ import type {
   UpdateSaleStatusDto as OrvalUpdateSaleStatusDto,
   MarkInstallmentPaidDto as OrvalMarkInstallmentPaidDto
 } from '@/api/model'
+import type {
+  CustomerFactsData,
+  SalesSummaryData
+} from '@/lib/kpi/summary-metrics'
 import { keepPreviousData, QueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/lib/query-keys'
 import { unwrapResponse } from '@/lib/unwrap-response'
@@ -320,4 +326,31 @@ export function useUpdateSaleStatus(queryClient: QueryClient) {
     mutateAsync: ({ id, dto }: { id: string; dto: UpdateSaleStatusDto }) =>
       mutation.mutateAsync({ id, data: dto })
   }
+}
+
+/**
+ * Vendas agregadas no banco (por dia e por status) para os KPIs, sem baixar
+ * venda por venda. Sob a chave de vendas: toda invalidação a recarrega.
+ */
+export function useSalesSummary(enabled = true) {
+  const result = useGetSalesSummaryRaw({
+    query: {
+      enabled,
+      queryKey: [...queryKeys.sales.all(), 'summary'],
+      staleTime: 60 * 1000
+    }
+  })
+  return { ...result, data: unwrapResponse<SalesSummaryData>(result.data) }
+}
+
+/** Compras por cliente e compradoras por dia, agregadas no banco. */
+export function useCustomerPurchaseFacts(enabled = true) {
+  const result = useGetCustomerPurchaseFactsRaw({
+    query: {
+      enabled,
+      queryKey: [...queryKeys.sales.all(), 'customer-facts'],
+      staleTime: 60 * 1000
+    }
+  })
+  return { ...result, data: unwrapResponse<CustomerFactsData>(result.data) }
 }

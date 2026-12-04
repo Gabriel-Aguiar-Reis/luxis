@@ -22,6 +22,10 @@ export abstract class ProductRepository {
     scopeIds?: UUID[]
   ): Promise<ProductPage>
   /** Contagem e somas por modelo e status, agregadas no banco. */
+  /** Quem está com cada peça: o romaneio ou a transferência concluída mais recente. */
+  abstract holders(
+    ids: UUID[]
+  ): Promise<{ productId: string; name: string; since: string }[]>
   abstract summarize(scopeIds?: UUID[]): Promise<ProductSummaryRowDto[]>
   abstract findByStatus(status: ProductStatus): Promise<Product[]>
   abstract findById(id: UUID): Promise<Product | null>

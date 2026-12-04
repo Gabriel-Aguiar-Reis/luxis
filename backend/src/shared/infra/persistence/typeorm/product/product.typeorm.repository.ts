@@ -42,6 +42,30 @@ export class ProductTypeOrmRepository implements ProductRepository {
     return entities.map(ProductMapper.toDomain)
   }
 
+  async holders(
+    ids: UUID[]
+  ): Promise<{ productId: string; name: string; since: string }[]> {
+    if (ids.length === 0) return []
+    return this.repository.query(
+      `SELECT DISTINCT ON (h.product_id) h.product_id AS "productId", h.name, h.since
+         FROM (
+           SELECT pid AS product_id, TRIM(CONCAT(u.name, ' ', u.surname)) AS name, s.created_at AS since
+             FROM shipments s
+             CROSS JOIN LATERAL unnest(s.product_ids) AS pid
+             JOIN users u ON u.id = s.reseller_id
+            WHERE s.status <> 'CANCELLED' AND pid = ANY($1::uuid[])
+           UNION ALL
+           SELECT ti.product_id, TRIM(CONCAT(u.name, ' ', u.surname)), t.transfer_date::timestamp
+             FROM transfer_items ti
+             JOIN ownership_transfers t ON t.id = ti.transfer_id
+             JOIN users u ON u.id = t.to_reseller_id
+            WHERE ti.status = 'DONE' AND ti.product_id = ANY($1::uuid[])
+         ) h
+        ORDER BY h.product_id, h.since DESC`,
+      [ids]
+    )
+  }
+
   async summarize(scopeIds?: UUID[]): Promise<ProductSummaryRowDto[]> {
     if (scopeIds && scopeIds.length === 0) return []
     const qb = this.repository

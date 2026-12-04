@@ -26,12 +26,14 @@ import type {
 
 import type {
   CreateSaleDto,
+  CustomerPurchaseFactsDto,
   GetAvailableProductsToSellDto,
   GetSaleDto,
   GetSalesPageParams,
   MarkInstallmentPaidDto,
   SalePageResponseDto,
   SaleResponseDto,
+  SaleSummaryDto,
   UpdateSaleDto,
   UpdateSaleStatusDto
 } from '../model';
@@ -379,7 +381,255 @@ export const useCreateSale = <TError = ErrorType<void>,
       > => {
       return useMutation(getCreateSaleMutationOptions(options), queryClient);
     }
-    export type getSalesPageResponse200 = {
+    export type getSalesSummaryResponse200 = {
+  data: SaleSummaryDto
+  status: 200
+}
+
+export type getSalesSummaryResponse401 = {
+  data: void
+  status: 401
+}
+
+export type getSalesSummaryResponse403 = {
+  data: void
+  status: 403
+}
+
+export type getSalesSummaryResponseSuccess = (getSalesSummaryResponse200) & {
+  headers: Headers;
+};
+export type getSalesSummaryResponseError = (getSalesSummaryResponse401 | getSalesSummaryResponse403) & {
+  headers: Headers;
+};
+
+export type getSalesSummaryResponse = (getSalesSummaryResponseSuccess | getSalesSummaryResponseError)
+
+export const getGetSalesSummaryUrl = () => {
+
+
+
+
+  return `/sales/summary`
+}
+
+/**
+ * @summary Sales aggregated by month, status and reseller (for KPIs)
+ */
+export const getSalesSummary = async ( options?: Parameters<typeof customInstance>[1]): Promise<getSalesSummaryResponse> => {
+
+  return customInstance<getSalesSummaryResponse>(getGetSalesSummaryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSalesSummaryQueryKey = () => {
+    return [
+    `/sales/summary`
+    ] as const;
+    }
+
+
+export const getGetSalesSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getSalesSummary>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSalesSummaryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSalesSummary>>> = ({ signal }) => getSalesSummary({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSalesSummary>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSalesSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getSalesSummary>>>
+export type GetSalesSummaryQueryError = ErrorType<void>
+
+
+export function useGetSalesSummary<TData = Awaited<ReturnType<typeof getSalesSummary>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesSummary>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSalesSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getSalesSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSalesSummary<TData = Awaited<ReturnType<typeof getSalesSummary>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesSummary>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSalesSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getSalesSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSalesSummary<TData = Awaited<ReturnType<typeof getSalesSummary>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Sales aggregated by month, status and reseller (for KPIs)
+ */
+
+export function useGetSalesSummary<TData = Awaited<ReturnType<typeof getSalesSummary>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSalesSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type getCustomerPurchaseFactsResponse200 = {
+  data: CustomerPurchaseFactsDto
+  status: 200
+}
+
+export type getCustomerPurchaseFactsResponse401 = {
+  data: void
+  status: 401
+}
+
+export type getCustomerPurchaseFactsResponse403 = {
+  data: void
+  status: 403
+}
+
+export type getCustomerPurchaseFactsResponseSuccess = (getCustomerPurchaseFactsResponse200) & {
+  headers: Headers;
+};
+export type getCustomerPurchaseFactsResponseError = (getCustomerPurchaseFactsResponse401 | getCustomerPurchaseFactsResponse403) & {
+  headers: Headers;
+};
+
+export type getCustomerPurchaseFactsResponse = (getCustomerPurchaseFactsResponseSuccess | getCustomerPurchaseFactsResponseError)
+
+export const getGetCustomerPurchaseFactsUrl = () => {
+
+
+
+
+  return `/sales/customer-facts`
+}
+
+/**
+ * @summary Purchase facts per customer and buyers per month (for KPIs)
+ */
+export const getCustomerPurchaseFacts = async ( options?: Parameters<typeof customInstance>[1]): Promise<getCustomerPurchaseFactsResponse> => {
+
+  return customInstance<getCustomerPurchaseFactsResponse>(getGetCustomerPurchaseFactsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCustomerPurchaseFactsQueryKey = () => {
+    return [
+    `/sales/customer-facts`
+    ] as const;
+    }
+
+
+export const getGetCustomerPurchaseFactsQueryOptions = <TData = Awaited<ReturnType<typeof getCustomerPurchaseFacts>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPurchaseFacts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCustomerPurchaseFactsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCustomerPurchaseFacts>>> = ({ signal }) => getCustomerPurchaseFacts({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCustomerPurchaseFacts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCustomerPurchaseFactsQueryResult = NonNullable<Awaited<ReturnType<typeof getCustomerPurchaseFacts>>>
+export type GetCustomerPurchaseFactsQueryError = ErrorType<void>
+
+
+export function useGetCustomerPurchaseFacts<TData = Awaited<ReturnType<typeof getCustomerPurchaseFacts>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPurchaseFacts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCustomerPurchaseFacts>>,
+          TError,
+          Awaited<ReturnType<typeof getCustomerPurchaseFacts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCustomerPurchaseFacts<TData = Awaited<ReturnType<typeof getCustomerPurchaseFacts>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPurchaseFacts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCustomerPurchaseFacts>>,
+          TError,
+          Awaited<ReturnType<typeof getCustomerPurchaseFacts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCustomerPurchaseFacts<TData = Awaited<ReturnType<typeof getCustomerPurchaseFacts>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPurchaseFacts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Purchase facts per customer and buyers per month (for KPIs)
+ */
+
+export function useGetCustomerPurchaseFacts<TData = Awaited<ReturnType<typeof getCustomerPurchaseFacts>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPurchaseFacts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCustomerPurchaseFactsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type getSalesPageResponse200 = {
   data: SalePageResponseDto
   status: 200
 }

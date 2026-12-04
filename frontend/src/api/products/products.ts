@@ -25,7 +25,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  GetProductHoldersParams,
   GetProductsPageParams,
+  ProductHolderDto,
   ProductPageResponseDto,
   ProductResponseDto,
   ProductSummaryRowDto,
@@ -436,6 +438,148 @@ export function useGetProductsSummary<TData = Awaited<ReturnType<typeof getProdu
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetProductsSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type getProductHoldersResponse200 = {
+  data: ProductHolderDto[]
+  status: 200
+}
+
+export type getProductHoldersResponse400 = {
+  data: void
+  status: 400
+}
+
+export type getProductHoldersResponse401 = {
+  data: void
+  status: 401
+}
+
+export type getProductHoldersResponse403 = {
+  data: void
+  status: 403
+}
+
+export type getProductHoldersResponseSuccess = (getProductHoldersResponse200) & {
+  headers: Headers;
+};
+export type getProductHoldersResponseError = (getProductHoldersResponse400 | getProductHoldersResponse401 | getProductHoldersResponse403) & {
+  headers: Headers;
+};
+
+export type getProductHoldersResponse = (getProductHoldersResponseSuccess | getProductHoldersResponseError)
+
+export const getGetProductHoldersUrl = (params: GetProductHoldersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["ids"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/products/holders?${stringifiedParams}` : `/products/holders`
+}
+
+/**
+ * @summary Who holds each of the given products (admin and assistant)
+ */
+export const getProductHolders = async (params: GetProductHoldersParams, options?: Parameters<typeof customInstance>[1]): Promise<getProductHoldersResponse> => {
+
+  return customInstance<getProductHoldersResponse>(getGetProductHoldersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProductHoldersQueryKey = (params?: GetProductHoldersParams,) => {
+    return [
+    `/products/holders`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetProductHoldersQueryOptions = <TData = Awaited<ReturnType<typeof getProductHolders>>, TError = ErrorType<void>>(params: GetProductHoldersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductHolders>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProductHoldersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProductHolders>>> = ({ signal }) => getProductHolders(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProductHolders>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetProductHoldersQueryResult = NonNullable<Awaited<ReturnType<typeof getProductHolders>>>
+export type GetProductHoldersQueryError = ErrorType<void>
+
+
+export function useGetProductHolders<TData = Awaited<ReturnType<typeof getProductHolders>>, TError = ErrorType<void>>(
+ params: GetProductHoldersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductHolders>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductHolders>>,
+          TError,
+          Awaited<ReturnType<typeof getProductHolders>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductHolders<TData = Awaited<ReturnType<typeof getProductHolders>>, TError = ErrorType<void>>(
+ params: GetProductHoldersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductHolders>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductHolders>>,
+          TError,
+          Awaited<ReturnType<typeof getProductHolders>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductHolders<TData = Awaited<ReturnType<typeof getProductHolders>>, TError = ErrorType<void>>(
+ params: GetProductHoldersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductHolders>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Who holds each of the given products (admin and assistant)
+ */
+
+export function useGetProductHolders<TData = Awaited<ReturnType<typeof getProductHolders>>, TError = ErrorType<void>>(
+ params: GetProductHoldersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductHolders>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetProductHoldersQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

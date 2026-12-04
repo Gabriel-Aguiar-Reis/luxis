@@ -28,6 +28,7 @@ import type {
   CreateShipmentDto,
   GetShipmentDto,
   GetShipmentsPageParams,
+  LogisticsSummaryDto,
   Shipment,
   ShipmentPageResponseDto,
   UpdateShipmentDto,
@@ -886,3 +887,127 @@ export const useUpdateShipmentStatus = <TError = ErrorType<void>,
       > => {
       return useMutation(getUpdateShipmentStatusMutationOptions(options), queryClient);
     }
+    export type getLogisticsSummaryResponse200 = {
+  data: LogisticsSummaryDto
+  status: 200
+}
+
+export type getLogisticsSummaryResponse401 = {
+  data: void
+  status: 401
+}
+
+export type getLogisticsSummaryResponse403 = {
+  data: void
+  status: 403
+}
+
+export type getLogisticsSummaryResponseSuccess = (getLogisticsSummaryResponse200) & {
+  headers: Headers;
+};
+export type getLogisticsSummaryResponseError = (getLogisticsSummaryResponse401 | getLogisticsSummaryResponse403) & {
+  headers: Headers;
+};
+
+export type getLogisticsSummaryResponse = (getLogisticsSummaryResponseSuccess | getLogisticsSummaryResponseError)
+
+export const getGetLogisticsSummaryUrl = () => {
+
+
+
+
+  return `/logistics-summary`
+}
+
+/**
+ * @summary Shipments, returns and transfers aggregated by month and status (for KPIs)
+ */
+export const getLogisticsSummary = async ( options?: Parameters<typeof customInstance>[1]): Promise<getLogisticsSummaryResponse> => {
+
+  return customInstance<getLogisticsSummaryResponse>(getGetLogisticsSummaryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetLogisticsSummaryQueryKey = () => {
+    return [
+    `/logistics-summary`
+    ] as const;
+    }
+
+
+export const getGetLogisticsSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getLogisticsSummary>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLogisticsSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetLogisticsSummaryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLogisticsSummary>>> = ({ signal }) => getLogisticsSummary({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLogisticsSummary>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetLogisticsSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getLogisticsSummary>>>
+export type GetLogisticsSummaryQueryError = ErrorType<void>
+
+
+export function useGetLogisticsSummary<TData = Awaited<ReturnType<typeof getLogisticsSummary>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLogisticsSummary>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLogisticsSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getLogisticsSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetLogisticsSummary<TData = Awaited<ReturnType<typeof getLogisticsSummary>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLogisticsSummary>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getLogisticsSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getLogisticsSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetLogisticsSummary<TData = Awaited<ReturnType<typeof getLogisticsSummary>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLogisticsSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Shipments, returns and transfers aggregated by month and status (for KPIs)
+ */
+
+export function useGetLogisticsSummary<TData = Awaited<ReturnType<typeof getLogisticsSummary>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getLogisticsSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetLogisticsSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
