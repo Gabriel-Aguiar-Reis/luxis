@@ -630,12 +630,16 @@ export function FormShell<T extends FieldValues>({
     return (
       <Sheet open={open} onOpenChange={(next) => !next && requestClose()}>
         <SheetContent
-          side={variant === 'dialog' ? 'bottom' : 'right'}
+          side={isMobile || variant === 'dialog' ? 'bottom' : 'right'}
           showCloseButton={false}
           className={cn(
             'bg-background gap-0 p-0',
-            variant === 'dialog'
-              ? 'max-h-[92dvh] rounded-t-2xl'
+            isMobile || variant === 'dialog'
+              ? cn(
+                  'max-h-[92dvh] rounded-t-2xl',
+                  // Passo a passo: altura fixa para a folha não pular entre etapas.
+                  variant !== 'dialog' && 'h-[92dvh]'
+                )
               : cn(
                   'h-dvh data-[side=right]:w-full data-[side=right]:sm:max-w-none',
                   size === 'lg'
@@ -645,6 +649,12 @@ export function FormShell<T extends FieldValues>({
           )}
           {...guardProps}
         >
+          {isMobile && (
+            <span
+              aria-hidden
+              className="bg-muted-foreground/30 absolute top-2 left-1/2 z-10 h-1 w-10 -translate-x-1/2 rounded-full"
+            />
+          )}
           {frame}
         </SheetContent>
       </Sheet>

@@ -6,7 +6,7 @@ apresentação:
 | Tela | `variant="sheet"` | `variant="page"` | `variant="dialog"` |
 | --- | --- | --- | --- |
 | Desktop (≥ 768px) | painel lateral direito (608px, `size="lg"` 704px) com todas as seções | página com as seções num cartão e rodapé fixo | janela central |
-| Mobile (< 768px) | tela cheia, **passo a passo** se houver 2+ seções | página, passo a passo se houver 2+ seções | folha de baixo |
+| Mobile (< 768px) | folha que sobe de baixo (92% da altura), **passo a passo** se houver 2+ seções | página, passo a passo se houver 2+ seções | folha de baixo |
 
 Passo a passo = indicador de etapas no topo, uma seção por etapa em uma coluna,
 Voltar/Continuar fixos embaixo, validação por etapa (não avança, foca o

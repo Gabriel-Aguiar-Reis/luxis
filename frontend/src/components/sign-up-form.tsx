@@ -148,6 +148,17 @@ export function SignUpForm({
     })
   }
 
+  const goTo = (next: number) => {
+    setStep(next)
+    requestAnimationFrame(() => {
+      document
+        .querySelector<HTMLInputElement>(
+          `[data-step="${next}"] input:not([type=hidden])`
+        )
+        ?.focus()
+    })
+  }
+  const stepKeys = ['personal', 'address', 'security'] as const
   const stepFields: Array<Array<keyof formValues>> = [
     ['name', 'surname', 'email', 'phone'],
     [
@@ -179,30 +190,50 @@ export function SignUpForm({
                   <p className="text-muted-foreground text-balance">
                     {t('description')}
                   </p>
-                  <div className="mt-4 flex items-center justify-center gap-2">
-                    {[0, 1, 2].map((idx) => (
-                      <div
-                        key={idx}
-                        className={
-                          'h-2 w-8 rounded-full transition-all ' +
-                          (idx === step
-                            ? 'bg-primary'
-                            : 'bg-muted-foreground/30')
-                        }
-                        aria-label={`${t('step')} ${idx + 1} ${t('of')} 3`}
-                      />
+                  <ol
+                    className="mt-5 flex w-full items-center justify-center gap-2"
+                    aria-label={`${t('step')} ${step + 1} ${t('of')} 3`}
+                  >
+                    {stepKeys.map((key, idx) => (
+                      <li
+                        key={key}
+                        aria-current={idx === step ? 'step' : undefined}
+                        className="flex min-w-0 flex-1 flex-col items-center gap-1.5"
+                      >
+                        <span
+                          className={cn(
+                            'h-1.5 w-full rounded-full transition-colors',
+                            idx <= step
+                              ? 'bg-primary'
+                              : 'bg-muted-foreground/30'
+                          )}
+                        />
+                        <span
+                          className={cn(
+                            'truncate text-xs',
+                            idx === step
+                              ? 'text-foreground font-medium'
+                              : 'text-muted-foreground'
+                          )}
+                        >
+                          {t(`steps.${key}`)}
+                        </span>
+                      </li>
                     ))}
-                    <span className="text-muted-foreground ml-4 text-xs">
-                      {t('step')} {step + 1} {t('of')} 3
-                    </span>
-                  </div>
+                  </ol>
                 </div>
-                <div style={{ display: step === 0 ? 'block' : 'none' }}>
+                <div
+                  data-step={0}
+                  style={{ display: step === 0 ? 'block' : 'none' }}
+                >
                   <NameFields form={form} isLoading={isLoading} t={t} />
                   <EmailField form={form} isLoading={isLoading} t={t} />
                   <PhoneField form={form} isLoading={isLoading} t={t} />
                 </div>
-                <div style={{ display: step === 1 ? 'block' : 'none' }}>
+                <div
+                  data-step={1}
+                  style={{ display: step === 1 ? 'block' : 'none' }}
+                >
                   <AddressFields
                     form={form}
                     isLoading={isLoading}
@@ -211,16 +242,20 @@ export function SignUpForm({
                   />
                   <CepField form={form} isLoading={isLoading} t={t} />
                 </div>
-                <div style={{ display: step === 2 ? 'block' : 'none' }}>
+                <div
+                  data-step={2}
+                  style={{ display: step === 2 ? 'block' : 'none' }}
+                >
                   <PasswordFields form={form} isLoading={isLoading} t={t} />
                 </div>
                 {/* Navigation buttons */}
-                <div className="mt-4 flex gap-2">
+                <div className="mt-2 flex flex-col-reverse gap-2 sm:flex-row">
                   {step > 0 && (
                     <Button
                       type="button"
                       variant="outline"
-                      onClick={() => setStep(step - 1)}
+                      className="h-11 sm:h-9 sm:flex-1"
+                      onClick={() => goTo(step - 1)}
                       disabled={isLoading}
                     >
                       {t('back')}
@@ -229,16 +264,21 @@ export function SignUpForm({
                   {step < 2 ? (
                     <Button
                       type="button"
+                      className="h-11 sm:h-9 sm:flex-1"
                       onClick={async () => {
                         const valid = await form.trigger(stepFields[step])
-                        if (valid) setStep(step + 1)
+                        if (valid) goTo(step + 1)
                       }}
                       disabled={isLoading}
                     >
                       {t('next')}
                     </Button>
                   ) : (
-                    <Button type="submit" loading={isLoading}>
+                    <Button
+                      type="submit"
+                      className="h-11 sm:h-9 sm:flex-1"
+                      loading={isLoading}
+                    >
                       {isLoading ? t('loading') : t('signUp')}
                     </Button>
                   )}

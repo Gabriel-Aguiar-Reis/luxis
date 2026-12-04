@@ -62,7 +62,12 @@
     "haveAccount": "Já tem uma conta?",
     "login": "Faça login",
     "step": "Passo",
-    "of": "de"
+    "of": "de",
+    "steps": {
+      "personal": "Seus dados",
+      "address": "Endereço",
+      "security": "Senha"
+    }
   },
   "ForgotPassword": {
     "title": "Esqueci Minha Senha",

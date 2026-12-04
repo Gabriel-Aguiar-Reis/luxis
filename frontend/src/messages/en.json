@@ -62,7 +62,12 @@
     "haveAccount": "Already have an account?",
     "login": "Log in",
     "step": "Step",
-    "of": "of"
+    "of": "of",
+    "steps": {
+      "personal": "About you",
+      "address": "Address",
+      "security": "Password"
+    }
   },
   "ForgotPassword": {
     "title": "Forgot Password",
