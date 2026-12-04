@@ -26,7 +26,11 @@ export class ReturnReadTypeormRepository implements ReturnReadRepository {
       .createQueryBuilder('return')
       .where('return.reseller_id = :resellerId', { resellerId })
 
-    const filteredReturns = baseWhere(qb, qParams, 'return.created_at')
+    const filteredReturns = baseWhere(
+      qb,
+      qParams,
+      'return.created_at'
+    ).andWhere("return.status NOT IN ('REJECTED', 'CANCELLED')")
 
     return await filteredReturns.getCount()
   }
@@ -38,15 +42,19 @@ export class ReturnReadTypeormRepository implements ReturnReadRepository {
     const qb = this.returnRepo
       .createQueryBuilder('return')
       .where('return.reseller_id = :resellerId', { resellerId })
-      .select(['return.product_ids as "productIds"'])
+      .select([
+        `COALESCE((SELECT array_agg(ri.product_id) FROM return_items ri WHERE ri.return_id = return.id AND ri.status NOT IN ('REJECTED', 'CANCELLED')), ARRAY[]::uuid[]) as "productIds"`
+      ])
     // Agregado do período todo: limit/page não valem aqui.
     const rows = await baseWhere(
       qb,
       { start: qParams.start, end: qParams.end },
       'return.created_at'
-    ).getRawMany<{
-      productIds: string[] | null
-    }>()
+    )
+      .andWhere("return.status NOT IN ('REJECTED', 'CANCELLED')")
+      .getRawMany<{
+        productIds: string[] | null
+      }>()
 
     const productIds = [...new Set(rows.flatMap((row) => row.productIds ?? []))]
     if (productIds.length === 0) return '0.00'

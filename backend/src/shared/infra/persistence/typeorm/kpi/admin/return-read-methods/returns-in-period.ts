@@ -27,9 +27,11 @@ export async function returnsInPeriod(
       'return.id as "id"',
       'user.id as "resellerId"',
       `CONCAT(user.name, ' ', user.surname) as "resellerName"`,
-      'return.product_ids as "productIds"'
+      `COALESCE((SELECT array_agg(ri.product_id) FROM return_items ri WHERE ri.return_id = return.id AND ri.status NOT IN ('REJECTED', 'CANCELLED')), ARRAY[]::uuid[]) as "productIds"`
     ])
-  const filteredReturns = baseWhere(qb, qParams, 'return.created_at')
+  const filteredReturns = baseWhere(qb, qParams, 'return.created_at').andWhere(
+    "return.status NOT IN ('REJECTED', 'CANCELLED')"
+  )
 
   const resReturns = await filteredReturns.getRawMany<{
     id: UUID

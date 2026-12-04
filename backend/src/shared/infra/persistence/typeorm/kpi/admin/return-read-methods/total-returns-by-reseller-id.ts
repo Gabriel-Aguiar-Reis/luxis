@@ -22,7 +22,9 @@ export async function totalReturnsByResellerId(
     ])
     .groupBy('user.id, user.name, user.surname')
 
-  const filteredReturns = baseWhere(qb, qParams, 'return.created_at')
+  const filteredReturns = baseWhere(qb, qParams, 'return.created_at').andWhere(
+    "return.status NOT IN ('REJECTED', 'CANCELLED')"
+  )
   const result = await filteredReturns.getRawOne<TotalReturnsByResellerDto>()
 
   return result || { resellerId, resellerName: '', totalReturns: 0 }

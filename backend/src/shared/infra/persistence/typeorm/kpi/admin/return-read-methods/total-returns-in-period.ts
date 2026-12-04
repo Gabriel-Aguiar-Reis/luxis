@@ -13,15 +13,19 @@ export async function totalReturnsInPeriod(
 ): Promise<TotalReturnsInPeriodDto> {
   const qb = returnRepo
     .createQueryBuilder('return')
-    .select(['return.product_ids as "productIds"'])
+    .select([
+      `COALESCE((SELECT array_agg(ri.product_id) FROM return_items ri WHERE ri.return_id = return.id AND ri.status NOT IN ('REJECTED', 'CANCELLED')), ARRAY[]::uuid[]) as "productIds"`
+    ])
   // Agregado do período todo: limit/page não valem aqui.
   const rows = await baseWhere(
     qb,
     { start: qParams.start, end: qParams.end },
     'return.created_at'
-  ).getRawMany<{
-    productIds: string[] | null
-  }>()
+  )
+    .andWhere("return.status NOT IN ('REJECTED', 'CANCELLED')")
+    .getRawMany<{
+      productIds: string[] | null
+    }>()
 
   // Uma peça aparece em uma devolução só; ainda assim contamos cada id uma vez.
   const productIds = [...new Set(rows.flatMap((row) => row.productIds ?? []))]
