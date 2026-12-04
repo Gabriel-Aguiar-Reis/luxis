@@ -1704,7 +1704,33 @@
       ]
     }
   },
+  "SiteSettings": {
+    "title": "Site settings",
+    "description": "Public data of the institutional site: contact and social links.",
+    "adminOnly": "Only the administrator can edit the site settings.",
+    "loadError": "Could not load the site settings.",
+    "save": "Save changes",
+    "saving": "Saving...",
+    "saved": "Site settings saved!",
+    "saveError": "Error saving the settings: {message}",
+    "unexpectedError": "unexpected error",
+    "fields": {
+      "adminWhatsapp": "Administrator WhatsApp",
+      "adminWhatsappHint": "Country code 55 + area code + number, digits only. E.g.: 5511987654321.",
+      "adminWhatsappPlaceholder": "5511987654321",
+      "instagramUrl": "Instagram",
+      "instagramUrlHint": "Full profile address, starting with https://instagram.com/.",
+      "businessName": "Business name",
+      "businessNameHint": "Use between 2 and 80 characters."
+    },
+    "errors": {
+      "adminWhatsapp": "Invalid WhatsApp. Digits only: 55 + area code + number (12 to 13 digits).",
+      "instagramUrl": "Use an https address on instagram.com.",
+      "businessName": "The name must be between 2 and 80 characters."
+    }
+  },
   "AdminSidebar": {
+    "siteSettings": "Site settings",
     "groupRegisters": "Registrations",
     "groupResellers": "Resellers",
     "groupPeople": "People",
@@ -2382,6 +2408,11 @@
         "title": "Help",
         "description": "Guides, business rules and product tour",
         "keywords": "help support questions how it works tour"
+      },
+      "siteSettings": {
+        "title": "Site settings",
+        "description": "WhatsApp, Instagram and name of the institutional site",
+        "keywords": "institutional site whatsapp instagram business name contact"
       },
       "settings": {
         "title": "Settings",

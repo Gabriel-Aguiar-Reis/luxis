@@ -2050,6 +2050,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/site-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get site settings */
+        get: operations["getSiteSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update site settings */
+        patch: operations["updateSiteSettings"];
+        trace?: never;
+    };
+    "/public/v1/site-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get public site settings */
+        get: operations["getPublicSiteSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/": {
         parameters: {
             query?: never;
@@ -4736,6 +4771,82 @@ export interface components {
              * @example 230.50
              */
             totalValue: string;
+        };
+        SiteSettings: {
+            /**
+             * @description WhatsApp da administradora (DDI 55 + DDD + número)
+             * @example 5511987654321
+             */
+            adminWhatsapp: string;
+            /**
+             * @description Raio de busca de revendedoras, em km
+             * @example 30
+             */
+            radiusKm: number;
+            /**
+             * @description Faixa de empate entre revendedoras, em km
+             * @example 1
+             */
+            tieBandKm: number;
+            /**
+             * @description URL do Instagram da marca
+             * @example https://www.instagram.com/preciosastt_semijoias/
+             */
+            instagramUrl: string;
+            /**
+             * @description Nome comercial exibido no site
+             * @example Preciosas Semijoias
+             */
+            businessName: string;
+            /**
+             * Format: date-time
+             * @description Última atualização
+             */
+            updatedAt: string;
+        };
+        UpdateSiteSettingsDto: {
+            /**
+             * @description WhatsApp da administradora: só dígitos, 12 a 13 (DDI 55)
+             * @example 5511987654321
+             */
+            adminWhatsapp?: string;
+            /**
+             * @description URL https do Instagram
+             * @example https://www.instagram.com/preciosastt_semijoias/
+             */
+            instagramUrl?: string;
+            /**
+             * @description Nome comercial (2 a 80 caracteres)
+             * @example Preciosas Semijoias
+             */
+            businessName?: string;
+            /**
+             * @description Raio de busca em km (1 a 500)
+             * @example 30
+             */
+            radiusKm?: number;
+            /**
+             * @description Faixa de empate em km (0 a 50)
+             * @example 1
+             */
+            tieBandKm?: number;
+        };
+        PublicSiteSettingsDto: {
+            /**
+             * @description WhatsApp da administradora (DDI 55 + DDD + número)
+             * @example 5511987654321
+             */
+            adminWhatsapp: string;
+            /**
+             * @description URL do Instagram da marca
+             * @example https://www.instagram.com/preciosastt_semijoias/
+             */
+            instagramUrl: string;
+            /**
+             * @description Nome comercial exibido no site
+             * @example Preciosas Semijoias
+             */
+            businessName: string;
         };
     };
     responses: never;
@@ -10475,6 +10586,105 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getSiteSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Site settings returned successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettings"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateSiteSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSiteSettingsDto"];
+            };
+        };
+        responses: {
+            /** @description Site settings updated successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SiteSettings"];
+                };
+            };
+            /** @description Bad request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPublicSiteSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Public site settings returned successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSiteSettingsDto"];
+                };
             };
         };
     };

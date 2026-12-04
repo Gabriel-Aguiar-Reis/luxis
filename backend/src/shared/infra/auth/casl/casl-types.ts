@@ -9,6 +9,7 @@ import { ProductModel } from '@/modules/product-model/domain/entities/product-mo
 import { Return } from '@/modules/return/domain/entities/return.entity'
 import { Sale } from '@/modules/sale/domain/entities/sale.entity'
 import { Shipment } from '@/modules/shipment/domain/entities/shipment.entity'
+import { SiteSettings } from '@/modules/site-settings/domain/entities/site-settings.entity'
 import { Supplier } from '@/modules/supplier/domain/entities/supplier.entity'
 import { User } from '@/modules/user/domain/entities/user.entity'
 import { Actions } from '@/shared/infra/auth/enums/actions.enum'
@@ -26,6 +27,7 @@ export type Subjects =
   | InferSubjects<typeof Return>
   | InferSubjects<typeof Sale>
   | InferSubjects<typeof Shipment>
+  | InferSubjects<typeof SiteSettings>
   | InferSubjects<typeof Supplier>
   | InferSubjects<typeof User>
   | 'admin-kpi'

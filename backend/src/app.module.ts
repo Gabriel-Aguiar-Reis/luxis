@@ -43,6 +43,8 @@ import { AdminKpiModule } from '@/modules/kpi/admin/admin-kpi.module'
 import { ResellerKpiModule } from '@/modules/kpi/reseller/reseller-kpi.module'
 import { InventoryCaslRule } from '@/shared/infra/auth/casl/rules/inventory.rules'
 import { PasswordResetRequestCaslRule } from '@/shared/infra/auth/casl/rules/password-reset-request.rules'
+import { SiteSettingsModule } from '@/modules/site-settings/site-settings.module'
+import { SiteSettingsCaslRule } from '@/shared/infra/auth/casl/rules/site-settings.rules'
 import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.filter'
 
 @Module({
@@ -102,7 +104,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     forwardRef(() => InventoryModule),
     forwardRef(() => SeedsModule),
     forwardRef(() => AdminKpiModule),
-    forwardRef(() => ResellerKpiModule)
+    forwardRef(() => ResellerKpiModule),
+    forwardRef(() => SiteSettingsModule)
   ],
   controllers: [AppController],
   providers: [
@@ -124,6 +127,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     AdminKpiCaslRule,
     ResellerKpiCaslRule,
     PasswordResetRequestCaslRule,
+    SiteSettingsCaslRule,
     {
       provide: 'CASL_RULE_BUILDERS',
       useFactory: (
@@ -141,7 +145,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         inventoryRule: InventoryCaslRule,
         adminKpiCaslRule: AdminKpiCaslRule,
         resellerKpiCaslRule: ResellerKpiCaslRule,
-        passwordResetRequestRule: PasswordResetRequestCaslRule
+        passwordResetRequestRule: PasswordResetRequestCaslRule,
+        siteSettingsRule: SiteSettingsCaslRule
       ): CaslRuleBuilder[] => [
         saleRule,
         userRule,
@@ -157,7 +162,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         inventoryRule,
         adminKpiCaslRule,
         resellerKpiCaslRule,
-        passwordResetRequestRule
+        passwordResetRequestRule,
+        siteSettingsRule
       ],
       inject: [
         SaleCaslRule,
@@ -174,7 +180,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         InventoryCaslRule,
         AdminKpiCaslRule,
         ResellerKpiCaslRule,
-        PasswordResetRequestCaslRule
+        PasswordResetRequestCaslRule,
+        SiteSettingsCaslRule
       ]
     },
     {

@@ -9,6 +9,7 @@ import { AlignSchemaWithEntities1789078900000 } from './1789078900000-AlignSchem
 import { CreateReturnContestations1789079100000 } from './1789079100000-CreateReturnContestations'
 import { AddCatalogPublishing1789080000000 } from './1789080000000-AddCatalogPublishing'
 import { CreateTransferAndReturnItems1789079000000 } from './1789079000000-CreateTransferAndReturnItems'
+import { CreateSiteSettings1789080100000 } from './1789080100000-CreateSiteSettings'
 
 export const migrations = [
   Init1749406833692,
@@ -21,5 +22,6 @@ export const migrations = [
   AlignSchemaWithEntities1789078900000,
   CreateTransferAndReturnItems1789079000000,
   CreateReturnContestations1789079100000,
-  AddCatalogPublishing1789080000000
+  AddCatalogPublishing1789080000000,
+  CreateSiteSettings1789080100000
 ]
