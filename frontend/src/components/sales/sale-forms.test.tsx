@@ -1,9 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SaleCreateForm } from '@/components/sales/sale-create-form'
 import { SaleDialog } from '@/components/sales/sale-dialog'
-import type { InputHTMLAttributes, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 
 const {
   pushMock,
@@ -133,21 +133,6 @@ vi.mock('@/components/sales/add-customer-dialog', () => ({
   AddCustomerDialog: () => null
 }))
 
-vi.mock('@/components/sales/add-product-dialog', () => ({
-  AddProductDialog: ({
-    toggleProduct
-  }: {
-    toggleProduct: (id: string) => void
-  }) => (
-    <button
-      type="button"
-      onClick={() => toggleProduct('11111111-1111-4111-8111-111111111111')}
-    >
-      Adicionar produto de teste
-    </button>
-  )
-}))
-
 vi.mock('@/components/ui/popover', () => ({
   Popover: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   PopoverTrigger: ({ children }: { children: ReactNode }) => (
@@ -156,50 +141,6 @@ vi.mock('@/components/ui/popover', () => ({
   PopoverContent: ({ children }: { children: ReactNode }) => (
     <div>{children}</div>
   )
-}))
-
-vi.mock('@/components/ui/command', () => ({
-  Command: ({ children }: { children: ReactNode }) => <div>{children}</div>,
-  CommandEmpty: ({ children }: { children: ReactNode }) => (
-    <div>{children}</div>
-  ),
-  CommandGroup: ({
-    children,
-    heading
-  }: {
-    children: ReactNode
-    heading?: string
-  }) => (
-    <div>
-      {heading ? <div>{heading}</div> : null}
-      {children}
-    </div>
-  ),
-  CommandInput: ({
-    onValueChange,
-    ...props
-  }: InputHTMLAttributes<HTMLInputElement> & {
-    onValueChange?: (value: string) => void
-  }) => (
-    <input
-      {...props}
-      onChange={(event) => onValueChange?.(event.target.value)}
-    />
-  ),
-  CommandItem: ({
-    children,
-    onSelect,
-    value
-  }: {
-    children: ReactNode
-    onSelect?: (value: string) => void
-    value: string
-  }) => (
-    <button type="button" onClick={() => onSelect?.(value)}>
-      {children}
-    </button>
-  ),
-  CommandList: ({ children }: { children: ReactNode }) => <div>{children}</div>
 }))
 
 vi.mock('@/components/ui/calendar', () => ({
@@ -238,6 +179,10 @@ function renderWithQueryClient(ui: React.ReactNode) {
 }
 
 describe('sales forms', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
   beforeEach(() => {
     class ResizeObserverMock {
       observe() {}
@@ -246,26 +191,47 @@ describe('sales forms', () => {
     }
 
     vi.stubGlobal('ResizeObserver', ResizeObserverMock)
+    Element.prototype.scrollIntoView = vi.fn()
     pushMock.mockReset()
     backMock.mockReset()
     createSaleMock.mockReset()
     searchParamsState.value = ''
   })
 
+  const customerTrigger = () =>
+    document.querySelector('[data-slot=form-combobox]') as HTMLElement
+
   it('pré-seleciona o cliente vindo de ?customerId', async () => {
     searchParamsState.value = 'customerId=33333333-3333-4333-8333-333333333333'
     renderWithQueryClient(<SaleCreateForm />)
     await waitFor(() =>
-      expect(screen.getByRole('combobox').textContent).toContain(
-        'Cliente Teste'
-      )
+      expect(customerTrigger().textContent).toContain('Cliente Teste')
     )
   })
 
   it('ignora ?customerId desconhecido e abre o formulário vazio', () => {
     searchParamsState.value = 'customerId=99999999-9999-4999-8999-999999999999'
     renderWithQueryClient(<SaleCreateForm />)
-    expect(screen.getByRole('combobox').textContent).toContain('selectCustomer')
+    expect(customerTrigger().textContent).toContain('selectCustomer')
+  })
+
+  it('mostra as três seções no desktop', () => {
+    renderWithQueryClient(<SaleCreateForm />)
+    expect(screen.getByText('sections.customer')).toBeInTheDocument()
+    expect(screen.getByText('sections.products')).toBeInTheDocument()
+    expect(screen.getByText('sections.payment')).toBeInTheDocument()
+  })
+
+  it('não envia sem cliente e sem peças, e mostra os erros', async () => {
+    renderWithQueryClient(<SaleCreateForm />)
+    fireEvent.click(screen.getByRole('button', { name: 'submit' }))
+    expect(
+      await screen.findByText('validation.selectCustomer')
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('validation.selectAtLeastOneProduct')
+    ).toBeInTheDocument()
+    expect(createSaleMock).not.toHaveBeenCalled()
   })
 
   it('submete criacao de venda e redireciona para a confirmacao', async () => {
@@ -275,9 +241,16 @@ describe('sales forms', () => {
 
     renderWithQueryClient(<SaleCreateForm />)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cliente Teste' }))
+    fireEvent.click(screen.getByText('Cliente Teste'))
+    // Seletor de peças: marca a SER-001 (R$ 100,00) e mostra o total
     fireEvent.click(
-      screen.getByRole('button', { name: /Adicionar produto de teste/i })
+      screen
+        .getByText('SER-001')
+        .closest('label')
+        ?.querySelector('button') as HTMLElement
+    )
+    await waitFor(() =>
+      expect(screen.getAllByText(/100,00/).length).toBeGreaterThan(0)
     )
     fireEvent.click(screen.getByRole('button', { name: 'submit' }))
 
@@ -297,6 +270,27 @@ describe('sales forms', () => {
     expect(pushMock).toHaveBeenCalledWith(
       '/home/sales/new/confirmation?saleId=sale-123'
     )
+  })
+
+  it('no mobile vira passo a passo e não avança sem cliente', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockImplementation((query: string) => ({
+        matches: true,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn()
+      }))
+    )
+    renderWithQueryClient(<SaleCreateForm />)
+    expect(screen.getByRole('navigation')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /continue/ }))
+    expect(
+      await screen.findByText('validation.selectCustomer')
+    ).toBeInTheDocument()
+    // Continua no primeiro passo: a seção de pagamento está escondida
+    expect(screen.queryByRole('radiogroup')).toBeNull()
+    expect(createSaleMock).not.toHaveBeenCalled()
   })
 
   it('salva edicao da venda com os produtos selecionados', async () => {
