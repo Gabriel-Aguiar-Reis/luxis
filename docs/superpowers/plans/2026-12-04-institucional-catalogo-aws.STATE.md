@@ -55,9 +55,9 @@ STATUS: IN_PROGRESS
 | 1.1 | Identidade e fotos do Instagram | S (rev. O) | IN_PROGRESS (2026-12-04) | | Portão **H7** se bloqueado |
 | 1.2 | Sistema de design | S | PENDING | | |
 | 1.3 | Páginas institucionais (lorem ipsum onde faltar) | S (+H) | PENDING | | **H4**, **H6** |
-| 1.4 | Esquema de publicação (slug, destaque, imagens) | S+O | IN_PROGRESS (2026-12-04) | | |
+| 1.4 | Esquema de publicação (slug, destaque, imagens) | S+O | DONE | merge 4a34590 | Slug (VO + colisão), `published_at`, destaque, ordem, galeria `product_model_images` (máx. 10; `photo_url` = posição 0); rotas só admin (`Manage`); publicar exige foto. Migração `1789080000000` testada run/revert/run e com colisão de nomes acentuados; drift só a linha de base; 283 testes |
 | 1.5 | Módulo público `catalog` + teste de vazamento | S+O | PENDING | | |
-| 1.6 | Configurações do site (`site_settings`) | S | PENDING | | **H5** |
+| 1.6 | Configurações do site (`site_settings`) | S | IN_PROGRESS (2026-12-04) | | **H5** |
 | 1.7 | Admin do catálogo + relatório de saúde | S + H | PENDING | | |
 | 1.8 | Catálogo no site + SEO | S | PENDING | | |
 | 1.9 | Seed de desenvolvimento | S/H | PENDING | | |
@@ -102,6 +102,7 @@ STATUS: IN_PROGRESS
 | H5 | WhatsApp da administração | ABERTO (placeholder `5500000000000`) | Informar o número |
 | H6 | Textos, fotos e depoimentos finais | ABERTO (lorem ipsum + fotos do Instagram) | Fornecer ou aprovar |
 | H7 | Instagram bloqueado para coleta | N/A até a 1.1 | — |
+| H12 | Disco da VM do Docker cheio (100%, ~9 GB de cache de build); o Postgres de dev (`luxis-postgres-1`) recusa conexões | ABERTO (2026-12-04) | Rodar `docker builder prune -f` (só cache; o agente não tem permissão para isso). Enquanto isso os portões de migração usam um Postgres 16 do Homebrew no host, porta **5434** (`~/.luxis-pg16`) |
 | H8 | Merge do PR para `main` | ABERTO | Revisar e fazer o merge |
 | H9 | Tipo de plano, créditos e data de fim da conta AWS | **LIDO pela API em 2026-12-04:** plano `FREE`, status `ACTIVE`, **US$ 100 em créditos restantes**, expira em **2027-06-04** (`aws freetier get-account-plan-state --region us-east-1`). Falta só conferir no Billing os termos de fim do plano | Conferir os termos no Billing e planejar o upgrade antes de 2027-06-04 |
 | H10 | Criar orçamentos (AWS Budgets) | ABERTO (de propósito: modo teste) | Ver roteiro do plano, seção 6.1, passo 1 |
@@ -117,6 +118,7 @@ STATUS: IN_PROGRESS
 | 2026-12-04 | **Seguir sem MFA no usuário raiz por ora** (decisão do Gabriel) | Fase de testes, sem dados reais | Risco aceito e registrado; **reavaliar antes de qualquer dado real, do upgrade de plano (H11) ou de ativar o `standard`**. O agente não deve bloquear nada por isso |
 | 2026-12-04 | **ADR Cognito (0.8):** pool `luxis-customers`, login por e-mail sem diferenciar maiúsculas, só o atributo `email` (nome/telefone/CPF ficam no banco: minimização), senha ≥ 10 com minúscula/maiúscula/número, MFA opcional só TOTP (SMS custa), recuperação só por e-mail verificado, tier `LITE` (10 mil MAU grátis), `deletion_protection` + `prevent_destroy`, e-mail `COGNITO_DEFAULT` no `free` (SES `DEVELOPER` quando houver domínio fora do sandbox); clientes `luxis-backend` (com segredo, `USER_PASSWORD_AUTH` + refresh, segredo no SSM) e `luxis-app` (sem segredo, SRP); `prevent_user_existence_errors`; tokens 60 min, refresh 30 dias | Esquema do pool é imutável (R3) | Atributos extras exigiriam pool novo; por isso nenhum atributo custom |
 | 2026-12-04 | Agrupamento: um Sonnet faz o Terraform de base (0.1 + 0.8 + módulo `email` da 0.6) e outro, em seguida, os módulos do `standard` (0.2, 0.3, 0.4-infra, 0.5, 0.7, 0.9); Dockerfile (0.4) e EmailService (0.6) em paralelo | Os módulos convergem em `envs/prod/main.tf`: paralelizar geraria conflito | Menos paralelismo na Fase 0 |
+| 2026-12-04 | Postgres 16 do Homebrew no host (`~/.luxis-pg16`, porta 5434, só bancos descartáveis) para os portões de migração | Docker sem disco (H12) e sem permissão para limpar o cache | Os portões de drift/migração rodam com `DB_HOST=localhost DB_PORT=5434` |
 | 2026-12-04 | Gate `migration:drift`: baseline com 3 FKs recriadas (pré-existente); tarefas não podem acrescentar linhas | Drift já existia no `main`, fora do escopo corrigir | Critério relativo à linha de base |
 | 2026-12-04 | **Modo teste no plano gratuito da AWS** (D13): perfil Terraform `free` por padrão; `standard`, orçamentos e upgrade escritos mas não ativados | Pedido do Gabriel: não estourar o free tier; o que pedir plano pago ou orçamento fica descrito para uma sessão futura | Tarefas 0.1–0.14 e portões H9–H11 ajustados; `free-guard.sh` antes de todo `apply` |
 
