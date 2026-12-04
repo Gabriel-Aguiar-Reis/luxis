@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { useTheme } from '@/components/theme-provider'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
@@ -26,8 +26,17 @@ const appearanceFormSchema = z.object({
 
 type AppearanceFormValues = z.infer<typeof appearanceFormSchema>
 
+const subscribeNoop = () => () => {}
+
 export function AppearanceForm() {
   const { setTheme, theme } = useTheme()
+  // O tema salvo só existe no navegador: no servidor e na hidratação nenhuma
+  // opção vem marcada, senão o HTML do servidor não bate com o do cliente.
+  const hydrated = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false
+  )
   const form = useForm<AppearanceFormValues>({
     resolver: zodResolver(appearanceFormSchema),
     mode: 'onBlur',
@@ -68,7 +77,7 @@ export function AppearanceForm() {
                   <FormControl>
                     <RadioGroup
                       onValueChange={field.onChange}
-                      defaultValue={field.value}
+                      value={hydrated ? field.value : ''}
                       className="grid grid-cols-1 gap-4 sm:grid-cols-3"
                     >
                       <FormItem>

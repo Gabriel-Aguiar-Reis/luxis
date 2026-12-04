@@ -3,7 +3,7 @@ import { PageShell } from '@/components/layout/page-shell'
 
 export default function AdminSettingsPage() {
   return (
-    <PageShell area="admin" pageId="settings" mode="scroll">
+    <PageShell area="admin" pageId="settings" mode="fixed">
       <SettingsPage />
     </PageShell>
   )

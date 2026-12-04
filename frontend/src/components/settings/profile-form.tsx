@@ -172,15 +172,16 @@ export function ProfileForm() {
     }
   }
 
+  // Espera a sessão sair do localStorage: no primeiro render `user` ainda é
+  // null e o efeito com [] nunca mais rodava (formulário vazio + toast
+  // "Usuário não encontrado" falso). A rota já exige sessão.
+  const userId = user?.id
   useEffect(() => {
-    if (!user) {
-      toast.error('Usuário não encontrado.')
-      return
-    }
+    if (!userId) return
     const fetchUserData = async () => {
       try {
         const response = await apiFetch<User>(
-          apiPaths.users.byId(user.id),
+          apiPaths.users.byId(userId),
           {},
           true
         )
@@ -190,7 +191,7 @@ export function ProfileForm() {
       }
     }
     fetchUserData()
-  }, [])
+  }, [userId])
 
   useEffect(() => {
     if (data) {
