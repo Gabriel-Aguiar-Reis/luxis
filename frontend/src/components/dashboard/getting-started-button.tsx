@@ -12,7 +12,7 @@ import {
 import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/utils'
 import { Link } from '@/lib/i18n/navigation'
-import { useGetBatches } from '@/hooks/use-batches'
+import { useBatchesSummary } from '@/hooks/use-batches'
 import { useGetModels } from '@/hooks/use-product-models'
 import { useGetSales } from '@/hooks/use-sales'
 import { useGetShipments } from '@/hooks/use-shipments'
@@ -40,7 +40,7 @@ export function GettingStartedButton() {
 
   const suppliers = useGetSuppliers()
   const models = useGetModels()
-  const batches = useGetBatches()
+  const batches = useBatchesSummary()
   const users = useGetUsers()
   const shipments = useGetShipments()
   const sales = useGetSales()

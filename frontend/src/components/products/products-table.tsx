@@ -9,7 +9,7 @@ import type {
   ProductModel,
   ProductStatus
 } from '@/lib/api-types'
-import type { GetAllBatchesResponse } from '@/hooks/use-batches'
+import type { BatchSummary } from '@/hooks/use-batches'
 import { useProductsPage } from '@/hooks/use-products'
 import { toProductsPageParams } from '@/components/products/products-query'
 import { cloudinaryThumb } from '@/lib/cloudinary'
@@ -61,7 +61,7 @@ type ProductsTableProps = {
   productModels: ProductModel[]
   categories: Category[]
   suppliers?: { id: string; name: string }[]
-  batches?: GetAllBatchesResponse
+  batches?: BatchSummary[]
   holders?: Map<string, ProductHolder>
   isLoading?: boolean
   emptyState?: React.ReactNode

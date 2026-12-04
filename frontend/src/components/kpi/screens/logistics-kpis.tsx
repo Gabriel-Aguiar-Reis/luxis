@@ -19,7 +19,7 @@ import {
 import { KpiChart, KpiStat } from '@/components/kpi/kpi'
 import { KpiStrip } from '@/components/kpi/kpi-strip'
 import { useKpiFormat, useNow } from '@/components/kpi/use-kpi-format'
-import { useGetBatches } from '@/hooks/use-batches'
+import { useBatchesSummary } from '@/hooks/use-batches'
 import { useReturnsValue, useTotalReturnsInPeriod } from '@/hooks/use-kpis'
 import { useGetReturns } from '@/hooks/use-returns'
 import { useGetShipments } from '@/hooks/use-shipments'
@@ -38,7 +38,7 @@ export function BatchesKpis() {
   const t = useTranslations('PageKpis')
   const f = useKpiFormat()
   const now = useNow()
-  const { data: batches, isLoading } = useGetBatches()
+  const { data: batches, isLoading } = useBatchesSummary()
   const m = useMemo(() => batchesMetrics(batches ?? [], now), [batches, now])
 
   return (

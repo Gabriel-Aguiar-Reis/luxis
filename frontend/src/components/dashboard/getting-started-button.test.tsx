@@ -29,7 +29,7 @@ vi.mock('@/hooks/use-suppliers', () => ({
 vi.mock('@/hooks/use-product-models', () => ({
   useGetModels: () => ok([{ id: 'm1' }])
 }))
-vi.mock('@/hooks/use-batches', () => ({ useGetBatches: () => ok([]) }))
+vi.mock('@/hooks/use-batches', () => ({ useBatchesSummary: () => ok([]) }))
 vi.mock('@/hooks/use-users', () => ({ useGetUsers: () => ok([]) }))
 vi.mock('@/hooks/use-shipments', () => ({ useGetShipments: () => ok([]) }))
 vi.mock('@/hooks/use-sales', () => ({ useGetSales: () => ok([]) }))

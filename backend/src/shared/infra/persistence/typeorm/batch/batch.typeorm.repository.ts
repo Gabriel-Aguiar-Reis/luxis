@@ -8,6 +8,7 @@ import {
   likeTerm,
   parseSort
 } from '@/shared/infra/persistence/typeorm/page-helpers'
+import { BatchSummaryDto } from '@/modules/batch/application/dtos/batch-summary.dto'
 import { UUID } from 'crypto'
 import { BatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/batch/batch.typeorm.entity'
 import { BatchMapper } from '@/shared/infra/persistence/typeorm/batch/mappers/batch.mapper'
@@ -50,6 +51,42 @@ export class BatchTypeOrmRepository implements BatchRepository {
       order: { arrivalDate: 'DESC' }
     })
     return entities.map(BatchMapper.toDomain)
+  }
+
+  async findSummaries(): Promise<BatchSummaryDto[]> {
+    const rows = await this.repository
+      .createQueryBuilder('b')
+      .leftJoin('suppliers', 's', 's.id = b.supplier_id')
+      .leftJoin('products', 'p', 'p.batch_id = b.id')
+      .select('b.id', 'id')
+      .addSelect('b.arrival_date', 'arrivalDate')
+      .addSelect('b.supplier_id', 'supplierId')
+      .addSelect("COALESCE(s.name, '')", 'supplierName')
+      .addSelect('COUNT(p.id)', 'totalItems')
+      .addSelect('COALESCE(SUM(p.unit_cost), 0)', 'totalCost')
+      .addSelect('COUNT(DISTINCT p.model_id)', 'modelCount')
+      .groupBy('b.id')
+      .addGroupBy('s.name')
+      .orderBy('b.arrival_date', 'DESC')
+      .addOrderBy('b.id', 'ASC')
+      .getRawMany<{
+        id: UUID
+        arrivalDate: Date
+        supplierId: UUID
+        supplierName: string
+        totalItems: string
+        totalCost: string
+        modelCount: string
+      }>()
+    return rows.map((row) => ({
+      id: row.id,
+      arrivalDate: row.arrivalDate,
+      supplierId: row.supplierId,
+      supplierName: row.supplierName,
+      totalItems: Number(row.totalItems),
+      totalCost: Number(row.totalCost).toFixed(2),
+      modelCount: Number(row.modelCount)
+    }))
   }
 
   async findPage(

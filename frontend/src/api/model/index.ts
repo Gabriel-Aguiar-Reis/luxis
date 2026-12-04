@@ -12,6 +12,7 @@ export * from './addressFederativeUnit';
 export * from './approvePasswordResetRequest200';
 export * from './batch';
 export * from './batchPageResponseDto';
+export * from './batchSummaryDto';
 export * from './category';
 export * from './categoryName';
 export * from './categoryStatus';

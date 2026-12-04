@@ -11,7 +11,7 @@ import {
   useGetSuppliers,
   useUpdateSupplier
 } from '@/hooks/use-suppliers'
-import { useGetBatches } from '@/hooks/use-batches'
+import { useBatchesSummary } from '@/hooks/use-batches'
 import { SuppliersTable } from '@/components/suppliers/suppliers-table'
 import { SupplierDialog } from '@/components/suppliers/supplier-dialog'
 import { SupplierDeleteDialog } from '@/components/suppliers/supplier-delete-dialog'
@@ -42,7 +42,7 @@ export function SuppliersPage() {
 
   const queryClient = useQueryClient()
   const { data: suppliers, isLoading, isError, refetch } = useGetSuppliers()
-  const { data: batches } = useGetBatches()
+  const { data: batches } = useBatchesSummary()
   const { mutate: updateSupplier } = useUpdateSupplier(queryClient)
   const { mutate: deleteSupplier } = useDeleteSupplier(queryClient)
   const { mutate: createSupplier } = useCreateSupplier(queryClient)

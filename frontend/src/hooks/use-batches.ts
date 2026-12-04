@@ -1,11 +1,13 @@
 import {
   useGetAllBatches as useGetAllBatchesRaw,
   useGetBatchesPage as useGetBatchesPageRaw,
+  useGetBatchesSummary as useGetBatchesSummaryRaw,
   useCreateBatch as useCreateBatchRaw,
   useDeleteBatch as useDeleteBatchRaw
 } from '@/api/batches/batches'
 import type {
   BatchPageResponseDto,
+  BatchSummaryDto,
   GetBatchesPageParams,
   GetBatchDto,
   CreateBatchDto as OrvalCreateBatchDto
@@ -18,6 +20,8 @@ import { toast } from 'sonner'
 
 export type GetOneBatchResponse = GetBatchDto
 export type GetAllBatchesResponse = GetBatchDto[]
+/** Lote sem as peças (totais já somados no banco). */
+export type BatchSummary = BatchSummaryDto
 export type CreateBatchDto = OrvalCreateBatchDto
 
 /** Uma página de lotes (busca, filtros e ordenação no banco). */
@@ -32,6 +36,24 @@ export function useBatchesPage(params: GetBatchesPageParams, enabled = true) {
     }
   })
   return { ...result, data: unwrapResponse<BatchPageResponseDto>(result.data) }
+}
+
+/**
+ * Todos os lotes sem as peças: o bastante para totais, KPIs, nomes e datas.
+ * Sob a chave de lotes, toda invalidação também o recarrega.
+ */
+export function useBatchesSummary(enabled = true) {
+  const result = useGetBatchesSummaryRaw({
+    query: {
+      enabled,
+      queryKey: [...queryKeys.batches.all(), 'summary'],
+      staleTime: 5 * 60 * 1000
+    }
+  })
+  return {
+    ...result,
+    data: unwrapResponse<BatchSummaryDto[]>(result.data)
+  }
 }
 
 export function useGetBatches() {

@@ -27,6 +27,7 @@ import type {
 import type {
   Batch,
   BatchPageResponseDto,
+  BatchSummaryDto,
   CreateBatchDto,
   GetBatchDto,
   GetBatchesPageParams
@@ -410,6 +411,130 @@ export function useGetBatchesPage<TData = Awaited<ReturnType<typeof getBatchesPa
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetBatchesPageQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type getBatchesSummaryResponse200 = {
+  data: BatchSummaryDto[]
+  status: 200
+}
+
+export type getBatchesSummaryResponse401 = {
+  data: void
+  status: 401
+}
+
+export type getBatchesSummaryResponse403 = {
+  data: void
+  status: 403
+}
+
+export type getBatchesSummaryResponseSuccess = (getBatchesSummaryResponse200) & {
+  headers: Headers;
+};
+export type getBatchesSummaryResponseError = (getBatchesSummaryResponse401 | getBatchesSummaryResponse403) & {
+  headers: Headers;
+};
+
+export type getBatchesSummaryResponse = (getBatchesSummaryResponseSuccess | getBatchesSummaryResponseError)
+
+export const getGetBatchesSummaryUrl = () => {
+
+
+
+
+  return `/batches/summary`
+}
+
+/**
+ * @summary List all batches without their pieces (totals aggregated in the database)
+ */
+export const getBatchesSummary = async ( options?: Parameters<typeof customInstance>[1]): Promise<getBatchesSummaryResponse> => {
+
+  return customInstance<getBatchesSummaryResponse>(getGetBatchesSummaryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetBatchesSummaryQueryKey = () => {
+    return [
+    `/batches/summary`
+    ] as const;
+    }
+
+
+export const getGetBatchesSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getBatchesSummary>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBatchesSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetBatchesSummaryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getBatchesSummary>>> = ({ signal }) => getBatchesSummary({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getBatchesSummary>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetBatchesSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getBatchesSummary>>>
+export type GetBatchesSummaryQueryError = ErrorType<void>
+
+
+export function useGetBatchesSummary<TData = Awaited<ReturnType<typeof getBatchesSummary>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBatchesSummary>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBatchesSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getBatchesSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetBatchesSummary<TData = Awaited<ReturnType<typeof getBatchesSummary>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBatchesSummary>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBatchesSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getBatchesSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetBatchesSummary<TData = Awaited<ReturnType<typeof getBatchesSummary>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBatchesSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List all batches without their pieces (totals aggregated in the database)
+ */
+
+export function useGetBatchesSummary<TData = Awaited<ReturnType<typeof getBatchesSummary>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBatchesSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetBatchesSummaryQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

@@ -1,5 +1,7 @@
 import { CreateBatchUseCase } from '@/modules/batch/application/use-cases/create-batch.use-case'
 import { DeleteBatchUseCase } from '@/modules/batch/application/use-cases/delete-batch.use-case'
+import { GetBatchSummaryUseCase } from '@/modules/batch/application/use-cases/get-batch-summary.use-case'
+import { BatchSummaryDto } from '@/modules/batch/application/dtos/batch-summary.dto'
 import { GetBatchPageUseCase } from '@/modules/batch/application/use-cases/get-batch-page.use-case'
 import { BatchPageQueryDto } from '@/modules/batch/application/dtos/batch-page-query.dto'
 import { BatchPageResponseDto } from '@/modules/batch/application/dtos/batch-page-response.dto'
@@ -47,6 +49,7 @@ export class BatchController {
     private readonly createBatchUseCase: CreateBatchUseCase,
     private readonly deleteBatchUseCase: DeleteBatchUseCase,
     private readonly getBatchPageUseCase: GetBatchPageUseCase,
+    private readonly getBatchSummaryUseCase: GetBatchSummaryUseCase,
     private readonly getAllBatchUseCase: GetAllBatchUseCase,
     private readonly getOneBatchUseCase: GetOneBatchUseCase,
     private readonly logger: CustomLogger
@@ -84,6 +87,21 @@ export class BatchController {
   @Get('page')
   async getPage(@Query() query: BatchPageQueryDto) {
     return this.getBatchPageUseCase.execute(query)
+  }
+
+  @ApiOperation({
+    summary:
+      'List all batches without their pieces (totals aggregated in the database)',
+    operationId: 'getBatchesSummary'
+  })
+  @ApiResponse({ status: 200, type: [BatchSummaryDto] })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ReadBatchPolicy())
+  @HttpCode(200)
+  @Get('summary')
+  async getSummary() {
+    return this.getBatchSummaryUseCase.execute()
   }
 
   @ApiOperation({ summary: 'Get a specific batch', operationId: 'getOneBatch' })

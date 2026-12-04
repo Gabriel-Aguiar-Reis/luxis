@@ -4,7 +4,7 @@ import { useMemo } from 'react'
 import { PackagePlus, Pencil, Phone, Store, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { Supplier } from '@/lib/api-types'
-import type { GetAllBatchesResponse } from '@/hooks/use-batches'
+import type { BatchSummary } from '@/hooks/use-batches'
 import { formatBrPhone } from '@/lib/format-phone'
 import { useFormatters } from '@/lib/use-formatters'
 import { useRouter } from '@/lib/i18n/navigation'
@@ -35,12 +35,12 @@ export type SupplierRow = Supplier & {
   itemCount: number
   totalCost: number
   lastArrival: string | null
-  batches: GetAllBatchesResponse
+  batches: BatchSummary[]
 }
 
 type SuppliersTableProps = {
   suppliers: Supplier[]
-  batches: GetAllBatchesResponse
+  batches: BatchSummary[]
   isLoading?: boolean
   emptyState?: React.ReactNode
   onEdit?: (supplier: Supplier) => void
@@ -73,7 +73,7 @@ export function SuppliersTable({
           batchCount: own.length,
           itemCount: own.reduce((acc, batch) => acc + batch.totalItems, 0),
           totalCost: own.reduce(
-            (acc, batch) => acc + Number(batch.totalCost.value),
+            (acc, batch) => acc + Number(batch.totalCost),
             0
           ),
           lastArrival: own[0]?.arrivalDate ?? null,
@@ -301,10 +301,10 @@ export function SuppliersTable({
                       key={batch.id}
                       title={f.date(batch.arrivalDate)}
                       subtitle={t('modelsInBatch', {
-                        count: new Set(batch.items.map((i) => i.modelId)).size
+                        count: batch.modelCount
                       })}
                       quantity={batch.totalItems}
-                      value={f.currency(batch.totalCost.value)}
+                      value={f.currency(batch.totalCost)}
                     />
                   ))}
                 </DetailList>

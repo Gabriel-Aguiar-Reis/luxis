@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo } from 'react'
-import { useGetAllBatches } from '@/api/batches/batches'
 import { useGetAllCustomers } from '@/api/customers/customers'
 import { useGetAllProductModels } from '@/api/product-models/product-models'
 import { useGetAllProducts } from '@/api/products/products'
@@ -17,6 +16,7 @@ import {
   deriveNotifications,
   STALE_DAYS
 } from '@/components/dashboard/attention'
+import { useBatchesSummary } from '@/hooks/use-batches'
 import { useProductsSummary } from '@/hooks/use-products'
 import { useGetPasswordResetRequests } from '@/hooks/use-password-reset-requests'
 import { useGetReturns } from '@/hooks/use-returns'
@@ -117,13 +117,7 @@ export function useAttention(area: AttentionArea, options: Options = {}) {
       enabled: extended && isAdminArea
     }
   })
-  const batches = useGetAllBatches({
-    query: {
-      queryKey: queryKeys.batches.all(),
-      staleTime: STALE_TIME,
-      enabled: extended && isAdminArea
-    }
-  })
+  const batches = useBatchesSummary(extended && isAdminArea)
 
   const { userId, canApproveUsers, canSeePasswordResets, canAct } = ctx
   const salesData = sales.data
@@ -163,7 +157,7 @@ export function useAttention(area: AttentionArea, options: Options = {}) {
       customers: unwrapResponse<unknown[]>(customersData),
       suppliers: unwrapResponse<unknown[]>(suppliersData),
       models: unwrapResponse<unknown[]>(modelsData),
-      batches: unwrapResponse<unknown[]>(batchesData)
+      batches: batchesData
     }
     const context: AttentionContext = {
       area,

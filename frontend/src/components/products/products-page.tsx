@@ -13,7 +13,7 @@ import { type UpdateProductDto, useChangeProduct } from '@/hooks/use-products'
 import { useGetCategories } from '@/hooks/use-categories'
 import { useGetModels } from '@/hooks/use-product-models'
 import { useGetSuppliers } from '@/hooks/use-suppliers'
-import { useGetBatches } from '@/hooks/use-batches'
+import { useBatchesSummary } from '@/hooks/use-batches'
 import { useGetShipments } from '@/hooks/use-shipments'
 import { useGetTransfers } from '@/hooks/use-transfers'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -42,7 +42,7 @@ function AdminProducts({
   onEdit,
   ...props
 }: SharedProps & { onEdit?: (product: Product) => void }) {
-  const { data: batches, isLoading: isLoadingBatches } = useGetBatches()
+  const { data: batches, isLoading: isLoadingBatches } = useBatchesSummary()
   const { data: suppliers } = useGetSuppliers()
   const supplierList = useMemo(
     () => (suppliers ?? []).map((s) => ({ id: s.id, name: s.name.value })),

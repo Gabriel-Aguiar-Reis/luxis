@@ -171,6 +171,42 @@
         ]
       }
     },
+    "/batches/summary": {
+      "get": {
+        "operationId": "getBatchesSummary",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BatchSummaryDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List all batches without their pieces (totals aggregated in the database)",
+        "tags": [
+          "Batches"
+        ]
+      }
+    },
     "/batches/{id}": {
       "get": {
         "operationId": "getOneBatch",
@@ -7840,6 +7876,45 @@
           "total",
           "page",
           "limit"
+        ]
+      },
+      "BatchSummaryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "arrivalDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "supplierId": {
+            "type": "string"
+          },
+          "supplierName": {
+            "type": "string"
+          },
+          "totalItems": {
+            "type": "number",
+            "description": "Peças do lote."
+          },
+          "totalCost": {
+            "type": "string",
+            "example": "1224.00"
+          },
+          "modelCount": {
+            "type": "number",
+            "description": "Modelos distintos no lote."
+          }
+        },
+        "required": [
+          "id",
+          "arrivalDate",
+          "supplierId",
+          "supplierName",
+          "totalItems",
+          "totalCost",
+          "modelCount"
         ]
       },
       "ProductEntryDto": {

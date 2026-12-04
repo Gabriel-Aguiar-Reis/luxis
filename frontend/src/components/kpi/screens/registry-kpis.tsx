@@ -22,7 +22,7 @@ import {
 import { KpiChart, KpiList, KpiStat } from '@/components/kpi/kpi'
 import { KpiStrip } from '@/components/kpi/kpi-strip'
 import { useKpiFormat, useNow } from '@/components/kpi/use-kpi-format'
-import { useGetBatches } from '@/hooks/use-batches'
+import { useBatchesSummary } from '@/hooks/use-batches'
 import { useGetCategories } from '@/hooks/use-categories'
 import { useGetCustomers } from '@/hooks/use-customers'
 import { useGetModels } from '@/hooks/use-product-models'
@@ -178,7 +178,7 @@ export function SuppliersKpis() {
   const f = useKpiFormat()
   const now = useNow()
   const suppliers = useGetSuppliers()
-  const batches = useGetBatches()
+  const batches = useBatchesSummary()
   const isLoading = suppliers.isLoading || batches.isLoading
   const m = useMemo(
     () => suppliersMetrics(suppliers.data ?? [], batches.data ?? [], now),
