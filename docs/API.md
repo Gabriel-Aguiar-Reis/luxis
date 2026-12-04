@@ -71,6 +71,7 @@ Os valores em R$ chegam como string com 2 casas decimais (`"230.50"`):
 - `POST /ownership-transfers` recebe `productIds[]` (e `correctsId` opcional para corrigir uma transferencia concluida: origem/destino invertidos e pecas ja transferidas). `POST /returns` recebe `productIds[]`.
 - `PATCH /ownership-transfers/{id}/items` e `PATCH /returns/{id}/items`: `{ decisions: [{ productId, status: ACCEPTED|REJECTED|CANCELLED, reason? }] }`. Admin aceita/recusa/cancela; quem criou so cancela; quem recebe a transferencia so recusa. Tudo ou nada.
 - `PATCH /ownership-transfers/{id}/cancel` e `PATCH /returns/{id}/cancel`: cancela as pecas em aberto (admin ou criadora).
+- Contestacao de devolucao feita (`RETURNED`): `POST /returns/{id}/contestations` (`{ reason }`, so a revendedora da devolucao, uma em aberto por vez), `GET /returns/contestations?status=OPEN|RESOLVED` (equipe ve todas; revendedora as proprias) e `PATCH /returns/contestations/{id}/resolve` (`{ note? }`, so admin). Nao mexe em estoque nem na devolucao original; a correcao segue pelo romaneio.
 - `PATCH /ownership-transfers/{id}/status` e `PATCH /returns/{id}/status` (admin): `APPROVED` aceita as pendentes, `REJECTED`/`CANCELLED` encerram as abertas, `FINISHED`/`RETURNED` executa (move so as aceitas). Demais valores: 400. O antigo `PATCH /{id}` de edicao foi removido.
 
 Consulte o Swagger para parametros, respostas e autorizacao de cada operacao. O arquivo `backend/openapi.json` deve ser atualizado junto com mudancas publicas na API.

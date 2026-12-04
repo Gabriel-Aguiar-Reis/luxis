@@ -5,7 +5,14 @@ import { useServerPage } from '@/hooks/use-server-page'
 import { useResellerOptions } from '@/hooks/use-users'
 import { useReturnsPage } from '@/hooks/use-returns'
 import { RETURN_STATUSES, toReturnsPageParams } from '@/lib/page-params'
-import { Ban, CheckCircle2, PackageCheck, Trash2, Undo2 } from 'lucide-react'
+import {
+  Ban,
+  CheckCircle2,
+  MessageSquareWarning,
+  PackageCheck,
+  Trash2,
+  Undo2
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type {
   GetAllReturnsResponse,
@@ -65,6 +72,7 @@ type ReturnsTableProps = {
   onDecide?: (ret: GetOneReturnResponse, decision: ItemDecisionInput) => void
   /** Cancela a devolução inteira (revendedora criadora, com confirmação). */
   onCancel?: (ret: GetOneReturnResponse) => void
+  onContest?: (ret: GetOneReturnResponse) => void
   onDelete?: (ret: GetOneReturnResponse) => void
 }
 
@@ -142,6 +150,7 @@ export function ReturnsTable({
   onChangeStatus,
   onDecide,
   onCancel,
+  onContest,
   onDelete
 }: ReturnsTableProps) {
   const {
@@ -366,6 +375,14 @@ export function ReturnsTable({
           isAdmin && onChangeStatus
             ? onChangeStatus(row, 'CANCELLED')
             : onCancel?.(row)
+      })
+    }
+    if (onContest && isOwner(row) && row.status === 'RETURNED') {
+      actions.push({
+        id: 'contest',
+        label: t('contest'),
+        icon: MessageSquareWarning,
+        onSelect: () => onContest(row)
       })
     }
     if (onDelete) {

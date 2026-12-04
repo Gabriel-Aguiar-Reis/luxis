@@ -6871,8 +6871,8 @@ export interface operations {
     };
     getReturnContestations: {
         parameters: {
-            query: {
-                status: string;
+            query?: {
+                status?: "OPEN" | "RESOLVED";
             };
             header?: never;
             path?: never;

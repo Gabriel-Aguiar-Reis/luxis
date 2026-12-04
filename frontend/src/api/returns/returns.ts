@@ -452,7 +452,7 @@ export type getReturnContestationsResponseSuccess = (getReturnContestationsRespo
 
 export type getReturnContestationsResponse = (getReturnContestationsResponseSuccess)
 
-export const getGetReturnContestationsUrl = (params: GetReturnContestationsParams,) => {
+export const getGetReturnContestationsUrl = (params?: GetReturnContestationsParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -470,7 +470,7 @@ export const getGetReturnContestationsUrl = (params: GetReturnContestationsParam
 /**
  * @summary List return contestations (admin sees all; reseller sees her own)
  */
-export const getReturnContestations = async (params: GetReturnContestationsParams, options?: Parameters<typeof customInstance>[1]): Promise<getReturnContestationsResponse> => {
+export const getReturnContestations = async (params?: GetReturnContestationsParams, options?: Parameters<typeof customInstance>[1]): Promise<getReturnContestationsResponse> => {
 
   return customInstance<getReturnContestationsResponse>(getGetReturnContestationsUrl(params),
   {
@@ -492,7 +492,7 @@ export const getGetReturnContestationsQueryKey = (params?: GetReturnContestation
     }
 
 
-export const getGetReturnContestationsQueryOptions = <TData = Awaited<ReturnType<typeof getReturnContestations>>, TError = ErrorType<unknown>>(params: GetReturnContestationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnContestations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+export const getGetReturnContestationsQueryOptions = <TData = Awaited<ReturnType<typeof getReturnContestations>>, TError = ErrorType<unknown>>(params?: GetReturnContestationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnContestations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -515,7 +515,7 @@ export type GetReturnContestationsQueryError = ErrorType<unknown>
 
 
 export function useGetReturnContestations<TData = Awaited<ReturnType<typeof getReturnContestations>>, TError = ErrorType<unknown>>(
- params: GetReturnContestationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnContestations>>, TError, TData>> & Pick<
+ params: undefined |  GetReturnContestationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnContestations>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getReturnContestations>>,
           TError,
@@ -525,7 +525,7 @@ export function useGetReturnContestations<TData = Awaited<ReturnType<typeof getR
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetReturnContestations<TData = Awaited<ReturnType<typeof getReturnContestations>>, TError = ErrorType<unknown>>(
- params: GetReturnContestationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnContestations>>, TError, TData>> & Pick<
+ params?: GetReturnContestationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnContestations>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getReturnContestations>>,
           TError,
@@ -535,7 +535,7 @@ export function useGetReturnContestations<TData = Awaited<ReturnType<typeof getR
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetReturnContestations<TData = Awaited<ReturnType<typeof getReturnContestations>>, TError = ErrorType<unknown>>(
- params: GetReturnContestationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnContestations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetReturnContestationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnContestations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -543,7 +543,7 @@ export function useGetReturnContestations<TData = Awaited<ReturnType<typeof getR
  */
 
 export function useGetReturnContestations<TData = Awaited<ReturnType<typeof getReturnContestations>>, TError = ErrorType<unknown>>(
- params: GetReturnContestationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnContestations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ params?: GetReturnContestationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getReturnContestations>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 

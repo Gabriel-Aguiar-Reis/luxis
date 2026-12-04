@@ -45,6 +45,7 @@ import {
   ApiBody,
   ApiResponse,
   ApiParam,
+  ApiQuery,
   ApiTags,
   ApiBearerAuth
 } from '@nestjs/swagger'
@@ -145,6 +146,7 @@ export class ReturnController {
       'List return contestations (admin sees all; reseller sees her own)',
     operationId: 'getReturnContestations'
   })
+  @ApiQuery({ name: 'status', required: false, enum: ['OPEN', 'RESOLVED'] })
   @ApiResponse({ status: 200, type: [ReturnContestationDto] })
   @CheckPolicies(new ReadReturnPolicy())
   @HttpCode(200)

@@ -60,6 +60,7 @@ export * from './getProductsPageParams';
 export * from './getProductsPageStatusItem';
 export * from './getProductsWithResellersParams';
 export * from './getReturnContestationsParams';
+export * from './getReturnContestationsStatus';
 export * from './getReturnsByReseller200';
 export * from './getReturnsByResellerParams';
 export * from './getReturnsInPeriodParams';

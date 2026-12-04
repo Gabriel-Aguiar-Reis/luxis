@@ -1,6 +1,6 @@
-# Transferências e devoluções por item — design (implementado, exceto contestação de devolução)
+# Transferências e devoluções por item — design (implementado)
 
-> **Status:** aprovado e implementado (banco, backend, telas, `docs/API.md`). Pendente: contestação de devolução (passo 5) e mock server (KPIs de devolução já contam só peças vivas).
+> **Status:** aprovado e implementado (banco, backend, telas, `docs/API.md`). Contestação de devolução (passo 5) implementada; KPIs de devolução e transferência ignoram registros/peças recusados ou cancelados; mock server atualizado.
 
 ## Problema
 Hoje uma **transferência** move **uma** peça e uma **devolução** tem **um único status** para todas as peças. Na vida real a revendedora combina várias peças numa conversa só, a administradora pode barrar algumas e liberar outras, e a recebedora pode dizer "essa não era a combinada". Além disso, depois de recebida, a pessoa pode perceber um engano e precisa conseguir corrigir sem apagar o histórico.

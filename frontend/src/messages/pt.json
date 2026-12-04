@@ -806,14 +806,16 @@
     "cancelAll": "Cancelar devolução",
     "doneLabel": "Devolvida",
     "decisionsHint": "Cada peça tem a própria decisão. Peça recusada ou cancelada não volta: registre uma nova devolução com a peça certa.",
-    "pendingPieces": "Decida todas as peças para poder concluir."
+    "pendingPieces": "Decida todas as peças para poder concluir.",
+    "contest": "Contestar devolução"
   },
   "ReturnsPage": {
     "title": "Devoluções",
     "newReturn": "Nova devolução",
     "emptyTitle": "Nenhuma devolução encontrada!",
     "emptyDescription": "Não há devoluções registradas no sistema.",
-    "description": "Devolução é a revendedora devolvendo peças para a loja."
+    "description": "Devolução é a revendedora devolvendo peças para a loja.",
+    "contestations": "{count, plural, =0 {Contestações} other {Contestações ({count})}}"
   },
   "ReturnsDeleteDialog": {
     "title": "Excluir devolução",
@@ -1007,7 +1009,11 @@
       "decideSuccess": "Decisão registrada!",
       "decideError": "Falha ao registrar a decisão: {message}",
       "cancelSuccess": "Devolução cancelada!",
-      "cancelError": "Falha ao cancelar a devolução: {message}"
+      "cancelError": "Falha ao cancelar a devolução: {message}",
+      "contestSuccess": "Contestação enviada",
+      "contestError": "Não foi possível enviar a contestação: {message}",
+      "resolveSuccess": "Contestação resolvida",
+      "resolveError": "Não foi possível resolver a contestação: {message}"
     },
     "settings": {
       "userIdUnavailable": "ID do usuário não está disponível",
@@ -3512,5 +3518,28 @@
         "confirm": "Cancelar peça"
       }
     }
+  },
+  "ReturnContest": {
+    "title": "Contestar devolução #{code}",
+    "description": "Conte em poucas palavras o que está errado. A administradora vai analisar e responder.",
+    "placeholder": "Ex.: voltou uma peça que eu não tinha devolvido",
+    "back": "Voltar",
+    "send": "Enviar contestação"
+  },
+  "ReturnContestations": {
+    "title": "Contestações de devolução",
+    "descriptionAdmin": "Devoluções feitas que a revendedora contestou. Resolva depois de conferir.",
+    "descriptionReseller": "Acompanhe as contestações que você enviou.",
+    "empty": "Nenhuma contestação por aqui.",
+    "return": "Devolução",
+    "status": {
+      "OPEN": "Em aberto",
+      "RESOLVED": "Resolvida"
+    },
+    "note": "Resposta: {note}",
+    "notePlaceholder": "Resposta para a revendedora (opcional)",
+    "back": "Voltar",
+    "resolve": "Resolver",
+    "confirmResolve": "Marcar como resolvida"
   }
 }

@@ -5,7 +5,8 @@
  * System API for Luxis
  * OpenAPI spec version: 1.0
  */
+import type { GetReturnContestationsStatus } from './getReturnContestationsStatus';
 
 export type GetReturnContestationsParams = {
-status: string;
+status?: GetReturnContestationsStatus;
 };

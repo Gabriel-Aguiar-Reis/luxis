@@ -806,14 +806,16 @@
     "cancelAll": "Cancel return",
     "doneLabel": "Returned",
     "decisionsHint": "Each piece has its own decision. A rejected or cancelled piece does not come back: register a new return with the right piece.",
-    "pendingPieces": "Decide every piece before completing."
+    "pendingPieces": "Decide every piece before completing.",
+    "contest": "Contest return"
   },
   "ReturnsPage": {
     "title": "Returns",
     "newReturn": "New return",
     "emptyTitle": "No returns found!",
     "emptyDescription": "There are no returns registered in the system.",
-    "description": "A return is the reseller sending pieces back to the store."
+    "description": "A return is the reseller sending pieces back to the store.",
+    "contestations": "{count, plural, =0 {Contestations} other {Contestations ({count})}}"
   },
   "ReturnsDeleteDialog": {
     "title": "Delete return",
@@ -1007,7 +1009,11 @@
       "decideSuccess": "Decision saved!",
       "decideError": "Failed to save the decision: {message}",
       "cancelSuccess": "Return cancelled!",
-      "cancelError": "Failed to cancel the return: {message}"
+      "cancelError": "Failed to cancel the return: {message}",
+      "contestSuccess": "Contestation sent",
+      "contestError": "Could not send the contestation: {message}",
+      "resolveSuccess": "Contestation resolved",
+      "resolveError": "Could not resolve the contestation: {message}"
     },
     "settings": {
       "userIdUnavailable": "User ID is not available",
@@ -3507,5 +3513,28 @@
         "confirm": "Cancel piece"
       }
     }
+  },
+  "ReturnContest": {
+    "title": "Contest return #{code}",
+    "description": "Tell us briefly what is wrong. The administrator will review and reply.",
+    "placeholder": "E.g. a piece came back that I had not returned",
+    "back": "Back",
+    "send": "Send contestation"
+  },
+  "ReturnContestations": {
+    "title": "Return contestations",
+    "descriptionAdmin": "Finished returns that the reseller contested. Resolve after checking.",
+    "descriptionReseller": "Follow the contestations you sent.",
+    "empty": "No contestations here.",
+    "return": "Return",
+    "status": {
+      "OPEN": "Open",
+      "RESOLVED": "Resolved"
+    },
+    "note": "Reply: {note}",
+    "notePlaceholder": "Reply to the reseller (optional)",
+    "back": "Back",
+    "resolve": "Resolve",
+    "confirmResolve": "Mark as resolved"
   }
 }

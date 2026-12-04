@@ -5,10 +5,14 @@ import {
   useDeleteReturn as useDeleteReturnRaw,
   useDecideReturnItems as useDecideReturnItemsRaw,
   useCancelReturn as useCancelReturnRaw,
+  useGetReturnContestations as useGetReturnContestationsRaw,
+  useCreateReturnContestation as useCreateReturnContestationRaw,
+  useResolveReturnContestation as useResolveReturnContestationRaw,
   useUpdateReturnStatus as useUpdateReturnStatusRaw
 } from '@/api/returns/returns'
 import type {
   GetReturnsPageParams,
+  ReturnContestationDto,
   ReturnPageResponseDto,
   GetAllReturnDto,
   CreateReturnDto as OrvalCreateReturnDto,
@@ -199,5 +203,71 @@ export function useUpdateReturnStatus(queryClient: QueryClient) {
       mutation.mutate({ id, data: dto }),
     mutateAsync: ({ id, dto }: { id: string; dto: UpdateReturnStatusDto }) =>
       mutation.mutateAsync({ id, data: dto })
+  }
+}
+
+/** Contestações de devolução feita: a equipe vê todas, a revendedora as próprias. */
+export function useReturnContestations(enabled = true) {
+  const result = useGetReturnContestationsRaw(
+    {},
+    {
+      query: {
+        enabled,
+        queryKey: [...queryKeys.returns.all(), 'contestations'],
+        staleTime: 30 * 1000
+      }
+    }
+  )
+  return {
+    ...result,
+    data: unwrapResponse<ReturnContestationDto[]>(result.data)
+  }
+}
+
+export function useCreateReturnContestation(queryClient: QueryClient) {
+  const t = useTranslations('HookFeedback.returns')
+  const mutation = useCreateReturnContestationRaw({
+    mutation: {
+      onSuccess: async () => {
+        toast.success(t('contestSuccess'))
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.returns.all()
+        })
+      },
+      onError: (e: Error) => {
+        toast.error(
+          t('contestError', { message: e.message || t('unexpectedError') })
+        )
+      }
+    }
+  })
+  return {
+    ...mutation,
+    mutate: (id: string, reason: string) =>
+      mutation.mutate({ id, data: { reason } })
+  }
+}
+
+export function useResolveReturnContestation(queryClient: QueryClient) {
+  const t = useTranslations('HookFeedback.returns')
+  const mutation = useResolveReturnContestationRaw({
+    mutation: {
+      onSuccess: async () => {
+        toast.success(t('resolveSuccess'))
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.returns.all()
+        })
+      },
+      onError: (e: Error) => {
+        toast.error(
+          t('resolveError', { message: e.message || t('unexpectedError') })
+        )
+      }
+    }
+  })
+  return {
+    ...mutation,
+    mutate: (id: string, note?: string) =>
+      mutation.mutate({ id, data: { note: note?.trim() || undefined } })
   }
 }

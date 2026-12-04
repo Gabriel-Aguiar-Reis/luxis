@@ -11,10 +11,13 @@ import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interfa
 const RET = '11111111-1111-4111-8111-111111111111' as never
 const CON = '22222222-2222-4222-8222-222222222222' as never
 
-const reseller = { id: 'res-1', role: Role.RESELLER } as UserPayload
-const other = { id: 'res-2', role: Role.RESELLER } as UserPayload
-const admin = { id: 'adm-1', role: Role.ADMIN } as UserPayload
-const assistant = { id: 'ast-1', role: Role.ASSISTANT } as UserPayload
+const reseller = { id: 'res-1', role: Role.RESELLER } as unknown as UserPayload
+const other = { id: 'res-2', role: Role.RESELLER } as unknown as UserPayload
+const admin = { id: 'adm-1', role: Role.ADMIN } as unknown as UserPayload
+const assistant = {
+  id: 'ast-1',
+  role: Role.ASSISTANT
+} as unknown as UserPayload
 
 function setup(opts?: {
   returnRow?: object | null
@@ -171,7 +174,10 @@ describe('ReturnContestationsService', () => {
     it('perfil sem papel não lista', async () => {
       const { service } = setup()
       await expect(
-        service.list({ id: 'x', role: Role.UNASSIGNED } as UserPayload)
+        service.list({
+          id: 'x',
+          role: Role.UNASSIGNED
+        } as unknown as UserPayload)
       ).rejects.toBeInstanceOf(ForbiddenException)
     })
   })

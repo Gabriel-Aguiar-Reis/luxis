@@ -1,13 +1,15 @@
 'use client'
 
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
+import { MessageSquareWarning, Plus } from 'lucide-react'
 import {
   GetOneReturnResponse,
   useCancelReturn,
   useCreateReturn,
   useDecideReturnItems,
+  useCreateReturnContestation,
   useDeleteReturn,
+  useReturnContestations,
   useUpdateReturnStatus
 } from '@/hooks/use-returns'
 import { useQueryClient } from '@tanstack/react-query'
@@ -15,6 +17,8 @@ import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ReturnsTable } from '@/components/returns/returns-table'
 import { ReturnDeleteDialog } from '@/components/returns/return-delete-dialog'
+import { ReturnContestDialog } from '@/components/returns/return-contest-dialog'
+import { ReturnContestationsDialog } from '@/components/returns/return-contestations-dialog'
 import { ReturnCreateDialog } from '@/components/returns/return-create-dialog'
 import { StatusChangeConfirmDialog } from '@/components/common/status-change-confirm-dialog'
 import type { ReturnStatus } from '@/lib/api-types'
@@ -33,6 +37,10 @@ export function ReturnsPage() {
   const tStatuses = useTranslations('ReturnsTable.statuses')
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
+  const [isContestationsOpen, setIsContestationsOpen] = useState(false)
+  const [contesting, setContesting] = useState<GetOneReturnResponse | null>(
+    null
+  )
   const [selectedReturn, setSelectedReturn] =
     useState<GetOneReturnResponse | null>(null)
   const [pendingStatusChange, setPendingStatusChange] = useState<{
@@ -50,6 +58,8 @@ export function ReturnsPage() {
   const { mutate: updateReturnStatus } = useUpdateReturnStatus(queryClient)
   const { mutate: deleteReturn } = useDeleteReturn(queryClient)
   const { mutate: createReturn } = useCreateReturn(queryClient)
+  const { mutate: contest, isPending: isContesting } =
+    useCreateReturnContestation(queryClient)
 
   // Permissões espelham as regras do backend: a administradora decide e conclui;
   // a revendedora cria e cancela peças ou a devolução que pediu.
@@ -59,6 +69,11 @@ export function ReturnsPage() {
   const isReseller = role === 'RESELLER'
 
   const pendingStatus = pendingStatusChange?.status
+
+  const { data: contestations } = useReturnContestations(isAdmin || isReseller)
+  const openContestations = (contestations ?? []).filter(
+    (item) => item.status === 'OPEN'
+  ).length
 
   useCreateIntent(canCreate ? () => setIsCreateDialogOpen(true) : undefined)
 
@@ -71,7 +86,21 @@ export function ReturnsPage() {
 
   return (
     <>
-      <HeaderActions>{createButton}</HeaderActions>
+      <HeaderActions>
+        {isAdmin || isReseller ? (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setIsContestationsOpen(true)}
+          >
+            <MessageSquareWarning />
+            <span className="hidden sm:inline">
+              {t('contestations', { count: openContestations })}
+            </span>
+          </Button>
+        ) : null}
+        {createButton}
+      </HeaderActions>
 
       <ReturnsKpis />
       <KpiStripBody>
@@ -107,6 +136,7 @@ export function ReturnsPage() {
             onDecide={(ret, decision) =>
               decideItems({ id: ret.id, dto: { decisions: [decision] } })
             }
+            onContest={isReseller ? (ret) => setContesting(ret) : undefined}
             onDelete={
               canDelete
                 ? (ret) => {
@@ -145,6 +175,18 @@ export function ReturnsPage() {
           deleteReturn(id)
         }}
         ret={selectedReturn}
+      />
+      <ReturnContestDialog
+        isOpen={contesting !== null}
+        code={contesting?.id.slice(0, 8) ?? ''}
+        busy={isContesting}
+        onClose={() => setContesting(null)}
+        onSubmit={(reason) => contesting && contest(contesting.id, reason)}
+      />
+      <ReturnContestationsDialog
+        isOpen={isContestationsOpen}
+        isAdmin={isAdmin}
+        onClose={() => setIsContestationsOpen(false)}
       />
       <ReturnCreateDialog
         isOpen={isCreateDialogOpen}
