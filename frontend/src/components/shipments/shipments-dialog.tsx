@@ -1,49 +1,30 @@
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
+import { useEffect, useMemo } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { FieldLabel } from '@/components/ui/field'
-import { Button } from '@/components/ui/button'
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList
-} from '@/components/ui/command'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger
-} from '@/components/ui/popover'
-import { ChevronsUpDown, Square, SquareCheck } from 'lucide-react'
+import { Gem, UserRound } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 import { useGetUsers } from '@/hooks/use-users'
 import { useGetInventoryById } from '@/hooks/use-inventory'
-import * as React from 'react'
-import { useState } from 'react'
-import { GetInventoryByIdProduct } from '@/lib/api-types'
 import {
   GetOneShipmentResponse,
   UpdateShipmentDto
 } from '@/hooks/use-shipments'
-import { useTranslations } from 'next-intl'
+import {
+  FormCombobox,
+  FormField,
+  FormShell,
+  FormSummary,
+  ProductPicker,
+  SelectedProductsList,
+  groupProductsByModel,
+  resellerOptions
+} from '@/components/form'
 
-const shipmentSchema = z.object({
-  resellerId: z.string().trim().min(1, 'Selecione uma revendedora'),
-  productIds: z
-    .array(z.string().trim().min(1))
-    .min(1, 'Selecione ao menos um produto')
-})
-
-type ShipmentFormValues = z.infer<typeof shipmentSchema>
+type ShipmentFormValues = {
+  resellerId: string
+  productIds: string[]
+}
 
 type ShipmentDialogProps = {
   isOpen: boolean
@@ -59,13 +40,16 @@ export function ShipmentDialog({
   shipment
 }: ShipmentDialogProps) {
   const t = useTranslations('ShipmentDialog')
-  const {
-    control,
-    handleSubmit,
-    reset,
-    setValue,
-    formState: { errors, isSubmitting }
-  } = useForm<ShipmentFormValues>({
+  const tCreate = useTranslations('ShipmentCreateDialog')
+  const tPicker = useTranslations('Forms.picker')
+  const shipmentSchema = z.object({
+    resellerId: z.string().trim().min(1, tCreate('validation.reseller')),
+    productIds: z
+      .array(z.string().trim().min(1))
+      .min(1, tCreate('validation.products'))
+  })
+
+  const form = useForm<ShipmentFormValues>({
     resolver: zodResolver(shipmentSchema),
     mode: 'onSubmit',
     reValidateMode: 'onChange',
@@ -74,37 +58,28 @@ export function ShipmentDialog({
       resellerId: shipment?.resellerId || ''
     }
   })
+  const { reset, setValue } = form
 
-  const { data: users } = useGetUsers()
-  const resellers = React.useMemo(
-    () => users?.filter((u: any) => u.role === 'RESELLER') || [],
-    [users]
-  )
+  const { data: users, isLoading: isLoadingUsers } = useGetUsers()
+  const resellers = useMemo(() => resellerOptions(users), [users])
 
-  React.useEffect(() => {
-    if (shipment) {
-      setValue('productIds', shipment.products.map((p) => p.id) || [])
-      setValue('resellerId', shipment.resellerId || '')
-    } else {
-      reset({
-        productIds: [],
-        resellerId: ''
-      })
-    }
-  }, [shipment, setValue, reset])
+  useEffect(() => {
+    reset({
+      productIds: shipment?.products.map((p) => p.id) ?? [],
+      resellerId: shipment?.resellerId ?? ''
+    })
+  }, [shipment, reset])
 
-  const resellerId = useWatch({ control, name: 'resellerId' })
-  const productIds = useWatch({ control, name: 'productIds' }) ?? []
-
-  const [openReseller, setOpenReseller] = useState(false)
-  const [openProducts, setOpenProducts] = useState(false)
-  const [searchResellerValue, setSearchResellerValue] = useState('')
-  const [searchProductValue, setSearchProductValue] = useState('')
+  const [resellerId, productIds = []] = useWatch({
+    control: form.control,
+    name: ['resellerId', 'productIds']
+  })
 
   // Buscar inventário apenas do revendedor selecionado
-  const { data: selectedInventoryData } = useGetInventoryById(resellerId || '')
+  const { data: selectedInventoryData, isLoading: isLoadingInventory } =
+    useGetInventoryById(resellerId || '')
 
-  const selectedInventory = React.useMemo(() => {
+  const selectedInventory = useMemo(() => {
     if (
       !resellerId ||
       !selectedInventoryData ||
@@ -115,34 +90,19 @@ export function ShipmentDialog({
     return selectedInventoryData
   }, [resellerId, selectedInventoryData])
 
-  const productsWithModel = React.useMemo(() => {
-    if (
-      !selectedInventory ||
-      !selectedInventory.products ||
-      !selectedInventory.productModels
-    )
-      return []
-
-    // Criar um map de modelId -> productModel para facilitar a busca
-    const modelMap = new Map(
-      selectedInventory.productModels.map((model) => [model.id, model])
-    )
-
-    return selectedInventory.products.map((p: GetInventoryByIdProduct) => {
-      const model = modelMap.get(p.modelId)
-      return {
-        id: p.id,
-        label: model?.name?.value || p.id,
-        serialNumber: p.serialNumber.value
-      }
-    })
-  }, [selectedInventory])
+  const groups = useMemo(
+    () =>
+      groupProductsByModel(
+        selectedInventory?.products,
+        selectedInventory?.productModels,
+        tPicker('unknownModel')
+      ),
+    [selectedInventory, tPicker]
+  )
+  const resellerName = resellers.find((r) => r.value === resellerId)?.label
 
   const handleClose = () => {
-    reset({
-      productIds: [],
-      resellerId: ''
-    })
+    reset({ productIds: [], resellerId: '' })
     onClose()
   }
 
@@ -160,185 +120,94 @@ export function ShipmentDialog({
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-150">
-        <form onSubmit={handleSubmit(onSubmit)}>
-          <DialogHeader>
-            <DialogTitle>{t('title')}</DialogTitle>
-            <DialogDescription>{t('description')}</DialogDescription>
-          </DialogHeader>
-
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-1 gap-4">
-              {/* Revendedor */}
-              <div className="space-y-2">
-                <FieldLabel>{t('reseller')}</FieldLabel>
-                <Popover open={openReseller} onOpenChange={setOpenReseller}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={openReseller}
-                      className="w-full justify-between"
-                    >
-                      {resellerId
-                        ? resellers.find((r) => r.id === resellerId)?.name
-                            ?.value || resellerId
-                        : t('selectReseller')}
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-full p-0">
-                    <Command shouldFilter={false}>
-                      <CommandInput
-                        placeholder={t('searchReseller')}
-                        value={searchResellerValue}
-                        onValueChange={setSearchResellerValue}
-                      />
-                      <CommandList>
-                        <CommandEmpty>{t('noResellersFound')}</CommandEmpty>
-                        <CommandGroup>
-                          {resellers
-                            .filter((reseller) => {
-                              if (!searchResellerValue) return true
-                              const name =
-                                `${reseller.name?.value || ''} ${reseller.surname?.value || ''}`.toLowerCase()
-                              return name.includes(
-                                searchResellerValue.toLowerCase()
-                              )
-                            })
-                            .map((reseller) => (
-                              <CommandItem
-                                className="flex justify-between"
-                                key={reseller.id}
-                                value={reseller.id}
-                                onSelect={(value) => {
-                                  setValue('resellerId', value, {
-                                    shouldValidate: true
-                                  })
-                                  setValue('productIds', [], {
-                                    shouldValidate: true
-                                  })
-                                  setOpenReseller(false)
-                                  setSearchResellerValue('')
-                                }}
-                              >
-                                {`${reseller.name?.value} ${reseller.surname?.value}` ||
-                                  reseller.id}
-                                {resellerId === reseller.id ? (
-                                  <SquareCheck className={'h-4 w-4'} />
-                                ) : (
-                                  <Square className={'h-4 w-4'} />
-                                )}
-                              </CommandItem>
-                            ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-                {errors.resellerId && (
-                  <p className="text-destructive text-sm">
-                    {errors.resellerId.message}
-                  </p>
-                )}
-              </div>
-              {/* Produtos */}
-              <div className="space-y-2">
-                <FieldLabel>{t('products')}</FieldLabel>
-                <Popover open={openProducts} onOpenChange={setOpenProducts}>
-                  <PopoverTrigger asChild>
-                    <Button
-                      variant="outline"
-                      role="combobox"
-                      aria-expanded={openProducts}
-                      className="w-full justify-between"
-                      disabled={!resellerId || productsWithModel.length === 0}
-                    >
-                      {productIds && productIds.length > 0
-                        ? t('selectedProductsCount', {
-                            count: productIds.length
-                          })
-                        : t('selectProducts')}
-                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="w-full p-0">
-                    <Command shouldFilter={false}>
-                      <CommandInput
-                        placeholder={t('searchProduct')}
-                        value={searchProductValue}
-                        onValueChange={setSearchProductValue}
-                      />
-                      <CommandList>
-                        <CommandEmpty>{t('noProductsFound')}</CommandEmpty>
-                        <CommandGroup>
-                          {productsWithModel
-                            .filter((product) => {
-                              if (!searchProductValue) return true
-                              const label =
-                                `${product.serialNumber} - ${product.label}`.toLowerCase()
-                              return label.includes(
-                                searchProductValue.toLowerCase()
-                              )
-                            })
-                            .map((product) => (
-                              <CommandItem
-                                key={product.id}
-                                value={product.id}
-                                className="flex justify-between"
-                                onSelect={() => {
-                                  const current = productIds
-                                  if (current.includes(product.id)) {
-                                    setValue(
-                                      'productIds',
-                                      current.filter(
-                                        (id: string) => id !== product.id
-                                      ),
-                                      { shouldValidate: true }
-                                    )
-                                  } else {
-                                    setValue(
-                                      'productIds',
-                                      [...current, product.id],
-                                      { shouldValidate: true }
-                                    )
-                                  }
-                                }}
-                              >
-                                {`${product.serialNumber} - ${product.label}`}
-                                {productIds &&
-                                productIds.includes(product.id) ? (
-                                  <SquareCheck className={'h-4 w-4'} />
-                                ) : (
-                                  <Square className={'h-4 w-4'} />
-                                )}
-                              </CommandItem>
-                            ))}
-                        </CommandGroup>
-                      </CommandList>
-                    </Command>
-                  </PopoverContent>
-                </Popover>
-                {errors.productIds && (
-                  <p className="text-destructive text-sm">
-                    {errors.productIds.message}
-                  </p>
-                )}
-              </div>
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={handleClose}>
-              {t('cancel')}
-            </Button>
-            <Button type="submit" loading={isSubmitting}>
-              {t('saveChanges')}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <FormShell
+      variant="sheet"
+      open={isOpen}
+      onClose={handleClose}
+      form={form}
+      onSubmit={onSubmit}
+      title={t('title')}
+      description={t('description')}
+      submitLabel={t('saveChanges')}
+      cancelLabel={t('cancel')}
+      sections={[
+        {
+          id: 'reseller',
+          title: tCreate('sections.reseller'),
+          stepLabel: t('reseller'),
+          icon: UserRound,
+          fields: ['resellerId'],
+          content: (
+            <FormField
+              control={form.control}
+              name="resellerId"
+              label={t('reseller')}
+              required
+              render={({ field }) => (
+                <FormCombobox
+                  {...field}
+                  onChange={(value) => {
+                    field.onChange(value)
+                    setValue('productIds', [], { shouldValidate: false })
+                  }}
+                  icon={UserRound}
+                  options={resellers}
+                  loading={isLoadingUsers}
+                  placeholder={t('selectReseller')}
+                  searchPlaceholder={t('searchReseller')}
+                  emptyText={t('noResellersFound')}
+                />
+              )}
+            />
+          ),
+          summary: (
+            <FormSummary
+              items={[{ label: t('reseller'), value: resellerName }]}
+            />
+          )
+        },
+        {
+          id: 'products',
+          title: tCreate('sections.products'),
+          stepLabel: t('products'),
+          icon: Gem,
+          fields: ['productIds'],
+          content: (
+            <FormField
+              control={form.control}
+              name="productIds"
+              label={t('products')}
+              required
+              render={({ field }) => (
+                <ProductPicker
+                  {...field}
+                  onChange={(ids) =>
+                    setValue('productIds', ids, {
+                      shouldValidate: true,
+                      shouldDirty: true
+                    })
+                  }
+                  groups={groups}
+                  loading={!!resellerId && isLoadingInventory}
+                  disabled={
+                    !resellerId || (!isLoadingInventory && groups.length === 0)
+                  }
+                  disabledHint={
+                    resellerId ? tPicker('empty') : tCreate('pickResellerFirst')
+                  }
+                  title={tCreate('pickerTitle')}
+                  description={
+                    resellerName
+                      ? tCreate('pickerDescription', { resellerName })
+                      : undefined
+                  }
+                />
+              )}
+            />
+          ),
+          summary: <SelectedProductsList groups={groups} value={productIds} />
+        }
+      ]}
+    />
   )
 }

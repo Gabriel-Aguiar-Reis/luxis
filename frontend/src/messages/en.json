@@ -280,7 +280,12 @@
     "phone": "Phone",
     "phonePlaceholder": "(00) 00000-0000",
     "cancel": "Cancel",
-    "create": "Create customer"
+    "create": "Create customer",
+    "sectionTitle": "Customer details",
+    "validation": {
+      "name": "Name must have at least 2 characters",
+      "phone": "Invalid phone. Use area code + number."
+    }
   },
   "AddProductDialog": {
     "title": "Select products",
@@ -354,7 +359,22 @@
       "selectCustomer": "Select a customer",
       "installmentsGreaterThanZero": "Enter the number of installments (>0)",
       "validInterval": "Enter a valid interval (>=0)"
-    }
+    },
+    "sections": {
+      "customer": "Customer and date",
+      "customerHint": "Who is buying and on which day.",
+      "products": "Pieces in this sale",
+      "productsShort": "Pieces",
+      "productsHint": "Check the pieces leaving stock in this sale.",
+      "payment": "Payment",
+      "paymentShort": "Payment"
+    },
+    "pickerTitle": "Available pieces",
+    "pickerDescription": "Search and check the pieces for this sale. They are grouped by model.",
+    "cashPaymentHint": "Uncheck to split cash or Pix into installments.",
+    "installmentsSummary": "Terms",
+    "installmentsValue": "{count}x, every {days} days",
+    "footerCount": "{count, plural, one {# piece} other {# pieces}}"
   },
   "ProductsTable": {
     "managementTitle": "Product management",
@@ -560,7 +580,20 @@
     "selectProducts": "Select products",
     "selectedProductsCount": "{count} selected product(s)",
     "cancel": "Cancel",
-    "createShipment": "Create shipment"
+    "createShipment": "Create shipment",
+    "sections": {
+      "reseller": "Reseller",
+      "resellerHint": "Who will receive the pieces.",
+      "products": "Shipment pieces",
+      "productsHint": "Pieces in stock going to the reseller."
+    },
+    "pickResellerFirst": "Choose the reseller first.",
+    "pickerTitle": "Pieces in stock",
+    "pickerDescription": "Pieces going to {resellerName}.",
+    "validation": {
+      "reseller": "Select a reseller",
+      "products": "Select at least one product"
+    }
   },
   "ShipmentEditStatusDialog": {
     "title": "Edit shipment status",
@@ -616,7 +649,20 @@
     "noProductsFound": "No products found.",
     "selectedProductsTitle": "Selected:",
     "cancel": "Cancel",
-    "createReturn": "Create return"
+    "createReturn": "Create return",
+    "descriptionReseller": "Choose the pieces from your stock going back to the store.",
+    "sections": {
+      "reseller": "Reseller",
+      "products": "Returned pieces",
+      "productsHint": "Pieces from stock going back to the store."
+    },
+    "pickResellerFirst": "Choose the reseller first.",
+    "pickerTitle": "Pieces in stock",
+    "pickerDescription": "{resellerName}'s stock.",
+    "validation": {
+      "reseller": "Select a reseller",
+      "products": "Select at least one product"
+    }
   },
   "ReturnEditStatusDialog": {
     "title": "Edit return status",
@@ -2177,7 +2223,11 @@
       "CANCELLED": "Transfer cancelled"
     },
     "price": "Price",
-    "pieceRemoved": "Removed piece"
+    "pieceRemoved": "Removed piece",
+    "sectionWho": "Transfer",
+    "editTitle": "Edit transfer",
+    "editDescription": "Edit the details of the selected transfer.",
+    "saveChanges": "Save changes"
   },
   "DataTable": {
     "search": "Search…",
@@ -3097,6 +3147,7 @@
       }
     }
   },
+<<<<<<< HEAD
   "Attention": {
     "signals": {
       "salesOverdue": "{count, plural, one {# with an overdue installment} other {# with overdue installments}}",
@@ -3317,5 +3368,105 @@
   "SidebarResize": {
     "label": "Resize the side menu",
     "hint": "Drag or use the arrow keys. Double-click resets the default size."
+=======
+  "Forms": {
+    "required": "required",
+    "optional": "optional",
+    "cancel": "Cancel",
+    "close": "Close",
+    "back": "Back",
+    "continue": "Continue",
+    "submit": "Save",
+    "edit": "Edit",
+    "editSection": "Edit {section}",
+    "review": "Review",
+    "reviewTitle": "Review before finishing",
+    "reviewDescription": "Check the details. Tap Edit to fix any part.",
+    "steps": "Form steps",
+    "stepOf": "Step {current} of {total}: {label}",
+    "search": "Search...",
+    "noResults": "Nothing found.",
+    "refineSearch": "{count} more result(s). Refine your search.",
+    "selectDate": "Pick a date",
+    "discardTitle": "Discard changes?",
+    "discardDescription": "You filled in data that hasn't been saved. If you leave now, it will be lost.",
+    "keepEditing": "Keep editing",
+    "discard": "Discard",
+    "picker": {
+      "title": "Select pieces",
+      "choose": "Select pieces",
+      "chooseHint": "Search by model, category or serial number",
+      "editSelection": "{count, plural, one {# piece selected} other {# pieces selected}} · change",
+      "searchPlaceholder": "Search model, category or serial…",
+      "filterAll": "All ({count})",
+      "filterSelected": "Selected ({count})",
+      "selectGroup": "Select all pieces of {group}",
+      "available": "{count} available",
+      "units": "{count} pcs",
+      "selectedCount": "{count, plural, =0 {No pieces selected} one {# piece selected} other {# pieces selected}}",
+      "total": "Total",
+      "clear": "Clear",
+      "done": "Done",
+      "close": "Close",
+      "remove": "Remove {label}",
+      "noSerial": "No serial",
+      "empty": "No pieces available.",
+      "noResults": "No pieces match this search.",
+      "unknownModel": "Unknown model"
+    }
+  },
+  "BatchCreateForm": {
+    "title": "Register batch",
+    "description": "Tell which supplier the batch came from and which models arrived.",
+    "submit": "Register batch",
+    "sections": {
+      "arrival": "Supplier and arrival",
+      "arrivalShort": "Arrival",
+      "arrivalHint": "Where the pieces came from and when they arrived.",
+      "models": "Batch models",
+      "modelsShort": "Models",
+      "modelsHint": "Add each model with quantity, cost and sale price."
+    },
+    "supplier": "Supplier",
+    "selectSupplier": "Select supplier",
+    "searchSupplier": "Search supplier...",
+    "noSupplierFound": "No supplier found.",
+    "createSupplier": "Create new supplier",
+    "arrivalDate": "Arrival date",
+    "selectDate": "Pick a date",
+    "addModel": "Add model",
+    "selectModel": "Search and add a model",
+    "searchModel": "Search model...",
+    "noModelFound": "No model found.",
+    "createModel": "Create new model",
+    "alreadyAdded": "Already in the batch · tap to edit",
+    "noEntries": "No models added yet.",
+    "entryLine": "{quantity} pcs · cost {cost} · sale {price}",
+    "editEntry": "Edit {name}",
+    "removeEntry": "Remove {name}",
+    "modelsCount": "Models",
+    "totalUnits": "Pieces",
+    "totalCost": "Total cost",
+    "totalSale": "Sale value",
+    "footerSummary": "{models, plural, one {# model} other {# models}} · {units, plural, one {# piece} other {# pieces}}",
+    "modelDialog": {
+      "addTitle": "Add model to batch",
+      "editTitle": "Edit batch model",
+      "add": "Add",
+      "save": "Save",
+      "quantity": "Quantity",
+      "unit": "pcs",
+      "unitCost": "Unit cost",
+      "salePrice": "Sale price"
+    },
+    "validation": {
+      "supplier": "Supplier is required",
+      "arrivalDate": "Date is required",
+      "quantity": "Quantity is required",
+      "unitCost": "Unit cost is required",
+      "salePrice": "Sale price is required",
+      "entries": "Add at least one model to the batch"
+    }
+>>>>>>> worktree-agent-a1daa2661334f23d0
   }
 }

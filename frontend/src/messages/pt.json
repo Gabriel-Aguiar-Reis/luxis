@@ -280,7 +280,12 @@
     "phone": "Telefone",
     "phonePlaceholder": "(00) 00000-0000",
     "cancel": "Cancelar",
-    "create": "Criar cliente"
+    "create": "Criar cliente",
+    "sectionTitle": "Dados do cliente",
+    "validation": {
+      "name": "Nome deve ter pelo menos 2 caracteres",
+      "phone": "Telefone inválido. Use DDD + número."
+    }
   },
   "AddProductDialog": {
     "title": "Selecionar produtos",
@@ -354,7 +359,22 @@
       "selectCustomer": "Selecione um cliente",
       "installmentsGreaterThanZero": "Informe o número de parcelas (>0)",
       "validInterval": "Informe um intervalo válido (>=0)"
-    }
+    },
+    "sections": {
+      "customer": "Cliente e data",
+      "customerHint": "Quem está comprando e em que dia.",
+      "products": "Peças da venda",
+      "productsShort": "Peças",
+      "productsHint": "Marque as peças que saem do estoque nesta venda.",
+      "payment": "Pagamento",
+      "paymentShort": "Pagamento"
+    },
+    "pickerTitle": "Peças disponíveis",
+    "pickerDescription": "Busque e marque as peças desta venda. Elas ficam agrupadas por modelo.",
+    "cashPaymentHint": "Desmarque para parcelar o dinheiro ou o Pix.",
+    "installmentsSummary": "Condição",
+    "installmentsValue": "{count}x, a cada {days} dias",
+    "footerCount": "{count, plural, one {# peça} other {# peças}}"
   },
   "ProductsTable": {
     "managementTitle": "Gerenciamento de produtos",
@@ -560,7 +580,20 @@
     "selectProducts": "Selecionar produtos",
     "selectedProductsCount": "{count} produto(s) selecionado(s)",
     "cancel": "Cancelar",
-    "createShipment": "Criar romaneio"
+    "createShipment": "Criar romaneio",
+    "sections": {
+      "reseller": "Revendedora",
+      "resellerHint": "Quem vai receber as peças.",
+      "products": "Peças do romaneio",
+      "productsHint": "Peças em estoque que seguem para a revendedora."
+    },
+    "pickResellerFirst": "Escolha a revendedora primeiro.",
+    "pickerTitle": "Peças em estoque",
+    "pickerDescription": "Peças que vão para {resellerName}.",
+    "validation": {
+      "reseller": "Selecione uma revendedora",
+      "products": "Selecione ao menos um produto"
+    }
   },
   "ShipmentEditStatusDialog": {
     "title": "Editar status do romaneio",
@@ -616,7 +649,20 @@
     "noProductsFound": "Nenhum produto encontrado.",
     "selectedProductsTitle": "Selecionados:",
     "cancel": "Cancelar",
-    "createReturn": "Criar devolução"
+    "createReturn": "Criar devolução",
+    "descriptionReseller": "Escolha as peças do seu estoque que voltam para a loja.",
+    "sections": {
+      "reseller": "Revendedora",
+      "products": "Peças devolvidas",
+      "productsHint": "Peças do estoque que voltam para a loja."
+    },
+    "pickResellerFirst": "Escolha a revendedora primeiro.",
+    "pickerTitle": "Peças no estoque",
+    "pickerDescription": "Estoque de {resellerName}.",
+    "validation": {
+      "reseller": "Selecione uma revendedora",
+      "products": "Selecione ao menos um produto"
+    }
   },
   "ReturnEditStatusDialog": {
     "title": "Editar status da devolução",
@@ -2182,7 +2228,11 @@
       "CANCELLED": "Transferência cancelada"
     },
     "price": "Preço",
-    "pieceRemoved": "Peça removida"
+    "pieceRemoved": "Peça removida",
+    "sectionWho": "Transferência",
+    "editTitle": "Editar transferência",
+    "editDescription": "Edite os detalhes da transferência selecionada.",
+    "saveChanges": "Salvar alterações"
   },
   "DataTable": {
     "search": "Buscar…",
@@ -3102,6 +3152,7 @@
       }
     }
   },
+<<<<<<< HEAD
   "Attention": {
     "signals": {
       "salesOverdue": "{count, plural, one {# com parcela atrasada} other {# com parcelas atrasadas}}",
@@ -3322,5 +3373,105 @@
   "SidebarResize": {
     "label": "Redimensionar o menu lateral",
     "hint": "Arraste ou use as setas. Duplo clique volta ao tamanho padrão."
+=======
+  "Forms": {
+    "required": "obrigatório",
+    "optional": "opcional",
+    "cancel": "Cancelar",
+    "close": "Fechar",
+    "back": "Voltar",
+    "continue": "Continuar",
+    "submit": "Salvar",
+    "edit": "Editar",
+    "editSection": "Editar {section}",
+    "review": "Revisão",
+    "reviewTitle": "Revise antes de concluir",
+    "reviewDescription": "Confira os dados. Toque em Editar para corrigir alguma parte.",
+    "steps": "Etapas do formulário",
+    "stepOf": "Etapa {current} de {total}: {label}",
+    "search": "Buscar...",
+    "noResults": "Nada encontrado.",
+    "refineSearch": "Mais {count} resultado(s). Refine a busca.",
+    "selectDate": "Selecionar data",
+    "discardTitle": "Descartar alterações?",
+    "discardDescription": "Você preencheu dados que ainda não foram salvos. Se sair agora, eles serão perdidos.",
+    "keepEditing": "Continuar editando",
+    "discard": "Descartar",
+    "picker": {
+      "title": "Selecionar peças",
+      "choose": "Selecionar peças",
+      "chooseHint": "Busque por modelo, categoria ou número de série",
+      "editSelection": "{count, plural, one {# peça selecionada} other {# peças selecionadas}} · alterar",
+      "searchPlaceholder": "Buscar modelo, categoria ou serial…",
+      "filterAll": "Todas ({count})",
+      "filterSelected": "Selecionadas ({count})",
+      "selectGroup": "Selecionar todas as peças de {group}",
+      "available": "{count, plural, one {# disponível} other {# disponíveis}}",
+      "units": "{count} un",
+      "selectedCount": "{count, plural, =0 {Nenhuma peça selecionada} one {# peça selecionada} other {# peças selecionadas}}",
+      "total": "Total",
+      "clear": "Limpar",
+      "done": "Concluir",
+      "close": "Fechar",
+      "remove": "Remover {label}",
+      "noSerial": "Sem serial",
+      "empty": "Nenhuma peça disponível.",
+      "noResults": "Nenhuma peça encontrada para essa busca.",
+      "unknownModel": "Modelo desconhecido"
+    }
+  },
+  "BatchCreateForm": {
+    "title": "Registrar lote",
+    "description": "Informe de qual fornecedor chegou o lote e quais modelos vieram.",
+    "submit": "Registrar lote",
+    "sections": {
+      "arrival": "Fornecedor e chegada",
+      "arrivalShort": "Chegada",
+      "arrivalHint": "De onde vieram as peças e quando chegaram.",
+      "models": "Modelos do lote",
+      "modelsShort": "Modelos",
+      "modelsHint": "Adicione cada modelo com a quantidade, o custo e o preço de venda."
+    },
+    "supplier": "Fornecedor",
+    "selectSupplier": "Selecionar fornecedor",
+    "searchSupplier": "Buscar fornecedor...",
+    "noSupplierFound": "Nenhum fornecedor encontrado.",
+    "createSupplier": "Criar novo fornecedor",
+    "arrivalDate": "Data de chegada",
+    "selectDate": "Selecionar data",
+    "addModel": "Adicionar modelo",
+    "selectModel": "Buscar e adicionar um modelo",
+    "searchModel": "Buscar modelo...",
+    "noModelFound": "Nenhum modelo encontrado.",
+    "createModel": "Criar novo modelo",
+    "alreadyAdded": "Já está no lote · toque para editar",
+    "noEntries": "Nenhum modelo adicionado ainda.",
+    "entryLine": "{quantity} un · custo {cost} · venda {price}",
+    "editEntry": "Editar {name}",
+    "removeEntry": "Remover {name}",
+    "modelsCount": "Modelos",
+    "totalUnits": "Peças",
+    "totalCost": "Custo total",
+    "totalSale": "Valor de venda",
+    "footerSummary": "{models, plural, one {# modelo} other {# modelos}} · {units, plural, one {# peça} other {# peças}}",
+    "modelDialog": {
+      "addTitle": "Adicionar modelo ao lote",
+      "editTitle": "Editar modelo do lote",
+      "add": "Adicionar",
+      "save": "Salvar",
+      "quantity": "Quantidade",
+      "unit": "un",
+      "unitCost": "Custo unitário",
+      "salePrice": "Preço de venda"
+    },
+    "validation": {
+      "supplier": "Fornecedor obrigatório",
+      "arrivalDate": "Data obrigatória",
+      "quantity": "Quantidade obrigatória",
+      "unitCost": "Custo unitário obrigatório",
+      "salePrice": "Preço de venda obrigatório",
+      "entries": "Adicione pelo menos um modelo ao lote"
+    }
+>>>>>>> worktree-agent-a1daa2661334f23d0
   }
 }
