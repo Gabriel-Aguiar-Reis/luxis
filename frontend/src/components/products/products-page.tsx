@@ -25,6 +25,11 @@ import { Button } from '@/components/ui/button'
 import { useRouter } from '@/lib/i18n/navigation'
 import { can } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
+import {
+  InventoryKpis,
+  ProductsKpis
+} from '@/components/kpi/screens/products-kpis'
+import { KpiStripBody } from '@/components/kpi/kpi-strip'
 
 const EMPTY: never[] = []
 
@@ -163,29 +168,32 @@ export function ProductsPage() {
 
   return (
     <>
-      {isReseller ? (
-        <ProductsTable
-          variant="reseller"
-          {...shared}
-          onSell={
-            can(role, 'create', 'sale')
-              ? () => router.push('/my-space/sales/create')
-              : undefined
-          }
-        />
-      ) : (
-        <AdminProducts
-          {...shared}
-          onEdit={
-            can(role, 'update', 'product')
-              ? (product) => {
-                  setSelectedProduct(product)
-                  setIsDialogOpen(true)
-                }
-              : undefined
-          }
-        />
-      )}
+      {isReseller ? <InventoryKpis /> : <ProductsKpis />}
+      <KpiStripBody>
+        {isReseller ? (
+          <ProductsTable
+            variant="reseller"
+            {...shared}
+            onSell={
+              can(role, 'create', 'sale')
+                ? () => router.push('/my-space/sales/create')
+                : undefined
+            }
+          />
+        ) : (
+          <AdminProducts
+            {...shared}
+            onEdit={
+              can(role, 'update', 'product')
+                ? (product) => {
+                    setSelectedProduct(product)
+                    setIsDialogOpen(true)
+                  }
+                : undefined
+            }
+          />
+        )}
+      </KpiStripBody>
 
       {!isReseller && (
         <ProductDialog

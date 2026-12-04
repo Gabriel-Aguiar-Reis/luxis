@@ -25,6 +25,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import { HeaderActions } from '@/components/layout/page-shell'
+import { UsersKpis } from '@/components/kpi/screens/registry-kpis'
 import { can } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
 
@@ -97,6 +98,7 @@ export function UsersPage() {
         </HeaderActions>
       )}
 
+      {!showPasswords && <UsersKpis />}
       {!canApprove && (
         <p className="bg-muted/50 text-muted-foreground shrink-0 border-b px-4 py-2 text-xs">
           {t('readOnly')}

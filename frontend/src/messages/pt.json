@@ -2433,7 +2433,319 @@
   "Kpi": {
     "moreInfo": "Mais informações",
     "seeMore": "Ver mais",
-    "noData": "Sem dados no período"
+    "noData": "Sem dados no período",
+    "seeLess": "Ver menos",
+    "showStrip": "Mostrar indicadores",
+    "hideStrip": "Ocultar indicadores",
+    "stripLabel": "Indicadores"
+  },
+  "PageKpis": {
+    "common": {
+      "vsPrevious": "{pct} vs mês anterior",
+      "newThisMonth": "Novo neste mês",
+      "sameAsPrevious": "Igual ao mês anterior",
+      "thisMonth": "Neste mês"
+    },
+    "units": {
+      "pieces": "{count, plural, =0 {0 peças} one {# peça} other {# peças}}",
+      "sales": "{count, plural, =0 {0 vendas} one {# venda} other {# vendas}}",
+      "days": "{count, plural, =0 {0 dias} one {# dia} other {# dias}}",
+      "batches": "{count, plural, =0 {0 lotes} one {# lote} other {# lotes}}",
+      "shipments": "{count, plural, =0 {0 romaneios} one {# romaneio} other {# romaneios}}",
+      "transfers": "{count, plural, =0 {0 transferências} one {# transferência} other {# transferências}}",
+      "customers": "{count, plural, =0 {0 clientes} one {# cliente} other {# clientes}}"
+    },
+    "sales": {
+      "revenue": {
+        "title": "Faturamento",
+        "description": "Vendido neste mês",
+        "info": "Soma das vendas do mês (sem pendentes e canceladas). O gráfico mostra os últimos 6 meses e a comparação usa o mesmo trecho do mês anterior."
+      },
+      "ticket": {
+        "hint": "Ticket médio",
+        "info": "Faturamento do mês dividido pelo número de vendas ({count, plural, one {# venda} other {# vendas}})."
+      },
+      "receivable": {
+        "hint": "A receber",
+        "info": "Parcelas ainda não pagas das vendas parceladas (em dia e atrasadas)."
+      },
+      "overdue": {
+        "hint": "Em atraso",
+        "title": "Parcelas atrasadas",
+        "description": "Maior saldo primeiro",
+        "info": "Vendas com parcela vencida e o quanto falta receber de cada uma."
+      },
+      "toConfirm": {
+        "hint": "A confirmar",
+        "info": {
+          "admin": "Vendas registradas pelas revendedoras que ainda esperam confirmação. Não entram no faturamento.",
+          "reseller": "Suas vendas que ainda esperam confirmação. Não entram no faturamento."
+        }
+      }
+    },
+    "products": {
+      "stock": {
+        "title": "Valor em estoque",
+        "description": "Peças no estoque por categoria",
+        "info": "Soma do preço de venda das peças no estoque central. As barras mostram quantas peças há em cada categoria.",
+        "hint": "{count, plural, one {# peça} other {# peças}} · custo {cost}"
+      },
+      "assigned": {
+        "hint": "Em revenda",
+        "info": "Peças entregues às revendedoras e ainda não vendidas, com o valor de venda."
+      },
+      "stalled": {
+        "hint": "Parados +{days}d",
+        "sub": "Ver por modelo",
+        "title": "Estoque parado",
+        "description": "{count, plural, one {# peça} other {# peças}} há +{days} dias",
+        "info": "Peças no estoque central há mais de {days} dias, agrupadas por modelo."
+      },
+      "margin": {
+        "hint": "Margem",
+        "info": "Quanto do preço de venda das peças em estoque é lucro bruto (venda menos custo).",
+        "sub": "{value} de lucro bruto"
+      },
+      "sold": {
+        "hint": "Vendidas",
+        "info": "Peças já vendidas, entre todas as cadastradas.",
+        "sub": "de {total, plural, one {# peça} other {# peças}}"
+      }
+    },
+    "inventory": {
+      "value": {
+        "title": "Meu estoque",
+        "description": "Peças em mãos por categoria",
+        "info": "Soma do preço de venda das peças que estão com você. As barras mostram quantas peças há em cada categoria."
+      },
+      "sold": {
+        "hint": "Vendidas no mês",
+        "info": "Peças das suas vendas deste mês (sem pendentes e canceladas)."
+      },
+      "models": {
+        "hint": "Modelos",
+        "sub": "Ver estoque por modelo",
+        "title": "Estoque por modelo",
+        "description": "Do modelo com mais peças ao com menos",
+        "info": "Quantas peças de cada modelo estão com você e o valor de venda delas."
+      },
+      "oldest": {
+        "hint": "Mais antiga",
+        "title": "Há mais tempo comigo",
+        "description": "Peças paradas há mais dias",
+        "info": "Peças que estão há mais tempo no seu estoque, contando desde a chegada do lote."
+      }
+    },
+    "batches": {
+      "received": {
+        "title": "Peças recebidas",
+        "description": "Neste mês",
+        "info": "Peças dos lotes que chegaram neste mês. O gráfico mostra os últimos 6 meses."
+      },
+      "cost": {
+        "hint": "Custo no mês",
+        "info": "Soma do custo dos lotes que chegaram neste mês."
+      },
+      "unitCost": {
+        "hint": "Custo médio/peça",
+        "info": "Custo total de todos os lotes dividido pelo total de peças."
+      },
+      "last": {
+        "hint": "Último lote",
+        "info": "Data de chegada do lote mais recente."
+      }
+    },
+    "shipments": {
+      "pieces": {
+        "title": {
+          "admin": "Peças enviadas",
+          "reseller": "Peças recebidas"
+        },
+        "description": "Criados neste mês",
+        "info": {
+          "admin": "Peças dos romaneios criados neste mês (sem cancelados). O gráfico mostra os últimos 6 meses.",
+          "reseller": "Peças dos seus romaneios criados neste mês (sem cancelados). O gráfico mostra os últimos 6 meses."
+        }
+      },
+      "pending": {
+        "hint": "Pendentes",
+        "info": {
+          "admin": "Romaneios aguardando aprovação.",
+          "reseller": "Seus romaneios aguardando aprovação da administradora."
+        }
+      },
+      "approved": {
+        "hint": "A caminho",
+        "info": "Romaneios aprovados que ainda não foram entregues."
+      },
+      "delivered": {
+        "hint": "Entregues",
+        "info": "Romaneios criados neste mês que já foram entregues."
+      },
+      "openValue": {
+        "hint": "Valor em aberto",
+        "info": "Preço de venda das peças em romaneios pendentes ou a caminho."
+      }
+    },
+    "returns": {
+      "pieces": {
+        "title": "Peças devolvidas",
+        "description": "Abertas neste mês",
+        "info": {
+          "admin": "Peças das devoluções abertas neste mês (sem canceladas). O gráfico mostra os últimos 6 meses.",
+          "reseller": "Peças das suas devoluções abertas neste mês (sem canceladas). O gráfico mostra os últimos 6 meses."
+        }
+      },
+      "pending": {
+        "hint": "Pendentes",
+        "info": {
+          "admin": "Devoluções aguardando análise.",
+          "reseller": "Suas devoluções aguardando análise da administradora."
+        }
+      },
+      "approved": {
+        "hint": "Aprovadas",
+        "info": "Devoluções aprovadas aguardando a chegada das peças."
+      },
+      "value": {
+        "hint": "Valor devolvido",
+        "info": {
+          "admin": "Preço de venda das peças devolvidas neste mês.",
+          "reseller": "Preço de venda das peças que você devolveu neste mês."
+        }
+      }
+    },
+    "transfers": {
+      "finished": {
+        "title": "Transferências",
+        "description": "Finalizadas neste mês",
+        "info": {
+          "admin": "Transferências entre revendedoras finalizadas neste mês. O gráfico mostra os últimos 6 meses.",
+          "reseller": "Suas transferências finalizadas neste mês (enviadas e recebidas). O gráfico mostra os últimos 6 meses."
+        }
+      },
+      "pending": {
+        "hint": "Pendentes",
+        "info": {
+          "admin": "Transferências aguardando aprovação.",
+          "reseller": "Suas transferências aguardando aprovação da administradora."
+        }
+      },
+      "approved": {
+        "hint": "Aprovadas",
+        "info": "Transferências aprovadas que ainda não foram finalizadas."
+      },
+      "received": {
+        "hint": "Recebidas",
+        "info": "Peças que outras revendedoras transferiram para você (finalizadas)."
+      },
+      "sent": {
+        "hint": "Enviadas",
+        "info": "Peças que você transferiu para outras revendedoras (finalizadas)."
+      },
+      "value": {
+        "hint": "Valor no mês",
+        "info": "Preço de venda das peças transferidas e finalizadas neste mês."
+      }
+    },
+    "users": {
+      "active": {
+        "hint": "Revendedoras ativas",
+        "sub": "{count, plural, =0 {Ninguém vendeu no mês} one {# vendeu no mês} other {# venderam no mês}}"
+      },
+      "ranking": {
+        "title": "Faturamento por revendedora",
+        "description": "Vendas deste mês",
+        "info": "Quanto cada revendedora vendeu neste mês (sem pendentes e canceladas)."
+      },
+      "pending": {
+        "hint": "Aguardando aprovação",
+        "info": "Cadastros novos que precisam de aprovação para acessar o sistema.",
+        "sub": "Cadastros novos"
+      },
+      "disabled": {
+        "hint": "Inativas",
+        "info": "Contas desativadas: não acessam o sistema."
+      },
+      "team": {
+        "hint": "Equipe",
+        "info": "Administradoras e assistentes com acesso ativo."
+      }
+    },
+    "models": {
+      "total": {
+        "hint": "Modelos",
+        "info": "Modelos cadastrados."
+      },
+      "categories": {
+        "hint": "Categorias",
+        "info": "Categorias cadastradas."
+      },
+      "outOfStock": {
+        "hint": "Sem estoque",
+        "sub": "Ver o que repor",
+        "title": "Modelos sem estoque",
+        "description": "Os mais vendidos primeiro",
+        "info": "Modelos sem nenhuma peça no estoque central, ordenados pelas peças já vendidas: bons candidatos para o próximo lote.",
+        "sold": "{count, plural, =0 {nenhuma venda} one {# vendida} other {# vendidas}}"
+      },
+      "price": {
+        "hint": "Preço médio",
+        "info": "Média do preço sugerido dos modelos."
+      }
+    },
+    "suppliers": {
+      "total": {
+        "hint": "Fornecedores",
+        "info": "Fornecedores cadastrados."
+      },
+      "active": {
+        "hint": "Ativos",
+        "info": "Fornecedores com lote recebido nos últimos {days} dias.",
+        "sub": "Últimos {days} dias"
+      },
+      "purchased": {
+        "hint": "Total comprado"
+      },
+      "ranking": {
+        "title": "Compras por fornecedor",
+        "description": "Custo de todos os lotes",
+        "info": "Quanto foi comprado de cada fornecedor, somando o custo de todos os lotes."
+      },
+      "pieces": {
+        "hint": "Peças compradas",
+        "info": "Total de peças em todos os lotes."
+      }
+    },
+    "customers": {
+      "buyers": {
+        "title": "Clientes que compraram",
+        "description": "Neste mês",
+        "info": "Clientes diferentes com compra neste mês (sem canceladas). O gráfico mostra os últimos 6 meses."
+      },
+      "total": {
+        "hint": "Clientes",
+        "info": "Clientes cadastradas."
+      },
+      "new": {
+        "hint": "Novas",
+        "info": "Clientes que fizeram a primeira compra neste mês."
+      },
+      "recurring": {
+        "hint": "Recorrentes",
+        "info": "Clientes com duas compras ou mais.",
+        "sub": "{pct} das clientes"
+      },
+      "inactive": {
+        "hint": "Sem compra +{days}d",
+        "sub": "Ver quem chamar",
+        "title": "Clientes sumidas",
+        "description": "Sem comprar há mais de {days} dias",
+        "info": "Clientes sem compra há mais de {days} dias (ou que nunca compraram), das que mais gastaram para as que menos.",
+        "last": "Última compra {when}",
+        "never": "Nunca comprou"
+      }
+    }
   },
   "SuppliersTable": {
     "records": "Fornecedores",

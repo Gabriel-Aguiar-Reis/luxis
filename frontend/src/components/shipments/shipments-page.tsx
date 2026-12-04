@@ -26,6 +26,8 @@ import { HeaderActions } from '@/components/layout/page-shell'
 import { useCreateIntent } from '@/components/layout/command-menu'
 import { can } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
+import { ShipmentsKpis } from '@/components/kpi/screens/logistics-kpis'
+import { KpiStripBody } from '@/components/kpi/kpi-strip'
 
 const EMPTY: never[] = []
 
@@ -83,64 +85,67 @@ export function ShipmentsPage() {
     <>
       <HeaderActions>{createButton}</HeaderActions>
 
-      {isError ? (
-        <div className="p-4">
-          <ErrorState onRetry={() => refetch()} />
-        </div>
-      ) : (
-        <ShipmentsTable
-          shipments={shipments ?? EMPTY}
-          isLoading={isLoading}
-          isReseller={isReseller}
-          emptyState={
-            <EmptyState
-              title={
-                isReseller
-                  ? tEmpty('shipmentsReseller.title')
-                  : tEmpty('shipments.title')
-              }
-              description={
-                isReseller
-                  ? tEmpty('shipmentsReseller.description')
-                  : tEmpty('shipments.description')
-              }
-              action={createButton}
-            />
-          }
-          onEdit={
-            canEdit
-              ? (shipment) => {
-                  setSelectedShipment(shipment)
-                  setIsDialogOpen(true)
+      <ShipmentsKpis />
+      <KpiStripBody>
+        {isError ? (
+          <div className="p-4">
+            <ErrorState onRetry={() => refetch()} />
+          </div>
+        ) : (
+          <ShipmentsTable
+            shipments={shipments ?? EMPTY}
+            isLoading={isLoading}
+            isReseller={isReseller}
+            emptyState={
+              <EmptyState
+                title={
+                  isReseller
+                    ? tEmpty('shipmentsReseller.title')
+                    : tEmpty('shipments.title')
                 }
-              : undefined
-          }
-          onEditStatus={
-            canEdit
-              ? (shipment) => {
-                  setSelectedShipment(shipment)
-                  setIsEditStatusDialogOpen(true)
+                description={
+                  isReseller
+                    ? tEmpty('shipmentsReseller.description')
+                    : tEmpty('shipments.description')
                 }
-              : undefined
-          }
-          onChangeStatus={
-            canEdit
-              ? (shipment, status) => {
-                  setSelectedShipment(shipment)
-                  setPendingStatusChange({ id: shipment.id, dto: { status } })
-                }
-              : undefined
-          }
-          onDelete={
-            canDelete
-              ? (shipment) => {
-                  setSelectedShipment(shipment)
-                  setIsDeleteDialogOpen(true)
-                }
-              : undefined
-          }
-        />
-      )}
+                action={createButton}
+              />
+            }
+            onEdit={
+              canEdit
+                ? (shipment) => {
+                    setSelectedShipment(shipment)
+                    setIsDialogOpen(true)
+                  }
+                : undefined
+            }
+            onEditStatus={
+              canEdit
+                ? (shipment) => {
+                    setSelectedShipment(shipment)
+                    setIsEditStatusDialogOpen(true)
+                  }
+                : undefined
+            }
+            onChangeStatus={
+              canEdit
+                ? (shipment, status) => {
+                    setSelectedShipment(shipment)
+                    setPendingStatusChange({ id: shipment.id, dto: { status } })
+                  }
+                : undefined
+            }
+            onDelete={
+              canDelete
+                ? (shipment) => {
+                    setSelectedShipment(shipment)
+                    setIsDeleteDialogOpen(true)
+                  }
+                : undefined
+            }
+          />
+        )}
+      </KpiStripBody>
 
       <ShipmentDialog
         isOpen={isDialogOpen}
