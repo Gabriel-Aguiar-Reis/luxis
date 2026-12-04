@@ -11,7 +11,8 @@
     "format": "biome format --write src *.ts *.mts *.mjs",
     "lint": "biome lint src *.ts *.mts *.mjs",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "brand:collect": "node scripts/collect-instagram.mjs"
   },
   "dependencies": {
     "next": "^16.3.5",
@@ -29,6 +30,7 @@
     "@vitejs/plugin-react": "^6.1.1",
     "jsdom": "^30.0.1",
     "postcss": "^8.5.28",
+    "sharp": "0.35.4",
     "tailwindcss": "^4",
     "typescript": "^7.0.2",
     "vite": "^8.3.0",
