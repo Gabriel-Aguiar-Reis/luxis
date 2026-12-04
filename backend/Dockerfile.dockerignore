@@ -9,7 +9,8 @@
 .claude
 frontend/*
 !frontend/package.json
-site
+site/*
+!site/package.json
 infra
 docs
 dev

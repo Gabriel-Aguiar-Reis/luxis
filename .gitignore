@@ -33,3 +33,4 @@ crash.log
 *.tfplan
 infra/**/plan.json
 infra/envs/prod/backend.hcl
+site/tsconfig.tsbuildinfo
