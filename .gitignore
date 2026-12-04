@@ -23,3 +23,13 @@ dev/.plan-runner
 
 # Worktrees dos subagentes do Claude Code
 .claude/worktrees
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+crash.log
+*.tfplan
+infra/**/plan.json
+infra/envs/prod/backend.hcl
