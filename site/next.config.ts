@@ -1,12 +1,23 @@
 import type { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
 
+// Hosts extras de imagem so para ambiente local (ex.: o seed usa placehold.co).
+// Em producao fica vazio: so o Cloudinary entra.
+const extraImageHosts = (process.env.IMAGE_EXTRA_HOSTS ?? '')
+  .split(',')
+  .map((host) => host.trim())
+  .filter(Boolean)
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: 'res.cloudinary.com' },
+      ...extraImageHosts.map((hostname) => ({
+        protocol: 'https' as const,
+        hostname
+      })),
       // Cloudinary simulado (dev/mock-services)
       ...(process.env.NODE_ENV !== 'production'
         ? [{ protocol: 'http' as const, hostname: 'localhost', port: '4010' }]

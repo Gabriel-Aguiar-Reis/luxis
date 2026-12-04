@@ -30,6 +30,8 @@ export const revalidate = 60
 export const metadata: Metadata = {
   title: { default: brand.name, template: `%s | ${brand.name}` },
   description: brand.bio,
+  // Sem isto o navegador pede /favicon.ico (404 no console).
+  icons: { icon: { url: '/brand/avatar.webp', type: 'image/webp' } },
   openGraph: { siteName: brand.name, locale: 'pt_BR', type: 'website' }
 }
 
