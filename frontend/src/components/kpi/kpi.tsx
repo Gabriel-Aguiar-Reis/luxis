@@ -419,12 +419,16 @@ export function KpiStat({
             {value}
           </span>
         )}
-        {sub &&
-          (isLoading ? (
-            <Skeleton className="h-3.5 w-20" />
+        {sub ? (
+          isLoading ? (
+            <Skeleton className="h-4 w-20" />
           ) : (
-            <TrendHint hint={sub} trend={trend} />
-          ))}
+            <TrendHint hint={sub} trend={trend} className="h-4" />
+          )
+        ) : (
+          // Mantém o valor na mesma altura dos cards vizinhos que têm apoio.
+          inStrip && <span aria-hidden className="h-4" />
+        )}
       </div>
     </>
   )

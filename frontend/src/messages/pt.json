@@ -2447,13 +2447,13 @@
       "thisMonth": "Neste mês"
     },
     "units": {
-      "pieces": "{count, plural, one {# peça} other {# peças}}",
-      "sales": "{count, plural, one {# venda} other {# vendas}}",
-      "days": "{count, plural, one {# dia} other {# dias}}",
-      "batches": "{count, plural, one {# lote} other {# lotes}}",
-      "shipments": "{count, plural, one {# romaneio} other {# romaneios}}",
-      "transfers": "{count, plural, one {# transferência} other {# transferências}}",
-      "customers": "{count, plural, one {# cliente} other {# clientes}}"
+      "pieces": "{count, plural, =0 {0 peças} one {# peça} other {# peças}}",
+      "sales": "{count, plural, =0 {0 vendas} one {# venda} other {# vendas}}",
+      "days": "{count, plural, =0 {0 dias} one {# dia} other {# dias}}",
+      "batches": "{count, plural, =0 {0 lotes} one {# lote} other {# lotes}}",
+      "shipments": "{count, plural, =0 {0 romaneios} one {# romaneio} other {# romaneios}}",
+      "transfers": "{count, plural, =0 {0 transferências} one {# transferência} other {# transferências}}",
+      "customers": "{count, plural, =0 {0 clientes} one {# cliente} other {# clientes}}"
     },
     "sales": {
       "revenue": {
@@ -2491,7 +2491,7 @@
         "hint": "{count, plural, one {# peça} other {# peças}} · custo {cost}"
       },
       "assigned": {
-        "hint": "Com revendedoras",
+        "hint": "Em revenda",
         "info": "Peças entregues às revendedoras e ainda não vendidas, com o valor de venda."
       },
       "stalled": {
@@ -2502,7 +2502,7 @@
         "info": "Peças no estoque central há mais de {days} dias, agrupadas por modelo."
       },
       "margin": {
-        "hint": "Margem prevista",
+        "hint": "Margem",
         "info": "Quanto do preço de venda das peças em estoque é lucro bruto (venda menos custo).",
         "sub": "{value} de lucro bruto"
       },
@@ -2561,7 +2561,7 @@
           "admin": "Peças enviadas",
           "reseller": "Peças recebidas"
         },
-        "description": "Romaneios criados neste mês",
+        "description": "Criados neste mês",
         "info": {
           "admin": "Peças dos romaneios criados neste mês (sem cancelados). O gráfico mostra os últimos 6 meses.",
           "reseller": "Peças dos seus romaneios criados neste mês (sem cancelados). O gráfico mostra os últimos 6 meses."
@@ -2590,7 +2590,7 @@
     "returns": {
       "pieces": {
         "title": "Peças devolvidas",
-        "description": "Devoluções abertas neste mês",
+        "description": "Abertas neste mês",
         "info": {
           "admin": "Peças das devoluções abertas neste mês (sem canceladas). O gráfico mostra os últimos 6 meses.",
           "reseller": "Peças das suas devoluções abertas neste mês (sem canceladas). O gráfico mostra os últimos 6 meses."

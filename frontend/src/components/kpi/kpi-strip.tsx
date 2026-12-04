@@ -130,7 +130,7 @@ export function KpiStrip({
                 'flex snap-x [scrollbar-width:none] md:[scrollbar-width:thin] snap-mandatory scroll-px-3 gap-3 overflow-x-auto overscroll-x-contain px-3 py-3',
                 'md:grid md:snap-none md:auto-cols-[minmax(170px,230px)] md:grid-flow-col md:px-4',
                 highlight &&
-                  'md:grid-cols-[minmax(300px,340px)] xl:grid-cols-[360px]'
+                  'md:grid-cols-[minmax(290px,330px)] xl:grid-cols-[340px]'
               )}
             >
               {highlight && (

@@ -2497,7 +2497,7 @@
         "info": "Pieces in central stock for more than {days} days, grouped by model."
       },
       "margin": {
-        "hint": "Expected margin",
+        "hint": "Margin",
         "info": "How much of the sale price of the pieces in stock is gross profit (price minus cost).",
         "sub": "{value} gross profit"
       },
@@ -2556,7 +2556,7 @@
           "admin": "Pieces shipped",
           "reseller": "Pieces received"
         },
-        "description": "Shipments created this month",
+        "description": "Created this month",
         "info": {
           "admin": "Pieces in shipments created this month (excluding cancelled). The chart shows the last 6 months.",
           "reseller": "Pieces in your shipments created this month (excluding cancelled). The chart shows the last 6 months."
@@ -2585,7 +2585,7 @@
     "returns": {
       "pieces": {
         "title": "Pieces returned",
-        "description": "Returns opened this month",
+        "description": "Opened this month",
         "info": {
           "admin": "Pieces in returns opened this month (excluding cancelled). The chart shows the last 6 months.",
           "reseller": "Pieces in your returns opened this month (excluding cancelled). The chart shows the last 6 months."
