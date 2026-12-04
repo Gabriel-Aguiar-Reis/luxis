@@ -34,7 +34,7 @@ STATUS: IN_PROGRESS
 | 0.1 | Esqueleto Terraform e bootstrap do estado | S | IN_PROGRESS (2026-12-04) | | |
 | 0.2 | Módulo `network` (sem NAT) | S | PENDING | | |
 | 0.3 | Módulo `database` (RDS) | S+O | PENDING | | |
-| 0.4 | Backend na AWS (Dockerfile, ECR, ECS, ALB, migração avulsa) | S+O | IN_PROGRESS (2026-12-04) | | |
+| 0.4 | Backend na AWS (Dockerfile, ECR, ECS, ALB, migração avulsa) | S+O | IN_PROGRESS (2026-12-04) | Dockerfile: merge 814cc82 | Imagem builda (730 MB, 138 MB comprimida), `/health` 200 em produção contra Postgres com SSL; migração por `npm run prod:migration:run`. Falta o módulo `backend` (INFRA-B). Achado: produção usa `DATABASE_URL` com `rejectUnauthorized: false` (sem validar o CA do RDS) → tratar na 0.11 |
 | 0.5 | Hospedagem dos front-ends (Amplify; risco R1) | S | PENDING | | |
 | 0.6 | E-mail (SES) e `EmailService` com adaptadores | S | IN_PROGRESS (2026-12-04) | backend: merge d04c7e7 | Backend pronto (porta `EmailSender`: ses/mailersend/log; 249 testes; texto H3 em OPERATIONS.md). Falta o módulo Terraform `email` (no lote INFRA-A) |
 | 0.7 | DNS (Route 53) | S | PENDING | | |
@@ -51,11 +51,11 @@ STATUS: IN_PROGRESS
 
 | ID | Tarefa | Tier | Status | Branch / commit | Notas |
 |---|---|---|---|---|---|
-| 1.0 | Workspace `site/` | S (+H) | PENDING | | |
+| 1.0 | Workspace `site/` | S (+H) | IN_PROGRESS (2026-12-04) | | |
 | 1.1 | Identidade e fotos do Instagram | S (rev. O) | PENDING | | Portão **H7** se bloqueado |
 | 1.2 | Sistema de design | S | PENDING | | |
 | 1.3 | Páginas institucionais (lorem ipsum onde faltar) | S (+H) | PENDING | | **H4**, **H6** |
-| 1.4 | Esquema de publicação (slug, destaque, imagens) | S+O | PENDING | | |
+| 1.4 | Esquema de publicação (slug, destaque, imagens) | S+O | IN_PROGRESS (2026-12-04) | | |
 | 1.5 | Módulo público `catalog` + teste de vazamento | S+O | PENDING | | |
 | 1.6 | Configurações do site (`site_settings`) | S | PENDING | | **H5** |
 | 1.7 | Admin do catálogo + relatório de saúde | S + H | PENDING | | |
