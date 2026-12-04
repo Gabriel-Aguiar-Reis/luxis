@@ -1,29 +1,42 @@
-import { useTranslations } from 'next-intl'
-import { setRequestLocale } from 'next-intl/server'
-import { use } from 'react'
-import { Container, Section } from '@/components/ui/Container'
-import { Button } from '@/components/ui/Button'
-import { brand } from '@/config/brand'
+import type { Metadata } from 'next'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { HomeView } from '../_components/HomeView'
+import {
+  getFeaturedItems,
+  getResellerSignupUrl,
+  getSiteSettings
+} from '../_lib/site-data'
 
-export default function HomePage({
-  params
-}: {
-  params: Promise<{ locale: string }>
-}) {
-  const { locale } = use(params)
+// ISR: destaques e configuracoes se renovam a cada 60 s.
+export const revalidate = 60
+
+type Props = { params: Promise<{ locale: string }> }
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params
+  const t = await getTranslations({ locale, namespace: 'Home' })
+  return {
+    title: { absolute: t('metaTitle') },
+    description: t('metaDescription')
+  }
+}
+
+export default async function HomePage({ params }: Props) {
+  const { locale } = await params
   setRequestLocale(locale)
-  const t = useTranslations('Home')
+
+  // Backend fora do ar: as duas funcoes capturam o erro (secao de destaques vazia).
+  const [items, settings] = await Promise.all([
+    getFeaturedItems(4),
+    getSiteSettings()
+  ])
 
   return (
-    <Section>
-      <Container className="flex flex-col items-center gap-4 text-center">
-        <h1 className="text-4xl font-semibold text-primary">{brand.name}</h1>
-        <p className="text-xl">{t('title')}</p>
-        <p className="max-w-md text-muted">{t('description')}</p>
-        <Button href={brand.instagramUrl} variant="secondary">
-          {brand.handle}
-        </Button>
-      </Container>
-    </Section>
+    <HomeView
+      items={items}
+      whatsappUrl={settings.whatsappUrl}
+      instagramUrl={settings.instagramUrl}
+      signupUrl={getResellerSignupUrl()}
+    />
   )
 }
