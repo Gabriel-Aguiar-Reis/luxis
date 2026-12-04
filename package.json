@@ -22,6 +22,7 @@
     "api:generate": "npm run generate:spec -w backend && npm run generate:api -w frontend && npm run generate:types -w frontend && npm run generate:api -w site",
     "api:check": "npm run api:generate && git diff --exit-code --stat -- backend/openapi.json frontend/src/api frontend/src/types/openapi.d.ts site/src/api",
     "dev:mobile-check": "node dev/mobile-check.mjs",
+    "dev:lighthouse": "node dev/lighthouse-site.mjs",
     "check": "biome check backend/src backend/test frontend/src frontend/*.ts frontend/*.mts frontend/*.mjs site/src site/*.ts site/*.mts site/*.mjs",
     "format": "biome format --write backend/src backend/test frontend/src frontend/*.ts frontend/*.mts frontend/*.mjs site/src site/*.ts site/*.mts site/*.mjs",
     "lint": "biome lint backend/src backend/test frontend/src frontend/*.ts frontend/*.mts frontend/*.mjs site/src site/*.ts site/*.mts site/*.mjs",
@@ -33,8 +34,10 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.13",
+    "chrome-launcher": "^1.2.3",
     "concurrently": "^10.0.5",
     "jest-util": "^30.5.1",
+    "lighthouse": "^13.7.0",
     "puppeteer-core": "^24.43.1",
     "typeorm": "^1.1.1",
     "typescript": "^6.0.3"
