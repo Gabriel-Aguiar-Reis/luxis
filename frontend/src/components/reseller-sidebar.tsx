@@ -23,8 +23,12 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarResizeHandle,
   useSidebar
 } from '@/components/ui/sidebar'
+import { attentionSignals } from '@/components/dashboard/attention'
+import { SidebarSignals } from '@/components/dashboard/attention-ui'
+import { useAttention } from '@/hooks/use-attention'
 import { Button } from './ui/button'
 import { toast } from 'sonner'
 import { useAuthStore } from '@/stores/use-auth-store'
@@ -43,9 +47,14 @@ export function ResellerSidebar({
   const tTransfers = useTranslations('Transfers')
   const tShipments = useTranslations('Shipments')
   const tHelp = useTranslations('Help')
+  const tResize = useTranslations('SidebarResize')
   const { logout } = useAuthStore()
   const { setOpenMobile } = useSidebar()
   const closeMobileMenu = () => setOpenMobile(false)
+
+  // Mesma fonte de contagem do acesso rápido e das notificações.
+  const attention = useAttention('reseller')
+  const signals = attentionSignals(attention.counts, attention.ctx)
 
   const handleLogout = () => {
     closeMobileMenu()
@@ -131,10 +140,21 @@ export function ResellerSidebar({
         <SidebarMenu>
           {navItems.map((item) => (
             <SidebarMenuItem key={item.url}>
-              <SidebarMenuButton asChild isActive={item.isActive}>
-                <Link href={item.url} onClick={closeMobileMenu}>
-                  <item.icon className="size-4" />
-                  <span>{item.title}</span>
+              <SidebarMenuButton
+                asChild
+                isActive={item.isActive}
+                className="min-h-11 md:min-h-8"
+              >
+                <Link
+                  href={item.url}
+                  onClick={closeMobileMenu}
+                  className="flex justify-between"
+                >
+                  <span className="flex min-w-0 items-center gap-2">
+                    <item.icon className="size-4 shrink-0" />
+                    <span className="truncate">{item.title}</span>
+                  </span>
+                  <SidebarSignals signals={signals[item.routeKey]} />
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -174,6 +194,7 @@ export function ResellerSidebar({
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
+      <SidebarResizeHandle label={tResize('label')} hint={tResize('hint')} />
     </Sidebar>
   )
 }

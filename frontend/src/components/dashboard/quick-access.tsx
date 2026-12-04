@@ -170,9 +170,11 @@ function QuickAccessCard({
                   {f.number(metric.value)}
                 </span>
               )}
-              <span className="text-kpi-muted text-xs">
-                {t(`metrics.${metric.key}`, { count: metric.value ?? 0 })}
-              </span>
+              {metric.value !== undefined && (
+                <span className="text-kpi-muted text-xs">
+                  {t(`metrics.${metric.key}`, { count: metric.value })}
+                </span>
+              )}
             </div>
           )}
           <div className="flex flex-wrap items-center gap-1.5">

@@ -15,6 +15,13 @@ vi.mock('@/stores/use-auth-store', () => ({
   })
 }))
 
+vi.mock('@/hooks/use-attention', () => ({
+  useAttention: () => ({
+    counts: { salesOverdue: 2, salesPending: 1 },
+    ctx: { area: 'reseller' }
+  })
+}))
+
 vi.mock('@/lib/i18n/navigation', () => ({
   Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
     <a href={href}>{children}</a>
@@ -47,6 +54,14 @@ vi.mock('next-intl', () => ({
   }
 }))
 
+function renderSidebar() {
+  return render(
+    <SidebarProvider>
+      <ResellerSidebar />
+    </SidebarProvider>
+  )
+}
+
 vi.mock('sonner', () => ({
   toast: {
     success: toastSuccessMock
@@ -75,11 +90,7 @@ describe('ResellerSidebar', () => {
   })
 
   it('realiza logout e redireciona para o login', () => {
-    render(
-      <SidebarProvider>
-        <ResellerSidebar />
-      </SidebarProvider>
-    )
+    renderSidebar()
 
     fireEvent.click(screen.getByRole('button', { name: 'Sair' }))
 
@@ -88,5 +99,31 @@ describe('ResellerSidebar', () => {
       'Logout realizado com sucesso'
     )
     expect(pushMock).toHaveBeenCalledWith('/login')
+  })
+
+  it('mostra os contadores de vendas, o mais urgente primeiro', () => {
+    renderSidebar()
+    const link = screen.getByRole('link', { name: /Minhas Vendas/ })
+    const pills = link.querySelectorAll('[title]')
+    expect([...pills].map((pill) => pill.getAttribute('title'))).toEqual([
+      'salesOverdue',
+      'salesToConfirm'
+    ])
+    expect(link).toHaveTextContent('2')
+  })
+
+  it('redimensiona pelo teclado e volta ao padrão com duplo clique', () => {
+    localStorage.clear()
+    renderSidebar()
+    const handle = screen.getByRole('separator', { name: 'label' })
+    expect(handle).toHaveAttribute('aria-valuenow', '272')
+    fireEvent.keyDown(handle, { key: 'ArrowRight' })
+    expect(handle).toHaveAttribute('aria-valuenow', '288')
+    expect(localStorage.getItem('luxis:sidebar-width')).toBe('288')
+    fireEvent.keyDown(handle, { key: 'End' })
+    expect(handle).toHaveAttribute('aria-valuenow', '400')
+    fireEvent.doubleClick(handle)
+    expect(handle).toHaveAttribute('aria-valuenow', '272')
+    expect(localStorage.getItem('luxis:sidebar-width')).toBeNull()
   })
 })

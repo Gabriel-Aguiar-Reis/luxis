@@ -7,17 +7,18 @@ import type {
 } from '@/components/dashboard/attention'
 import { cn } from '@/lib/utils'
 
-/** Cores semânticas dentro do tema (mesmas dos selos de status das tabelas). */
+/** Cores semânticas dentro do tema: vermelho = atrasado, cor da marca = pendência, azul = aviso. */
 export const TONE_PILL: Record<AttentionTone, string> = {
   urgent: 'bg-destructive text-white',
-  action: 'bg-badge-6 text-badge-text-6',
+  action:
+    'bg-primary/12 text-primary dark:bg-kpi-accent-soft dark:text-kpi-accent-foreground',
   info: 'bg-badge-3 text-badge-text-3',
   neutral: 'bg-muted text-muted-foreground'
 }
 
 export const TONE_DOT: Record<AttentionTone, string> = {
   urgent: 'bg-destructive',
-  action: 'bg-badge-text-6',
+  action: 'bg-primary dark:bg-kpi-accent',
   info: 'bg-badge-text-3',
   neutral: 'bg-muted-foreground'
 }
@@ -58,6 +59,18 @@ export function AttentionChip({ signal }: { signal: AttentionSignal }) {
       )}
     >
       {t(signal.key, { count: signal.value })}
+    </span>
+  )
+}
+
+/** Até dois contadores ao lado do nome da tela, do mais urgente para o menos. */
+export function SidebarSignals({ signals }: { signals?: AttentionSignal[] }) {
+  if (!signals?.length) return null
+  return (
+    <span className="ml-2 flex shrink-0 items-center gap-1">
+      {signals.slice(0, 2).map((signal) => (
+        <AttentionPill key={signal.key} signal={signal} />
+      ))}
     </span>
   )
 }
