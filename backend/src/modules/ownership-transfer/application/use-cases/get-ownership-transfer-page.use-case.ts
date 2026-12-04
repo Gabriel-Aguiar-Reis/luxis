@@ -11,7 +11,7 @@ export class GetOwnershipTransferPageUseCase {
   constructor(
     @Inject('OwnershipTransferRepository')
     private readonly repository: OwnershipTransferRepository,
-    private readonly getAllUseCase: GetAllOwnershipTransferUseCase
+    private readonly shipmentEnricher: GetAllOwnershipTransferUseCase
   ) {}
 
   async execute(
@@ -28,7 +28,7 @@ export class GetOwnershipTransferPageUseCase {
       throw new ForbiddenException('Você não tem permissão para esta consulta.')
     }
     return {
-      items: await this.getAllUseCase.enrich(page.items),
+      items: await this.shipmentEnricher.enrich(page.items),
       total: page.total,
       page: query.page ?? 1,
       limit: query.limit ?? 50,

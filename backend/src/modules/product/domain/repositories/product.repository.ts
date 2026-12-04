@@ -15,7 +15,6 @@ export type ProductPage = {
 }
 
 export abstract class ProductRepository {
-  abstract findAll(): Promise<Product[]>
   /**
    * Página de peças com busca, filtros e ordenação no banco. `scopeIds`
    * restringe o universo (revendedora: só as peças do estoque dela).

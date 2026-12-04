@@ -16,7 +16,7 @@ export class GetOneReturnUseCase {
   constructor(
     @Inject('ReturnRepository')
     private readonly returnRepository: ReturnRepository,
-    private readonly getAllUseCase: GetAllReturnUseCase
+    private readonly shipmentEnricher: GetAllReturnUseCase
   ) {}
 
   async execute(id: UUID, user: UserPayload): Promise<GetAllReturnDto> {
@@ -27,6 +27,6 @@ export class GetOneReturnUseCase {
     if (user.role === Role.RESELLER && returnEntity.resellerId !== user.id) {
       throw new ForbiddenException('You are not allowed to access this return')
     }
-    return (await this.getAllUseCase.enrich([returnEntity]))[0]
+    return (await this.shipmentEnricher.enrich([returnEntity]))[0]
   }
 }

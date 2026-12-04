@@ -232,23 +232,6 @@ export interface paths {
         patch: operations["updateOwnershipTransferStatus"];
         trace?: never;
     };
-    "/products": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get all products */
-        get: operations["getAllProducts"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/products/page": {
         parameters: {
             query?: never;
@@ -424,24 +407,6 @@ export interface paths {
         patch: operations["confirmSale"];
         trace?: never;
     };
-    "/sales": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get all sales */
-        get: operations["getAllSales"];
-        put?: never;
-        /** Create a new sale */
-        post: operations["createSale"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/sales/summary": {
         parameters: {
             query?: never;
@@ -529,6 +494,23 @@ export interface paths {
         patch: operations["updateSale"];
         trace?: never;
     };
+    "/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a new sale */
+        post: operations["createSale"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sales/{id}/installments/mark-paid": {
         parameters: {
             query?: never;
@@ -561,24 +543,6 @@ export interface paths {
         head?: never;
         /** Update sale status */
         patch: operations["updateSaleStatus"];
-        trace?: never;
-    };
-    "/shipments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get all shipments */
-        get: operations["getAllShipments"];
-        put?: never;
-        /** Create a new shipment */
-        post: operations["createShipment"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/shipments/page": {
@@ -615,6 +579,23 @@ export interface paths {
         head?: never;
         /** Update a shipment */
         patch: operations["updateShipment"];
+        trace?: never;
+    };
+    "/shipments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a new shipment */
+        post: operations["createShipment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/shipments/{id}/status": {
@@ -2617,6 +2598,76 @@ export interface components {
              */
             status?: "USED" | "ACTIVE" | "ARCHIVED";
         };
+        SaleDailyRowDto: {
+            /**
+             * @description Dia da venda.
+             * @example 2026-11-20
+             */
+            day: string;
+            count: number;
+            /** @example 1224.00 */
+            totalAmount: string;
+            /** @description Peças vendidas. */
+            pieces: number;
+        };
+        SaleResellerRowDto: {
+            resellerId: string;
+            resellerName: string;
+            count: number;
+            /** @example 1224.00 */
+            totalAmount: string;
+        };
+        SaleStatusRowDto: {
+            status: string;
+            count: number;
+            /** @example 1224.00 */
+            totalAmount: string;
+            /**
+             * @description Saldo a receber das parcelas em aberto.
+             * @example 300.00
+             */
+            outstanding: string;
+            /** @description Vendas com saldo maior que zero. */
+            openCount: number;
+        };
+        SaleOverdueItemDto: {
+            id: string;
+            customerId: string | null;
+            customerName: string;
+            resellerName: string;
+            /** @example 2026-10-05 */
+            saleDate: string;
+            /** @example 300.00 */
+            outstanding: string;
+        };
+        SaleSummaryDto: {
+            /** @description Vendas que valem (sem pendentes nem canceladas), por dia, nos últimos 6 meses. */
+            daily: components["schemas"]["SaleDailyRowDto"][];
+            /** @description Faturamento do mês corrente por revendedora, maior primeiro (ranking). */
+            byReseller: components["schemas"]["SaleResellerRowDto"][];
+            /** @description Totais por status, sem recorte de data. */
+            byStatus: components["schemas"]["SaleStatusRowDto"][];
+            /** @description As 20 atrasadas de maior saldo. */
+            topOverdue: components["schemas"]["SaleOverdueItemDto"][];
+        };
+        BuyersByMonthDto: {
+            /** @example 2026-11 */
+            month: string;
+            /** @description Compradoras distintas no mês. */
+            buyers: number;
+        };
+        CustomerPurchaseFactsDto: {
+            /** @description Clientes com a 1ª compra neste mês. */
+            newThisMonth: number;
+            /** @description Clientes com 2 ou mais compras. */
+            recurring: number;
+            /** @description Compradoras distintas no mês, do dia 1 até hoje. */
+            buyersThisMonth: number;
+            /** @description Compradoras distintas no mês anterior, do dia 1 até o mesmo dia. */
+            buyersPreviousMonth: number;
+            /** @description Compradoras distintas por mês, últimos 6 meses. */
+            buyersByMonth: components["schemas"]["BuyersByMonthDto"][];
+        };
         GetSaleProductDto: {
             /**
              * @description The ID of the sale product
@@ -2725,76 +2776,6 @@ export interface components {
              * @example 3
              */
             installmentsPaid: number;
-        };
-        SaleDailyRowDto: {
-            /**
-             * @description Dia da venda.
-             * @example 2026-11-20
-             */
-            day: string;
-            count: number;
-            /** @example 1224.00 */
-            totalAmount: string;
-            /** @description Peças vendidas. */
-            pieces: number;
-        };
-        SaleResellerRowDto: {
-            resellerId: string;
-            resellerName: string;
-            count: number;
-            /** @example 1224.00 */
-            totalAmount: string;
-        };
-        SaleStatusRowDto: {
-            status: string;
-            count: number;
-            /** @example 1224.00 */
-            totalAmount: string;
-            /**
-             * @description Saldo a receber das parcelas em aberto.
-             * @example 300.00
-             */
-            outstanding: string;
-            /** @description Vendas com saldo maior que zero. */
-            openCount: number;
-        };
-        SaleOverdueItemDto: {
-            id: string;
-            customerId: string | null;
-            customerName: string;
-            resellerName: string;
-            /** @example 2026-10-05 */
-            saleDate: string;
-            /** @example 300.00 */
-            outstanding: string;
-        };
-        SaleSummaryDto: {
-            /** @description Vendas que valem (sem pendentes nem canceladas), por dia, nos últimos 6 meses. */
-            daily: components["schemas"]["SaleDailyRowDto"][];
-            /** @description Faturamento do mês corrente por revendedora, maior primeiro (ranking). */
-            byReseller: components["schemas"]["SaleResellerRowDto"][];
-            /** @description Totais por status, sem recorte de data. */
-            byStatus: components["schemas"]["SaleStatusRowDto"][];
-            /** @description As 20 atrasadas de maior saldo. */
-            topOverdue: components["schemas"]["SaleOverdueItemDto"][];
-        };
-        BuyersByMonthDto: {
-            /** @example 2026-11 */
-            month: string;
-            /** @description Compradoras distintas no mês. */
-            buyers: number;
-        };
-        CustomerPurchaseFactsDto: {
-            /** @description Clientes com a 1ª compra neste mês. */
-            newThisMonth: number;
-            /** @description Clientes com 2 ou mais compras. */
-            recurring: number;
-            /** @description Compradoras distintas no mês, do dia 1 até hoje. */
-            buyersThisMonth: number;
-            /** @description Compradoras distintas no mês anterior, do dia 1 até o mesmo dia. */
-            buyersPreviousMonth: number;
-            /** @description Compradoras distintas por mês, últimos 6 meses. */
-            buyersByMonth: components["schemas"]["BuyersByMonthDto"][];
         };
         SalePageTotalsDto: {
             /** @example 2417.80 */
@@ -5391,40 +5372,6 @@ export interface operations {
             };
         };
     };
-    getAllProducts: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description List of products returned successfully */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProductResponseDto"][];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Access denied */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     getProductsPage: {
         parameters: {
             query?: {
@@ -5996,78 +5943,6 @@ export interface operations {
             };
         };
     };
-    getAllSales: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description List of sales returned successfully */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GetSaleDto"][];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Access denied */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    createSale: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateSaleDto"];
-            };
-        };
-        responses: {
-            /** @description Sale created successfully */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SaleResponseDto"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Access denied */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     getSalesSummary: {
         parameters: {
             query?: never;
@@ -6348,6 +6223,44 @@ export interface operations {
             };
         };
     };
+    createSale: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSaleDto"];
+            };
+        };
+        responses: {
+            /** @description Sale created successfully */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleResponseDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     markInstallmentPaid: {
         parameters: {
             query?: never;
@@ -6412,78 +6325,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SaleResponseDto"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Access denied */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    getAllShipments: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description List of shipments returned successfully */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["GetShipmentDto"][];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Access denied */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    createShipment: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CreateShipmentDto"];
-            };
-        };
-        responses: {
-            /** @description Shipment created successfully */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Shipment"];
                 };
             };
             /** @description Unauthorized */
@@ -6652,6 +6493,44 @@ export interface operations {
         responses: {
             /** @description Shipment updated successfully */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Shipment"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createShipment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateShipmentDto"];
+            };
+        };
+        responses: {
+            /** @description Shipment created successfully */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

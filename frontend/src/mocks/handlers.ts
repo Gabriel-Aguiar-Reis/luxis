@@ -1139,7 +1139,6 @@ async function route(pathname: string, request: Request): Promise<MockResult> {
     return noContent()
   }
 
-  if (pathname === '/products') return result(database.products)
   if (pathname === '/products/available/in-stock') {
     return result(
       database.products.filter((product) => product.status === 'IN_STOCK')
@@ -1188,7 +1187,6 @@ async function route(pathname: string, request: Request): Promise<MockResult> {
   if (pathname === '/sales/available-products')
     return result(availableProducts())
   if (pathname === '/sales') {
-    if (method === 'GET') return result(database.sales.map(saleDto))
     const selectedProducts = productsById(body.productIds ?? [])
     const sale: Sale = {
       id: id('sale'),
@@ -1244,7 +1242,6 @@ async function route(pathname: string, request: Request): Promise<MockResult> {
   }
 
   if (pathname === '/shipments') {
-    if (method === 'GET') return result(database.shipments.map(shipmentDto))
     const shipment: Shipment = {
       id: id('ship'),
       resellerId: body.resellerId,

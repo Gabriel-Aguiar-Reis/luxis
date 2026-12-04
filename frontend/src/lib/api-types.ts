@@ -66,7 +66,6 @@ export type GetInventoryByIdProduct = Product
 
 export type Product = components['schemas']['Product']
 export type ProductStatus = Product['status']
-export type GetAllProducts = paths['/products']['get']
 export type GetOneProduct = paths['/products/{id}']['get']
 export type DeleteProduct = paths['/products/{id}']['delete']
 export type UpdateProduct = paths['/products/{id}']['patch']

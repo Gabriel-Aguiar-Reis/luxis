@@ -160,16 +160,6 @@ export class SaleTypeOrmRepository implements SaleRepository {
     return SaleMapper.toDomain(entity, productIds)
   }
 
-  async findAll(): Promise<Sale[]> {
-    const entities = await this.repository.find()
-    return await this.toDomainList(entities)
-  }
-
-  async findByResellerId(resellerId: UUID): Promise<Sale[]> {
-    const entities = await this.repository.find({ where: { resellerId } })
-    return await this.toDomainList(entities)
-  }
-
   async findPage(
     query: SalePageQueryDto,
     scopeResellerId?: UUID

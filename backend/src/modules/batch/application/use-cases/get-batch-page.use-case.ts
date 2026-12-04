@@ -9,13 +9,13 @@ export class GetBatchPageUseCase {
   constructor(
     @Inject('BatchRepository')
     private readonly repository: BatchRepository,
-    private readonly getAllUseCase: GetAllBatchUseCase
+    private readonly shipmentEnricher: GetAllBatchUseCase
   ) {}
 
   async execute(query: BatchPageQueryDto): Promise<BatchPageResponseDto> {
     const page = await this.repository.findPage(query)
     return {
-      items: await this.getAllUseCase.enrich(page.items),
+      items: await this.shipmentEnricher.enrich(page.items),
       total: page.total,
       page: query.page ?? 1,
       limit: query.limit ?? 50

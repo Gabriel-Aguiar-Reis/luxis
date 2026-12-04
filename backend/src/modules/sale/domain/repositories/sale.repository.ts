@@ -71,9 +71,7 @@ export type CustomerPurchaseFacts = {
 export abstract class SaleRepository {
   abstract summarize(scopeResellerId?: UUID): Promise<SaleSummary>
   abstract customerFacts(scopeResellerId?: UUID): Promise<CustomerPurchaseFacts>
-  abstract findAll(): Promise<Sale[]>
   abstract findById(id: UUID): Promise<Sale | null>
-  abstract findByResellerId(resellerId: UUID): Promise<Sale[]>
   /** `scopeResellerId` restringe a consulta às vendas de uma revendedora. */
   abstract findPage(
     query: SalePageQueryDto,

@@ -38,13 +38,6 @@ export class ProductTypeOrmRepository implements ProductRepository {
     private readonly repository: Repository<ProductTypeOrmEntity>
   ) {}
 
-  async findAll(): Promise<Product[]> {
-    const entities = await this.repository.find({
-      order: { serialNumber: 'ASC' }
-    })
-    return entities.map(ProductMapper.toDomain)
-  }
-
   async holders(
     ids: UUID[]
   ): Promise<{ productId: string; name: string; since: string }[]> {
