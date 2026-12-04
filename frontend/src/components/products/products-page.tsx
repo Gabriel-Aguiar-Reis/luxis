@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import type { Category, Product, ProductModel } from '@/lib/api-types'
@@ -88,7 +88,11 @@ function AdminProducts({
 export function ProductsPage() {
   const tEmpty = useTranslations('EmptyStates')
   const router = useRouter()
-  const role = useAuthStore((state) => state.user?.role)
+  const storedRole = useAuthStore((state) => state.user?.role)
+  // Só confia no papel depois de montar: evita hidratação divergente e chamadas admin de revendedora.
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+  const role = mounted ? storedRole : undefined
   const isReseller = role === 'RESELLER'
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null)
@@ -168,9 +172,9 @@ export function ProductsPage() {
 
   return (
     <>
-      {isReseller ? <InventoryKpis /> : <ProductsKpis />}
+      {role ? isReseller ? <InventoryKpis /> : <ProductsKpis /> : null}
       <KpiStripBody>
-        {isReseller ? (
+        {!role ? null : isReseller ? (
           <ProductsTable
             variant="reseller"
             {...shared}

@@ -248,7 +248,7 @@ export function SaleCreateForm() {
                 type="button"
                 variant="link"
                 size="xs"
-                className="h-auto px-0 max-md:h-auto"
+                className="h-auto px-0 max-md:min-h-11"
                 onClick={() => setShowNewCustomerDialog(true)}
               >
                 <UserRoundPlus data-icon="inline-start" />
