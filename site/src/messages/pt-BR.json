@@ -114,5 +114,41 @@
     "text": "O endereço que você tentou abrir não existe ou mudou de lugar.",
     "backHome": "Voltar ao início",
     "seeCatalog": "Ver o catálogo"
+  },
+  "Catalog": {
+    "metaTitle": "Catálogo",
+    "metaDescription": "Veja as semijoias da Preciosas: colares, pulseiras, anéis e brincos. Filtre por categoria ou busque pelo nome.",
+    "title": "Catálogo",
+    "lead": "Escolha sua próxima semijoia. Toque em uma peça para ver as fotos e os detalhes.",
+    "allCategories": "Todas",
+    "searchLabel": "Buscar peça",
+    "searchPlaceholder": "Buscar por nome ou descrição",
+    "searchSubmit": "Buscar",
+    "clearFilters": "Limpar filtros",
+    "listLabel": "Peças do catálogo",
+    "resultCount": "{count, plural, =0 {Nenhuma peça} one {# peça} other {# peças}}",
+    "emptyTitle": "Nenhuma peça encontrada",
+    "emptyText": "Tente outra busca ou outra categoria. Você também pode ver as novidades no Instagram.",
+    "errorTitle": "Não conseguimos carregar o catálogo agora",
+    "errorText": "Estamos com uma instabilidade. Tente novamente em alguns instantes ou fale com a gente pelo Instagram.",
+    "instagramCta": "Ver no Instagram",
+    "paginationLabel": "Paginação do catálogo",
+    "previousPage": "Página anterior",
+    "nextPage": "Próxima página",
+    "pageOf": "Página {page} de {total}",
+    "loadingLabel": "Carregando o catálogo"
+  },
+  "Product": {
+    "metaTitleFallback": "Peça",
+    "metaDescriptionFallback": "{name} ({category}), no catálogo da Preciosas Semijoias.",
+    "backToCatalog": "Voltar ao catálogo",
+    "category": "Categoria",
+    "available": "Disponível",
+    "buyWhatsapp": "Comprar pelo WhatsApp",
+    "buyInstagram": "Pedir pelo Instagram",
+    "descriptionTitle": "Sobre a peça",
+    "errorTitle": "Não conseguimos carregar esta peça agora",
+    "errorText": "Tente novamente em alguns instantes ou volte ao catálogo.",
+    "noImage": "Sem foto"
   }
 }

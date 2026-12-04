@@ -1,0 +1,96 @@
+import { useTranslations } from 'next-intl'
+import type { PublicCatalogItemDto } from '@/api/model'
+import { Button } from '@/components/ui/Button'
+import { Container, Section } from '@/components/ui/Container'
+import { Gallery } from '@/components/ui/Gallery'
+import { buildWhatsappUrl } from '../../app/_lib/whatsapp'
+import { formatPrice } from '../../app/_lib/price'
+import {
+  buildProductJsonLd,
+  buildProductWhatsappMessage,
+  serializeJsonLd
+} from '../../app/_lib/product-seo'
+
+type ProductViewProps = {
+  item: PublicCatalogItemDto
+  // Numero cru do WhatsApp da administracao (null se nao houver).
+  whatsappNumber: string | null
+  instagramUrl: string
+  // URL absoluta da pagina (mensagem do WhatsApp e JSON-LD).
+  pageUrl: string
+}
+
+export function ProductView({
+  item,
+  whatsappNumber,
+  instagramUrl,
+  pageUrl
+}: ProductViewProps) {
+  const t = useTranslations('Product')
+  const whatsappUrl = buildWhatsappUrl(
+    whatsappNumber,
+    buildProductWhatsappMessage(item.name, pageUrl)
+  )
+  const images = item.images.map((image) => ({
+    src: image.url,
+    alt: image.alt || item.name
+  }))
+
+  return (
+    <Section className="pt-6 sm:pt-10">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd(buildProductJsonLd(item, pageUrl))
+        }}
+      />
+      <Container className="flex flex-col gap-6">
+        <div>
+          <Button href="/catalogo" variant="ghost" size="sm">
+            {t('backToCatalog')}
+          </Button>
+        </div>
+        <div className="grid items-start gap-8 lg:grid-cols-2">
+          {images.length > 0 ? (
+            <Gallery images={images} />
+          ) : (
+            <div className="flex aspect-square items-center justify-center rounded-lg bg-secondary/50 text-muted">
+              {t('noImage')}
+            </div>
+          )}
+          <div className="flex flex-col gap-4">
+            <p className="text-sm text-muted">
+              {t('category')}: {item.category.name}
+            </p>
+            <h1 className="text-4xl font-semibold text-primary">{item.name}</h1>
+            <p className="text-3xl font-medium">{formatPrice(item.price)}</p>
+            {item.available && (
+              <p className="font-medium text-primary">{t('available')}</p>
+            )}
+            {item.description && (
+              <div>
+                <h2 className="mb-1 text-xl font-semibold">
+                  {t('descriptionTitle')}
+                </h2>
+                <p className="max-w-prose whitespace-pre-line">
+                  {item.description}
+                </p>
+              </div>
+            )}
+            <div className="flex flex-col gap-3 sm:flex-row">
+              {whatsappUrl ? (
+                <Button href={whatsappUrl} size="lg">
+                  {t('buyWhatsapp')}
+                </Button>
+              ) : (
+                <Button href={instagramUrl} size="lg">
+                  {t('buyInstagram')}
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      </Container>
+    </Section>
+  )
+}
