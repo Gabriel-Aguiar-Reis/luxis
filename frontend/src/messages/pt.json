@@ -3425,7 +3425,8 @@
       "unknownModel": "Modelo desconhecido",
       "addOne": "Adicionar mais uma de {group}",
       "removeOne": "Remover uma de {group}",
-      "serials": "Seriais"
+      "serials": "Seriais",
+      "serialsDescription": "Escolha quais peças deste modelo: {count} de {total} selecionadas."
     }
   },
   "BatchCreateForm": {

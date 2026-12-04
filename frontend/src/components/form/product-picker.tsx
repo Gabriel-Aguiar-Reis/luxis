@@ -3,7 +3,7 @@
 import { type ReactNode, type Ref, useMemo, useState } from 'react'
 import {
   Check,
-  ChevronDown,
+  ChevronRight,
   Gem,
   ListChecks,
   Minus,
@@ -266,6 +266,8 @@ type ProductPickerProps = {
   /** Por que está desabilitado (ex.: "Escolha a revendedora primeiro"). */
   disabledHint?: string
   showPrices?: boolean
+  /** Escolha única (ex.: transferência de uma peça): escolher outra troca a anterior. */
+  single?: boolean
   /** Título da janela de seleção. */
   title?: string
   description?: string
@@ -292,6 +294,7 @@ export function ProductPicker({
   disabled,
   disabledHint,
   showPrices = true,
+  single = false,
   title,
   description,
   emptyText,
@@ -359,6 +362,7 @@ export function ProductPicker({
         groups={groups}
         loading={loading}
         showPrices={showPrices}
+        single={single}
         title={title ?? t('title')}
         description={description}
         emptyText={emptyText}
@@ -375,6 +379,7 @@ type OverlayProps = {
   groups: PickerGroup[]
   loading?: boolean
   showPrices: boolean
+  single?: boolean
   title: string
   description?: string
   emptyText?: string
@@ -441,6 +446,7 @@ function PickerBody({
   groups,
   loading,
   showPrices,
+  single,
   emptyText,
   heading
 }: OverlayProps & { heading: ReactNode }) {
@@ -448,7 +454,8 @@ function PickerBody({
   const { currency } = useFormatters()
   const [search, setSearch] = useState('')
   const [onlySelected, setOnlySelected] = useState(false)
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
+  // Grupo cujos seriais estão abertos (diálogo; no celular, gaveta de baixo).
+  const [serialsOf, setSerialsOf] = useState<string | null>(null)
   const selected = useMemo(() => new Set(value), [value])
   const query = normalizeSearch(search)
 
@@ -475,6 +482,12 @@ function PickerBody({
   const total = sumPrices(groups, value)
 
   const toggleItem = (id: string) => {
+    if (single) {
+      // Escolha única: marcar outra peça troca a anterior e fecha os seriais.
+      onChange(selected.has(id) ? [] : [id])
+      setSerialsOf(null)
+      return
+    }
     onChange(selected.has(id) ? value.filter((v) => v !== id) : [...value, id])
   }
   const toggleGroup = (items: PickerItem[]) => {
@@ -487,15 +500,6 @@ function PickerBody({
       onChange([...new Set([...value, ...ids])])
     }
   }
-  const toggleExpanded = (id: string) => {
-    setExpanded((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
-  }
-
   const totalItems = groups.reduce((sum, g) => sum + g.items.length, 0)
 
   return (
@@ -562,7 +566,7 @@ function PickerBody({
               ).length
               const total = group.items.length
               const multi = total > 1
-              const isOpen = multi && (!!query || expanded.has(group.id))
+              const stepper = multi && !single
               const prices = group.items
                 .map((i) => i.price)
                 .filter((p): p is number => p !== undefined)
@@ -584,29 +588,26 @@ function PickerBody({
                     'bg-card overflow-hidden rounded-2xl border transition-colors',
                     groupSelected > 0
                       ? 'border-primary ring-primary/30 ring-2'
-                      : 'border-border',
-                    isOpen && 'col-span-full'
+                      : 'border-border'
                   )}
                 >
-                  <div className={cn(isOpen && 'md:flex md:items-stretch')}>
+                  <div>
                     <button
                       type="button"
                       onClick={() => {
                         if (!multi) toggleItem(group.items[0].id)
+                        else if (single) setSerialsOf(group.id)
                         else if (groupSelected === total)
                           toggleGroup(group.items)
                         else addNext()
                       }}
                       aria-pressed={groupSelected > 0}
                       aria-label={
-                        multi
+                        stepper
                           ? t('addOne', { group: group.title })
                           : t('selectGroup', { group: group.title })
                       }
-                      className={cn(
-                        'relative block w-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50',
-                        isOpen && 'md:w-48 md:shrink-0'
-                      )}
+                      className="relative block w-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                     >
                       <PickerImage src={group.imageUrl} alt={group.title} />
                       <span
@@ -619,7 +620,7 @@ function PickerBody({
                         )}
                       >
                         {groupSelected > 0 ? (
-                          multi ? (
+                          stepper ? (
                             groupSelected
                           ) : (
                             <Check className="size-4" />
@@ -645,90 +646,47 @@ function PickerBody({
                         )}
                       </div>
                       {multi && (
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="icon-sm"
-                              className="max-md:size-10"
-                              disabled={groupSelected === 0}
-                              onClick={removeLast}
-                              aria-label={t('removeOne', {
-                                group: group.title
-                              })}
-                            >
-                              <Minus />
-                            </Button>
-                            <span className="tabular min-w-10 text-center text-sm font-medium">
-                              {groupSelected}/{total}
-                            </span>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="icon-sm"
-                              className="max-md:size-10"
-                              disabled={groupSelected === total}
-                              onClick={addNext}
-                              aria-label={t('addOne', { group: group.title })}
-                            >
-                              <Plus />
-                            </Button>
-                          </div>
+                        <div className="flex flex-col gap-1.5">
+                          {stepper && (
+                            <div className="flex items-center justify-between gap-1">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon-sm"
+                                className="max-md:size-10"
+                                disabled={groupSelected === 0}
+                                onClick={removeLast}
+                                aria-label={t('removeOne', {
+                                  group: group.title
+                                })}
+                              >
+                                <Minus />
+                              </Button>
+                              <span className="tabular text-center text-sm font-medium">
+                                {groupSelected}/{total}
+                              </span>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="icon-sm"
+                                className="max-md:size-10"
+                                disabled={groupSelected === total}
+                                onClick={addNext}
+                                aria-label={t('addOne', { group: group.title })}
+                              >
+                                <Plus />
+                              </Button>
+                            </div>
+                          )}
                           <button
                             type="button"
-                            onClick={() => toggleExpanded(group.id)}
-                            aria-expanded={isOpen}
-                            aria-controls={`picker-group-${group.id}`}
-                            className="text-primary inline-flex min-h-10 items-center gap-1 text-xs font-medium underline-offset-2 outline-none hover:underline focus-visible:underline md:min-h-0"
+                            onClick={() => setSerialsOf(group.id)}
+                            className="text-primary inline-flex min-h-10 items-center justify-center gap-1 text-xs font-medium underline-offset-2 outline-none hover:underline focus-visible:underline md:min-h-0"
                           >
                             {t('serials')}
-                            <ChevronDown
-                              className={cn(
-                                'size-3.5 transition-transform',
-                                isOpen && 'rotate-180'
-                              )}
-                              aria-hidden
-                            />
+                            <ChevronRight className="size-3.5" aria-hidden />
                           </button>
                         </div>
-                      )}
-                      {isOpen && (
-                        <ul
-                          id={`picker-group-${group.id}`}
-                          className="flex flex-col"
-                        >
-                          {group.items.map((item) => {
-                            const checked = selected.has(item.id)
-                            return (
-                              <li key={item.id}>
-                                <label
-                                  className={cn(
-                                    'hover:bg-muted/60 flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm md:min-h-9',
-                                    checked && 'bg-muted/70'
-                                  )}
-                                >
-                                  <Checkbox
-                                    checked={checked}
-                                    onCheckedChange={() => toggleItem(item.id)}
-                                  />
-                                  <span className="truncate font-mono text-xs tracking-tight">
-                                    {item.label || t('noSerial')}
-                                  </span>
-                                  <span
-                                    aria-hidden
-                                    className="divider-dashed min-w-4 flex-1"
-                                  />
-                                  {showPrices && item.price !== undefined && (
-                                    <span className="tabular shrink-0 font-medium">
-                                      {currency(item.price)}
-                                    </span>
-                                  )}
-                                </label>
-                              </li>
-                            )
-                          })}
-                        </ul>
                       )}
                     </div>
                   </div>
@@ -763,6 +721,78 @@ function PickerBody({
           {t('done')}
         </Button>
       </footer>
+      <Dialog
+        open={serialsOf !== null}
+        onOpenChange={(next) => !next && setSerialsOf(null)}
+      >
+        <DialogContent showCloseButton={false} className="gap-3 sm:max-w-md">
+          {(() => {
+            const group = groups.find((g) => g.id === serialsOf)
+            if (!group) return null
+            return (
+              <>
+                <div className="flex items-center gap-3">
+                  <div className="size-14 shrink-0 overflow-hidden rounded-lg">
+                    <PickerImage src={group.imageUrl} alt={group.title} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <DialogTitle className="truncate text-base">
+                      {group.title}
+                    </DialogTitle>
+                    <DialogDescription>
+                      {t('serialsDescription', {
+                        count: group.items.filter((i) => selected.has(i.id))
+                          .length,
+                        total: group.items.length
+                      })}
+                    </DialogDescription>
+                  </div>
+                </div>
+                <ul className="scrollbar-thin -mx-1 flex max-h-[50dvh] flex-col overflow-y-auto">
+                  {group.items.map((item) => {
+                    const checked = selected.has(item.id)
+                    return (
+                      <li key={item.id}>
+                        <label
+                          className={cn(
+                            'hover:bg-muted/60 flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-2 text-sm',
+                            checked && 'bg-muted/70'
+                          )}
+                        >
+                          <Checkbox
+                            checked={checked}
+                            onCheckedChange={() => toggleItem(item.id)}
+                          />
+                          <span className="truncate font-mono text-xs tracking-tight">
+                            {item.label || t('noSerial')}
+                          </span>
+                          <span
+                            aria-hidden
+                            className="divider-dashed min-w-4 flex-1"
+                          />
+                          {showPrices && item.price !== undefined && (
+                            <span className="tabular shrink-0 font-medium">
+                              {currency(item.price)}
+                            </span>
+                          )}
+                        </label>
+                      </li>
+                    )
+                  })}
+                </ul>
+                <Button
+                  type="button"
+                  size="lg"
+                  className="h-11 w-full md:h-9"
+                  onClick={() => setSerialsOf(null)}
+                >
+                  {t('done')}
+                </Button>
+              </>
+            )
+          })()}
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }

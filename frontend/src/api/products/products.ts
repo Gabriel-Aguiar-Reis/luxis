@@ -25,6 +25,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  GetProductsPageParams,
+  ProductPageResponseDto,
   ProductResponseDto,
   UpdateProductDto
 } from '../model';
@@ -165,6 +167,150 @@ export function useGetAllProducts<TData = Awaited<ReturnType<typeof getAllProduc
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetAllProductsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type getProductsPageResponse200 = {
+  data: ProductPageResponseDto
+  status: 200
+}
+
+export type getProductsPageResponse400 = {
+  data: void
+  status: 400
+}
+
+export type getProductsPageResponse401 = {
+  data: void
+  status: 401
+}
+
+export type getProductsPageResponse403 = {
+  data: void
+  status: 403
+}
+
+export type getProductsPageResponseSuccess = (getProductsPageResponse200) & {
+  headers: Headers;
+};
+export type getProductsPageResponseError = (getProductsPageResponse400 | getProductsPageResponse401 | getProductsPageResponse403) & {
+  headers: Headers;
+};
+
+export type getProductsPageResponse = (getProductsPageResponseSuccess | getProductsPageResponseError)
+
+export const getGetProductsPageUrl = (params?: GetProductsPageParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["status","modelId","categoryId","supplierId"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/products/page?${stringifiedParams}` : `/products/page`
+}
+
+/**
+ * @summary Get a page of products (search, filters and sorting in the database)
+ */
+export const getProductsPage = async (params?: GetProductsPageParams, options?: Parameters<typeof customInstance>[1]): Promise<getProductsPageResponse> => {
+
+  return customInstance<getProductsPageResponse>(getGetProductsPageUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProductsPageQueryKey = (params?: GetProductsPageParams,) => {
+    return [
+    `/products/page`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetProductsPageQueryOptions = <TData = Awaited<ReturnType<typeof getProductsPage>>, TError = ErrorType<void>>(params?: GetProductsPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductsPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProductsPageQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProductsPage>>> = ({ signal }) => getProductsPage(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProductsPage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetProductsPageQueryResult = NonNullable<Awaited<ReturnType<typeof getProductsPage>>>
+export type GetProductsPageQueryError = ErrorType<void>
+
+
+export function useGetProductsPage<TData = Awaited<ReturnType<typeof getProductsPage>>, TError = ErrorType<void>>(
+ params: undefined |  GetProductsPageParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductsPage>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductsPage>>,
+          TError,
+          Awaited<ReturnType<typeof getProductsPage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductsPage<TData = Awaited<ReturnType<typeof getProductsPage>>, TError = ErrorType<void>>(
+ params?: GetProductsPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductsPage>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductsPage>>,
+          TError,
+          Awaited<ReturnType<typeof getProductsPage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductsPage<TData = Awaited<ReturnType<typeof getProductsPage>>, TError = ErrorType<void>>(
+ params?: GetProductsPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductsPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a page of products (search, filters and sorting in the database)
+ */
+
+export function useGetProductsPage<TData = Awaited<ReturnType<typeof getProductsPage>>, TError = ErrorType<void>>(
+ params?: GetProductsPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductsPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetProductsPageQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

@@ -3420,7 +3420,8 @@
       "unknownModel": "Unknown model",
       "addOne": "Add one more {group}",
       "removeOne": "Remove one {group}",
-      "serials": "Serials"
+      "serials": "Serials",
+      "serialsDescription": "Pick which pieces of this model: {count} of {total} selected."
     }
   },
   "BatchCreateForm": {

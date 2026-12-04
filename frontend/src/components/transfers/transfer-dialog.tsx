@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
-import { ArrowRightLeft, Gem, UserRound } from 'lucide-react'
+import { ArrowRightLeft, UserRound } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { UpdateTransferDto } from '@/hooks/use-transfers'
 import { useGetUsers } from '@/hooks/use-users'
@@ -13,9 +13,10 @@ import {
   FormField,
   FormRow,
   FormShell,
+  ProductPicker,
+  groupProductsByModel,
   resellerOptions
 } from '@/components/form'
-import { inventoryProductOptions } from '@/components/transfers/transfer-options'
 
 type TransferFormValues = {
   productId: string
@@ -37,6 +38,7 @@ export function TransferDialog({
   transfer
 }: TransferDialogProps) {
   const t = useTranslations('TransfersTable')
+  const tPicker = useTranslations('Forms.picker')
   const transferSchema = useMemo(
     () =>
       z
@@ -90,9 +92,14 @@ export function TransferDialog({
     return fromInventory
   }, [fromResellerId, fromInventory])
 
-  const productOptions = useMemo(
-    () => inventoryProductOptions(selectedInventory),
-    [selectedInventory]
+  const groups = useMemo(
+    () =>
+      groupProductsByModel(
+        selectedInventory?.products,
+        selectedInventory?.productModels,
+        tPicker('unknownModel')
+      ),
+    [selectedInventory, tPicker]
   )
   const receivers = useMemo(
     () => resellers.filter((r) => r.value !== fromResellerId),
@@ -185,16 +192,19 @@ export function TransferDialog({
                 name="productId"
                 label={t('product')}
                 required
-                hint={!fromResellerId ? t('pickDonorFirst') : undefined}
                 render={({ field }) => (
-                  <FormCombobox
-                    {...field}
-                    icon={Gem}
-                    options={productOptions}
-                    loading={isLoadingInventory}
+                  <ProductPicker
+                    name={field.name}
+                    ref={field.ref}
+                    onBlur={field.onBlur}
+                    single
+                    value={field.value ? [field.value] : []}
+                    onChange={(ids) => field.onChange(ids[0] ?? '')}
+                    groups={groups}
+                    loading={!!fromResellerId && isLoadingInventory}
                     disabled={!fromResellerId}
-                    placeholder={t('selectProduct')}
-                    searchPlaceholder={t('searchProduct')}
+                    disabledHint={t('pickDonorFirst')}
+                    title={t('selectProduct')}
                     emptyText={t('noProductFound')}
                   />
                 )}

@@ -1,4 +1,7 @@
 import { DeleteProductUseCase } from '@/modules/product/application/use-cases/delete-product.use-case'
+import { GetProductsPageUseCase } from '@/modules/product/application/use-cases/get-products-page.use-case'
+import { ProductPageQueryDto } from '@/modules/product/application/dtos/product-page-query.dto'
+import { ProductPageResponseDto } from '@/modules/product/application/dtos/product-page-response.dto'
 import { GetAllProductUseCase } from '@/modules/product/application/use-cases/get-all-product.use-case'
 import { GetOneProductUseCase } from '@/modules/product/application/use-cases/get-one-product.use-case'
 import { UpdateProductUseCase } from '@/modules/product/application/use-cases/update-product.use-case'
@@ -20,7 +23,8 @@ import {
   Get,
   Delete,
   UseGuards,
-  HttpCode
+  HttpCode,
+  Query
 } from '@nestjs/common'
 import { UUID } from 'crypto'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
@@ -43,6 +47,7 @@ export class ProductController {
   constructor(
     private readonly updateProductUseCase: UpdateProductUseCase,
     private readonly getAllProductUseCase: GetAllProductUseCase,
+    private readonly getProductsPageUseCase: GetProductsPageUseCase,
     private readonly getOneProductUseCase: GetOneProductUseCase,
     private readonly deleteProductUseCase: DeleteProductUseCase,
     private readonly getAvailableProductsUseCase: GetAvailableProductsUseCase,
@@ -67,6 +72,41 @@ export class ProductController {
     )
     const products = await this.getAllProductUseCase.execute(user)
     return ProductResponseMapper.toDtoList(products)
+  }
+
+  @ApiOperation({
+    summary:
+      'Get a page of products (search, filters and sorting in the database)',
+    operationId: 'getProductsPage'
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Page of products returned successfully',
+    type: ProductPageResponseDto
+  })
+  @ApiResponse({ status: 400, description: 'Invalid query' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ReadProductPolicy())
+  @HttpCode(200)
+  @Get('page')
+  async getPage(
+    @CurrentUser() user: UserPayload,
+    @Query() query: ProductPageQueryDto
+  ): Promise<ProductPageResponseDto> {
+    this.logger.log(
+      `Getting products page - Requested by user ${user.email}`,
+      'ProductController'
+    )
+    const page = await this.getProductsPageUseCase.execute(query, user)
+    return {
+      items: ProductResponseMapper.toDtoList(page.items),
+      total: page.total,
+      page: query.page ?? 1,
+      limit: query.limit ?? 50,
+      statusCounts: page.statusCounts,
+      totals: page.totals
+    }
   }
 
   @ApiOperation({

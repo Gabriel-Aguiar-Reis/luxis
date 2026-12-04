@@ -165,6 +165,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/products/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a page of products (search, filters and sorting in the database) */
+        get: operations["getProductsPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/products/available/in-stock": {
         parameters: {
             query?: never;
@@ -1980,6 +1997,32 @@ export interface components {
              * @enum {string}
              */
             status: "IN_STOCK" | "ASSIGNED" | "SOLD";
+        };
+        ProductPageTotalsDto: {
+            /** @example 1024.00 */
+            unitCost: string;
+            /** @example 2417.80 */
+            salePrice: string;
+        };
+        ProductPageResponseDto: {
+            items: components["schemas"]["ProductResponseDto"][];
+            /** @description Total que atende aos filtros. */
+            total: number;
+            page: number;
+            limit: number;
+            /**
+             * @description Quantidade por status, sem aplicar o filtro de status (para as abas).
+             * @example {
+             *       "IN_STOCK": 22,
+             *       "ASSIGNED": 20,
+             *       "SOLD": 20
+             *     }
+             */
+            statusCounts: {
+                [key: string]: number;
+            };
+            /** @description Somas do conjunto filtrado (todas as páginas). */
+            totals: components["schemas"]["ProductPageTotalsDto"];
         };
         UpdateProductDto: {
             /**
@@ -4503,6 +4546,70 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProductResponseDto"][];
                 };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getProductsPage: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description Busca por número de série ou nome do modelo. */
+                search?: string;
+                /** @description Ordenação "campo:asc|desc". Campos: serialNumber, status, unitCost, salePrice, modelName, arrivalDate. */
+                sort?: string;
+                /** @description Um ou mais status (separados por vírgula). */
+                status?: ("IN_STOCK" | "ASSIGNED" | "SOLD")[];
+                /** @description Ids de modelos. */
+                modelId?: string[];
+                /** @description Ids de categorias. */
+                categoryId?: string[];
+                /** @description Ids de fornecedores. */
+                supplierId?: string[];
+                /** @description Preço de venda mínimo. */
+                minPrice?: number;
+                /** @description Preço de venda máximo. */
+                maxPrice?: number;
+                /** @description Chegada do lote a partir de. */
+                arrivedFrom?: string;
+                /** @description Chegada do lote até. */
+                arrivedTo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of products returned successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductPageResponseDto"];
+                };
+            };
+            /** @description Invalid query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {
