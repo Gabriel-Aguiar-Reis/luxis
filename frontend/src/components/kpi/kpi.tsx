@@ -5,6 +5,8 @@ import {
   type ReactNode,
   useContext,
   useId,
+  useLayoutEffect,
+  useRef,
   useState
 } from 'react'
 import {
@@ -34,11 +36,6 @@ import {
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger
-} from '@/components/ui/tooltip'
 
 export type KpiTrend = 'up' | 'down' | 'neutral'
 
@@ -95,20 +92,77 @@ function KpiIcon({
 
 function KpiInfo({ text }: { text?: ReactNode }) {
   const t = useTranslations('Kpi')
+  const [open, setOpen] = useState(false)
   if (!text) return null
+  // Popover (e não Tooltip): o toque é a interação principal no mobile e o
+  // Tooltip do Radix só abre com hover/foco. No desktop o hover também abre.
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
         <button
           type="button"
           aria-label={t('moreInfo')}
+          onPointerEnter={(e) => e.pointerType === 'mouse' && setOpen(true)}
+          onPointerLeave={(e) => e.pointerType === 'mouse' && setOpen(false)}
           className="text-kpi-muted hover:text-kpi-foreground -m-2.5 flex size-11 shrink-0 items-center justify-center rounded-full transition-colors md:-m-1 md:size-6"
         >
           <Info className="size-4" />
         </button>
-      </TooltipTrigger>
-      <TooltipContent className="max-w-64 text-balance">{text}</TooltipContent>
-    </Tooltip>
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        sideOffset={6}
+        onOpenAutoFocus={(e) => e.preventDefault()}
+        className="bg-foreground text-background block w-fit max-w-64 rounded-md px-3 py-1.5 text-xs text-balance ring-0"
+      >
+        {text}
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+/**
+ * Big number que nunca é cortado: o card mantém o tamanho e a fonte diminui
+ * (a partir do tamanho definido pelas classes do pai) até o valor caber.
+ */
+function KpiFitValue({
+  children,
+  className
+}: {
+  children: ReactNode
+  className?: string
+}) {
+  const boxRef = useRef<HTMLSpanElement>(null)
+  const textRef = useRef<HTMLSpanElement>(null)
+
+  useLayoutEffect(() => {
+    const box = boxRef.current
+    const text = textRef.current
+    if (!box || !text) return
+    const fit = () => {
+      text.style.fontSize = '1em'
+      const available = box.clientWidth
+      const natural = text.scrollWidth
+      if (available > 0 && natural > available) {
+        text.style.fontSize = `${Math.floor((available / natural) * 100) / 100}em`
+      }
+    }
+    fit()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(fit)
+    observer.observe(box)
+    return () => observer.disconnect()
+  })
+
+  return (
+    <span
+      ref={boxRef}
+      className={cn('block min-w-0 overflow-hidden', className)}
+    >
+      <span ref={textRef} className="inline-block whitespace-nowrap">
+        {children}
+      </span>
+    </span>
   )
 }
 
@@ -231,9 +285,9 @@ export function KpiChart({
           {isLoading ? (
             <Skeleton className="h-8 w-28" />
           ) : (
-            <span className="truncate text-xl font-bold tracking-tight tabular @[19rem]:text-2xl @[28rem]:text-3xl">
+            <KpiFitValue className="text-xl font-bold tracking-tight tabular @[19rem]:text-2xl @[28rem]:text-3xl">
               {value}
-            </span>
+            </KpiFitValue>
           )}
           <TrendHint hint={hint} trend={trend} />
         </div>
@@ -410,14 +464,14 @@ export function KpiStat({
         {isLoading ? (
           <Skeleton className="h-7 w-24" />
         ) : (
-          <span
+          <KpiFitValue
             className={cn(
-              'truncate text-2xl leading-tight font-bold tracking-tight tabular',
+              'text-2xl leading-tight font-bold tracking-tight tabular',
               tone === 'alert' && 'text-kpi-negative'
             )}
           >
             {value}
-          </span>
+          </KpiFitValue>
         )}
         {sub ? (
           isLoading ? (
