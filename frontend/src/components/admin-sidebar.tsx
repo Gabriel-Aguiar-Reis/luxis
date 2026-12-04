@@ -8,6 +8,7 @@ import {
   CircleHelp,
   Cog,
   FileBox,
+  Globe,
   LogOut,
   PackageOpen,
   ShoppingBag,
@@ -79,6 +80,7 @@ export function AdminSidebar({
 
   const tResize = useTranslations('SidebarResize')
   const { logout } = useAuthStore()
+  const isAdmin = useAuthStore((state) => state.user?.role === 'ADMIN')
   const { setOpenMobile } = useSidebar()
 
   // Mesma fonte de contagem do acesso rápido e das notificações.
@@ -257,6 +259,20 @@ export function AdminSidebar({
               </Link>
             </SidebarMenuButton>
           </SidebarMenuItem>
+          {isAdmin && (
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                asChild
+                isActive={pathname.includes('/home/site-settings')}
+                className="min-h-11 md:min-h-8"
+              >
+                <Link href="/home/site-settings" onClick={closeMobileMenu}>
+                  <Globe className="size-4" />
+                  <span>{tSidebar('siteSettings')}</span>
+                </Link>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
           <SidebarMenuItem>
             <SidebarMenuButton
               asChild

@@ -1704,7 +1704,33 @@
       ]
     }
   },
+  "SiteSettings": {
+    "title": "Configurações do site",
+    "description": "Dados públicos do site institucional: contato e redes.",
+    "adminOnly": "Só a administradora pode editar as configurações do site.",
+    "loadError": "Não foi possível carregar as configurações do site.",
+    "save": "Salvar alterações",
+    "saving": "Salvando...",
+    "saved": "Configurações do site salvas!",
+    "saveError": "Erro ao salvar as configurações: {message}",
+    "unexpectedError": "erro inesperado",
+    "fields": {
+      "adminWhatsapp": "WhatsApp da administradora",
+      "adminWhatsappHint": "DDI 55 + DDD + número, só dígitos. Ex.: 5511987654321.",
+      "adminWhatsappPlaceholder": "5511987654321",
+      "instagramUrl": "Instagram",
+      "instagramUrlHint": "Endereço completo do perfil, começando com https://instagram.com/.",
+      "businessName": "Nome comercial",
+      "businessNameHint": "Use entre 2 e 80 caracteres."
+    },
+    "errors": {
+      "adminWhatsapp": "WhatsApp inválido. Use só dígitos: 55 + DDD + número (12 a 13 dígitos).",
+      "instagramUrl": "Use um endereço https do instagram.com.",
+      "businessName": "O nome deve ter entre 2 e 80 caracteres."
+    }
+  },
   "AdminSidebar": {
+    "siteSettings": "Configurações do site",
     "groupRegisters": "Cadastros",
     "groupResellers": "Revendedoras",
     "groupPeople": "Pessoas",
@@ -2387,6 +2413,11 @@
         "title": "Ajuda",
         "description": "Guias, regras de negócio e tour do sistema",
         "keywords": "ajuda suporte dúvidas como funciona tour"
+      },
+      "siteSettings": {
+        "title": "Configurações do site",
+        "description": "WhatsApp, Instagram e nome do site institucional",
+        "keywords": "site institucional whatsapp instagram nome loja contato"
       },
       "settings": {
         "title": "Configurações",

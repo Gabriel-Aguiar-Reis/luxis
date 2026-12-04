@@ -112,6 +112,9 @@ export const queryKeys = {
   shipments: {
     all: () => ['shipments'] as const
   },
+  siteSettings: {
+    all: () => ['site-settings'] as const
+  },
   suppliers: {
     all: () => ['suppliers'] as const
   },
