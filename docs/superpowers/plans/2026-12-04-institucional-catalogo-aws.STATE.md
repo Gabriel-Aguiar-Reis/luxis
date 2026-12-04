@@ -31,14 +31,14 @@ STATUS: IN_PROGRESS
 | ID | Tarefa | Tier | Status | Branch / commit | Notas |
 |---|---|---|---|---|---|
 | 0.0 | Preflight: commitar docs, ferramentas, `.gitignore`, linha de base | O (+H) | DONE | `feat/institucional-catalogo-aws` | Linha de base medida; `.github` → `.github/instructions` no `.gitignore` |
-| 0.1 | Esqueleto Terraform e bootstrap do estado | S | PENDING | | |
+| 0.1 | Esqueleto Terraform e bootstrap do estado | S | IN_PROGRESS (2026-12-04) | | |
 | 0.2 | Módulo `network` (sem NAT) | S | PENDING | | |
 | 0.3 | Módulo `database` (RDS) | S+O | PENDING | | |
-| 0.4 | Backend na AWS (Dockerfile, ECR, ECS, ALB, migração avulsa) | S+O | PENDING | | |
+| 0.4 | Backend na AWS (Dockerfile, ECR, ECS, ALB, migração avulsa) | S+O | IN_PROGRESS (2026-12-04) | | |
 | 0.5 | Hospedagem dos front-ends (Amplify; risco R1) | S | PENDING | | |
-| 0.6 | E-mail (SES) e `EmailService` com adaptadores | S | PENDING | | |
+| 0.6 | E-mail (SES) e `EmailService` com adaptadores | S | IN_PROGRESS (2026-12-04) | | |
 | 0.7 | DNS (Route 53) | S | PENDING | | |
-| 0.8 | Cognito (user pool de clientes) | S+O | PENDING | | |
+| 0.8 | Cognito (user pool de clientes) | S+O | IN_PROGRESS (2026-12-04) | | |
 | 0.9 | Alertas e orçamento | S | PENDING | | |
 | 0.10 | CI/CD (GitHub Actions, OIDC) | S | PENDING | | |
 | 0.11 | Configuração, `.env.example` e runbook | S + H | PENDING | | |
@@ -115,6 +115,8 @@ STATUS: IN_PROGRESS
 |---|---|---|---|
 | 2026-12-04 | Plano, spec e estado criados; branch de integração aberta | Consolidação das conversas de 30/11 a 04/12 | — |
 | 2026-12-04 | **Seguir sem MFA no usuário raiz por ora** (decisão do Gabriel) | Fase de testes, sem dados reais | Risco aceito e registrado; **reavaliar antes de qualquer dado real, do upgrade de plano (H11) ou de ativar o `standard`**. O agente não deve bloquear nada por isso |
+| 2026-12-04 | **ADR Cognito (0.8):** pool `luxis-customers`, login por e-mail sem diferenciar maiúsculas, só o atributo `email` (nome/telefone/CPF ficam no banco: minimização), senha ≥ 10 com minúscula/maiúscula/número, MFA opcional só TOTP (SMS custa), recuperação só por e-mail verificado, tier `LITE` (10 mil MAU grátis), `deletion_protection` + `prevent_destroy`, e-mail `COGNITO_DEFAULT` no `free` (SES `DEVELOPER` quando houver domínio fora do sandbox); clientes `luxis-backend` (com segredo, `USER_PASSWORD_AUTH` + refresh, segredo no SSM) e `luxis-app` (sem segredo, SRP); `prevent_user_existence_errors`; tokens 60 min, refresh 30 dias | Esquema do pool é imutável (R3) | Atributos extras exigiriam pool novo; por isso nenhum atributo custom |
+| 2026-12-04 | Agrupamento: um Sonnet faz o Terraform de base (0.1 + 0.8 + módulo `email` da 0.6) e outro, em seguida, os módulos do `standard` (0.2, 0.3, 0.4-infra, 0.5, 0.7, 0.9); Dockerfile (0.4) e EmailService (0.6) em paralelo | Os módulos convergem em `envs/prod/main.tf`: paralelizar geraria conflito | Menos paralelismo na Fase 0 |
 | 2026-12-04 | Gate `migration:drift`: baseline com 3 FKs recriadas (pré-existente); tarefas não podem acrescentar linhas | Drift já existia no `main`, fora do escopo corrigir | Critério relativo à linha de base |
 | 2026-12-04 | **Modo teste no plano gratuito da AWS** (D13): perfil Terraform `free` por padrão; `standard`, orçamentos e upgrade escritos mas não ativados | Pedido do Gabriel: não estourar o free tier; o que pedir plano pago ou orçamento fica descrito para uma sessão futura | Tarefas 0.1–0.14 e portões H9–H11 ajustados; `free-guard.sh` antes de todo `apply` |
 
