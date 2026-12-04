@@ -10,6 +10,7 @@ import { SaleProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/sal
 import { BatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/batch/batch.typeorm.entity'
 import { CategoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/category/category.typeorm.entity'
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
+import { ProductModelImageTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-image.typeorm.entity'
 import { SupplierTypeOrmEntity } from '@/shared/infra/persistence/typeorm/supplier/supplier.typeorm.entity'
 import { TransferItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/ownership-transfer/transfer-item.typeorm.entity'
 import { ReturnContestationTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return-contestation.typeorm.entity'
@@ -44,6 +45,7 @@ const commonConfig = {
     BatchTypeOrmEntity,
     CategoryTypeOrmEntity,
     ProductModelTypeOrmEntity,
+    ProductModelImageTypeOrmEntity,
     SupplierTypeOrmEntity,
     ReturnTypeOrmEntity,
     PasswordResetRequestTypeOrmEntity,

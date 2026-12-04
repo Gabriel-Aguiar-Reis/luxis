@@ -1700,6 +1700,301 @@
         ]
       }
     },
+    "/product-models/{id}/publication": {
+      "patch": {
+        "operationId": "setProductModelPublication",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Product model ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetProductModelPublicationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Product model updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid data"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied (admin only)"
+          },
+          "404": {
+            "description": "Product model not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Publish or unpublish a product model in the catalog",
+        "tags": [
+          "Product Models"
+        ]
+      }
+    },
+    "/product-models/{id}/featured": {
+      "patch": {
+        "operationId": "setProductModelFeatured",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Product model ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetProductModelFeaturedDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Product model updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid data"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied (admin only)"
+          },
+          "404": {
+            "description": "Product model not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Highlight or un-highlight a product model in the catalog",
+        "tags": [
+          "Product Models"
+        ]
+      }
+    },
+    "/product-models/{id}/sort-order": {
+      "patch": {
+        "operationId": "setProductModelSortOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Product model ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetProductModelSortOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Product model updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid data"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied (admin only)"
+          },
+          "404": {
+            "description": "Product model not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set the catalog sort order of a product model",
+        "tags": [
+          "Product Models"
+        ]
+      }
+    },
+    "/product-models/{id}/images": {
+      "put": {
+        "operationId": "replaceProductModelImages",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Product model ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplaceProductModelImagesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Product model updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid data"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied (admin only)"
+          },
+          "404": {
+            "description": "Product model not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Replace the image gallery of a product model",
+        "tags": [
+          "Product Models"
+        ]
+      }
+    },
+    "/product-models/{id}/slug": {
+      "patch": {
+        "operationId": "setProductModelSlug",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Product model ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetProductModelSlugDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Product model updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductModel"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid data"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied (admin only)"
+          },
+          "404": {
+            "description": "Product model not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit the catalog slug of a product model",
+        "tags": [
+          "Product Models"
+        ]
+      }
+    },
     "/sales/{id}/confirm": {
       "patch": {
         "operationId": "confirmSale",
@@ -8897,6 +9192,36 @@
           "value"
         ]
       },
+      "ProductModelImage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The ID of the image",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "url": {
+            "type": "string",
+            "description": "The URL of the image",
+            "example": "https://example.com/iphone13.jpg"
+          },
+          "alt": {
+            "type": "string",
+            "description": "Alternative text of the image",
+            "example": "Anel solitário de ouro, vista frontal",
+            "nullable": true
+          },
+          "position": {
+            "type": "number",
+            "description": "Position in the gallery (0 is the main photo)",
+            "example": 0
+          }
+        },
+        "required": [
+          "url",
+          "position"
+        ]
+      },
       "ProductModel": {
         "type": "object",
         "properties": {
@@ -8955,6 +9280,35 @@
               "ARCHIVED"
             ],
             "example": "ACTIVE"
+          },
+          "slug": {
+            "type": "string",
+            "description": "URL slug used by the public catalog (stable once published)",
+            "example": "anel-solitario"
+          },
+          "publishedAt": {
+            "type": "string",
+            "description": "When the model was published in the catalog (null = not published)",
+            "example": "2026-12-04T10:00:00.000Z",
+            "format": "date-time",
+            "nullable": true
+          },
+          "isFeatured": {
+            "type": "boolean",
+            "description": "Whether the model is highlighted in the catalog",
+            "example": false
+          },
+          "sortOrder": {
+            "type": "number",
+            "description": "Manual ordering in the catalog (lower first)",
+            "example": 0
+          },
+          "images": {
+            "description": "Ordered image gallery (position 0 is the main photo)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductModelImage"
+            }
           }
         },
         "required": [
@@ -8962,7 +9316,11 @@
           "name",
           "categoryId",
           "suggestedPrice",
-          "status"
+          "status",
+          "publishedAt",
+          "isFeatured",
+          "sortOrder",
+          "images"
         ]
       },
       "CreateProductModelDto": {
@@ -9003,6 +9361,91 @@
           "name",
           "categoryId",
           "suggestedPrice"
+        ]
+      },
+      "SetProductModelPublicationDto": {
+        "type": "object",
+        "properties": {
+          "published": {
+            "type": "boolean",
+            "description": "true publishes the model in the catalog, false unpublishes it",
+            "example": true
+          }
+        },
+        "required": [
+          "published"
+        ]
+      },
+      "SetProductModelFeaturedDto": {
+        "type": "object",
+        "properties": {
+          "featured": {
+            "type": "boolean",
+            "description": "Whether the model is highlighted in the catalog",
+            "example": true
+          }
+        },
+        "required": [
+          "featured"
+        ]
+      },
+      "SetProductModelSortOrderDto": {
+        "type": "object",
+        "properties": {
+          "sortOrder": {
+            "type": "number",
+            "description": "Manual ordering in the catalog (lower first)",
+            "example": 10
+          }
+        },
+        "required": [
+          "sortOrder"
+        ]
+      },
+      "ProductModelImageInputDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "The URL of the image",
+            "example": "https://res.cloudinary.com/.../image.jpg"
+          },
+          "alt": {
+            "type": "string",
+            "description": "Alternative text of the image (max 200 characters)",
+            "example": "Anel solitário de ouro, vista frontal"
+          }
+        },
+        "required": [
+          "url"
+        ]
+      },
+      "ReplaceProductModelImagesDto": {
+        "type": "object",
+        "properties": {
+          "images": {
+            "description": "Gallery in display order (replaces the current one); max 10 images",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductModelImageInputDto"
+            }
+          }
+        },
+        "required": [
+          "images"
+        ]
+      },
+      "SetProductModelSlugDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "URL slug: lowercase letters without accents, digits and hyphens (max 80)",
+            "example": "anel-solitario"
+          }
+        },
+        "required": [
+          "slug"
         ]
       },
       "UpdateProductModelDto": {
