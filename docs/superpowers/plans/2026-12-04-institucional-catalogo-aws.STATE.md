@@ -57,7 +57,7 @@ STATUS: IN_PROGRESS
 | 1.3 | Páginas institucionais (lorem ipsum onde faltar) | S (+H) | PENDING | | **H4**, **H6** |
 | 1.4 | Esquema de publicação (slug, destaque, imagens) | S+O | DONE | merge 4a34590 | Slug (VO + colisão), `published_at`, destaque, ordem, galeria `product_model_images` (máx. 10; `photo_url` = posição 0); rotas só admin (`Manage`); publicar exige foto. Migração `1789080000000` testada run/revert/run e com colisão de nomes acentuados; drift só a linha de base; 283 testes |
 | 1.5 | Módulo público `catalog` + teste de vazamento | S+O | PENDING | | |
-| 1.6 | Configurações do site (`site_settings`) | S | IN_PROGRESS (2026-12-04) | | **H5** |
+| 1.6 | Configurações do site (`site_settings`) | S | DONE | merge (task/1.6-site-settings) | Tabela de linha única (CHECK id=1); `GET /public/v1/site-settings` (controller com o caminho completo, sem prefixo global; `@ApiTags('public')`, Cache-Control 60 s); admin GET/PATCH só ADMIN; tela `/home/site-settings`. Conflito em `migrations/index.ts` resolvido (1.4 + 1.6); migrações rodam juntas, drift só a linha de base; 301 testes backend, 212 frontend. **H5** segue aberto (WhatsApp placeholder). Não exercitada por HTTP real |
 | 1.7 | Admin do catálogo + relatório de saúde | S + H | PENDING | | |
 | 1.8 | Catálogo no site + SEO | S | PENDING | | |
 | 1.9 | Seed de desenvolvimento | S/H | PENDING | | |
