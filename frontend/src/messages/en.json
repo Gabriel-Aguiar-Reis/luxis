@@ -221,7 +221,7 @@
     "SessionExpired": "Session expired",
     "Settings": "Settings",
     "Logout": "Logout",
-    "Dashboard": "Dashboard",
+    "Dashboard": "Home",
     "back": "Back",
     "retry": "Try again",
     "loadErrorTitle": "Failed to load data",
@@ -2255,9 +2255,9 @@
   "PageIndex": {
     "admin": {
       "dashboard": {
-        "title": "Dashboard",
-        "description": "Sales, inventory, returns and transfers indicators",
-        "keywords": "dashboard kpi overview billing summary home"
+        "title": "Home",
+        "description": "Quick access to every screen and to what needs your attention",
+        "keywords": "home dashboard quick access shortcuts notifications pending overview"
       },
       "suppliers": {
         "title": "Suppliers",
@@ -2344,9 +2344,9 @@
     },
     "reseller": {
       "dashboard": {
-        "title": "Dashboard",
-        "description": "Your sales, inventory and best sellers",
-        "keywords": "dashboard kpi overview home"
+        "title": "Home",
+        "description": "Quick access to every screen and to what needs your attention",
+        "keywords": "home dashboard quick access shortcuts notifications pending overview"
       },
       "inventory": {
         "title": "My inventory",
@@ -2780,5 +2780,226 @@
         "info": "Number of pieces per model in your stock, with their total sale value."
       }
     }
+  },
+  "Attention": {
+    "signals": {
+      "salesOverdue": "{count, plural, one {# with an overdue installment} other {# with overdue installments}}",
+      "salesPending": "{count} awaiting confirmation",
+      "salesToConfirm": "{count} for you to confirm",
+      "salesOpenInstallments": "{count} with open installments",
+      "shipmentsPending": "{count} awaiting approval",
+      "shipmentsInTransit": "{count} on the way",
+      "shipmentsIncoming": "{count} to receive",
+      "returnsPending": "{count} awaiting approval",
+      "returnsApproved": "{count} to receive back",
+      "returnsInProgress": "{count} in progress",
+      "transfersPending": "{count} awaiting approval",
+      "transfersIncoming": "{count} coming to you",
+      "usersPending": "{count, plural, one {# pending sign-up} other {# pending sign-ups}}",
+      "passwordResetsPending": "{count, plural, one {# password request} other {# password requests}}",
+      "staleStock": "{count} idle for 30+ days",
+      "productsWithResellers": "{count} with resellers"
+    }
+  },
+  "QuickAccess": {
+    "views": {
+      "label": "Home view",
+      "quickAccess": "Quick access",
+      "notifications": "Notifications"
+    },
+    "greeting": "Hi, {name}",
+    "greetingFallback": "Hi!",
+    "summaryPending": "{count, plural, one {One thing needs your attention.} other {# things need your attention.}}",
+    "summaryClear": "All caught up. Pick where to start.",
+    "allClear": "All set",
+    "open": "Open {page}",
+    "more": "More",
+    "metrics": {
+      "suppliers": "{count, plural, one {supplier} other {suppliers}}",
+      "models": "{count, plural, one {model} other {models}}",
+      "batches": "{count, plural, one {batch} other {batches}}",
+      "productsInStock": "in stock",
+      "shipmentsTotal": "{count, plural, one {shipment} other {shipments}}",
+      "salesTotal": "{count, plural, one {sale} other {sales}}",
+      "returnsTotal": "{count, plural, one {return} other {returns}}",
+      "transfersTotal": "{count, plural, one {transfer} other {transfers}}",
+      "usersActive": "{count, plural, one {active reseller} other {active resellers}}",
+      "piecesWithMe": "{count, plural, one {piece with you} other {pieces with you}}",
+      "customers": "{count, plural, one {customer} other {customers}}"
+    },
+    "blurbs": {
+      "admin": {
+        "sales": "Confirm sales and track installments",
+        "shipments": "Send pieces to resellers",
+        "returns": "Get pieces back into stock",
+        "transfers": "Pieces passed between resellers",
+        "products": "Every piece, from stock to sale",
+        "users": "Resellers, sign-ups and access",
+        "batches": "Register new pieces arriving",
+        "models": "Catalog with photos, prices and categories",
+        "suppliers": "Who sells the pieces to you",
+        "help": "Guides, rules and the product tour",
+        "settings": "Profile, security and appearance"
+      },
+      "reseller": {
+        "sales": "Record sales and track installments",
+        "inventory": "The pieces you are holding",
+        "customers": "Your customers and their contacts",
+        "shipments": "Pieces sent to you",
+        "transfers": "Pass pieces to another reseller",
+        "returns": "Return pieces to the admin",
+        "help": "Guides and system rules",
+        "settings": "Profile, security and appearance"
+      }
+    }
+  },
+  "Notifications": {
+    "title": "Notifications",
+    "bell": "Notifications",
+    "bellUnread": "{count, plural, one {Notifications: # new} other {Notifications: # new}}",
+    "markAllRead": "Mark all as read",
+    "markRead": "Mark as read",
+    "dismiss": "Dismiss",
+    "restore": "{count, plural, one {Show # dismissed} other {Show # dismissed}}",
+    "seeAll": "See all",
+    "new": "New",
+    "loading": "Loading notifications…",
+    "emptyTitle": "All caught up!",
+    "emptyDescription": "Nothing needs your attention right now. We'll let you know here.",
+    "groups": {
+      "urgent": "Overdue",
+      "action": "Need you",
+      "info": "Keep an eye on"
+    },
+    "actions": {
+      "open": "Open",
+      "view": "View",
+      "approve": "Approve",
+      "confirm": "Confirm",
+      "charge": "Follow up",
+      "review": "Respond"
+    },
+    "admin": {
+      "saleOverdue": {
+        "title": "Overdue installment: {subject}",
+        "titleMany": "{count, plural, one {# sale with an overdue installment} other {# sales with overdue installments}}",
+        "detail": "Sold by {detail}",
+        "hint": "Arrange the collection with the reseller"
+      },
+      "salePending": {
+        "title": "Sale by {subject} awaiting confirmation",
+        "titleMany": "{count, plural, one {# sale awaiting confirmation} other {# sales awaiting confirmation}}",
+        "detail": "Customer: {detail}",
+        "hint": "Confirm it to take the pieces out of stock"
+      },
+      "passwordReset": {
+        "title": "{subject} asked for a new password",
+        "titleMany": "{count, plural, one {# password request} other {# password requests}}",
+        "detail": "{detail}",
+        "hint": "Approve or reject in Users › Forgot password"
+      },
+      "userPending": {
+        "title": "{subject}'s sign-up awaiting approval",
+        "titleMany": "{count, plural, one {# sign-up awaiting approval} other {# sign-ups awaiting approval}}",
+        "detail": "{detail}",
+        "hint": "Approve it to grant access"
+      },
+      "shipmentPending": {
+        "title": "Shipment to {subject} awaiting approval",
+        "titleMany": "{count, plural, one {# shipment awaiting approval} other {# shipments awaiting approval}}",
+        "detail": "{detail}",
+        "hint": "Approve it to send the pieces"
+      },
+      "returnPending": {
+        "title": "Return from {subject} awaiting approval",
+        "titleMany": "{count, plural, one {# return awaiting approval} other {# returns awaiting approval}}",
+        "detail": "{detail}",
+        "hint": "Approve it so the reseller sends the pieces"
+      },
+      "transferPending": {
+        "title": "Transfer from {subject} awaiting approval",
+        "titleMany": "{count, plural, one {# transfer awaiting approval} other {# transfers awaiting approval}}",
+        "detail": "To {detail}",
+        "hint": "Approve it to move the piece to the other reseller"
+      },
+      "transferIncoming": {
+        "title": "Transfer from {subject}",
+        "titleMany": "{count, plural, one {# transfer} other {# transfers}}",
+        "detail": "{detail}",
+        "hint": "Awaiting approval"
+      },
+      "shipmentInTransit": {
+        "title": "Shipment to {subject} on the way",
+        "titleMany": "{count, plural, one {# shipment on the way} other {# shipments on the way}}",
+        "detail": "{detail}",
+        "hint": "Mark it as delivered when it arrives"
+      },
+      "returnApproved": {
+        "title": "Return from {subject} to receive",
+        "titleMany": "{count, plural, one {# return to receive} other {# returns to receive}}",
+        "detail": "{detail}",
+        "hint": "Confirm when the pieces are back in stock"
+      },
+      "staleStock": {
+        "title": "{subject}",
+        "titleMany": "{count, plural, one {# piece idle} other {# pieces idle}} for over 30 days",
+        "detail": "{detail}",
+        "hint": "Send them to a reseller or run a promotion"
+      }
+    },
+    "reseller": {
+      "saleOverdue": {
+        "title": "Overdue installment: {subject}",
+        "titleMany": "{count, plural, one {# sale with an overdue installment} other {# sales with overdue installments}}",
+        "detail": "{detail}",
+        "hint": "Talk to the customer and record the payment"
+      },
+      "salePending": {
+        "title": "Sale to {subject} awaiting your confirmation",
+        "titleMany": "{count, plural, one {# sale awaiting your confirmation} other {# sales awaiting your confirmation}}",
+        "detail": "{detail}",
+        "hint": "Confirm it so the sale counts and leaves your stock"
+      },
+      "transferIncoming": {
+        "title": "{subject} is passing a piece to you",
+        "titleMany": "{count, plural, one {# piece coming by transfer} other {# pieces coming by transfer}}",
+        "detail": "{detail} · awaiting approval",
+        "hint": "Awaiting the admin's approval"
+      },
+      "transferPending": {
+        "title": "Transfer to {subject} awaiting approval",
+        "titleMany": "{count, plural, one {# transfer awaiting approval} other {# transfers awaiting approval}}",
+        "detail": "{detail}",
+        "hint": "The admin will review it"
+      },
+      "shipmentInTransit": {
+        "title": "{subject}",
+        "titleMany": "{count, plural, one {A shipment on the way} other {# shipments on the way}}",
+        "detail": "{detail}",
+        "hint": "Check the pieces when they arrive"
+      },
+      "returnPending": {
+        "title": "{subject}",
+        "titleMany": "{count, plural, one {A return awaiting approval} other {# returns awaiting approval}}",
+        "detail": "{detail}",
+        "hint": "The admin will review it"
+      },
+      "returnApproved": {
+        "title": "{subject}",
+        "titleMany": "{count, plural, one {Return approved: hand over the pieces} other {# returns approved: hand over the pieces}}",
+        "detail": "{detail}",
+        "hint": "Hand the pieces over to the admin"
+      },
+      "staleStock": {
+        "title": "{subject}",
+        "titleMany": "{count, plural, one {# piece with you} other {# pieces with you}} for over 30 days",
+        "detail": "{detail}",
+        "hint": "How about offering them to your customers?"
+      }
+    }
+  },
+  "SidebarResize": {
+    "label": "Resize the side menu",
+    "hint": "Drag or use the arrow keys. Double-click resets the default size."
   }
 }
