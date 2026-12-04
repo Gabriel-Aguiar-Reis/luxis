@@ -65,6 +65,7 @@ import { CustomerTypeOrmRepository } from '@/shared/infra/persistence/typeorm/cu
 import { UpdateUserRoleUseCase } from '@/modules/user/application/use-cases/update-user-role.use-case'
 import { UpdateStatusShipmentUseCase } from '@/modules/shipment/application/use-cases/update-status-shipment.use-case'
 import { UpdateReturnStatusUseCase } from '@/modules/return/application/use-cases/update-return-status.use-case'
+import { DecideOwnershipTransferItemsUseCase } from '@/modules/ownership-transfer/application/use-cases/decide-ownership-transfer-items.use-case'
 import { UpdateStatusOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/update-status-ownership-transfer.use-case'
 import { ProductEntryResolver } from '@/modules/batch/application/services/product-entry-resolver.service'
 import { ShipmentDispatchedHandler } from '@/modules/inventory/application/handlers/shipment-dispatched.handler'
@@ -141,6 +142,7 @@ import { ReturnConfirmedHandler } from '@/modules/inventory/application/handlers
     UpdateUserRoleUseCase,
     UpdateStatusShipmentUseCase,
     UpdateReturnStatusUseCase,
+    DecideOwnershipTransferItemsUseCase,
     UpdateStatusOwnershipTransferUseCase,
     { provide: 'InventoryService', useClass: InventoryService },
     { provide: 'SalePriceCalculator', useClass: SalePriceCalculatorService },

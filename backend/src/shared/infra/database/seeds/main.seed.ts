@@ -711,7 +711,7 @@ async function run(app: AppContext) {
     const [productId] = await fromReseller(from, 1)
     const t = await createTransfer.execute(
       {
-        productId,
+        productIds: [productId],
         fromResellerId: ids[from],
         toResellerId: ids[to],
         transferDate: daysAgo(day)

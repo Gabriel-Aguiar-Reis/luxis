@@ -3,7 +3,7 @@ import { CreateOwnershipTransferUseCase } from '@/modules/ownership-transfer/app
 import { DeleteOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/delete-ownership-transfer.use-case'
 import { GetAllOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/get-all-ownership-transfer.use-case'
 import { GetOneOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/get-one-ownership-transfer.use-case'
-import { UpdateOwnershipTransferUseCase } from '@/modules/ownership-transfer/application/use-cases/update-ownership-transfer.use-case'
+import { DecideOwnershipTransferItemsUseCase } from '@/modules/ownership-transfer/application/use-cases/decide-ownership-transfer-items.use-case'
 import { OwnershipTransferController } from '@/modules/ownership-transfer/presentation/ownership-transfer.controller'
 import { CaslAbilityFactory } from '@/shared/infra/auth/casl/casl-ability.factory'
 import { TransferItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/ownership-transfer/transfer-item.typeorm.entity'
@@ -52,7 +52,7 @@ import { InventoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/inven
     GetAllOwnershipTransferUseCase,
     GetOwnershipTransferPageUseCase,
     GetOneOwnershipTransferUseCase,
-    UpdateOwnershipTransferUseCase,
+    DecideOwnershipTransferItemsUseCase,
     UpdateStatusOwnershipTransferUseCase,
     DeleteOwnershipTransferUseCase,
     {

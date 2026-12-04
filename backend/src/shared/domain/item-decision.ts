@@ -49,11 +49,12 @@ export type ItemDecision =
   | ItemStatus.CANCELLED
 
 /**
- * Transições de peça: aceitar/recusar só o que está pendente; cancelar o
- * que ainda está em aberto (pendente ou aceito). Recusada, cancelada e feita
- * são definitivas — a correção é um novo registro.
+ * Transições de peça: aceitar só o que está pendente; recusar e cancelar o
+ * que ainda está em aberto (pendente ou aceito — quem recebeu pode perceber o
+ * engano antes de a admin concluir). Recusada, cancelada e feita são
+ * definitivas: a correção é um novo registro.
  */
 export function canDecideItem(from: ItemStatus, to: ItemDecision): boolean {
-  if (to === ItemStatus.CANCELLED) return isOpenItem(from)
-  return from === ItemStatus.PENDING
+  if (to === ItemStatus.ACCEPTED) return from === ItemStatus.PENDING
+  return isOpenItem(from)
 }

@@ -20,9 +20,7 @@ export const OWNERSHIP_TRANSFER_SORT_FIELDS = [
   'transferDate',
   'status',
   'fromResellerName',
-  'toResellerName',
-  'serialNumber',
-  'salePrice'
+  'toResellerName'
 ] as const
 export type OwnershipTransferSortField =
   (typeof OWNERSHIP_TRANSFER_SORT_FIELDS)[number]

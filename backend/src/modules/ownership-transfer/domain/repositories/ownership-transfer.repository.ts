@@ -1,5 +1,4 @@
 import { OwnershipTransfer } from '@/modules/ownership-transfer/domain/entities/ownership-transfer.entity'
-import { OwnershipTransferStatus } from '@/modules/ownership-transfer/domain/enums/ownership-transfer-status.enum'
 import { UUID } from 'crypto'
 import { OwnershipTransferPageQueryDto } from '@/modules/ownership-transfer/application/dtos/ownership-transfer-page-query.dto'
 
@@ -21,12 +20,9 @@ export abstract class OwnershipTransferRepository {
   abstract create(
     ownershipTransfer: OwnershipTransfer
   ): Promise<OwnershipTransfer>
-  abstract update(
-    ownershipTransfer: OwnershipTransfer
-  ): Promise<OwnershipTransfer>
-  abstract updateStatus(
-    id: UUID,
-    status: OwnershipTransferStatus
-  ): Promise<OwnershipTransfer>
+  /** Registros que corrigem os informados (id do novo → id do corrigido). */
+  abstract findCorrections(
+    ids: UUID[]
+  ): Promise<{ id: UUID; correctsId: UUID }[]>
   abstract delete(id: UUID): Promise<void>
 }

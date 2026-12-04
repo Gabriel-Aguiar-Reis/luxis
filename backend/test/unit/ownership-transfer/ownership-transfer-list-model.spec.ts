@@ -12,7 +12,8 @@ function setup(opts: { modelKnown: boolean; productKnown?: boolean }) {
   const toId = randomUUID() as UUID
   const transfer = {
     id: randomUUID() as UUID,
-    productId,
+    items: [{ productId, status: 'PENDING', reason: null }],
+    correctsId: null,
     fromResellerId: fromId,
     toResellerId: toId,
     transferDate: new Date('2026-12-02'),
@@ -26,7 +27,8 @@ function setup(opts: { modelKnown: boolean; productKnown?: boolean }) {
   }
   const transfers = {
     findAll: jest.fn(async () => [transfer]),
-    findAllByResellerId: jest.fn(async () => [transfer])
+    findAllByResellerId: jest.fn(async () => [transfer]),
+    findCorrections: jest.fn(async () => [])
   }
   const products = {
     findManyByIds: jest.fn(async () =>
@@ -56,7 +58,8 @@ function setup(opts: { modelKnown: boolean; productKnown?: boolean }) {
 describe('Listagem de transferências: modelo e preço', () => {
   it('devolve modelName e salePrice da peça', async () => {
     const { useCase } = setup({ modelKnown: true })
-    const [item] = await useCase.execute(makeUser(Role.ADMIN))
+    const [transfer] = await useCase.execute(makeUser(Role.ADMIN))
+    const [item] = transfer.products
     expect(item.serialNumber).toBe('LT-001')
     expect(item.modelName).toBe('Anel Solitário')
     expect(item.salePrice).toBe('150.00')
@@ -64,7 +67,8 @@ describe('Listagem de transferências: modelo e preço', () => {
 
   it('mantém a linha com modelName null quando o modelo foi removido', async () => {
     const { useCase } = setup({ modelKnown: false })
-    const [item] = await useCase.execute(makeUser(Role.ADMIN))
+    const [transfer] = await useCase.execute(makeUser(Role.ADMIN))
+    const [item] = transfer.products
     expect(item.serialNumber).toBe('LT-001')
     expect(item.modelName).toBeNull()
     expect(item.salePrice).toBe('150.00')
@@ -72,7 +76,8 @@ describe('Listagem de transferências: modelo e preço', () => {
 
   it('mantém a linha com modelName e salePrice null quando a peça não existe mais', async () => {
     const { useCase } = setup({ modelKnown: false, productKnown: false })
-    const [item] = await useCase.execute(makeUser(Role.ADMIN))
+    const [transfer] = await useCase.execute(makeUser(Role.ADMIN))
+    const [item] = transfer.products
     expect(item.serialNumber).toBe('')
     expect(item.modelName).toBeNull()
     expect(item.salePrice).toBeNull()

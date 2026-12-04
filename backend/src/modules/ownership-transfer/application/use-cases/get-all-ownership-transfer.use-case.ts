@@ -37,7 +37,17 @@ export class GetAllOwnershipTransferUseCase {
   async enrich(
     transfers: OwnershipTransfer[]
   ): Promise<OwnershipTransferWithSerialDto[]> {
-    const productIds = [...new Set(transfers.map((t) => t.productId))]
+    const productIds = [
+      ...new Set(transfers.flatMap((t) => t.items.map((i) => i.productId)))
+    ]
+    // o vínculo mora no registro novo (correctsId): busca quem corrigiu estes
+    const correctedBy = new Map(
+      (
+        await this.ownershipTransferRepository.findCorrections(
+          transfers.map((t) => t.id)
+        )
+      ).map((link) => [link.correctsId, link.id])
+    )
     const resellerIds = [
       ...new Set(transfers.flatMap((t) => [t.fromResellerId, t.toResellerId]))
     ]
@@ -66,25 +76,31 @@ export class GetAllOwnershipTransferUseCase {
       return (name + ' ' + surname).trim()
     }
 
-    return transfers.map((t) => {
-      const product = productMap.get(t.productId)
-      const fromReseller = resellerMap.get(t.fromResellerId)
-      const toReseller = resellerMap.get(t.toResellerId)
-      return {
-        id: t.id,
-        productId: t.productId,
-        serialNumber: product?.serialNumber?.getValue() ?? '',
-        modelName: product
-          ? (modelMap.get(product.modelId)?.name?.getValue() ?? null)
-          : null,
-        salePrice: product?.salePrice?.getValue() ?? null,
-        fromResellerId: t.fromResellerId,
-        fromResellerName: getFullName(fromReseller),
-        toResellerId: t.toResellerId,
-        toResellerName: getFullName(toReseller),
-        transferDate: t.transferDate,
-        status: t.status
-      }
-    })
+    return transfers.map((t) => ({
+      id: t.id,
+      products: t.items
+        .map((item) => {
+          const product = productMap.get(item.productId)
+          return {
+            productId: item.productId,
+            serialNumber: product?.serialNumber?.getValue() ?? '',
+            modelName: product
+              ? (modelMap.get(product.modelId)?.name?.getValue() ?? null)
+              : null,
+            salePrice: product?.salePrice?.getValue() ?? null,
+            status: item.status,
+            reason: item.reason
+          }
+        })
+        .sort((a, b) => a.serialNumber.localeCompare(b.serialNumber)),
+      fromResellerId: t.fromResellerId,
+      fromResellerName: getFullName(resellerMap.get(t.fromResellerId)),
+      toResellerId: t.toResellerId,
+      toResellerName: getFullName(resellerMap.get(t.toResellerId)),
+      transferDate: t.transferDate,
+      status: t.status,
+      correctsId: t.correctsId,
+      correctedById: correctedBy.get(t.id) ?? null
+    }))
   }
 }
