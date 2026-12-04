@@ -66,7 +66,12 @@ Os valores em R$ chegam como string com 2 casas decimais (`"230.50"`):
 - `ReturnProduct.salePrice`: preco de venda de cada peca devolvida (indicadores de devolucao do admin).
 - `TotalReturnsInPeriodDto.totalValue`: soma dos precos das pecas devolvidas no periodo (`"0.00"` sem devolucoes).
 - `POST /kpi/my-space/returns/value`: valor das pecas devolvidas pelo revendedor logado (`{ "totalValue": "230.50" }`). `POST /kpi/my-space/returns/count` continua devolvendo a contagem.
-- `GET /ownership-transfers`: cada item traz `modelName` e `salePrice` da peca (`null` se o modelo ou a peca foram removidos), alem do `serialNumber`.
+- `GET /ownership-transfers`: cada item traz `products[]` (`productId`, `serialNumber`, `modelName`, `salePrice`, `status`, `reason`), `status` calculado, `correctsId` e `correctedById`.
+- Transferencias e devolucoes sao por peca. Status da peca: `PENDING`, `ACCEPTED`, `REJECTED`, `CANCELLED`, `DONE`. Status do registro (calculado): `PENDING`, `APPROVED` (aceito), `PARTIALLY_ACCEPTED`, `REJECTED`, `CANCELLED`, `FINISHED`/`RETURNED` (feito).
+- `POST /ownership-transfers` recebe `productIds[]` (e `correctsId` opcional para corrigir uma transferencia concluida: origem/destino invertidos e pecas ja transferidas). `POST /returns` recebe `productIds[]`.
+- `PATCH /ownership-transfers/{id}/items` e `PATCH /returns/{id}/items`: `{ decisions: [{ productId, status: ACCEPTED|REJECTED|CANCELLED, reason? }] }`. Admin aceita/recusa/cancela; quem criou so cancela; quem recebe a transferencia so recusa. Tudo ou nada.
+- `PATCH /ownership-transfers/{id}/cancel` e `PATCH /returns/{id}/cancel`: cancela as pecas em aberto (admin ou criadora).
+- `PATCH /ownership-transfers/{id}/status` e `PATCH /returns/{id}/status` (admin): `APPROVED` aceita as pendentes, `REJECTED`/`CANCELLED` encerram as abertas, `FINISHED`/`RETURNED` executa (move so as aceitas). Demais valores: 400. O antigo `PATCH /{id}` de edicao foi removido.
 
 Consulte o Swagger para parametros, respostas e autorizacao de cada operacao. O arquivo `backend/openapi.json` deve ser atualizado junto com mudancas publicas na API.
 
