@@ -8,7 +8,7 @@ import { Receipt, Plus, ArrowLeft, Eye } from 'lucide-react'
 import { SaleConfirmationCard } from '@/components/sales/sale-confirmation-card'
 import { PDFDownloadButton } from '@/components/sales/pdf-download-button'
 import { PageShell } from '@/components/layout/page-shell'
-import { useGetSales } from '@/hooks/use-sales'
+import { useGetSale } from '@/hooks/use-sales'
 import { useRouter } from '@/lib/i18n/navigation'
 import { PhoneNumberUtil } from 'google-libphonenumber'
 
@@ -17,12 +17,12 @@ export default function SaleConfirmationPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const [saleId, setSaleId] = useState<string | null>(null)
+  // Só esta venda, não a lista inteira.
+  const { data: sale } = useGetSale(saleId ?? '')
 
   const phoneUtil = PhoneNumberUtil.getInstance()
 
   // Hook deve estar sempre no topo, antes de qualquer return condicional
-  const { data: sales } = useGetSales()
-
   useEffect(() => {
     const id = searchParams.get('saleId')
     if (!id) {
@@ -47,8 +47,6 @@ export default function SaleConfirmationPage() {
   if (!saleId) {
     return null
   }
-
-  const sale = sales?.find((s) => s.id === saleId)
 
   return (
     <PageShell
