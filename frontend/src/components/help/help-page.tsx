@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Search, Sparkles, X } from 'lucide-react'
 import {
@@ -18,6 +18,7 @@ import {
   CardTitle
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { cn } from '@/lib/utils'
 import { useOnboarding } from '@/components/onboarding/onboarding-provider'
 import { useAuthStore } from '@/stores/use-auth-store'
 
@@ -52,12 +53,44 @@ function SectionTitle({
   )
 }
 
+/**
+ * `true` quando a sentinela (logo antes da barra fixa) saiu da área visível
+ * do contêiner que rola, ou seja, a barra grudou no topo e há conteúdo
+ * passando por baixo dela.
+ */
+function useIsStuck(sentinelRef: RefObject<HTMLElement | null>) {
+  const [stuck, setStuck] = useState(false)
+  useEffect(() => {
+    const sentinel = sentinelRef.current
+    if (!sentinel || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      ([entry]) => setStuck(!entry.isIntersecting),
+      { root: getScrollParent(sentinel) }
+    )
+    observer.observe(sentinel)
+    return () => observer.disconnect()
+  }, [sentinelRef])
+  return stuck
+}
+
+function getScrollParent(node: HTMLElement): HTMLElement | null {
+  let current = node.parentElement
+  while (current) {
+    const { overflowY } = getComputedStyle(current)
+    if (overflowY === 'auto' || overflowY === 'scroll') return current
+    current = current.parentElement
+  }
+  return null
+}
+
 export function HelpPage({ area }: HelpPageProps) {
   const t = useTranslations('Help')
   const role = useAuthStore((state) => state.user?.role)
   const { startOnboarding } = useOnboarding()
   const [query, setQuery] = useState('')
   const [openItems, setOpenItems] = useState<string[]>([])
+  const sentinelRef = useRef<HTMLDivElement>(null)
+  const stuck = useIsStuck(sentinelRef)
 
   const profile: 'admin' | 'assistant' | 'reseller' =
     area === 'reseller'
@@ -132,54 +165,69 @@ export function HelpPage({ area }: HelpPageProps) {
   ]
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 pb-10">
-      <p className="text-muted-foreground pt-4 pb-3 text-sm">
+    <div className="w-full pb-10">
+      <p className="text-muted-foreground mx-auto max-w-3xl px-4 pt-4 pb-3 text-sm">
         {t(subtitleKey)}
       </p>
-      <div className="bg-background/95 sticky top-0 z-10 -mx-4 space-y-2 border-b px-4 py-2 backdrop-blur">
-        <div className="relative">
-          <Search
-            className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
-            aria-hidden="true"
-          />
-          <Input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder={t('searchPlaceholder')}
-            aria-label={t('searchLabel')}
-            className="h-10 pr-11 pl-9"
-          />
-          {searching && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="absolute top-1/2 right-0.5 size-9 -translate-y-1/2"
-              onClick={() => setQuery('')}
-              aria-label={t('clearSearch')}
-            >
-              <X className="size-4" />
-            </Button>
-          )}
+      {/* Sentinela: quando sai de vista, a barra de busca está grudada */}
+      <div ref={sentinelRef} aria-hidden="true" className="h-px -mb-px" />
+      <div
+        data-stuck={stuck}
+        className={cn(
+          // Ocupa a largura toda do painel: o conteúdo nunca aparece pelas
+          // laterais. Vidro fosco na cor do tema; borda e sombra só ao rolar.
+          // z-20: os círculos numerados do fluxo são itens flex com z-10 e
+          // passavam por cima da barra.
+          'sticky top-0 z-20 border-b border-transparent transition-[background-color,border-color,box-shadow] duration-200',
+          'bg-background supports-[backdrop-filter]:bg-background/75 supports-[backdrop-filter]:backdrop-blur-md supports-[backdrop-filter]:backdrop-saturate-150',
+          'data-[stuck=true]:border-border data-[stuck=true]:shadow-[0_10px_20px_-14px_rgb(0_0_0/0.35)] dark:data-[stuck=true]:shadow-[0_10px_24px_-12px_rgb(0_0_0/0.8)]'
+        )}
+      >
+        <div className="mx-auto max-w-3xl space-y-2 px-4 py-2">
+          <div className="relative">
+            <Search
+              className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+              aria-hidden="true"
+            />
+            <Input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t('searchPlaceholder')}
+              aria-label={t('searchLabel')}
+              className="h-10 pr-11 pl-9"
+            />
+            {searching && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="absolute top-1/2 right-0.5 size-9 -translate-y-1/2"
+                onClick={() => setQuery('')}
+                aria-label={t('clearSearch')}
+              >
+                <X className="size-4" />
+              </Button>
+            )}
+          </div>
+          <nav
+            aria-label={t('title')}
+            className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]"
+          >
+            {navItems.map((item) => (
+              <a
+                key={item.id}
+                href={`#${item.id}`}
+                className="bg-muted hover:bg-muted/70 inline-flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-sm font-medium md:min-h-8"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
         </div>
-        <nav
-          aria-label={t('title')}
-          className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]"
-        >
-          {navItems.map((item) => (
-            <a
-              key={item.id}
-              href={`#${item.id}`}
-              className="bg-muted hover:bg-muted/70 inline-flex min-h-11 shrink-0 items-center rounded-full px-3.5 text-sm font-medium md:min-h-8"
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
       </div>
 
-      <div className="space-y-8 pt-6">
+      <div className="mx-auto max-w-3xl space-y-8 px-4 pt-6">
         {nothingFound && (
           <p className="text-muted-foreground rounded-md border border-dashed p-6 text-center text-sm">
             {t('searchEmpty')}
