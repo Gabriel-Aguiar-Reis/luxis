@@ -1,0 +1,129 @@
+STATUS: IN_PROGRESS
+
+# Estado da execução — Institucional + catálogo + contas na AWS
+
+> **Checkpoint de retomada.** Plano: `2026-12-04-institucional-catalogo-aws.md`. Spec: `../specs/2026-12-04-institucional-catalogo-aws-design.md`.
+> A **primeira linha** deste arquivo vira `STATUS: DONE` só quando tudo estiver pronto (o supervisor `dev/plan-runner.sh` usa isso para parar).
+> Atualize este arquivo a cada tarefa (marcar `IN_PROGRESS` antes de despachar, `DONE` ao integrar) e commite junto com o merge.
+
+- **Branch de integração:** `feat/institucional-catalogo-aws` (criada de `main` em 2026-12-04)
+- **Orquestrador:** Claude Opus 5.5 · **Criação/migração:** Sonnet 5.5 · **Edições pontuais:** Haiku 5.5
+- **Última atualização:** 2026-12-04 (execução iniciada pelo orquestrador)
+
+**Status possíveis:** `PENDING` · `IN_PROGRESS` · `DONE` · `BLOCKED(Hn)` (aguarda portão humano; **não para a execução**) · `SKIPPED(motivo)`
+
+## Linha de base (preencher na 0.0)
+
+| Portão | Resultado | Data |
+|---|---|---|
+| `npm run check` | verde | 2026-12-04 |
+| `npm run typecheck` | verde | 2026-12-04 |
+| `npm --prefix backend test` | 237 passando | 2026-12-04 |
+| `npm --prefix frontend test` | 201 passando (24 arquivos) | 2026-12-04 |
+| `npm run api:check` | verde | 2026-12-04 |
+| `npm --prefix backend run migration:drift` | **vermelho pré-existente**: o `backend/.env.development` local aponta `DB_PORT=55432`; rodar com `DB_PORT=5433`. Mesmo assim acusa 3 FKs recriadas com a mesma definição (`FK_transfer_items_transfer`, `FK_return_contestations_return`, `FK_return_items_return`), já existente no `main`. Critério das tarefas: **nenhuma linha de drift nova além dessas 3** | 2026-12-04 |
+| `terraform`, `aws`, `tflint`, `checkov`, `infracost`, `gitleaks` instalados | instalados em 2026-12-04: terraform 1.17.3, aws-cli 2.43.2, tflint 0.66.0, checkov 3.4.14, infracost 2.22.1, gitleaks 8.30.1 (falta `infracost auth login`: conferido de novo, sem chave) | 2026-12-04 |
+
+## Tarefas
+
+### Fase 0 — Base na nuvem (AWS)
+
+| ID | Tarefa | Tier | Status | Branch / commit | Notas |
+|---|---|---|---|---|---|
+| 0.0 | Preflight: commitar docs, ferramentas, `.gitignore`, linha de base | O (+H) | DONE | `feat/institucional-catalogo-aws` | Linha de base medida; `.github` → `.github/instructions` no `.gitignore` |
+| 0.1 | Esqueleto Terraform e bootstrap do estado | S | PENDING | | |
+| 0.2 | Módulo `network` (sem NAT) | S | PENDING | | |
+| 0.3 | Módulo `database` (RDS) | S+O | PENDING | | |
+| 0.4 | Backend na AWS (Dockerfile, ECR, ECS, ALB, migração avulsa) | S+O | PENDING | | |
+| 0.5 | Hospedagem dos front-ends (Amplify; risco R1) | S | PENDING | | |
+| 0.6 | E-mail (SES) e `EmailService` com adaptadores | S | PENDING | | |
+| 0.7 | DNS (Route 53) | S | PENDING | | |
+| 0.8 | Cognito (user pool de clientes) | S+O | PENDING | | |
+| 0.9 | Alertas e orçamento | S | PENDING | | |
+| 0.10 | CI/CD (GitHub Actions, OIDC) | S | PENDING | | |
+| 0.11 | Configuração, `.env.example` e runbook | S + H | PENDING | | |
+| 0.12 | Aplicar o perfil `free` (estado, IAM, Cognito, SES, ECR, logs, SSM) | O | PENDING | | Aguarda **H1** |
+| 0.13 | Validação de custo (`free` ≈ US$ 0; `standard` ≤ US$ 90) | O | PENDING | | |
+| 0.14 | Roteiro de ativação `docs/AWS-ATIVACAO.md` (orçamentos, upgrade, `standard`) | S+O | PENDING | | **H9–H11** |
+| — | **Portão da Fase 0** + tag `fase-0-pronta` | O | PENDING | | |
+
+### Fase 1 — Institucional e catálogo
+
+| ID | Tarefa | Tier | Status | Branch / commit | Notas |
+|---|---|---|---|---|---|
+| 1.0 | Workspace `site/` | S (+H) | PENDING | | |
+| 1.1 | Identidade e fotos do Instagram | S (rev. O) | PENDING | | Portão **H7** se bloqueado |
+| 1.2 | Sistema de design | S | PENDING | | |
+| 1.3 | Páginas institucionais (lorem ipsum onde faltar) | S (+H) | PENDING | | **H4**, **H6** |
+| 1.4 | Esquema de publicação (slug, destaque, imagens) | S+O | PENDING | | |
+| 1.5 | Módulo público `catalog` + teste de vazamento | S+O | PENDING | | |
+| 1.6 | Configurações do site (`site_settings`) | S | PENDING | | **H5** |
+| 1.7 | Admin do catálogo + relatório de saúde | S + H | PENDING | | |
+| 1.8 | Catálogo no site + SEO | S | PENDING | | |
+| 1.9 | Seed de desenvolvimento | S/H | PENDING | | |
+| 1.10 | Verificação mobile e Lighthouse | S | PENDING | | |
+| 1.11 | **Portão da Fase 1** + tag `fase-1-pronta` | O | PENDING | | |
+
+### Fase 2 — Contas, carteira e leads
+
+| ID | Tarefa | Tier | Status | Branch / commit | Notas |
+|---|---|---|---|---|---|
+| 2.0 | Revisão de desenho e ADRs | O | PENDING | | |
+| 2.1 | Cognito: porta, adaptadores e `cognito-local` | S | PENDING | | |
+| 2.2 | Geocodificação: porta e adaptadores | S | PENDING | | |
+| 2.3 | Modelo de cliente e cofre de CPF | S+O | PENDING | | |
+| 2.4 | Autenticação da cliente (BFF) | S+O | PENDING | | |
+| 2.5 | Perfil e LGPD (`/me`, exportar, apagar) | S | PENDING | | |
+| 2.6 | Revendedora: opt-in e localização | S | PENDING | | |
+| 2.7 | Carteira compartilhada | S+O | PENDING | | |
+| 2.8 | Leads e roteamento | S+O | PENDING | | |
+| 2.9 | Contas no site | S (+H) | PENDING | | |
+| 2.10 | Painéis internos (leads, configurações, clientes) | S + H | PENDING | | |
+| 2.11 | LGPD documentada (rascunho) | S/H | PENDING | | **H4** |
+| 2.12 | Segurança (revisor independente) e ponta a ponta | O + revisor | PENDING | | |
+| 2.13 | **Portão da Fase 2** + tag `fase-2-pronta` | O | PENDING | | |
+
+### Fechamento
+
+| ID | Tarefa | Tier | Status | Notas |
+|---|---|---|---|---|
+| F.1 | Relatório final | O | PENDING | |
+| F.2 | Índice de docs e README | H | PENDING | |
+| F.3 | `STATUS: DONE` na primeira linha | O | PENDING | |
+
+## Portões humanos (nunca bloqueiam a execução)
+
+| # | Portão | Situação | O que falta do lado do Gabriel |
+|---|---|---|---|
+| H1 | Credenciais da conta AWS no Keychain (`luxis-aws-access-key-id`, `luxis-aws-secret-access-key`, `luxis-aws-region`) | **RESOLVIDO** em 2026-12-04: as 3 credenciais estão no Keychain e `aws sts get-caller-identity` reconhece o usuário IAM `terraform-admin` (região `us-east-2`). **Pendente fora do plano:** o MFA do usuário raiz estava desativado (`AccountMFAEnabled = 0`) | Ativar o MFA do raiz no console |
+| H2 | Domínio | ABERTO | Registrar o domínio |
+| H3 | SES fora do sandbox | ABERTO | Enviar o pedido de produção (texto pronto em `docs/OPERATIONS.md` após a 0.6) |
+| H4 | Revisão jurídica (política e termos) | ABERTO | Revisão por profissional |
+| H5 | WhatsApp da administração | ABERTO (placeholder `5500000000000`) | Informar o número |
+| H6 | Textos, fotos e depoimentos finais | ABERTO (lorem ipsum + fotos do Instagram) | Fornecer ou aprovar |
+| H7 | Instagram bloqueado para coleta | N/A até a 1.1 | — |
+| H8 | Merge do PR para `main` | ABERTO | Revisar e fazer o merge |
+| H9 | Tipo de plano, créditos e data de fim da conta AWS | **LIDO pela API em 2026-12-04:** plano `FREE`, status `ACTIVE`, **US$ 100 em créditos restantes**, expira em **2027-06-04** (`aws freetier get-account-plan-state --region us-east-1`). Falta só conferir no Billing os termos de fim do plano | Conferir os termos no Billing e planejar o upgrade antes de 2027-06-04 |
+| H10 | Criar orçamentos (AWS Budgets) | ABERTO (de propósito: modo teste) | Ver roteiro do plano, seção 6.1, passo 1 |
+| H11 | Upgrade para plano pago e ativar o perfil `standard` | ABERTO (de propósito: modo teste) | Ver roteiro do plano, seção 6.1 |
+
+## Registro de decisões
+
+> Uma linha por decisão ou desvio: data · decisão · motivo · efeito. Os defaults do arquiteto (A1–A8) da spec podem ser mudados aqui, com justificativa.
+
+| Data | Decisão | Motivo | Efeito |
+|---|---|---|---|
+| 2026-12-04 | Plano, spec e estado criados; branch de integração aberta | Consolidação das conversas de 30/11 a 04/12 | — |
+| 2026-12-04 | **Seguir sem MFA no usuário raiz por ora** (decisão do Gabriel) | Fase de testes, sem dados reais | Risco aceito e registrado; **reavaliar antes de qualquer dado real, do upgrade de plano (H11) ou de ativar o `standard`**. O agente não deve bloquear nada por isso |
+| 2026-12-04 | Gate `migration:drift`: baseline com 3 FKs recriadas (pré-existente); tarefas não podem acrescentar linhas | Drift já existia no `main`, fora do escopo corrigir | Critério relativo à linha de base |
+| 2026-12-04 | **Modo teste no plano gratuito da AWS** (D13): perfil Terraform `free` por padrão; `standard`, orçamentos e upgrade escritos mas não ativados | Pedido do Gabriel: não estourar o free tier; o que pedir plano pago ou orçamento fica descrito para uma sessão futura | Tarefas 0.1–0.14 e portões H9–H11 ajustados; `free-guard.sh` antes de todo `apply` |
+
+## Log de execuções
+
+> O supervisor e o orquestrador acrescentam uma linha por volta: data/hora · o que foi feito · próximo passo · se bateu limite de uso.
+
+| Quando | O que aconteceu | Próximo |
+|---|---|---|
+| 2026-12-04 | Preparação concluída; ferramentas instaladas; conta AWS criada (`us-east-2`); modo teste (D13) registrado; nenhuma tarefa executada | 0.0 |
+| 2026-12-04 | H1 resolvido: credenciais do `terraform-admin` no Keychain e validadas. H9 lido pela API: plano FREE, US$ 100 de crédito, expira em 2027-06-04. MFA do raiz ainda desativado | 0.0 |
+| 2026-12-04 | Execução iniciada; 0.0 concluída (linha de base; plano FREE releído: US$ 100, expira 2027-06-04) | 0.1 |

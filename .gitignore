@@ -11,8 +11,12 @@ yarn.lock
 next-env.d.ts
 .next
 .DS_Store
-.github
+.github/instructions
 .yarn
 # Ambiente de dev
 dev/.mobile-report
 .mock-data
+
+# Supervisor do plano e worktrees dos subagentes
+dev/.plan-runner
+.worktrees
