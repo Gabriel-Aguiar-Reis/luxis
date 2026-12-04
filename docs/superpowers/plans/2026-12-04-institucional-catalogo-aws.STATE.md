@@ -32,14 +32,14 @@ STATUS: IN_PROGRESS
 |---|---|---|---|---|---|
 | 0.0 | Preflight: commitar docs, ferramentas, `.gitignore`, linha de base | O (+H) | DONE | `feat/institucional-catalogo-aws` | Linha de base medida; `.github` → `.github/instructions` no `.gitignore` |
 | 0.1 | Esqueleto Terraform e bootstrap do estado | S | DONE | merge 822b535 | `infra/` com bootstrap (estado S3 + OIDC), perfis `free`/`standard`, módulo `base` (ECR, logs, SSM), `free-guard.sh` com teste 3/3; fmt/validate/tflint verdes; checkov 65 ok, 0 falhas, 10 skips justificados |
-| 0.2 | Módulo `network` (sem NAT) | S | IN_PROGRESS (2026-12-04) | | |
-| 0.3 | Módulo `database` (RDS) | S+O | IN_PROGRESS (2026-12-04) | | |
-| 0.4 | Backend na AWS (Dockerfile, ECR, ECS, ALB, migração avulsa) | S+O | IN_PROGRESS (2026-12-04) | Dockerfile: merge 814cc82 | Imagem builda (730 MB, 138 MB comprimida), `/health` 200 em produção contra Postgres com SSL; migração por `npm run prod:migration:run`. Falta o módulo `backend` (INFRA-B). Achado: produção usa `DATABASE_URL` com `rejectUnauthorized: false` (sem validar o CA do RDS) → tratar na 0.11 |
-| 0.5 | Hospedagem dos front-ends (Amplify; risco R1) | S | IN_PROGRESS (2026-12-04) | | |
+| 0.2 | Módulo `network` (sem NAT) | S | DONE | merge (task/infra-b-standard) | Módulo `network` sem NAT, 3 SGs; `terraform test` dos perfis 5/5 |
+| 0.3 | Módulo `database` (RDS) | S+O | DONE | merge (task/infra-b-standard) | RDS PG16 t4g.micro, criptografado, privado, SSL forçado, `deletion_protection` + `prevent_destroy` (voltar ao `free` exige ação manual) |
+| 0.4 | Backend na AWS (Dockerfile, ECR, ECS, ALB, migração avulsa) | S+O | DONE | merge (task/infra-b-standard) | Dockerfile: merge 814cc82; módulo `backend` (ECS Fargate ARM64, ALB, KMS do CPF, tarefa avulsa `luxis-migrate`). Pendências para a 0.11: backend aceitar `DB_HOST/DB_USER/DB_PASSWORD` em produção; nomes `COGNITO_*`, `CPF_KMS_KEY_ID`, `CPF_HASH_KEY`, `CPF_VAULT_KEY` são suposições; `rejectUnauthorized:false` do RDS |
+| 0.5 | Hospedagem dos front-ends (Amplify; risco R1) | S | DONE | merge (task/infra-b-standard) | **R1:** Next 16 suportado pelo Amplify; Node 26 NÃO confirmado (docs falam em Node 24). Padrão `frontend_hosting="ecs"` (+US$ 15–25/mês), `amplify` atrás da variável. Faltam Dockerfiles de `frontend/` e `site/` para o modo ECS |
 | 0.6 | E-mail (SES) e `EmailService` com adaptadores | S | DONE | backend d04c7e7; infra 822b535 | Porta `EmailSender` + módulo Terraform `email` (identidades de teste, configuration set, política `luxis-ses-send`); texto do H3 em `docs/OPERATIONS.md` |
-| 0.7 | DNS (Route 53) | S | IN_PROGRESS (2026-12-04) | | |
+| 0.7 | DNS (Route 53) | S | DONE | merge (task/infra-b-standard) | Route 53 + registros (apex/www/app/api, DKIM, ACM) só com domínio |
 | 0.8 | Cognito (user pool de clientes) | S+O | DONE | merge 822b535 | Módulo `auth` conforme ADR; textos do código de verificação com a marca pública. Aplicação real na 0.12 |
-| 0.9 | Alertas e orçamento | S | IN_PROGRESS (2026-12-04) | | |
+| 0.9 | Alertas e orçamento | S | DONE | merge (task/infra-b-standard) | SNS + alarmes (só `standard`) + Budgets atrás de `enable_budgets` (H10). **Defeito provável:** SNS com `alias/aws/sns` impede o CloudWatch de publicar; trocar por chave própria com política para `cloudwatch.amazonaws.com` (~US$ 1/mês) antes do `standard` |
 | 0.10 | CI/CD (GitHub Actions, OIDC) | S | PENDING | | |
 | 0.11 | Configuração, `.env.example` e runbook | S + H | PENDING | | |
 | 0.12 | Aplicar o perfil `free` (estado, IAM, Cognito, SES, ECR, logs, SSM) | O | PENDING | | Aguarda **H1** |
@@ -121,6 +121,7 @@ STATUS: IN_PROGRESS
 | 2026-12-04 | Postgres 16 do Homebrew no host (`~/.luxis-pg16`, porta 5434, só bancos descartáveis) para os portões de migração | Docker sem disco (H12) e sem permissão para limpar o cache | Os portões de drift/migração rodam com `DB_HOST=localhost DB_PORT=5434` |
 | 2026-12-04 | Gate `migration:drift`: baseline com 3 FKs recriadas (pré-existente); tarefas não podem acrescentar linhas | Drift já existia no `main`, fora do escopo corrigir | Critério relativo à linha de base |
 | 2026-12-04 | **Modo teste no plano gratuito da AWS** (D13): perfil Terraform `free` por padrão; `standard`, orçamentos e upgrade escritos mas não ativados | Pedido do Gabriel: não estourar o free tier; o que pedir plano pago ou orçamento fica descrito para uma sessão futura | Tarefas 0.1–0.14 e portões H9–H11 ajustados; `free-guard.sh` antes de todo `apply` |
+| 2026-12-04 | **Front-ends em ECS por padrão** (R1: `frontend_hosting="ecs"`) | Next 16 é suportado pelo Amplify, mas Node 26 não tem suporte confirmado (docs citam Node 24) | Custo extra ~US$ 15–25/mês só no `standard`; Dockerfiles de `frontend/` e `site/` ainda a criar; `amplify` segue disponível atrás da variável |
 
 ## Log de execuções
 
