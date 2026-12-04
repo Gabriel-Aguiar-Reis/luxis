@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Cormorant_Garamond, Inter } from 'next/font/google'
@@ -7,6 +8,7 @@ import { Footer } from '@/components/layout/Footer'
 import { Header } from '@/components/layout/Header'
 import { brand } from '@/config/brand'
 import { routing } from '@/i18n/routing'
+import { getSiteSettings } from '../_lib/site-data'
 import '../globals.css'
 
 // Tipografia da marca (brand.typography): serifada nos titulos, sans no texto.
@@ -22,8 +24,13 @@ const body = Inter({
   display: 'swap'
 })
 
-export const metadata = {
-  title: brand.name
+// ISR: as configuracoes do Footer (WhatsApp/Instagram) se renovam a cada 60 s.
+export const revalidate = 60
+
+export const metadata: Metadata = {
+  title: { default: brand.name, template: `%s | ${brand.name}` },
+  description: brand.bio,
+  openGraph: { siteName: brand.name, locale: 'pt_BR', type: 'website' }
 }
 
 export function generateStaticParams() {
@@ -44,6 +51,8 @@ export default async function LocaleLayout({
   }
   setRequestLocale(locale)
   const t = await getTranslations('Common')
+  // Falha do backend cai no fallback (brand.ts, sem WhatsApp).
+  const settings = await getSiteSettings()
 
   return (
     <html lang={locale} className={`${heading.variable} ${body.variable}`}>
@@ -59,8 +68,10 @@ export default async function LocaleLayout({
           <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
             {children}
           </main>
-          {/* O link do WhatsApp virá das configurações do site (tarefa 1.3). */}
-          <Footer />
+          <Footer
+            whatsappUrl={settings.whatsappUrl}
+            instagramUrl={settings.instagramUrl}
+          />
         </NextIntlClientProvider>
       </body>
     </html>

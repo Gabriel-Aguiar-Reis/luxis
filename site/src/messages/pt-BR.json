@@ -1,7 +1,25 @@
 {
   "Home": {
     "title": "Em construção",
-    "description": "Nosso site está sendo preparado. Enquanto isso, acompanhe as novidades no Instagram."
+    "description": "Nosso site está sendo preparado. Enquanto isso, acompanhe as novidades no Instagram.",
+    "metaTitle": "Semijoias para o seu brilho de todo dia",
+    "metaDescription": "Conheça as semijoias da Preciosas: pulseiras, colares, anéis e brincos. Veja os destaques e fale com a gente pelo WhatsApp.",
+    "seeCatalog": "Ver o catálogo",
+    "talkOnWhatsapp": "Falar no WhatsApp",
+    "featuredTitle": "Destaques do catálogo",
+    "featuredAll": "Ver todo o catálogo",
+    "featuredEmpty": "Os destaques aparecem aqui assim que forem publicados. Enquanto isso, veja as novidades no Instagram.",
+    "featuredListLabel": "Peças em destaque",
+    "aboutTitle": "Sobre a marca",
+    "aboutMore": "Conheça a nossa história",
+    "testimonialsTitle": "Quem já escolheu",
+    "testimonialsDraft": "Depoimentos de exemplo, a serem substituídos por relatos reais.",
+    "resellerTitle": "Seja revendedora",
+    "resellerCta": "Quero ser revendedora",
+    "resellerLearn": "Saiba como funciona",
+    "socialTitle": "Acompanhe e converse com a gente",
+    "socialText": "Veja as novidades no Instagram e tire dúvidas pelo WhatsApp.",
+    "instagramCta": "Seguir no Instagram"
   },
   "Common": {
     "skipToContent": "Pular para o conteúdo",
@@ -40,5 +58,61 @@
   },
   "Category": {
     "listLabel": "Categorias"
+  },
+  "About": {
+    "metaTitle": "Sobre",
+    "metaDescription": "Conheça a história e os valores da Preciosas Semijoias.",
+    "title": "Sobre a marca",
+    "valuesTitle": "O que nos guia",
+    "storyTitle": "Nossa história",
+    "ctaCatalog": "Ver o catálogo",
+    "ctaContact": "Fale com a gente"
+  },
+  "Contact": {
+    "metaTitle": "Contato",
+    "metaDescription": "Fale com a Preciosas Semijoias pelo WhatsApp ou pelo Instagram.",
+    "title": "Contato",
+    "whatsappTitle": "WhatsApp",
+    "whatsappText": "A forma mais rápida de tirar dúvidas e escolher as peças.",
+    "whatsappCta": "Chamar no WhatsApp",
+    "whatsappMessage": "Olá! Vim pelo site e gostaria de saber mais sobre as semijoias.",
+    "whatsappUnavailable": "O WhatsApp está indisponível no momento. Fale com a gente pelo Instagram.",
+    "instagramTitle": "Instagram",
+    "instagramText": "Novidades, lançamentos e inspirações.",
+    "instagramCta": "Abrir o Instagram",
+    "hoursTitle": "Horário de atendimento"
+  },
+  "Reseller": {
+    "metaTitle": "Seja revendedora",
+    "metaDescription": "Venda semijoias com o apoio da Preciosas. Veja como funciona e faça o seu cadastro.",
+    "title": "Seja revendedora",
+    "benefitsTitle": "Por que vender com a gente",
+    "stepsTitle": "Como funciona",
+    "signupCta": "Fazer meu cadastro",
+    "whatsappCta": "Tirar dúvidas no WhatsApp",
+    "whatsappMessage": "Olá! Tenho interesse em ser revendedora."
+  },
+  "Legal": {
+    "draftBadge": "Rascunho",
+    "draftTitle": "Rascunho, sem validade jurídica",
+    "draftText": "Este texto é um rascunho e ainda não foi revisado por um(a) advogado(a). Ele será substituído pela versão oficial antes da divulgação do site.",
+    "backHome": "Voltar ao início"
+  },
+  "Privacy": {
+    "metaTitle": "Política de privacidade (rascunho)",
+    "metaDescription": "Rascunho da política de privacidade da Preciosas Semijoias, ainda sem revisão jurídica.",
+    "title": "Política de privacidade"
+  },
+  "Terms": {
+    "metaTitle": "Termos de uso (rascunho)",
+    "metaDescription": "Rascunho dos termos de uso do site da Preciosas Semijoias, ainda sem revisão jurídica.",
+    "title": "Termos de uso"
+  },
+  "NotFound": {
+    "metaTitle": "Página não encontrada",
+    "title": "Página não encontrada",
+    "text": "O endereço que você tentou abrir não existe ou mudou de lugar.",
+    "backHome": "Voltar ao início",
+    "seeCatalog": "Ver o catálogo"
   }
 }

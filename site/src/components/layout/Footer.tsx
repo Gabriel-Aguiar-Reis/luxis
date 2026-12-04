@@ -7,6 +7,8 @@ import { legalItems } from './navItems'
 type FooterProps = {
   // Link do WhatsApp vindo das configuracoes do site (backend). Sem ele, o item some.
   whatsappUrl?: string | null
+  // Instagram das configuracoes do site; sem ele, o de brand.ts.
+  instagramUrl?: string | null
   // Injetavel para teste; o padrao e o ano corrente.
   year?: number
 }
@@ -14,7 +16,7 @@ type FooterProps = {
 const linkClass =
   'inline-flex min-h-11 items-center rounded-md text-text underline-offset-4 hover:underline'
 
-export function Footer({ whatsappUrl, year }: FooterProps) {
+export function Footer({ whatsappUrl, instagramUrl, year }: FooterProps) {
   const t = useTranslations('Footer')
   const currentYear = year ?? new Date().getFullYear()
 
@@ -35,7 +37,7 @@ export function Footer({ whatsappUrl, year }: FooterProps) {
           <ul className="mt-2 flex flex-col">
             <li>
               <a
-                href={brand.links.instagram}
+                href={instagramUrl || brand.links.instagram}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={linkClass}
