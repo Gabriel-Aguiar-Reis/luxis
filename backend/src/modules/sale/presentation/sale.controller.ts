@@ -1,6 +1,9 @@
 import { CreateSaleUseCase } from '@/modules/sale/application/use-cases/create/create-sale.use-case'
 import { ConfirmSaleUseCase } from '@/modules/sale/application/use-cases/confirm-sale.use-case'
 import { DeleteSaleUseCase } from '@/modules/sale/application/use-cases/delete-sale.use-case'
+import { GetSalesPageUseCase } from '@/modules/sale/application/use-cases/get-sales-page.use-case'
+import { SalePageQueryDto } from '@/modules/sale/application/dtos/sale-page-query.dto'
+import { SalePageResponseDto } from '@/modules/sale/application/dtos/sale-page-response.dto'
 import { GetAllSaleUseCase } from '@/modules/sale/application/use-cases/get-all-sale.use-case'
 import { GetOneSaleUseCase } from '@/modules/sale/application/use-cases/get-one/get-one-sale.use-case'
 import { MarkInstallmentPaidUseCase } from '@/modules/sale/application/use-cases/mark-installment-paid.use-case'
@@ -25,7 +28,8 @@ import {
   Param,
   Patch,
   Delete,
-  HttpCode
+  HttpCode,
+  Query
 } from '@nestjs/common'
 import { UUID } from 'crypto'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
@@ -54,6 +58,7 @@ export class SaleController {
   constructor(
     private readonly createSaleUseCase: CreateSaleUseCase,
     private readonly getAllSaleUseCase: GetAllSaleUseCase,
+    private readonly getSalesPageUseCase: GetSalesPageUseCase,
     private readonly getOneSaleUseCase: GetOneSaleUseCase,
     private readonly updateSaleUseCase: UpdateSaleUseCase,
 
@@ -98,6 +103,33 @@ export class SaleController {
       'SaleController'
     )
     return await this.getAllSaleUseCase.execute(user)
+  }
+
+  @ApiOperation({
+    summary:
+      'Get a page of sales (search, filters and sorting in the database)',
+    operationId: 'getSalesPage'
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Page of sales returned successfully',
+    type: SalePageResponseDto
+  })
+  @ApiResponse({ status: 400, description: 'Invalid query' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ReadSalePolicy())
+  @HttpCode(200)
+  @Get('page')
+  async getPage(
+    @CurrentUser() user: UserPayload,
+    @Query() query: SalePageQueryDto
+  ): Promise<SalePageResponseDto> {
+    this.logger.log(
+      `Getting sales page - Requested by user ${user.email}`,
+      'SaleController'
+    )
+    return await this.getSalesPageUseCase.execute(query, user)
   }
 
   @ApiOperation({

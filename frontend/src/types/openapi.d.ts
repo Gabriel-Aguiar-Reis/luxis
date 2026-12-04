@@ -307,6 +307,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sales/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a page of sales (search, filters and sorting in the database) */
+        get: operations["getSalesPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sales/available-products": {
         parameters: {
             query?: never;
@@ -2259,6 +2276,22 @@ export interface components {
              * @example 3
              */
             installmentsPaid: number;
+        };
+        SalePageTotalsDto: {
+            /** @example 2417.80 */
+            totalAmount: string;
+        };
+        SalePageResponseDto: {
+            items: components["schemas"]["GetSaleDto"][];
+            /** @description Total que atende aos filtros. */
+            total: number;
+            page: number;
+            limit: number;
+            /** @description Quantidade por status, sem aplicar o filtro de status (para as abas). */
+            statusCounts: {
+                [key: string]: number;
+            };
+            totals: components["schemas"]["SalePageTotalsDto"];
         };
         GetAvailableProductModelDto: {
             /**
@@ -5080,6 +5113,64 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SaleResponseDto"];
                 };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSalesPage: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description Busca por nome do cliente ou da revendedora. */
+                search?: string;
+                /** @description Ordenação "campo:asc|desc". Campos: saleDate, totalAmount, status, paymentMethod, customerName, resellerName. */
+                sort?: string;
+                status?: ("PENDING" | "CONFIRMED" | "CANCELLED" | "INSTALLMENTS_PENDING" | "INSTALLMENTS_PAID" | "INSTALLMENTS_OVERDUE")[];
+                paymentMethod?: ("CASH" | "PIX" | "DEBIT" | "CREDIT" | "EXCHANGE")[];
+                /** @description Ids de revendedoras. */
+                resellerId?: string[];
+                /** @description Total mínimo. */
+                minTotal?: number;
+                /** @description Total máximo. */
+                maxTotal?: number;
+                soldFrom?: string;
+                soldTo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page of sales returned successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalePageResponseDto"];
+                };
+            };
+            /** @description Invalid query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {

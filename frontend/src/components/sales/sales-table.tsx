@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import {
   CheckLine,
   Coins,
@@ -19,12 +19,14 @@ import {
 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import type { GetAllSalesResponse, GetOneSaleResponse } from '@/hooks/use-sales'
+import { type GetOneSaleResponse, useSalesPage } from '@/hooks/use-sales'
+import { toSalesPageParams } from '@/components/sales/sales-query'
 import { cn } from '@/lib/utils'
 import { formatBrPhone } from '@/lib/format-phone'
 import { useFormatters } from '@/lib/use-formatters'
 import {
   type DataTableAction,
+  type DataTableServerQuery,
   type DataTableView,
   DataTable
 } from '@/components/data-table/data-table'
@@ -58,7 +60,8 @@ export type SaleRow = GetOneSaleResponse & {
 }
 
 type SalesTableProps = {
-  sales: GetAllSalesResponse
+  /** Admin: revendedoras para o filtro (id + nome). */
+  resellers?: { id: string; name: string }[]
   isLoading?: boolean
   emptyState?: React.ReactNode
   onEdit?: (sale: GetOneSaleResponse) => void
@@ -68,6 +71,8 @@ type SalesTableProps = {
   onDelete?: (sale: GetOneSaleResponse) => void
   showReseller?: boolean
 }
+
+const EMPTY: never[] = []
 
 const helper = createDataTableColumnHelper<SaleRow>()
 
@@ -140,7 +145,7 @@ const SpinningLoader = ((props: LucideProps) => (
 )) as unknown as LucideIcon
 
 export function SalesTable({
-  sales,
+  resellers,
   isLoading,
   emptyState,
   onEdit,
@@ -222,6 +227,54 @@ export function SalesTable({
     }
   }
 
+  // Página, busca, filtros, ordenação e abas vêm do banco (modo servidor).
+  const [query, setQuery] = useState<DataTableServerQuery>()
+  const onQueryChange = useCallback(
+    (next: DataTableServerQuery) => setQuery(next),
+    []
+  )
+  const params = useMemo(
+    () => (query ? toSalesPageParams(query) : { page: 1, limit: 50 }),
+    [query]
+  )
+  const {
+    data: page,
+    isLoading: isLoadingPage,
+    isFetching
+  } = useSalesPage(params, !!query)
+  const sales = page?.items ?? EMPTY
+  const server = useMemo(() => {
+    // Sem página ainda, o modo servidor segue ativo: é ele que dispara a 1ª consulta.
+    const counts = (page?.statusCounts ?? {}) as Record<string, number>
+    const sum = (...statuses: SaleStatus[]) =>
+      statuses.reduce((acc, status) => acc + (counts[status] ?? 0), 0)
+    return {
+      total: page?.total ?? 0,
+      fetching: isFetching,
+      onQueryChange,
+      viewCounts: {
+        all: sum(...SALE_STATUSES),
+        pending: sum('PENDING'),
+        'open-installments': sum(
+          'INSTALLMENTS_PENDING',
+          'INSTALLMENTS_OVERDUE'
+        ),
+        overdue: sum('INSTALLMENTS_OVERDUE'),
+        settled: sum('INSTALLMENTS_PAID', 'CONFIRMED'),
+        cancelled: sum('CANCELLED')
+      },
+      totals: { total: Number(page?.totals.totalAmount) || 0 }
+    }
+  }, [page, isFetching, onQueryChange])
+
+  const resellerOptions = useMemo(
+    () =>
+      (resellers ?? [])
+        .map((r) => ({ label: r.name, value: r.id }))
+        .sort((a, b) => a.label.localeCompare(b.label)),
+    [resellers]
+  )
+
   const rows = useMemo<SaleRow[]>(
     () =>
       sales.map((sale) => {
@@ -302,9 +355,10 @@ export function SalesTable({
               helper.accessor('resellerName', {
                 header: t('reseller'),
                 size: 180,
+                enableSorting: false,
                 meta: {
                   label: t('reseller'),
-                  filter: { variant: 'select' }
+                  filter: { variant: 'select', options: resellerOptions }
                 },
                 cell: ({ getValue }) => (
                   <span className="text-muted-foreground truncate">
@@ -336,6 +390,7 @@ export function SalesTable({
         }),
         helper.accessor('customerPhoneLabel', {
           header: t('customerPhone'),
+          enableSorting: false,
           size: 160,
           meta: { label: t('customerPhone') },
           cell: ({ getValue }) => (
@@ -344,12 +399,12 @@ export function SalesTable({
         }),
         helper.accessor('itemCount', {
           header: t('products'),
+          enableSorting: false,
           size: 110,
           meta: {
             label: t('products'),
             align: 'end',
             export: { format: 'integer' },
-            footerSum: true,
             format: (v) => f.number(v)
           },
           cell: ({ getValue }) => (
@@ -399,6 +454,7 @@ export function SalesTable({
         helper.accessor('installmentsLabel', {
           id: 'installments',
           header: t('installments'),
+          enableSorting: false,
           size: 150,
           meta: { label: t('installments'), align: 'end' },
           cell: ({ getValue }) => (
@@ -423,7 +479,7 @@ export function SalesTable({
           )
         })
       ]),
-    [t, tConfirmation, f, showReseller]
+    [t, tConfirmation, f, showReseller, resellerOptions]
   )
 
   const views = useMemo<DataTableView<SaleRow>[]>(
@@ -556,7 +612,8 @@ export function SalesTable({
       getRowId={(row) => row.id}
       storageKey={showReseller ? 'admin-sales' : 'reseller-sales'}
       exportFileName={t('exportFileName')}
-      isLoading={isLoading}
+      isLoading={isLoading || isLoadingPage || !query}
+      server={server}
       emptyState={emptyState}
       searchPlaceholder={t('search')}
       initialSorting={[{ id: 'saleDate', desc: true }]}

@@ -28,7 +28,9 @@ import type {
   CreateSaleDto,
   GetAvailableProductsToSellDto,
   GetSaleDto,
+  GetSalesPageParams,
   MarkInstallmentPaidDto,
+  SalePageResponseDto,
   SaleResponseDto,
   UpdateSaleDto,
   UpdateSaleStatusDto
@@ -377,7 +379,151 @@ export const useCreateSale = <TError = ErrorType<void>,
       > => {
       return useMutation(getCreateSaleMutationOptions(options), queryClient);
     }
-    export type getAvailableProductsToSellResponse200 = {
+    export type getSalesPageResponse200 = {
+  data: SalePageResponseDto
+  status: 200
+}
+
+export type getSalesPageResponse400 = {
+  data: void
+  status: 400
+}
+
+export type getSalesPageResponse401 = {
+  data: void
+  status: 401
+}
+
+export type getSalesPageResponse403 = {
+  data: void
+  status: 403
+}
+
+export type getSalesPageResponseSuccess = (getSalesPageResponse200) & {
+  headers: Headers;
+};
+export type getSalesPageResponseError = (getSalesPageResponse400 | getSalesPageResponse401 | getSalesPageResponse403) & {
+  headers: Headers;
+};
+
+export type getSalesPageResponse = (getSalesPageResponseSuccess | getSalesPageResponseError)
+
+export const getGetSalesPageUrl = (params?: GetSalesPageParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["status","paymentMethod","resellerId"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/sales/page?${stringifiedParams}` : `/sales/page`
+}
+
+/**
+ * @summary Get a page of sales (search, filters and sorting in the database)
+ */
+export const getSalesPage = async (params?: GetSalesPageParams, options?: Parameters<typeof customInstance>[1]): Promise<getSalesPageResponse> => {
+
+  return customInstance<getSalesPageResponse>(getGetSalesPageUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSalesPageQueryKey = (params?: GetSalesPageParams,) => {
+    return [
+    `/sales/page`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetSalesPageQueryOptions = <TData = Awaited<ReturnType<typeof getSalesPage>>, TError = ErrorType<void>>(params?: GetSalesPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSalesPageQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSalesPage>>> = ({ signal }) => getSalesPage(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSalesPage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSalesPageQueryResult = NonNullable<Awaited<ReturnType<typeof getSalesPage>>>
+export type GetSalesPageQueryError = ErrorType<void>
+
+
+export function useGetSalesPage<TData = Awaited<ReturnType<typeof getSalesPage>>, TError = ErrorType<void>>(
+ params: undefined |  GetSalesPageParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesPage>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSalesPage>>,
+          TError,
+          Awaited<ReturnType<typeof getSalesPage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSalesPage<TData = Awaited<ReturnType<typeof getSalesPage>>, TError = ErrorType<void>>(
+ params?: GetSalesPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesPage>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSalesPage>>,
+          TError,
+          Awaited<ReturnType<typeof getSalesPage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSalesPage<TData = Awaited<ReturnType<typeof getSalesPage>>, TError = ErrorType<void>>(
+ params?: GetSalesPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a page of sales (search, filters and sorting in the database)
+ */
+
+export function useGetSalesPage<TData = Awaited<ReturnType<typeof getSalesPage>>, TError = ErrorType<void>>(
+ params?: GetSalesPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSalesPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSalesPageQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type getAvailableProductsToSellResponse200 = {
   data: GetAvailableProductsToSellDto
   status: 200
 }

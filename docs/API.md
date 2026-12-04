@@ -50,7 +50,7 @@ Os controllers sao agrupados por contexto:
 - `products`: unidades, status e catalogo. `GET /products/page` pagina no banco (`page`, `limit` ≤ 200, `search`, `sort=campo:asc|desc`, `status`, `modelId`, `categoryId`, `supplierId`, `minPrice`, `maxPrice`, `arrivedFrom`, `arrivedTo`) e devolve `{ items, total, statusCounts, totals }`; revendedora só enxerga o próprio estoque.
 - `batches`: lotes e entradas.
 - `inventory`: consultas e disponibilidade.
-- `sales`: vendas e pagamentos.
+- `sales`: `GET /sales/page` (mesmo contrato de `/products/page`: `page`, `limit`, `search`, `sort`, `status`, `paymentMethod`, `resellerId`, `minTotal`, `maxTotal`, `soldFrom`, `soldTo`; devolve `{ items, total, statusCounts, totals }`). Vendas e pagamentos.
 - `returns`: devolucoes.
 - `shipments`: envios.
 - `ownership-transfers`: transferencias entre revendedores.

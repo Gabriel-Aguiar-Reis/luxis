@@ -1,17 +1,16 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ErrorState } from '@/components/ui/error-state'
+import { useGetUsers } from '@/hooks/use-users'
 import {
   type GetOneSaleResponse,
   useConfirmSale,
   useDeleteSale,
-  useGetSales,
   useUpdateMarkInstallmentPaid,
   useUpdateSale,
   useUpdateSaleStatus
@@ -28,7 +27,23 @@ import { useCreateIntent } from '@/components/layout/command-menu'
 import { SalesKpis } from '@/components/kpi/screens/sales-kpis'
 import { KpiStripBody } from '@/components/kpi/kpi-strip'
 
-const EMPTY: never[] = []
+type TableProps = React.ComponentProps<typeof SalesTable>
+
+/** Admin/assistente: carrega as revendedoras para o filtro da coluna. */
+function AdminSalesTable(props: TableProps) {
+  const { data: users } = useGetUsers()
+  const resellers = useMemo(
+    () =>
+      (users ?? [])
+        .filter((user) => user.role === 'RESELLER')
+        .map((user) => ({
+          id: user.id,
+          name: `${user.name.value} ${user.surname.value}`.trim()
+        })),
+    [users]
+  )
+  return <SalesTable {...props} resellers={resellers} />
+}
 
 type SalesPageProps = {
   role?: 'ADMIN' | 'RESELLER'
@@ -50,8 +65,6 @@ export function SalesPage({ role = 'ADMIN' }: SalesPageProps) {
   const router = useRouter()
   const queryClient = useQueryClient()
 
-  const { data: sales, isLoading, isError, refetch } = useGetSales()
-
   const { mutate: updateSale } = useUpdateSale(queryClient)
   const { mutate: updateSaleStatus } = useUpdateSaleStatus(queryClient)
   const { mutateAsync: markInstallmentPaid } =
@@ -68,6 +81,8 @@ export function SalesPage({ role = 'ADMIN' }: SalesPageProps) {
 
   useCreateIntent(goToCreate)
 
+  const Table = role === 'RESELLER' ? SalesTable : AdminSalesTable
+
   return (
     <>
       <HeaderActions>
@@ -79,14 +94,8 @@ export function SalesPage({ role = 'ADMIN' }: SalesPageProps) {
 
       <SalesKpis role={role} />
       <KpiStripBody>
-        {isError ? (
-          <div className="p-4">
-            <ErrorState onRetry={() => refetch()} />
-          </div>
-        ) : (
-          <SalesTable
-            sales={sales ?? EMPTY}
-            isLoading={isLoading}
+        {
+          <Table
             emptyState={
               <EmptyState
                 title={tEmpty(
@@ -139,7 +148,7 @@ export function SalesPage({ role = 'ADMIN' }: SalesPageProps) {
               setIsConfirmDialogOpen(true)
             }}
           />
-        )}
+        }
       </KpiStripBody>
 
       <SaleDialog

@@ -1,12 +1,31 @@
 import { Injectable } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
-import { DataSource, Repository } from 'typeorm'
+import { DataSource, Repository, SelectQueryBuilder } from 'typeorm'
 import { Sale } from '@/modules/sale/domain/entities/sale.entity'
-import { SaleRepository } from '@/modules/sale/domain/repositories/sale.repository'
+import {
+  SalePage,
+  SaleRepository
+} from '@/modules/sale/domain/repositories/sale.repository'
+import {
+  SalePageQueryDto,
+  SaleSortField
+} from '@/modules/sale/application/dtos/sale-page-query.dto'
+import { CustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer/customer.typeorm.entity'
+import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.typeorm.entity'
 import { UUID } from 'crypto'
 import { SaleMapper } from '@/shared/infra/persistence/typeorm/sale/mappers/sale.mapper'
 import { SaleTypeOrmEntity } from '@/shared/infra/persistence/typeorm/sale/sale.typeorm.entity'
 import { SaleProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/sale/sale-product.typeorm.entity'
+
+/** Colunas permitidas na ordenação (lista branca; nunca texto livre). */
+const SORT_COLUMNS: Record<SaleSortField, string> = {
+  saleDate: 's.saleDate',
+  totalAmount: 's.totalAmount',
+  status: 's.status',
+  paymentMethod: 's.paymentMethod',
+  customerName: 'c.name',
+  resellerName: 'u.name'
+}
 
 @Injectable()
 export class SaleTypeOrmRepository implements SaleRepository {
@@ -41,6 +60,97 @@ export class SaleTypeOrmRepository implements SaleRepository {
   async findByResellerId(resellerId: UUID): Promise<Sale[]> {
     const entities = await this.repository.find({ where: { resellerId } })
     return await this.toDomainList(entities)
+  }
+
+  async findPage(
+    query: SalePageQueryDto,
+    scopeResellerId?: UUID
+  ): Promise<SalePage> {
+    const page = query.page ?? 1
+    const limit = query.limit ?? 50
+    const base = () => {
+      const qb = this.repository
+        .createQueryBuilder('s')
+        .leftJoin(CustomerTypeOrmEntity, 'c', 'c.id = s.customerId')
+        .leftJoin(UserTypeOrmEntity, 'u', 'u.id = s.resellerId')
+      if (scopeResellerId)
+        qb.andWhere('s.resellerId = :scopeResellerId', { scopeResellerId })
+      return this.applyFilters(qb, query)
+    }
+    const withStatus = (qb: SelectQueryBuilder<SaleTypeOrmEntity>) =>
+      query.status?.length
+        ? qb.andWhere('s.status IN (:...statuses)', { statuses: query.status })
+        : qb
+
+    const [sortField, sortDir] = this.parseSort(query.sort)
+    const itemsQb = withStatus(base())
+      .orderBy(SORT_COLUMNS[sortField], sortDir)
+      .addOrderBy('s.id', 'ASC')
+      .offset((page - 1) * limit)
+      .limit(limit)
+
+    const [entities, total, counts, sums] = await Promise.all([
+      itemsQb.getMany(),
+      withStatus(base()).getCount(),
+      base()
+        .select('s.status', 'status')
+        .addSelect('COUNT(*)', 'count')
+        .groupBy('s.status')
+        .getRawMany<{ status: string; count: string }>(),
+      withStatus(base())
+        .select('COALESCE(SUM(s.totalAmount), 0)', 'totalAmount')
+        .getRawOne<{ totalAmount: string }>()
+    ])
+
+    return {
+      items: await this.toDomainList(entities),
+      total,
+      statusCounts: Object.fromEntries(
+        counts.map((row) => [row.status, Number(row.count)])
+      ),
+      totals: { totalAmount: Number(sums?.totalAmount ?? 0).toFixed(2) }
+    }
+  }
+
+  private parseSort(sort?: string): [SaleSortField, 'ASC' | 'DESC'] {
+    if (!sort) return ['saleDate', 'DESC']
+    const [field, dir] = sort.split(':')
+    const key = (Object.keys(SORT_COLUMNS) as SaleSortField[]).find(
+      (candidate) => candidate.toLowerCase() === field.toLowerCase()
+    )
+    return [key ?? 'saleDate', dir?.toLowerCase() === 'asc' ? 'ASC' : 'DESC']
+  }
+
+  private applyFilters(
+    qb: SelectQueryBuilder<SaleTypeOrmEntity>,
+    query: SalePageQueryDto
+  ) {
+    const search = query.search?.trim()
+    if (search) {
+      // Escapa curingas do LIKE: a busca é por texto, não por padrão.
+      const term = `%${search.replace(/[\\%_]/g, (c) => `\\${c}`)}%`
+      qb.andWhere(
+        "(c.name ILIKE :term OR CONCAT(u.name, ' ', u.surname) ILIKE :term)",
+        { term }
+      )
+    }
+    if (query.paymentMethod?.length)
+      qb.andWhere('s.paymentMethod IN (:...methods)', {
+        methods: query.paymentMethod
+      })
+    if (query.resellerId?.length)
+      qb.andWhere('s.resellerId IN (:...resellerIds)', {
+        resellerIds: query.resellerId
+      })
+    if (query.minTotal !== undefined)
+      qb.andWhere('s.totalAmount >= :minTotal', { minTotal: query.minTotal })
+    if (query.maxTotal !== undefined)
+      qb.andWhere('s.totalAmount <= :maxTotal', { maxTotal: query.maxTotal })
+    if (query.soldFrom)
+      qb.andWhere('s.saleDate >= :soldFrom', { soldFrom: query.soldFrom })
+    if (query.soldTo)
+      qb.andWhere('s.saleDate <= :soldTo', { soldTo: query.soldTo })
+    return qb
   }
 
   async delete(id: UUID): Promise<void> {
