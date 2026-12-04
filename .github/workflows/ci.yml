@@ -1,0 +1,109 @@
+# CI do Luxis: estilo, tipos, testes, contrato da API e Terraform.
+#
+# Variaveis e segredos:
+#   - Nenhuma variavel e necessaria.
+#   - Segredo OPCIONAL INFRACOST_API_KEY: sem ele o job `infracost` e pulado com uma mensagem.
+#   - Nenhuma credencial AWS: o Terraform roda so com `init -backend=false`, validate e
+#     `terraform test` (providers simulados).
+name: CI
+
+on:
+  push:
+    branches: [main, "feat/**"]
+  pull_request:
+    branches: [main, "feat/**"]
+
+# Permissoes minimas: so leitura do codigo.
+permissions:
+  contents: read
+
+# Um push novo cancela a execucao anterior da mesma ref.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  node:
+    name: Node (check, tipos, testes, contrato)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # A versao vem de engines.node do package.json raiz.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: package.json
+          cache: npm
+      - run: npm ci
+      - name: Estilo (Biome)
+        run: npm run check
+      - name: Tipos
+        run: npm run typecheck
+      - name: Testes do backend
+        run: npm --prefix backend test
+      - name: Testes do frontend
+        run: npm --prefix frontend test
+      - name: Testes do site
+        run: npm --prefix site test
+      - name: Contrato da API (sem diferenca apos api:generate)
+        run: npm run api:check
+
+  terraform:
+    name: Terraform (fmt, validate, test, tflint, checkov)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+      - uses: terraform-linters/setup-tflint@90f302c255ef959cbfb4bd10581afecdb7ece3e6 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Formatacao
+        run: terraform fmt -check -recursive infra
+      - name: Init (sem backend) e validate em envs/prod
+        run: |
+          terraform -chdir=infra/envs/prod init -backend=false -input=false
+          terraform -chdir=infra/envs/prod validate
+      - name: Testes do Terraform (providers simulados)
+        run: terraform -chdir=infra/envs/prod test
+      - name: tflint
+        working-directory: infra
+        env:
+          # Evita o limite de requisicoes anonimas da API do GitHub ao baixar o plugin da AWS.
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          tflint --init
+          tflint --recursive
+      - name: checkov
+        run: |
+          pip install checkov
+          checkov -d infra --quiet --compact
+
+  infracost:
+    name: Infracost (estimativa de custo no PR)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      INFRACOST_API_KEY: ${{ secrets.INFRACOST_API_KEY }}
+    steps:
+      - name: Sem chave do Infracost
+        if: env.INFRACOST_API_KEY == ''
+        run: echo "::notice::Segredo INFRACOST_API_KEY ausente, estimativa de custo pulada."
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        if: env.INFRACOST_API_KEY != ''
+      - uses: infracost/actions/setup@e9d6e6cd65e168e76b0de50ff9957d2fe8bb1832 # v3
+        if: env.INFRACOST_API_KEY != ''
+      - name: Estimativa do perfil standard
+        if: env.INFRACOST_API_KEY != ''
+        run: |
+          infracost breakdown --path infra/envs/prod \
+            --terraform-var deployment_profile=standard \
+            --format table | tee "$RUNNER_TEMP/infracost.txt"
+          {
+            echo '### Infracost (perfil standard)'
+            echo '```'
+            cat "$RUNNER_TEMP/infracost.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

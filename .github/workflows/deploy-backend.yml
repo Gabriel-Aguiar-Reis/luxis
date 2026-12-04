@@ -1,0 +1,120 @@
+# Deploy do backend no ECS Fargate (ARM64): OIDC -> ECR -> migracao -> servico.
+# O workflow NASCE DESATIVADO: todo o job exige a variavel de repositorio DEPLOY_ENABLED = true.
+#
+# Variaveis de repositorio (Settings > Secrets and variables > Actions > Variables):
+#   DEPLOY_ENABLED         obrigatoria: "true" liga o deploy (so no perfil standard)
+#   AWS_DEPLOY_ROLE_ARN    obrigatoria: ARN do papel OIDC (output `github_actions_role_arn` de infra/bootstrap)
+#   AWS_REGION             obrigatoria: regiao (ex.: us-east-2)
+#   ECR_REPOSITORY         opcional, padrao luxis-backend   (${name_prefix}-backend, modulo base)
+#   ECS_CLUSTER            opcional, padrao luxis-cluster   (modulo backend)
+#   ECS_SERVICE            opcional, padrao luxis-backend   (modulo backend)
+#   ECS_TASK_FAMILY        opcional, padrao luxis-backend   (familia da tarefa da API)
+#   ECS_MIGRATE_FAMILY     opcional, padrao luxis-migrate   (familia da tarefa avulsa de migracao)
+# Segredos: nenhum. Sem chave de longa duracao: a AWS e acessada por token OIDC de curta duracao.
+name: Deploy backend
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/deploy-backend.yml"
+
+# Dois deploys nunca andam juntos; o segundo espera o primeiro.
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write # necessario para o OIDC
+
+env:
+  ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY || 'luxis-backend' }}
+  ECS_CLUSTER: ${{ vars.ECS_CLUSTER || 'luxis-cluster' }}
+  ECS_SERVICE: ${{ vars.ECS_SERVICE || 'luxis-backend' }}
+  ECS_TASK_FAMILY: ${{ vars.ECS_TASK_FAMILY || 'luxis-backend' }}
+  ECS_MIGRATE_FAMILY: ${{ vars.ECS_MIGRATE_FAMILY || 'luxis-migrate' }}
+
+jobs:
+  deploy:
+    name: Build, migrar e atualizar o servico
+    if: vars.DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2
+
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      # Contexto = raiz do monorepo (o Dockerfile le o package-lock.json da raiz). Tag = SHA do commit.
+      - name: Build e push da imagem (linux/arm64)
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          platforms: linux/arm64
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+
+      - name: Definir a imagem
+        run: echo "IMAGE=${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}" >> "$GITHUB_ENV"
+
+      # Registra uma revisao nova de cada familia trocando so a imagem (o runTask nao aceita
+      # troca de imagem por overrides, por isso a revisao nova).
+      - name: Registrar revisoes das tarefas com a nova imagem
+        run: |
+          set -euo pipefail
+          registrar() {
+            local familia="$1"
+            aws ecs describe-task-definition --task-definition "$familia" --query taskDefinition \
+              | jq --arg img "$IMAGE" '
+                  .containerDefinitions[0].image = $img
+                  | del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities,
+                        .registeredAt, .registeredBy)' > "$RUNNER_TEMP/$familia.json"
+            aws ecs register-task-definition --cli-input-json "file://$RUNNER_TEMP/$familia.json" \
+              --query taskDefinition.taskDefinitionArn --output text
+          }
+          echo "BACKEND_TD=$(registrar "$ECS_TASK_FAMILY")" >> "$GITHUB_ENV"
+          echo "MIGRATE_TD=$(registrar "$ECS_MIGRATE_FAMILY")" >> "$GITHUB_ENV"
+
+      # Migracao antes de trocar o servico. Rede (subnets e security group) copiada do servico atual.
+      - name: Rodar a tarefa de migracao
+        run: |
+          set -euo pipefail
+          rede=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
+            --query 'services[0].networkConfiguration' --output json)
+          task_arn=$(aws ecs run-task --cluster "$ECS_CLUSTER" --launch-type FARGATE \
+            --task-definition "$MIGRATE_TD" --network-configuration "$rede" \
+            --query 'tasks[0].taskArn' --output text)
+          echo "Migracao: $task_arn"
+          aws ecs wait tasks-stopped --cluster "$ECS_CLUSTER" --tasks "$task_arn"
+          codigo=$(aws ecs describe-tasks --cluster "$ECS_CLUSTER" --tasks "$task_arn" \
+            --query 'tasks[0].containers[0].exitCode' --output text)
+          echo "Codigo de saida da migracao: $codigo"
+          if [ "$codigo" != "0" ]; then
+            echo "::error::Migracao falhou (codigo $codigo). Veja o grupo de log das migracoes."
+            exit 1
+          fi
+
+      - name: Atualizar o servico
+        run: |
+          set -euo pipefail
+          aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" \
+            --task-definition "$BACKEND_TD" > /dev/null
+          aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE"
+          echo "Deploy concluido: $IMAGE" >> "$GITHUB_STEP_SUMMARY"
