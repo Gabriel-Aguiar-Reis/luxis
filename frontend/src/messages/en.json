@@ -472,7 +472,8 @@
     "views": {
       "all": "All"
     },
-    "category": "Category"
+    "category": "Category",
+    "catalog": "Catalog"
   },
   "ModelsPage": {
     "emptyTitle": "No models found!",
@@ -3573,5 +3574,49 @@
     "back": "Back",
     "resolve": "Resolve",
     "confirmResolve": "Mark as resolved"
+  },
+  "CatalogAdmin": {
+    "title": "Catalog: {name}",
+    "description": "Control how this model appears on the site. Only admins see this screen.",
+    "publicationTitle": "Publishing",
+    "published": "Published in the catalog",
+    "publishedHint": "Customers see the model on the site when it has a photo and an available piece.",
+    "publishNeedsPhoto": "To publish, add at least one photo to the gallery.",
+    "featured": "Featured",
+    "featuredHint": "Shown in the home page showcase.",
+    "sortOrder": "Catalog order",
+    "sortOrderHint": "Lower numbers come first.",
+    "invalidOrder": "Enter a whole number from 0 to 1000000.",
+    "slug": "Address (slug)",
+    "slugHint": "Generated automatically from the name; it cannot be edited here.",
+    "slugPending": "Generated on save",
+    "galleryTitle": "Photo gallery",
+    "uploadError": "Could not upload the photo. Try again.",
+    "saveError": "Could not save the catalog. Try again.",
+    "saved": "Catalog updated",
+    "save": "Save",
+    "cancel": "Cancel",
+    "gallery": {
+      "count": "{count} of {max} photos. The first one is the main photo.",
+      "empty": "No photos yet. Add at least one to publish.",
+      "listLabel": "Model photos",
+      "photoAlt": "Photo {position}",
+      "main": "Main photo",
+      "position": "Photo {position}",
+      "moveUp": "Move photo {position} up",
+      "moveDown": "Move photo {position} down",
+      "remove": "Remove photo {position}",
+      "add": "Add photos",
+      "uploading": "Uploading...",
+      "full": "10-photo limit reached"
+    },
+    "health": {
+      "title": "Catalog health",
+      "allGood": "Healthy catalog: {count, plural, =0 {no published models} one {1 published model, with photo and an available piece} other {# published models, all with photo and an available piece}}.",
+      "summary": "{count, plural, one {1 published model needs attention} other {# published models need attention}} (of {published} published)",
+      "noPhoto": "No photo",
+      "noStock": "No available piece",
+      "fix": "Fix"
+    }
   }
 }

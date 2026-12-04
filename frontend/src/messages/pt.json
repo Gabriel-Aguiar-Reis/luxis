@@ -472,7 +472,8 @@
     "views": {
       "all": "Todos"
     },
-    "category": "Categoria"
+    "category": "Categoria",
+    "catalog": "Catálogo"
   },
   "ModelsPage": {
     "emptyTitle": "Nenhum modelo encontrado!",
@@ -3578,5 +3579,49 @@
     "back": "Voltar",
     "resolve": "Resolver",
     "confirmResolve": "Marcar como resolvida"
+  },
+  "CatalogAdmin": {
+    "title": "Catálogo: {name}",
+    "description": "Controle como este modelo aparece no site. Só administradores veem esta tela.",
+    "publicationTitle": "Publicação",
+    "published": "Publicado no catálogo",
+    "publishedHint": "Clientes veem o modelo no site quando há foto e peça disponível.",
+    "publishNeedsPhoto": "Para publicar, adicione ao menos uma foto na galeria.",
+    "featured": "Destaque",
+    "featuredHint": "Aparece na vitrine da página inicial.",
+    "sortOrder": "Ordem no catálogo",
+    "sortOrderHint": "Número menor aparece primeiro.",
+    "invalidOrder": "Informe um número inteiro de 0 a 1000000.",
+    "slug": "Endereço (slug)",
+    "slugHint": "Gerado automaticamente a partir do nome; não pode ser editado aqui.",
+    "slugPending": "Gerado ao salvar",
+    "galleryTitle": "Galeria de fotos",
+    "uploadError": "Não foi possível enviar a foto. Tente de novo.",
+    "saveError": "Não foi possível salvar o catálogo. Tente de novo.",
+    "saved": "Catálogo atualizado",
+    "save": "Salvar",
+    "cancel": "Cancelar",
+    "gallery": {
+      "count": "{count} de {max} fotos. A primeira é a principal.",
+      "empty": "Nenhuma foto ainda. Adicione ao menos uma para publicar.",
+      "listLabel": "Fotos do modelo",
+      "photoAlt": "Foto {position}",
+      "main": "Foto principal",
+      "position": "Foto {position}",
+      "moveUp": "Subir a foto {position}",
+      "moveDown": "Descer a foto {position}",
+      "remove": "Remover a foto {position}",
+      "add": "Adicionar fotos",
+      "uploading": "Enviando...",
+      "full": "Limite de 10 fotos atingido"
+    },
+    "health": {
+      "title": "Saúde do catálogo",
+      "allGood": "Catálogo saudável: {count, plural, =0 {nenhum modelo publicado} one {1 modelo publicado, com foto e peça disponível} other {# modelos publicados, todos com foto e peça disponível}}.",
+      "summary": "{count, plural, one {1 modelo publicado precisa de atenção} other {# modelos publicados precisam de atenção}} (de {published} publicados)",
+      "noPhoto": "Sem foto",
+      "noStock": "Sem peça disponível",
+      "fix": "Corrigir"
+    }
   }
 }
