@@ -24,12 +24,26 @@ function notFound() {
 // set-cookie. Não lê nem anexa o cookie/token do admin.
 async function proxy(request: NextRequest, { params }: RouteParams) {
   const { path } = await params
-  const relative = path.join('/')
+  const relative = path.map(encodeURIComponent).join('/')
 
+  // O Next já decodifica os segmentos (%2F vira "/" dentro de um só segmento):
+  // rejeita qualquer segmento que possa mudar o caminho após a normalização.
   if (
-    !`${relative}/`.startsWith(ALLOWED_PREFIX) ||
-    path.some((segment) => segment === '.' || segment === '..')
+    !`${path.join('/')}/`.startsWith(ALLOWED_PREFIX) ||
+    path.some(
+      (segment) =>
+        segment === '' ||
+        segment === '.' ||
+        segment === '..' ||
+        /[/\\%]/.test(segment)
+    )
   ) {
+    return notFound()
+  }
+
+  // Garantia final: a URL montada continua dentro de /public/v1/.
+  const target = new URL(`${backendUrl()}/${relative}${request.nextUrl.search}`)
+  if (!target.pathname.startsWith(`/${ALLOWED_PREFIX}`)) {
     return notFound()
   }
 
@@ -50,16 +64,13 @@ async function proxy(request: NextRequest, { params }: RouteParams) {
 
   let backendResponse: Response
   try {
-    backendResponse = await fetch(
-      `${backendUrl()}/${relative}${request.nextUrl.search}`,
-      {
-        method: request.method,
-        headers,
-        body,
-        cache: 'no-store',
-        signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)
-      }
-    )
+    backendResponse = await fetch(target.toString(), {
+      method: request.method,
+      headers,
+      body,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS)
+    })
   } catch (error) {
     const timedOut = error instanceof Error && error.name === 'TimeoutError'
     return NextResponse.json(

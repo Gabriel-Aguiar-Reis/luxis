@@ -38,6 +38,21 @@ describe('proxy /api/backend', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['barra dentro do segmento (%2F..%2F)', 'v1/../users'],
+    ['barra invertida', 'v1\\..\\users'],
+    ['percent no segmento', 'v1%2e%2e'],
+    ['segmento vazio', '']
+  ])('devolve 404 para segmento com %s', async (_nome, segmento) => {
+    const res = await GET(
+      new NextRequest('http://site.test/api/backend/public/x'),
+      ctx('public', segmento)
+    )
+
+    expect(res.status).toBe(404)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
   it('repassa GET com query e cookie', async () => {
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({ ok: true }), {
