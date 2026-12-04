@@ -1,5 +1,6 @@
 import type { DataTableServerQuery } from '@/components/data-table/data-table'
 import type {
+  GetCustomersPageParams,
   GetOwnershipTransfersPageParams,
   GetReturnsPageParams,
   GetShipmentsPageParams,
@@ -155,5 +156,31 @@ export function toUsersPageParams(
     (USER_ROLES as readonly string[]).includes(r)
   ) as GetUsersPageParams['role']
   if (roles?.length) params.role = roles
+  return params
+}
+
+export const CUSTOMER_SORT_MAP = {
+  name: 'name',
+  phone: 'phone',
+  purchaseCount: 'purchaseCount',
+  totalSpent: 'totalSpent',
+  lastPurchase: 'lastPurchase'
+}
+
+export function toCustomersPageParams(
+  query: DataTableServerQuery
+): GetCustomersPageParams {
+  const params: GetCustomersPageParams = baseParams(query, CUSTOMER_SORT_MAP)
+  const purchases = filterOf(query, 'purchaseCount') as
+    | [number?, number?]
+    | undefined
+  if (purchases?.[0] != null) params.minPurchases = purchases[0]
+  if (purchases?.[1] != null) params.maxPurchases = purchases[1]
+  const spent = filterOf(query, 'totalSpent') as [number?, number?] | undefined
+  if (spent?.[0] != null) params.minSpent = spent[0]
+  if (spent?.[1] != null) params.maxSpent = spent[1]
+  const last = filterOf(query, 'lastPurchase') as Range
+  if (last?.from) params.lastPurchaseFrom = last.from
+  if (last?.to) params.lastPurchaseTo = last.to
   return params
 }

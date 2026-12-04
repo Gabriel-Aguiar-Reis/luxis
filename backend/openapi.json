@@ -1546,6 +1546,18 @@
             }
           },
           {
+            "name": "customerId",
+            "required": false,
+            "in": "query",
+            "description": "Ids de clientes.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
             "name": "minTotal",
             "required": false,
             "in": "query",
@@ -3462,6 +3474,136 @@
           }
         ],
         "summary": "Get all customers",
+        "tags": ["Customers"]
+      }
+    },
+    "/customers/page": {
+      "get": {
+        "operationId": "getCustomersPage",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50,
+              "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Busca por nome ou telefone.",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Ordenação \"campo:asc|desc\". Campos: name, phone, purchaseCount, totalSpent, lastPurchase.",
+            "schema": {
+              "example": "name:asc",
+              "type": "string"
+            }
+          },
+          {
+            "name": "minPurchases",
+            "required": false,
+            "in": "query",
+            "description": "Compras mínimas.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxPurchases",
+            "required": false,
+            "in": "query",
+            "description": "Compras máximas.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "minSpent",
+            "required": false,
+            "in": "query",
+            "description": "Total gasto mínimo.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "maxSpent",
+            "required": false,
+            "in": "query",
+            "description": "Total gasto máximo.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "lastPurchaseFrom",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "lastPurchaseTo",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerPageResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a page of customers with purchase totals (search, filters and sorting in the database)",
         "tags": ["Customers"]
       }
     },
@@ -9281,6 +9423,78 @@
           }
         },
         "required": ["id", "name", "phone"]
+      },
+      "CustomerPageItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The ID of the customer",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "name": {
+            "description": "The name of the customer",
+            "example": "John Doe",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Name"
+              }
+            ]
+          },
+          "phone": {
+            "description": "The phone number of the customer",
+            "example": "+5511999999999",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PhoneNumber"
+              }
+            ]
+          },
+          "purchaseCount": {
+            "type": "number",
+            "description": "Compras válidas (vendas não canceladas)."
+          },
+          "totalSpent": {
+            "type": "string",
+            "example": "1250.00"
+          },
+          "lastPurchase": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Data da última compra válida."
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "purchaseCount",
+          "totalSpent",
+          "lastPurchase"
+        ]
+      },
+      "CustomerPageResponseDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerPageItemDto"
+            }
+          },
+          "total": {
+            "type": "number",
+            "description": "Total que atende aos filtros."
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": ["items", "total", "page", "limit"]
       },
       "UpdateCustomerDto": {
         "type": "object",

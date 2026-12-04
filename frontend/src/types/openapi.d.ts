@@ -780,6 +780,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/customers/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a page of customers with purchase totals (search, filters and sorting in the database) */
+        get: operations["getCustomersPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/customers/{id}": {
         parameters: {
             query?: never;
@@ -3256,6 +3273,39 @@ export interface components {
              */
             phone: components["schemas"]["PhoneNumber"];
         };
+        CustomerPageItemDto: {
+            /**
+             * @description The ID of the customer
+             * @example 123e4567-e89b-12d3-a456-426614174000
+             */
+            id: string;
+            /**
+             * @description The name of the customer
+             * @example John Doe
+             */
+            name: components["schemas"]["Name"];
+            /**
+             * @description The phone number of the customer
+             * @example +5511999999999
+             */
+            phone: components["schemas"]["PhoneNumber"];
+            /** @description Compras válidas (vendas não canceladas). */
+            purchaseCount: number;
+            /** @example 1250.00 */
+            totalSpent: string;
+            /**
+             * Format: date-time
+             * @description Data da última compra válida.
+             */
+            lastPurchase: string | null;
+        };
+        CustomerPageResponseDto: {
+            items: components["schemas"]["CustomerPageItemDto"][];
+            /** @description Total que atende aos filtros. */
+            total: number;
+            page: number;
+            limit: number;
+        };
         UpdateCustomerDto: {
             /**
              * @description The name of the customer
@@ -5305,6 +5355,8 @@ export interface operations {
                 paymentMethod?: ("CASH" | "PIX" | "DEBIT" | "CREDIT" | "EXCHANGE")[];
                 /** @description Ids de revendedoras. */
                 resellerId?: string[];
+                /** @description Ids de clientes. */
+                customerId?: string[];
                 /** @description Total mínimo. */
                 minTotal?: number;
                 /** @description Total máximo. */
@@ -6918,6 +6970,64 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Customer"];
                 };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCustomersPage: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description Busca por nome ou telefone. */
+                search?: string;
+                /** @description Ordenação "campo:asc|desc". Campos: name, phone, purchaseCount, totalSpent, lastPurchase. */
+                sort?: string;
+                /** @description Compras mínimas. */
+                minPurchases?: number;
+                /** @description Compras máximas. */
+                maxPurchases?: number;
+                /** @description Total gasto mínimo. */
+                minSpent?: number;
+                /** @description Total gasto máximo. */
+                maxSpent?: number;
+                lastPurchaseFrom?: string;
+                lastPurchaseTo?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page returned successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerPageResponseDto"];
+                };
+            };
+            /** @description Invalid query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {

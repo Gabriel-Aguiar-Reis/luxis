@@ -9,10 +9,11 @@ import type {
 type PageLike<T> = {
   items: T[]
   total: number
-  statusCounts: Record<string, number>
+  statusCounts?: Record<string, number>
 }
 
 const EMPTY: never[] = []
+const NO_STATUSES: readonly string[] = []
 
 /**
  * Liga uma `DataTable` em modo servidor a uma consulta paginada: guarda o
@@ -23,7 +24,7 @@ export function useServerPage<T, P>({
   translate,
   initial,
   usePage,
-  statuses
+  statuses = NO_STATUSES
 }: {
   /** Estável (função de módulo): traduz o estado da tabela em parâmetros. */
   translate: (query: DataTableServerQuery) => P
@@ -36,7 +37,8 @@ export function useServerPage<T, P>({
     isLoading: boolean
     isFetching: boolean
   }
-  statuses: readonly string[]
+  /** Abas por status (omita se a lista não tem abas). */
+  statuses?: readonly string[]
 }) {
   const [query, setQuery] = useState<DataTableServerQuery>()
   const onQueryChange = useCallback(
@@ -55,12 +57,20 @@ export function useServerPage<T, P>({
       total: page?.total ?? 0,
       fetching: isFetching,
       onQueryChange,
-      viewCounts: {
-        all: statuses.reduce((sum, status) => sum + (counts[status] ?? 0), 0),
-        ...Object.fromEntries(
-          statuses.map((status) => [status.toLowerCase(), counts[status] ?? 0])
-        )
-      }
+      viewCounts: statuses.length
+        ? {
+            all: statuses.reduce(
+              (sum, status) => sum + (counts[status] ?? 0),
+              0
+            ),
+            ...Object.fromEntries(
+              statuses.map((status) => [
+                status.toLowerCase(),
+                counts[status] ?? 0
+              ])
+            )
+          }
+        : undefined
     }
   }, [page, isFetching, onQueryChange, statuses])
 

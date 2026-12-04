@@ -50,7 +50,7 @@ Os controllers sao agrupados por contexto:
 - `products`: unidades, status e catalogo. `GET /products/page` pagina no banco (`page`, `limit` ≤ 200, `search`, `sort=campo:asc|desc`, `status`, `modelId`, `categoryId`, `supplierId`, `minPrice`, `maxPrice`, `arrivedFrom`, `arrivedTo`) e devolve `{ items, total, statusCounts, totals }`; revendedora só enxerga o próprio estoque.
 - `batches`: lotes e entradas.
 - `inventory`: consultas e disponibilidade.
-- `sales`: `GET /sales/page` (mesmo contrato de `/products/page`: `page`, `limit`, `search`, `sort`, `status`, `paymentMethod`, `resellerId`, `minTotal`, `maxTotal`, `soldFrom`, `soldTo`; devolve `{ items, total, statusCounts, totals }`). Vendas e pagamentos.
+- `sales`: `GET /sales/page` (aceita também `customerId`; mesmo contrato de `/products/page`: `page`, `limit`, `search`, `sort`, `status`, `paymentMethod`, `resellerId`, `minTotal`, `maxTotal`, `soldFrom`, `soldTo`; devolve `{ items, total, statusCounts, totals }`). Vendas e pagamentos.
 - `returns`: devolucoes.
 - `shipments`: envios.
 - `ownership-transfers`: transferencias entre revendedores.
@@ -109,4 +109,4 @@ Resposta esperada:
 O timestamp e variavel; o exemplo mostra apenas o formato.
 
 ## Listagens paginadas
-`GET /products/page`, `/sales/page`, `/shipments/page`, `/returns/page` e `/ownership-transfers/page` e `/users/page` aceitam `page`, `limit` (≤ 200), `search`, `sort=campo:asc|desc`, `status` e filtros próprios de cada recurso, e devolvem `{ items, total, page, limit, statusCounts }` (produtos e vendas também `totals`). A revendedora só enxerga os próprios registros. As rotas sem `/page` seguem devolvendo o array completo.
+`GET /products/page`, `/sales/page`, `/shipments/page`, `/returns/page` e `/ownership-transfers/page` , `/users/page` e `/customers/page` (com `purchaseCount`, `totalSpent` e `lastPurchase` por cliente) aceitam `page`, `limit` (≤ 200), `search`, `sort=campo:asc|desc`, `status` e filtros próprios de cada recurso, e devolvem `{ items, total, page, limit, statusCounts }` (produtos e vendas também `totals`). A revendedora só enxerga os próprios registros. As rotas sem `/page` seguem devolvendo o array completo.

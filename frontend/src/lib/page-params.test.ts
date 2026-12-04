@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   toReturnsPageParams,
   toShipmentsPageParams,
+  toCustomersPageParams,
   toTransfersPageParams,
   toUsersPageParams
 } from './page-params'
@@ -118,5 +119,30 @@ describe('usuárias', () => {
         sorting: [{ id: 'cityLabel', desc: false }]
       }).sort
     ).toBeUndefined()
+  })
+})
+
+describe('clientes', () => {
+  it('traduz busca, ordenação e faixas de compras, gasto e última compra', () => {
+    expect(
+      toCustomersPageParams({
+        ...base,
+        globalFilter: 'ana',
+        sorting: [{ id: 'totalSpent', desc: true }],
+        columnFilters: [
+          { id: 'purchaseCount', value: [2, undefined] },
+          { id: 'totalSpent', value: [undefined, 500] },
+          { id: 'lastPurchase', value: { from: '2026-11-01' } }
+        ]
+      })
+    ).toEqual({
+      page: 2,
+      limit: 25,
+      search: 'ana',
+      sort: 'totalSpent:desc',
+      minPurchases: 2,
+      maxSpent: 500,
+      lastPurchaseFrom: '2026-11-01'
+    })
   })
 })

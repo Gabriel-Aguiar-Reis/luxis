@@ -96,6 +96,13 @@ export class SalePageQueryDto {
   @IsUUID('all', { each: true })
   resellerId?: UUID[]
 
+  @ApiPropertyOptional({ type: [String], description: 'Ids de clientes.' })
+  @IsOptional()
+  @Transform(toList)
+  @IsArray()
+  @IsUUID('all', { each: true })
+  customerId?: UUID[]
+
   @ApiPropertyOptional({ type: 'number', description: 'Total mínimo.' })
   @IsOptional()
   @Type(() => Number)

@@ -3,8 +3,14 @@
 import { useMemo } from 'react'
 import { MessageCircle, Pencil, Phone, ShoppingBag, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import type { GetAllCustomersResponse } from '@/hooks/use-customers'
-import type { GetAllSalesResponse } from '@/hooks/use-sales'
+import {
+  type GetAllCustomersResponse,
+  useCustomersPage
+} from '@/hooks/use-customers'
+import type { CustomerPageResponseDto } from '@/api/model'
+import { useServerPage } from '@/hooks/use-server-page'
+import { toCustomersPageParams } from '@/lib/page-params'
+import { type GetAllSalesResponse, useSalesPage } from '@/hooks/use-sales'
 import {
   formatBrPhone,
   phoneTelHref,
@@ -36,24 +42,22 @@ import {
 import { useRegisterCommandRecords } from '@/components/layout/command-menu'
 
 type Customer = GetAllCustomersResponse[number]
+type CustomerPageItem = CustomerPageResponseDto['items'][number]
 type Sale = GetAllSalesResponse[number]
 
-export type CustomerRow = Customer & {
+export type CustomerRow = Omit<CustomerPageItem, 'totalSpent'> & {
   nameLabel: string
   phoneLabel: string
-  purchaseCount: number
   totalSpent: number
-  lastPurchase: string | null
-  sales: GetAllSalesResponse
 }
 
 type CustomersTableProps = {
-  customers: GetAllCustomersResponse
-  sales: GetAllSalesResponse
   isLoading?: boolean
   emptyState?: React.ReactNode
   onEdit: (customer: Customer) => void
 }
+
+const INITIAL_PAGE = { page: 1, limit: 50 }
 
 const helper = createDataTableColumnHelper<CustomerRow>()
 
@@ -67,9 +71,60 @@ const statusBadgeClass: Record<Sale['status'], string> = {
   CONFIRMED: 'bg-badge-2 text-badge-text-2'
 }
 
+const HISTORY_PARAMS = (customerId: string) => ({
+  customerId: [customerId],
+  limit: 20,
+  sort: 'saleDate:desc'
+})
+
+/** Últimas compras do cliente, buscadas só quando o painel de detalhe abre. */
+function CustomerPurchaseHistory({ customerId }: { customerId: string }) {
+  const t = useTranslations('CustomersTable')
+  const tConfirmation = useTranslations('SaleConfirmation')
+  const f = useFormatters()
+  const { data, isLoading } = useSalesPage(HISTORY_PARAMS(customerId))
+  const sales = data?.items ?? []
+
+  if (isLoading) {
+    return <p className="text-muted-foreground py-6 text-center text-sm">…</p>
+  }
+  if (sales.length === 0) {
+    return (
+      <p className="text-muted-foreground py-6 text-center text-sm">
+        {t('noPurchases')}
+      </p>
+    )
+  }
+  return (
+    <DetailList>
+      {sales.map((sale) => (
+        <DetailListItem
+          key={sale.id}
+          title={f.date(sale.saleDate)}
+          subtitle={
+            <>
+              <span>
+                {tConfirmation(`paymentMethods.${sale.paymentMethod}`)}
+              </span>
+              <span
+                className={cn(
+                  'rounded-full px-1.5 py-px text-[10px] font-medium',
+                  statusBadgeClass[sale.status]
+                )}
+              >
+                {tConfirmation(`statuses.${sale.status}`)}
+              </span>
+            </>
+          }
+          quantity={sale.products.length}
+          value={f.currency(sale.totalAmount)}
+        />
+      ))}
+    </DetailList>
+  )
+}
+
 export function CustomersTable({
-  customers,
-  sales,
   isLoading,
   emptyState,
   onEdit
@@ -79,28 +134,25 @@ export function CustomersTable({
   const f = useFormatters()
   const router = useRouter()
 
+  const {
+    items: customers,
+    server,
+    isLoading: isLoadingPage
+  } = useServerPage({
+    translate: toCustomersPageParams,
+    initial: INITIAL_PAGE,
+    usePage: useCustomersPage
+  })
+
   const rows = useMemo<CustomerRow[]>(
     () =>
-      customers.map((customer) => {
-        const own = sales
-          .filter((sale) => sale.customerId === customer.id)
-          .sort((a, b) => b.saleDate.localeCompare(a.saleDate))
-        // Vendas canceladas não entram no total gasto
-        const valid = own.filter((sale) => sale.status !== 'CANCELLED')
-        return {
-          ...customer,
-          nameLabel: customer.name.value,
-          phoneLabel: formatBrPhone(customer.phone.value),
-          purchaseCount: valid.length,
-          totalSpent: valid.reduce(
-            (acc, sale) => acc + (Number(sale.totalAmount) || 0),
-            0
-          ),
-          lastPurchase: valid[0]?.saleDate ?? null,
-          sales: own
-        }
-      }),
-    [customers, sales]
+      customers.map((customer) => ({
+        ...customer,
+        nameLabel: customer.name.value,
+        phoneLabel: formatBrPhone(customer.phone.value),
+        totalSpent: Number(customer.totalSpent) || 0
+      })),
+    [customers]
   )
 
   useRegisterCommandRecords(
@@ -153,7 +205,6 @@ export function CustomersTable({
             align: 'end',
             export: { format: 'integer' },
             filter: { variant: 'range' },
-            footerSum: true,
             format: (v) => f.number(v)
           }
         }),
@@ -165,7 +216,6 @@ export function CustomersTable({
             align: 'end',
             export: { format: 'currency' },
             filter: { variant: 'range', format: f.currencyCompact },
-            footerSum: true,
             format: f.currency
           },
           cell: ({ getValue }) => (
@@ -235,7 +285,8 @@ export function CustomersTable({
       getRowId={(row) => row.id}
       storageKey="reseller-customers"
       exportFileName={t('exportFileName')}
-      isLoading={isLoading}
+      isLoading={isLoading || isLoadingPage}
+      server={server}
       emptyState={emptyState}
       searchPlaceholder={t('search')}
       initialSorting={[{ id: 'name', desc: false }]}
@@ -307,39 +358,7 @@ export function CustomersTable({
                 </>
               }
             >
-              {row.sales.length === 0 ? (
-                <p className="text-muted-foreground py-6 text-center text-sm">
-                  {t('noPurchases')}
-                </p>
-              ) : (
-                <DetailList>
-                  {row.sales.map((sale) => (
-                    <DetailListItem
-                      key={sale.id}
-                      title={f.date(sale.saleDate)}
-                      subtitle={
-                        <>
-                          <span>
-                            {tConfirmation(
-                              `paymentMethods.${sale.paymentMethod}`
-                            )}
-                          </span>
-                          <span
-                            className={cn(
-                              'rounded-full px-1.5 py-px text-[10px] font-medium',
-                              statusBadgeClass[sale.status]
-                            )}
-                          >
-                            {tConfirmation(`statuses.${sale.status}`)}
-                          </span>
-                        </>
-                      }
-                      quantity={sale.products.length}
-                      value={f.currency(sale.totalAmount)}
-                    />
-                  ))}
-                </DetailList>
-              )}
+              <CustomerPurchaseHistory customerId={row.id} />
             </DetailSection>
           </DetailBody>
           <DetailDivider />

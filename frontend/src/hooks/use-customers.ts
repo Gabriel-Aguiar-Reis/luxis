@@ -1,16 +1,19 @@
 import {
+  useGetCustomersPage as useGetCustomersPageRaw,
   useGetAllCustomers as useGetAllCustomersRaw,
   useCreateCustomer as useCreateCustomerRaw,
   useUpdateCustomer as useUpdateCustomerRaw
 } from '@/api/customers/customers'
 import type {
+  CustomerPageResponseDto,
+  GetCustomersPageParams,
   Customer,
   CreateCustomerDto as OrvalCreateCustomerDto,
   UpdateCustomerDto as OrvalUpdateCustomerDto
 } from '@/api/model'
 import { queryKeys } from '@/lib/query-keys'
 import { unwrapResponse } from '@/lib/unwrap-response'
-import { QueryClient } from '@tanstack/react-query'
+import { keepPreviousData, QueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
@@ -84,5 +87,25 @@ export function useUpdateCustomer(queryClient: QueryClient) {
       mutation.mutate({ id, data: dto }),
     mutateAsync: ({ id, dto }: { id: string; dto: UpdateCustomerDto }) =>
       mutation.mutateAsync({ id, data: dto })
+  }
+}
+
+/** Uma página de clientes com totais de compra (busca, filtros e ordenação no banco). */
+export function useCustomersPage(
+  params: GetCustomersPageParams,
+  enabled = true
+) {
+  const result = useGetCustomersPageRaw(params, {
+    query: {
+      enabled,
+      // Sob a chave do recurso: toda invalidação recarrega as páginas.
+      queryKey: [...queryKeys.customers.all(), 'page', params],
+      placeholderData: keepPreviousData,
+      staleTime: 30 * 1000
+    }
+  })
+  return {
+    ...result,
+    data: unwrapResponse<CustomerPageResponseDto>(result.data)
   }
 }

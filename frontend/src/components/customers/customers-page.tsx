@@ -6,9 +6,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ErrorState } from '@/components/ui/error-state'
 import {
-  useGetCustomers,
   useCreateCustomer,
   useUpdateCustomer,
   type CreateCustomerDto,
@@ -17,13 +15,10 @@ import {
 import { CustomersTable } from '@/components/customers/customers-table'
 import { CustomerDialog } from '@/components/customers/customer-edit-dialog'
 import type { GetAllCustomersResponse } from '@/hooks/use-customers'
-import { useGetSales } from '@/hooks/use-sales'
 import { HeaderActions } from '@/components/layout/page-shell'
 import { useCreateIntent } from '@/components/layout/command-menu'
 import { CustomersKpis } from '@/components/kpi/screens/registry-kpis'
 import { KpiStripBody } from '@/components/kpi/kpi-strip'
-
-const EMPTY: never[] = []
 
 export function CustomersPage() {
   const t = useTranslations('CustomersPage')
@@ -35,8 +30,6 @@ export function CustomersPage() {
 
   const queryClient = useQueryClient()
 
-  const { data: customers, isLoading, isError, refetch } = useGetCustomers()
-  const { data: sales } = useGetSales()
   const { mutate: createCustomer } = useCreateCustomer(queryClient)
   const { mutate: updateCustomer } = useUpdateCustomer(queryClient)
 
@@ -74,15 +67,8 @@ export function CustomersPage() {
 
       <CustomersKpis />
       <KpiStripBody>
-        {isError ? (
-          <div className="p-4">
-            <ErrorState onRetry={() => refetch()} />
-          </div>
-        ) : (
+        {
           <CustomersTable
-            customers={customers ?? EMPTY}
-            sales={sales ?? EMPTY}
-            isLoading={isLoading}
             emptyState={
               <EmptyState
                 title={tEmpty('customers.title')}
@@ -97,7 +83,7 @@ export function CustomersPage() {
             }
             onEdit={handleEditCustomer}
           />
-        )}
+        }
       </KpiStripBody>
 
       <CustomerDialog

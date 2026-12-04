@@ -34,6 +34,10 @@ paymentMethod?: GetSalesPagePaymentMethodItem[];
  */
 resellerId?: string[];
 /**
+ * Ids de clientes.
+ */
+customerId?: string[];
+/**
  * Total mínimo.
  */
 minTotal?: number;

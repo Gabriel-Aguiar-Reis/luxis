@@ -142,6 +142,10 @@ export class SaleTypeOrmRepository implements SaleRepository {
       qb.andWhere('s.resellerId IN (:...resellerIds)', {
         resellerIds: query.resellerId
       })
+    if (query.customerId?.length)
+      qb.andWhere('s.customerId IN (:...customerIds)', {
+        customerIds: query.customerId
+      })
     if (query.minTotal !== undefined)
       qb.andWhere('s.totalAmount >= :minTotal', { minTotal: query.minTotal })
     if (query.maxTotal !== undefined)
