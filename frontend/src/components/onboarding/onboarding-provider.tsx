@@ -9,20 +9,24 @@ import {
   useState
 } from 'react'
 import { useAuthStore } from '@/stores/use-auth-store'
+import {
+  clampStep,
+  getTourSteps,
+  readTourCompleted,
+  type TourRole,
+  toTourRole,
+  writeTourCompleted
+} from './tour-steps'
 
-export type TourRole = 'ADMIN' | 'ASSISTANT' | 'RESELLER'
+export type { TourRole } from './tour-steps'
+export { onboardingStorageKey } from './tour-steps'
 
-const TOUR_ROLES: TourRole[] = ['ADMIN', 'ASSISTANT', 'RESELLER']
-const STORAGE_PREFIX = 'luxis-onboarding-complete'
-export const TOUR_TOTAL_STEPS = 5
-
-/** Chave de conclusão por perfil: cada papel tem o seu próprio tour. */
-export function onboardingStorageKey(role: TourRole) {
-  return `${STORAGE_PREFIX}:${role}`
-}
-
-function toTourRole(role: string | null | undefined): TourRole | null {
-  return TOUR_ROLES.includes(role as TourRole) ? (role as TourRole) : null
+function storage() {
+  try {
+    return typeof window === 'undefined' ? undefined : window.localStorage
+  } catch {
+    return undefined
+  }
 }
 
 interface OnboardingContextType {
@@ -33,7 +37,7 @@ interface OnboardingContextType {
   isOnboardingComplete: boolean
   currentStep: number
   totalSteps: number
-  /** Só "Concluir" e "Pular" marcam como concluído. */
+  /** Só "Concluir", "Pular" e Esc marcam como concluído. */
   completeOnboarding: () => void
   skipOnboarding: () => void
   /** Reabre o tour (usado pela página de Ajuda e pelas Configurações). */
@@ -52,50 +56,38 @@ export function OnboardingProvider({
 }) {
   const userRole = useAuthStore((state) => state.user?.role)
   const role = toTourRole(userRole)
+  const totalSteps = getTourSteps(role).length
 
   const [hydratedRole, setHydratedRole] = useState<TourRole | null>(null)
   const [isOnboardingComplete, setIsOnboardingComplete] = useState(true)
-  const [currentStep, setCurrentStep] = useState(0)
+  const [currentStep, setStep] = useState(0)
 
   useEffect(() => {
     if (!role) {
       setHydratedRole(null)
       return
     }
-    let completed = false
-    try {
-      completed = localStorage.getItem(onboardingStorageKey(role)) === 'true'
-    } catch {
-      completed = false
-    }
-    setIsOnboardingComplete(completed)
-    setCurrentStep(0)
+    setIsOnboardingComplete(readTourCompleted(role, storage()))
+    setStep(0)
     setHydratedRole(role)
   }, [role])
 
   const markComplete = useCallback(() => {
-    if (role) {
-      try {
-        localStorage.setItem(onboardingStorageKey(role), 'true')
-      } catch {
-        // sem localStorage: o tour só não é lembrado
-      }
-    }
+    if (role) writeTourCompleted(role, true, storage())
     setIsOnboardingComplete(true)
-    setCurrentStep(0)
+    setStep(0)
   }, [role])
 
   const startOnboarding = useCallback(() => {
-    if (role) {
-      try {
-        localStorage.removeItem(onboardingStorageKey(role))
-      } catch {
-        // ignora
-      }
-    }
+    if (role) writeTourCompleted(role, false, storage())
     setIsOnboardingComplete(false)
-    setCurrentStep(0)
+    setStep(0)
   }, [role])
+
+  const setCurrentStep = useCallback(
+    (step: number) => setStep(clampStep(step, totalSteps)),
+    [totalSteps]
+  )
 
   const value = useMemo<OnboardingContextType>(
     () => ({
@@ -103,7 +95,7 @@ export function OnboardingProvider({
       role,
       isOnboardingComplete,
       currentStep,
-      totalSteps: TOUR_TOTAL_STEPS,
+      totalSteps,
       completeOnboarding: markComplete,
       skipOnboarding: markComplete,
       startOnboarding,
@@ -114,8 +106,10 @@ export function OnboardingProvider({
       hydratedRole,
       isOnboardingComplete,
       currentStep,
+      totalSteps,
       markComplete,
-      startOnboarding
+      startOnboarding,
+      setCurrentStep
     ]
   )
 

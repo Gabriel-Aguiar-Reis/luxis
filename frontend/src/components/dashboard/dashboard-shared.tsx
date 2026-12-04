@@ -232,6 +232,7 @@ export function DashboardLayout({
   return (
     <div className="scrollbar-thin flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 md:p-4 xl:overflow-hidden">
       <div
+        data-tour-id="kpis"
         className={cn(
           'grid shrink-0 grid-cols-2 gap-3 sm:grid-cols-3',
           statsCount === 6 ? 'xl:grid-cols-6' : 'xl:grid-cols-5'
