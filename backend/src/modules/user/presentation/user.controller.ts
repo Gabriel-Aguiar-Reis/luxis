@@ -1,3 +1,6 @@
+import { GetUserPageUseCase } from '@/modules/user/application/use-cases/get-user-page.use-case'
+import { UserPageQueryDto } from '@/modules/user/application/dtos/user-page-query.dto'
+import { UserPageResponseDto } from '@/modules/user/application/dtos/user-page-response.dto'
 import { CreateUserUseCase } from '@/modules/user/application/use-cases/create-user.use-case'
 import { DeleteUserUseCase } from '@/modules/user/application/use-cases/delete-user.use-case'
 import { DisableUserUseCase } from '@/modules/user/application/use-cases/disable-user.use-case'
@@ -29,7 +32,8 @@ import {
   UseGuards,
   Patch,
   Delete,
-  HttpCode
+  HttpCode,
+  Query
 } from '@nestjs/common'
 import { UUID } from 'crypto'
 import {
@@ -51,6 +55,7 @@ import { GetAllPendingUserUseCase } from '@/modules/user/application/use-cases/g
 @Controller('users')
 export class UserController {
   constructor(
+    private readonly getUserPageUseCase: GetUserPageUseCase,
     private readonly createUserUseCase: CreateUserUseCase,
     private readonly getOneUserUseCase: GetOneUserUseCase,
     private readonly getAllUsersUseCase: GetAllUserUseCase,
@@ -81,6 +86,33 @@ export class UserController {
       'UserController'
     )
     return await this.getAllUsersUseCase.execute(user)
+  }
+
+  @ApiOperation({
+    summary:
+      'Get a page of users (search, filters and sorting in the database)',
+    operationId: 'getUsersPage'
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Page returned successfully',
+    type: UserPageResponseDto
+  })
+  @ApiResponse({ status: 400, description: 'Invalid query' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ReadUserPolicy())
+  @HttpCode(200)
+  @Get('page')
+  async getPage(
+    @CurrentUser() user: UserPayload,
+    @Query() query: UserPageQueryDto
+  ): Promise<UserPageResponseDto> {
+    this.logger.log(
+      `Getting users page - Requested by user ${user.email}`,
+      'UserController'
+    )
+    return await this.getUserPageUseCase.execute(query)
   }
 
   @ApiOperation({

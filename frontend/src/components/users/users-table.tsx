@@ -1,5 +1,8 @@
 'use client'
 
+import { useServerPage } from '@/hooks/use-server-page'
+import { useUsersPage } from '@/hooks/use-users'
+import { toUsersPageParams } from '@/lib/page-params'
 import { useMemo } from 'react'
 import {
   Mail,
@@ -117,7 +120,6 @@ function Avatar({
 }
 
 type UsersTableProps = {
-  users: User[]
   isLoading?: boolean
   emptyState?: React.ReactNode
   canManage: boolean
@@ -128,10 +130,11 @@ type UsersTableProps = {
   onViewProducts: (user: User) => void
 }
 
+const INITIAL_PAGE = { page: 1, limit: 50 }
+
 const helper = createDataTableColumnHelper<UserRow>()
 
 export function UsersTable({
-  users,
   isLoading,
   emptyState,
   canManage,
@@ -142,6 +145,16 @@ export function UsersTable({
   onViewProducts
 }: UsersTableProps) {
   const t = useTranslations('UsersTable')
+  const {
+    items: users,
+    server,
+    isLoading: isLoadingPage
+  } = useServerPage({
+    translate: toUsersPageParams,
+    initial: INITIAL_PAGE,
+    usePage: useUsersPage,
+    statuses: STATUSES
+  })
 
   const rows = useMemo<UserRow[]>(
     () =>
@@ -260,6 +273,7 @@ export function UsersTable({
           )
         }),
         helper.accessor('cityLabel', {
+          enableSorting: false,
           id: 'city',
           header: t('city'),
           size: 170,
@@ -357,7 +371,8 @@ export function UsersTable({
       getRowId={(row) => row.id}
       storageKey="admin-users"
       exportFileName={t('exportFileName')}
-      isLoading={isLoading}
+      isLoading={isLoading || isLoadingPage}
+      server={server}
       emptyState={emptyState}
       searchPlaceholder={t('search')}
       initialSorting={[{ id: 'fullName', desc: false }]}
@@ -374,7 +389,7 @@ export function UsersTable({
           filter: (row) => row.status === 'ACTIVE'
         },
         {
-          id: 'inactive',
+          id: 'disabled',
           label: t('viewInactive'),
           filter: (row) => row.status === 'DISABLED'
         }

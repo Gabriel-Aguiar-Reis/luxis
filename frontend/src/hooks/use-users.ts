@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import {
   useGetAllUsers as useGetAllUsersRaw,
+  useGetUsersPage as useGetUsersPageRaw,
   useGetAllPendingUsers as useGetAllPendingUsersRaw,
   useGetUserProducts as useGetUserProductsRaw,
   useCreateUser as useCreateUserRaw,
@@ -9,13 +10,15 @@ import {
   useUpdateUserStatus as useUpdateUserStatusRaw
 } from '@/api/users/users'
 import type {
+  GetUsersPageParams,
+  UserPageResponseDto,
   User,
   UserProductDto,
   CreateUserDto as OrvalCreateUserDto,
   Role,
   UserStatus
 } from '@/api/model'
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, keepPreviousData } from '@tanstack/react-query'
 import { queryKeys } from '@/lib/query-keys'
 import { unwrapResponse } from '@/lib/unwrap-response'
 import { useTranslations } from 'next-intl'
@@ -208,4 +211,18 @@ export function useResellerOptions(enabled: boolean) {
         })),
     [users]
   )
+}
+
+/** Uma página de usuárias (busca, filtros e ordenação no banco). */
+export function useUsersPage(params: GetUsersPageParams, enabled = true) {
+  const result = useGetUsersPageRaw(params, {
+    query: {
+      enabled,
+      // Sob a chave do recurso: toda invalidação recarrega as páginas.
+      queryKey: [...queryKeys.users.all(), 'page', params],
+      placeholderData: keepPreviousData,
+      staleTime: 30 * 1000
+    }
+  })
+  return { ...result, data: unwrapResponse<UserPageResponseDto>(result.data) }
 }

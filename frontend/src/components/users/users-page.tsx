@@ -23,13 +23,10 @@ import { UserProductsDialog } from '@/components/users/user-products-dialog'
 import { PasswordResetRequestsTable } from '@/components/password-reset/password-reset-requests-table'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { EmptyState } from '@/components/ui/empty-state'
-import { ErrorState } from '@/components/ui/error-state'
 import { HeaderActions } from '@/components/layout/page-shell'
 import { UsersKpis } from '@/components/kpi/screens/registry-kpis'
 import { can } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
-
-const EMPTY: never[] = []
 
 type Mode = 'users' | 'passwords'
 
@@ -54,7 +51,6 @@ export function UsersPage() {
   } | null>(null)
   const [userToReject, setUserToReject] = useState<User | null>(null)
 
-  const { data: users, isLoading, isError, refetch } = useGetUsers()
   const { data: resetRequests } = useGetPasswordResetRequests({
     enabled: canSeePasswordResets
   })
@@ -108,14 +104,8 @@ export function UsersPage() {
       <div className="min-h-0 flex-1">
         {showPasswords ? (
           <PasswordResetRequestsTable />
-        ) : isError ? (
-          <div className="p-4">
-            <ErrorState onRetry={() => refetch()} />
-          </div>
         ) : (
           <UsersTable
-            users={users ?? EMPTY}
-            isLoading={isLoading}
             canManage={canApprove}
             emptyState={
               <EmptyState

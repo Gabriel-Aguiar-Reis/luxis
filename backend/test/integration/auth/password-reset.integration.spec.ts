@@ -42,6 +42,10 @@ import { Email } from '@/shared/common/value-object/email.vo'
 const AUTH_COOKIE_NAME = 'luxis_auth_token'
 
 class InMemoryUserRepository extends UserRepository {
+  findPage(): Promise<never> {
+    throw new Error('not used')
+  }
+
   private readonly users = new Map<UUID, User>()
 
   async findAll(): Promise<User[]> {

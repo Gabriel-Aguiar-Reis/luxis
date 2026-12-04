@@ -1,3 +1,4 @@
+import { GetUserPageUseCase } from '@/modules/user/application/use-cases/get-user-page.use-case'
 import { CreateUserUseCase } from '@/modules/user/application/use-cases/create-user.use-case'
 import { GetOneUserUseCase } from '@/modules/user/application/use-cases/get-one-user.use-case'
 import { UserController } from '@/modules/user/presentation/user.controller'
@@ -42,6 +43,7 @@ import { GetAllPendingUserUseCase } from '@/modules/user/application/use-cases/g
     CreateUserUseCase,
     GetOneUserUseCase,
     GetAllUserUseCase,
+    GetUserPageUseCase,
     DeleteUserUseCase,
     UpdateUserUseCase,
     UpdateUserRoleUseCase,

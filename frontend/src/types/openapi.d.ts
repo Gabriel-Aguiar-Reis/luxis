@@ -499,6 +499,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a page of users (search, filters and sorting in the database) */
+        get: operations["getUsersPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/users/pending": {
         parameters: {
             query?: never;
@@ -2760,6 +2777,17 @@ export interface components {
              * @enum {string}
              */
             status: "ACTIVE" | "DISABLED" | "PENDING";
+        };
+        UserPageResponseDto: {
+            items: components["schemas"]["User"][];
+            /** @description Total que atende aos filtros. */
+            total: number;
+            page: number;
+            limit: number;
+            /** @description Quantidade por status, sem aplicar o filtro de status (para as abas). */
+            statusCounts: {
+                [key: string]: number;
+            };
         };
         /**
          * @description Federative unit
@@ -5861,6 +5889,56 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["User"][];
                 };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getUsersPage: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                /** @description Busca por nome, e-mail ou telefone. */
+                search?: string;
+                /** @description Ordenação "campo:asc|desc". Campos: fullName, email, phone, role, status. */
+                sort?: string;
+                status?: ("ACTIVE" | "DISABLED" | "PENDING")[];
+                role?: ("ADMIN" | "RESELLER" | "ASSISTANT" | "UNASSIGNED")[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Page returned successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserPageResponseDto"];
+                };
+            };
+            /** @description Invalid query */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {

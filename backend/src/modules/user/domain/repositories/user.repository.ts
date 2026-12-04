@@ -1,10 +1,18 @@
+import { UserPageQueryDto } from '@/modules/user/application/dtos/user-page-query.dto'
 import { User } from '@/modules/user/domain/entities/user.entity'
 import { Role } from '@/modules/user/domain/enums/user-role.enum'
 import { UserStatus } from '@/modules/user/domain/enums/user-status.enum'
 import { Email } from '@/shared/common/value-object/email.vo'
 import { UUID } from 'crypto'
 
+export type UserPage = {
+  items: User[]
+  total: number
+  statusCounts: Record<string, number>
+}
+
 export abstract class UserRepository {
+  abstract findPage(query: UserPageQueryDto): Promise<UserPage>
   abstract findAll(): Promise<User[]>
   abstract findAllPending(): Promise<User[]>
   abstract findById(id: UUID): Promise<User | null>

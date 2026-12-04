@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   toReturnsPageParams,
   toShipmentsPageParams,
-  toTransfersPageParams
+  toTransfersPageParams,
+  toUsersPageParams
 } from './page-params'
 
 const base = {
@@ -87,5 +88,35 @@ describe('transferências', () => {
       transferredFrom: '2026-01-01',
       transferredTo: '2026-02-01'
     })
+  })
+})
+
+describe('usuárias', () => {
+  it('traduz aba, papel, busca e ordenação', () => {
+    expect(
+      toUsersPageParams({
+        ...base,
+        viewId: 'disabled',
+        globalFilter: 'ana',
+        sorting: [{ id: 'fullName', desc: false }],
+        columnFilters: [{ id: 'role', value: ['RESELLER', 'BOSS'] }]
+      })
+    ).toEqual({
+      page: 2,
+      limit: 25,
+      search: 'ana',
+      sort: 'fullName:asc',
+      status: ['DISABLED'],
+      role: ['RESELLER']
+    })
+  })
+
+  it('ordenação por cidade não existe no servidor', () => {
+    expect(
+      toUsersPageParams({
+        ...base,
+        sorting: [{ id: 'cityLabel', desc: false }]
+      }).sort
+    ).toBeUndefined()
   })
 })

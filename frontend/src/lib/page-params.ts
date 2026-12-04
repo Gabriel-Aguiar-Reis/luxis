@@ -2,7 +2,8 @@ import type { DataTableServerQuery } from '@/components/data-table/data-table'
 import type {
   GetOwnershipTransfersPageParams,
   GetReturnsPageParams,
-  GetShipmentsPageParams
+  GetShipmentsPageParams,
+  GetUsersPageParams
 } from '@/api/model'
 
 const asList = (value: unknown): string[] | undefined => {
@@ -130,5 +131,29 @@ export function toTransfersPageParams(
   const date = filterOf(query, 'transferDate') as Range
   if (date?.from) params.transferredFrom = date.from
   if (date?.to) params.transferredTo = date.to
+  return params
+}
+
+const USER_STATUSES = ['PENDING', 'ACTIVE', 'DISABLED'] as const
+const USER_ROLES = ['ADMIN', 'ASSISTANT', 'RESELLER', 'UNASSIGNED'] as const
+
+export const USER_SORT_MAP = {
+  fullName: 'fullName',
+  email: 'email',
+  phone: 'phone',
+  role: 'role',
+  status: 'status'
+}
+
+export function toUsersPageParams(
+  query: DataTableServerQuery
+): GetUsersPageParams {
+  const params: GetUsersPageParams = baseParams(query, USER_SORT_MAP)
+  const status = statusOf(query, USER_STATUSES)
+  if (status) params.status = status
+  const roles = asList(filterOf(query, 'role'))?.filter((r) =>
+    (USER_ROLES as readonly string[]).includes(r)
+  ) as GetUsersPageParams['role']
+  if (roles?.length) params.role = roles
   return params
 }
