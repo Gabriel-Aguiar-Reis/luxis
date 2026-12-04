@@ -7558,6 +7558,49 @@
         ]
       }
     },
+    "/kpi/my-space/products/stale-count": {
+      "get": {
+        "operationId": "ResellerProductKpi_getStaleProductsCount",
+        "parameters": [
+          {
+            "name": "days",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 30,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Count pieces held by the reseller for more than N days since they arrived",
+        "tags": [
+          "Reseller KPIs - Products"
+        ]
+      }
+    },
     "/kpi/my-space/returns/count": {
       "post": {
         "operationId": "ResellerReturnKpi_getReturnsMadeByReseller",

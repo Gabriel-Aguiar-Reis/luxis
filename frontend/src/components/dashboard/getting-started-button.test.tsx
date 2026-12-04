@@ -30,9 +30,15 @@ vi.mock('@/hooks/use-product-models', () => ({
   useGetModels: () => ok([{ id: 'm1' }])
 }))
 vi.mock('@/hooks/use-batches', () => ({ useBatchesSummary: () => ok([]) }))
-vi.mock('@/hooks/use-users', () => ({ useGetUsers: () => ok([]) }))
-vi.mock('@/hooks/use-shipments', () => ({ useGetShipments: () => ok([]) }))
-vi.mock('@/hooks/use-sales', () => ({ useGetSales: () => ok([]) }))
+vi.mock('@/hooks/use-users', () => ({
+  useUsersPage: () => ok({ items: [], total: 0 })
+}))
+vi.mock('@/hooks/use-shipments', () => ({
+  useShipmentsPage: () => ok({ items: [], total: 0 })
+}))
+vi.mock('@/hooks/use-sales', () => ({
+  useSalesPage: () => ok({ items: [], total: 0 })
+}))
 
 async function renderButton() {
   const messages = await loadMessages('pt')

@@ -27,6 +27,86 @@ const sale = (id: string, status: string, extra = {}) => ({
   ...extra
 })
 
+describe('contagens e notificações com dados parciais do servidor', () => {
+  it('usa statusCounts (exatos) mesmo com só parte dos itens carregada', () => {
+    const counts = computeAttentionCounts(
+      {
+        sales: [{ id: 's1', status: 'PENDING' }],
+        statusCounts: {
+          sales: {
+            PENDING: 40,
+            INSTALLMENTS_OVERDUE: 3,
+            INSTALLMENTS_PENDING: 7
+          },
+          shipments: { PENDING: 2, APPROVED: 5 },
+          returns: { PENDING: 1, APPROVED: 2, PARTIALLY_ACCEPTED: 4 },
+          transfers: { PENDING: 6 },
+          users: { PENDING: 9 }
+        },
+        usersActive: 12,
+        sizes: { customers: 300, batches: 8 }
+      },
+      { area: 'admin', canApproveUsers: true }
+    )
+    expect(counts).toMatchObject({
+      salesPending: 40,
+      salesOverdue: 3,
+      salesOpenInstallments: 10,
+      shipmentsPending: 2,
+      shipmentsInTransit: 5,
+      returnsPending: 1,
+      returnsApproved: 6,
+      transfersPending: 6,
+      usersPending: 9,
+      usersActive: 12,
+      customers: 300,
+      batches: 8
+    })
+  })
+
+  it('mais de 3 em aberto vira grupo com o total do servidor, não o dos itens baixados', () => {
+    const items = [1, 2, 3].map((n) => ({
+      id: `s${n}`,
+      status: 'PENDING',
+      saleDate: `2026-11-0${n}`
+    }))
+    const list = deriveNotifications(
+      { sales: items, statusCounts: { sales: { PENDING: 25 } } },
+      { area: 'reseller', userId: ME, now: NOW }
+    )
+    const group = list.find((n) => n.kind === 'salePending')
+    expect(group?.id).toBe('salePending:group')
+    expect(group?.count).toBe(25)
+    expect(group?.date).toBe('2026-11-01')
+  })
+
+  it('até 3 em aberto continuam individuais', () => {
+    const list = deriveNotifications(
+      {
+        sales: [{ id: 's1', status: 'PENDING', customerName: 'Ana' }],
+        statusCounts: { sales: { PENDING: 1 } }
+      },
+      { area: 'reseller', userId: ME, now: NOW }
+    )
+    expect(list.filter((n) => n.kind === 'salePending')).toHaveLength(1)
+    expect(list[0].id).toBe('salePending:s1')
+  })
+
+  it('revendedora: parados e peças em mãos vêm prontos do servidor', () => {
+    const counts = computeAttentionCounts(
+      { staleStock: 4, piecesWithMe: 11 },
+      { area: 'reseller', userId: ME, now: NOW }
+    )
+    expect(counts.staleStock).toBe(4)
+    expect(counts.piecesWithMe).toBe(11)
+    const list = deriveNotifications(
+      { staleStock: 4 },
+      { area: 'reseller', userId: ME, now: NOW }
+    )
+    expect(list.find((n) => n.kind === 'staleStock')?.count).toBe(4)
+  })
+})
+
 describe('computeAttentionCounts', () => {
   it('conta pendências da administradora por status', () => {
     const counts = computeAttentionCounts(

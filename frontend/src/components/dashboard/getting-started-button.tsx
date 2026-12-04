@@ -3,6 +3,11 @@
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Check, ChevronRight, Circle, X } from 'lucide-react'
+import type {
+  GetSalesPageParams,
+  GetShipmentsPageParams,
+  GetUsersPageParams
+} from '@/api/model'
 import { Button } from '@/components/ui/button'
 import {
   Popover,
@@ -14,10 +19,10 @@ import { cn } from '@/lib/utils'
 import { Link } from '@/lib/i18n/navigation'
 import { useBatchesSummary } from '@/hooks/use-batches'
 import { useGetModels } from '@/hooks/use-product-models'
-import { useGetSales } from '@/hooks/use-sales'
-import { useGetShipments } from '@/hooks/use-shipments'
+import { useSalesPage } from '@/hooks/use-sales'
+import { useShipmentsPage } from '@/hooks/use-shipments'
 import { useGetSuppliers } from '@/hooks/use-suppliers'
-import { useGetUsers } from '@/hooks/use-users'
+import { useUsersPage } from '@/hooks/use-users'
 
 const DISMISS_KEY = 'luxis-getting-started-dismissed'
 
@@ -41,9 +46,28 @@ export function GettingStartedButton() {
   const suppliers = useGetSuppliers()
   const models = useGetModels()
   const batches = useBatchesSummary()
-  const users = useGetUsers()
-  const shipments = useGetShipments()
-  const sales = useGetSales()
+  // Só precisamos saber se existe ao menos um: página de 1 item com filtro.
+  const users = useUsersPage({
+    page: 1,
+    limit: 1,
+    status: ['ACTIVE'],
+    role: ['RESELLER']
+  } as GetUsersPageParams)
+  const shipments = useShipmentsPage({
+    page: 1,
+    limit: 1,
+    status: ['DELIVERED']
+  } as GetShipmentsPageParams)
+  const sales = useSalesPage({
+    page: 1,
+    limit: 1,
+    status: [
+      'CONFIRMED',
+      'INSTALLMENTS_PENDING',
+      'INSTALLMENTS_PAID',
+      'INSTALLMENTS_OVERDUE'
+    ]
+  } as GetSalesPageParams)
 
   useEffect(() => {
     try {
@@ -76,23 +100,17 @@ export function GettingStartedButton() {
     },
     {
       key: 'reseller',
-      done:
-        users.data?.some(
-          (user) => user.role === 'RESELLER' && user.status === 'ACTIVE'
-        ) ?? false,
+      done: (users.data?.total ?? 0) > 0,
       href: '/home/users'
     },
     {
       key: 'shipment',
-      done: shipments.data?.some((s) => s.status === 'DELIVERED') ?? false,
+      done: (shipments.data?.total ?? 0) > 0,
       href: '/home/shipments'
     },
     {
       key: 'sale',
-      done:
-        sales.data?.some(
-          (sale) => sale.status !== 'PENDING' && sale.status !== 'CANCELLED'
-        ) ?? false,
+      done: (sales.data?.total ?? 0) > 0,
       href: '/home/sales'
     }
   ]

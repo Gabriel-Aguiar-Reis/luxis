@@ -80,6 +80,29 @@ export class ProductReadTypeormRepository implements ProductReadRepository {
     }))
   }
 
+  async staleProductsCount(resellerId: UUID, days: number): Promise<number> {
+    const rows: { count: string }[] = await this.productRepo.query(
+      `SELECT COUNT(*)::text AS count
+         FROM inventory_products ip
+         JOIN products p ON p.id = ip.product_id AND p.status = 'ASSIGNED'
+        WHERE ip.reseller_id = $1
+          AND GREATEST(
+                (SELECT MAX(s.created_at) FROM shipments s
+                  WHERE s.reseller_id = $1
+                    AND s.status NOT IN ('CANCELLED', 'PENDING')
+                    AND p.id = ANY(s.product_ids)),
+                (SELECT MAX(t.transfer_date) FROM ownership_transfers t
+                   JOIN transfer_items i ON i.transfer_id = t.id
+                  WHERE t.to_reseller_id = $1
+                    AND t.status::text = 'FINISHED'
+                    AND i.status = 'DONE'
+                    AND i.product_id = p.id)
+              ) < now() - ($2::int * interval '1 day')`,
+      [resellerId, days]
+    )
+    return Number(rows[0]?.count ?? 0)
+  }
+
   async productsWithLongestTimeInInventory(
     resellerId: UUID,
     qParams: ParamsDto

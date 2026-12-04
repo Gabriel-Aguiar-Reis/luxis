@@ -80,9 +80,30 @@ export type AttentionInput = {
   suppliers?: unknown[] | null
   models?: unknown[] | null
   batches?: unknown[] | null
-  /** Peças paradas no estoque central (KPI da administradora). */
+  /** Peças paradas: no estoque central (admin) ou há mais de `STALE_DAYS` com a revendedora. */
   staleStock?: number | null
+  /**
+   * Contagens por status vindas do servidor (`statusCounts` das páginas):
+   * exatas mesmo quando só os itens mais antigos de cada tipo foram baixados.
+   * Sem elas, contamos as listas.
+   */
+  statusCounts?: Partial<Record<CountedList, Record<string, number>>> | null
+  /** Totais de cadastros quando a lista não foi baixada. */
+  sizes?: Partial<
+    Record<'customers' | 'suppliers' | 'models' | 'batches', number>
+  > | null
+  /** Revendedoras ativas (total do servidor). */
+  usersActive?: number | null
+  /** Peças com a revendedora (resumo de produtos). */
+  piecesWithMe?: number | null
 }
+
+export type CountedList =
+  | 'sales'
+  | 'shipments'
+  | 'returns'
+  | 'transfers'
+  | 'users'
 
 export type AttentionContext = {
   area: AttentionArea
@@ -133,6 +154,17 @@ const byStatus =
 
 const sizeOf = (list: unknown[] | null | undefined) =>
   list ? list.length : undefined
+
+/** Soma de `statusCounts` do servidor para os status pedidos (`undefined` se não veio). */
+function statusTotal(
+  input: Pick<AttentionInput, 'statusCounts'>,
+  list: CountedList,
+  ...statuses: string[]
+): number | undefined {
+  const counts = input.statusCounts?.[list]
+  if (!counts) return undefined
+  return statuses.reduce((sum, status) => sum + (counts[status] ?? 0), 0)
+}
 
 const DAY = 24 * 60 * 60 * 1000
 
@@ -187,24 +219,42 @@ export function computeAttentionCounts(
   const { area } = ctx
   const now = ctx.now ?? new Date()
   const counts: AttentionCounts = {
-    salesPending: countWhere(input.sales, byStatus('PENDING')),
-    salesOverdue: countWhere(input.sales, byStatus('INSTALLMENTS_OVERDUE')),
-    salesOpenInstallments: countWhere(
-      input.sales,
-      byStatus('INSTALLMENTS_PENDING', 'INSTALLMENTS_OVERDUE')
-    ),
-    shipmentsPending: countWhere(input.shipments, byStatus('PENDING')),
-    shipmentsInTransit: countWhere(input.shipments, byStatus('APPROVED')),
-    returnsPending: countWhere(input.returns, byStatus('PENDING')),
-    returnsApproved: countWhere(
-      input.returns,
-      byStatus('APPROVED', 'PARTIALLY_ACCEPTED')
-    ),
-    transfersPending: countWhere(input.transfers, byStatus('PENDING')),
-    customers: sizeOf(input.customers),
-    suppliers: sizeOf(input.suppliers),
-    models: sizeOf(input.models),
-    batches: sizeOf(input.batches)
+    salesPending:
+      statusTotal(input, 'sales', 'PENDING') ??
+      countWhere(input.sales, byStatus('PENDING')),
+    salesOverdue:
+      statusTotal(input, 'sales', 'INSTALLMENTS_OVERDUE') ??
+      countWhere(input.sales, byStatus('INSTALLMENTS_OVERDUE')),
+    salesOpenInstallments:
+      statusTotal(
+        input,
+        'sales',
+        'INSTALLMENTS_PENDING',
+        'INSTALLMENTS_OVERDUE'
+      ) ??
+      countWhere(
+        input.sales,
+        byStatus('INSTALLMENTS_PENDING', 'INSTALLMENTS_OVERDUE')
+      ),
+    shipmentsPending:
+      statusTotal(input, 'shipments', 'PENDING') ??
+      countWhere(input.shipments, byStatus('PENDING')),
+    shipmentsInTransit:
+      statusTotal(input, 'shipments', 'APPROVED') ??
+      countWhere(input.shipments, byStatus('APPROVED')),
+    returnsPending:
+      statusTotal(input, 'returns', 'PENDING') ??
+      countWhere(input.returns, byStatus('PENDING')),
+    returnsApproved:
+      statusTotal(input, 'returns', 'APPROVED', 'PARTIALLY_ACCEPTED') ??
+      countWhere(input.returns, byStatus('APPROVED', 'PARTIALLY_ACCEPTED')),
+    transfersPending:
+      statusTotal(input, 'transfers', 'PENDING') ??
+      countWhere(input.transfers, byStatus('PENDING')),
+    customers: input.sizes?.customers ?? sizeOf(input.customers),
+    suppliers: input.sizes?.suppliers ?? sizeOf(input.suppliers),
+    models: input.sizes?.models ?? sizeOf(input.models),
+    batches: input.sizes?.batches ?? sizeOf(input.batches)
   }
 
   if (area === 'admin') {
@@ -216,7 +266,9 @@ export function computeAttentionCounts(
       : countWhere(input.products, byStatus('ASSIGNED'))
     counts.staleStock = input.staleStock ?? undefined
     if (ctx.canApproveUsers) {
-      counts.usersPending = countWhere(input.users, byStatus('PENDING'))
+      counts.usersPending =
+        statusTotal(input, 'users', 'PENDING') ??
+        countWhere(input.users, byStatus('PENDING'))
     }
     if (ctx.canSeePasswordResets) {
       counts.passwordResetsPending = countWhere(
@@ -224,14 +276,18 @@ export function computeAttentionCounts(
         byStatus('PENDING')
       )
     }
-    counts.usersActive = countWhere(
-      input.users,
-      (user) => user.status === 'ACTIVE' && user.role === 'RESELLER'
-    )
+    counts.usersActive =
+      input.usersActive ??
+      countWhere(
+        input.users,
+        (user) => user.status === 'ACTIVE' && user.role === 'RESELLER'
+      )
   } else {
-    counts.piecesWithMe = countWhere(input.products, (product) =>
-      product.status ? product.status === 'ASSIGNED' : true
-    )
+    counts.piecesWithMe =
+      input.piecesWithMe ??
+      countWhere(input.products, (product) =>
+        product.status ? product.status === 'ASSIGNED' : true
+      )
     counts.transfersIncoming = countWhere(
       input.transfers,
       (transfer) =>
@@ -239,7 +295,8 @@ export function computeAttentionCounts(
         !!ctx.userId &&
         transfer.toResellerId === ctx.userId
     )
-    counts.staleStock = countStalePieces(input, ctx.userId, now)
+    counts.staleStock =
+      input.staleStock ?? countStalePieces(input, ctx.userId, now)
   }
   return counts
 }
@@ -565,13 +622,19 @@ type KindSpec<T> = {
   getDate?: (item: T) => string | undefined
   /** Item só tem página de detalhe se a lista abre `?id=`. */
   openById?: boolean
+  /**
+   * Total exato no servidor, quando `items` traz só os mais antigos. Acima de
+   * `MAX_SINGLE_NOTIFICATIONS` vira um grupo com este total.
+   */
+  total?: number
 }
 
 function expand<T>(spec: KindSpec<T>, base: string): AppNotification[] {
   const { items } = spec
-  if (items.length === 0) return []
+  const total = Math.max(spec.total ?? 0, items.length)
+  if (total === 0) return []
   const listHref = `${base}/${spec.page}`
-  if (items.length > MAX_SINGLE_NOTIFICATIONS) {
+  if (total > MAX_SINGLE_NOTIFICATIONS) {
     const ids = items.map(spec.getId).sort()
     const dates = items
       .map((item) => spec.getDate?.(item))
@@ -580,11 +643,11 @@ function expand<T>(spec: KindSpec<T>, base: string): AppNotification[] {
     return [
       {
         id: `${spec.kind}:group`,
-        version: `${items.length}:${shortHash(ids.join(','))}`,
+        version: `${total}:${shortHash(ids.join(','))}`,
         kind: spec.kind,
         tone: spec.tone,
         page: spec.page,
-        count: items.length,
+        count: total,
         // a mais antiga define a urgência do grupo
         date: dates[0],
         href: listHref,
@@ -644,6 +707,7 @@ export function deriveNotifications(
     page: 'sales',
     action: isAdmin ? 'open' : 'charge',
     items: sales.filter(byStatus('INSTALLMENTS_OVERDUE')),
+    total: statusTotal(input, 'sales', 'INSTALLMENTS_OVERDUE'),
     getId: (s) => s.id,
     getStatus: (s) => s.status,
     getSubject: (s) => s.customerName,
@@ -656,6 +720,7 @@ export function deriveNotifications(
     page: 'sales',
     action: actOr('confirm'),
     items: sales.filter(byStatus('PENDING')),
+    total: statusTotal(input, 'sales', 'PENDING'),
     getId: (s) => s.id,
     getStatus: (s) => s.status,
     getSubject: (s) => (isAdmin ? s.resellerName : s.customerName),
@@ -686,6 +751,7 @@ export function deriveNotifications(
         page: 'users',
         action: 'approve',
         items: withStatus(input.users, 'PENDING'),
+        total: statusTotal(input, 'users', 'PENDING'),
         getId: (u) => u.id,
         getStatus: (u) => u.status ?? '',
         getSubject: (u) => `${nameOf(u.name)} ${nameOf(u.surname)}`.trim()
@@ -697,6 +763,7 @@ export function deriveNotifications(
       page: 'shipments',
       action: actOr('approve'),
       items: withStatus(input.shipments, 'PENDING'),
+      total: statusTotal(input, 'shipments', 'PENDING'),
       getId: (s) => s.id,
       getStatus: (s) => s.status,
       getSubject: (s) => s.resellerName,
@@ -708,6 +775,7 @@ export function deriveNotifications(
       page: 'returns',
       action: actOr('approve'),
       items: withStatus(input.returns, 'PENDING'),
+      total: statusTotal(input, 'returns', 'PENDING'),
       getId: (r) => r.id,
       getStatus: (r) => r.status,
       getSubject: (r) => r.resellerName,
@@ -719,6 +787,7 @@ export function deriveNotifications(
       page: 'transfers',
       action: actOr('approve'),
       items: withStatus(input.transfers, 'PENDING'),
+      total: statusTotal(input, 'transfers', 'PENDING'),
       getId: (t) => t.id,
       getStatus: (t) => t.status,
       getSubject: (t) => t.fromResellerName,
@@ -731,6 +800,7 @@ export function deriveNotifications(
       page: 'shipments',
       action: 'open',
       items: withStatus(input.shipments, 'APPROVED'),
+      total: statusTotal(input, 'shipments', 'APPROVED'),
       getId: (s) => s.id,
       getStatus: (s) => s.status,
       getSubject: (s) => s.resellerName,
@@ -742,6 +812,7 @@ export function deriveNotifications(
       page: 'returns',
       action: 'open',
       items: withStatus(input.returns, 'APPROVED'),
+      total: statusTotal(input, 'returns', 'APPROVED'),
       getId: (r) => r.id,
       getStatus: (r) => r.status,
       getSubject: (r) => r.resellerName,
@@ -782,6 +853,7 @@ export function deriveNotifications(
       page: 'shipments',
       action: 'open',
       items: withStatus(input.shipments, 'APPROVED'),
+      total: statusTotal(input, 'shipments', 'APPROVED'),
       getId: (s) => s.id,
       getStatus: (s) => s.status,
       getDate: (s) => s.createdAt
@@ -792,6 +864,7 @@ export function deriveNotifications(
       page: 'returns',
       action: 'open',
       items: withStatus(input.returns, 'PENDING'),
+      total: statusTotal(input, 'returns', 'PENDING'),
       getId: (r) => r.id,
       getStatus: (r) => r.status,
       getDate: (r) => r.createdAt
@@ -802,6 +875,7 @@ export function deriveNotifications(
       page: 'returns',
       action: 'open',
       items: withStatus(input.returns, 'APPROVED'),
+      total: statusTotal(input, 'returns', 'APPROVED'),
       getId: (r) => r.id,
       getStatus: (r) => r.status,
       getDate: (r) => r.createdAt
@@ -812,7 +886,7 @@ export function deriveNotifications(
 
   const stale = isAdmin
     ? (input.staleStock ?? undefined)
-    : countStalePieces(input, ctx.userId, now)
+    : (input.staleStock ?? countStalePieces(input, ctx.userId, now))
   if (stale && stale > 0) {
     notifications.push({
       id: 'staleStock:group',

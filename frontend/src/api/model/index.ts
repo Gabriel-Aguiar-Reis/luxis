@@ -151,6 +151,7 @@ export * from './productSummaryRowDtoStatus';
 export * from './productWithResellerDto';
 export * from './rejectPasswordResetRequest200';
 export * from './requestPasswordResetDto';
+export * from './resellerProductKpiGetStaleProductsCountParams';
 export * from './resetPasswordDto';
 export * from './resetPasswordPageParams';
 export * from './residence';

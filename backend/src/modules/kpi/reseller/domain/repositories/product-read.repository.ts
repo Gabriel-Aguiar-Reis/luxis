@@ -13,4 +13,11 @@ export abstract class ProductReadRepository {
     resellerId: UUID,
     qParams: ParamsDto
   ): Promise<ProductInInventoryDto[]>
+
+  /**
+   * Peças que a revendedora ainda tem e que chegaram a ela (romaneio não
+   * cancelado nem pendente, ou transferência concluída para ela) há mais de
+   * `days` dias. Peça sem registro de chegada não entra.
+   */
+  abstract staleProductsCount(resellerId: UUID, days: number): Promise<number>
 }

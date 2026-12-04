@@ -6,18 +6,28 @@
  * OpenAPI spec version: 1.0
  */
 import {
-  useMutation
+  useMutation,
+  useQuery
 } from '@tanstack/react-query';
 import type {
+  DataTag,
+  DefinedInitialDataOptions,
+  DefinedUseQueryResult,
   MutationFunction,
   QueryClient,
+  QueryFunction,
+  QueryKey,
+  UndefinedInitialDataOptions,
   UseMutationOptions,
-  UseMutationResult
+  UseMutationResult,
+  UseQueryOptions,
+  UseQueryResult
 } from '@tanstack/react-query';
 
 import type {
   ParamsDto,
   ProductInInventoryDto,
+  ResellerProductKpiGetStaleProductsCountParams,
   SellingProductDto
 } from '../model';
 
@@ -28,6 +38,21 @@ import type { ErrorType } from '../../lib/orval-mutator';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+
+const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
+  const result = { queryKey } as T & { queryKey: K };
+  for (const key of Object.keys(query)) {
+    // The explicit queryKey always wins, matching the previous
+    // `{ ...query, queryKey }` spread where it was set last.
+    if (key === 'queryKey') continue;
+    Object.defineProperty(result, key, {
+      enumerable: true,
+      configurable: true,
+      get: () => (query as Record<string, unknown>)[key],
+    });
+  }
+  return result;
+};
 
 export type resellerProductKpiGetTopSellingProductsResponse200 = {
   data: SellingProductDto[]
@@ -251,3 +276,134 @@ export const useResellerProductKpiGetProductsWithLongestTimeInInventory = <TErro
       > => {
       return useMutation(getResellerProductKpiGetProductsWithLongestTimeInInventoryMutationOptions(options), queryClient);
     }
+    export type resellerProductKpiGetStaleProductsCountResponse200 = {
+  data: number
+  status: 200
+}
+
+export type resellerProductKpiGetStaleProductsCountResponse401 = {
+  data: void
+  status: 401
+}
+
+export type resellerProductKpiGetStaleProductsCountResponse403 = {
+  data: void
+  status: 403
+}
+
+export type resellerProductKpiGetStaleProductsCountResponseSuccess = (resellerProductKpiGetStaleProductsCountResponse200) & {
+  headers: Headers;
+};
+export type resellerProductKpiGetStaleProductsCountResponseError = (resellerProductKpiGetStaleProductsCountResponse401 | resellerProductKpiGetStaleProductsCountResponse403) & {
+  headers: Headers;
+};
+
+export type resellerProductKpiGetStaleProductsCountResponse = (resellerProductKpiGetStaleProductsCountResponseSuccess | resellerProductKpiGetStaleProductsCountResponseError)
+
+export const getResellerProductKpiGetStaleProductsCountUrl = (params?: ResellerProductKpiGetStaleProductsCountParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/kpi/my-space/products/stale-count?${stringifiedParams}` : `/kpi/my-space/products/stale-count`
+}
+
+/**
+ * @summary Count pieces held by the reseller for more than N days since they arrived
+ */
+export const resellerProductKpiGetStaleProductsCount = async (params?: ResellerProductKpiGetStaleProductsCountParams, options?: Parameters<typeof customInstance>[1]): Promise<resellerProductKpiGetStaleProductsCountResponse> => {
+
+  return customInstance<resellerProductKpiGetStaleProductsCountResponse>(getResellerProductKpiGetStaleProductsCountUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getResellerProductKpiGetStaleProductsCountQueryKey = (params?: ResellerProductKpiGetStaleProductsCountParams,) => {
+    return [
+    `/kpi/my-space/products/stale-count`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getResellerProductKpiGetStaleProductsCountQueryOptions = <TData = Awaited<ReturnType<typeof resellerProductKpiGetStaleProductsCount>>, TError = ErrorType<void>>(params?: ResellerProductKpiGetStaleProductsCountParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resellerProductKpiGetStaleProductsCount>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getResellerProductKpiGetStaleProductsCountQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof resellerProductKpiGetStaleProductsCount>>> = ({ signal }) => resellerProductKpiGetStaleProductsCount(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof resellerProductKpiGetStaleProductsCount>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ResellerProductKpiGetStaleProductsCountQueryResult = NonNullable<Awaited<ReturnType<typeof resellerProductKpiGetStaleProductsCount>>>
+export type ResellerProductKpiGetStaleProductsCountQueryError = ErrorType<void>
+
+
+export function useResellerProductKpiGetStaleProductsCount<TData = Awaited<ReturnType<typeof resellerProductKpiGetStaleProductsCount>>, TError = ErrorType<void>>(
+ params: undefined |  ResellerProductKpiGetStaleProductsCountParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof resellerProductKpiGetStaleProductsCount>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof resellerProductKpiGetStaleProductsCount>>,
+          TError,
+          Awaited<ReturnType<typeof resellerProductKpiGetStaleProductsCount>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useResellerProductKpiGetStaleProductsCount<TData = Awaited<ReturnType<typeof resellerProductKpiGetStaleProductsCount>>, TError = ErrorType<void>>(
+ params?: ResellerProductKpiGetStaleProductsCountParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resellerProductKpiGetStaleProductsCount>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof resellerProductKpiGetStaleProductsCount>>,
+          TError,
+          Awaited<ReturnType<typeof resellerProductKpiGetStaleProductsCount>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useResellerProductKpiGetStaleProductsCount<TData = Awaited<ReturnType<typeof resellerProductKpiGetStaleProductsCount>>, TError = ErrorType<void>>(
+ params?: ResellerProductKpiGetStaleProductsCountParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resellerProductKpiGetStaleProductsCount>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Count pieces held by the reseller for more than N days since they arrived
+ */
+
+export function useResellerProductKpiGetStaleProductsCount<TData = Awaited<ReturnType<typeof resellerProductKpiGetStaleProductsCount>>, TError = ErrorType<void>>(
+ params?: ResellerProductKpiGetStaleProductsCountParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof resellerProductKpiGetStaleProductsCount>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getResellerProductKpiGetStaleProductsCountQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
