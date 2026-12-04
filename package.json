@@ -2,7 +2,8 @@
   "name": "monorepo",
   "workspaces": [
     "backend",
-    "frontend"
+    "frontend",
+    "site"
   ],
   "private": true,
   "engines": {
@@ -21,10 +22,10 @@
     "api:generate": "npm run generate:spec -w backend && npm run generate:api -w frontend && npm run generate:types -w frontend",
     "api:check": "npm run api:generate && git diff --exit-code --stat -- backend/openapi.json frontend/src/api frontend/src/types/openapi.d.ts",
     "dev:mobile-check": "node dev/mobile-check.mjs",
-    "check": "biome check backend/src backend/test frontend/src frontend/*.ts frontend/*.mts frontend/*.mjs",
-    "format": "biome format --write backend/src backend/test frontend/src frontend/*.ts frontend/*.mts frontend/*.mjs",
-    "lint": "biome lint backend/src backend/test frontend/src frontend/*.ts frontend/*.mts frontend/*.mjs",
-    "typecheck": "cd frontend && npx tsc --noEmit && cd ../backend && npx tsc --noEmit",
+    "check": "biome check backend/src backend/test frontend/src frontend/*.ts frontend/*.mts frontend/*.mjs site/src site/*.ts site/*.mts site/*.mjs",
+    "format": "biome format --write backend/src backend/test frontend/src frontend/*.ts frontend/*.mts frontend/*.mjs site/src site/*.ts site/*.mts site/*.mjs",
+    "lint": "biome lint backend/src backend/test frontend/src frontend/*.ts frontend/*.mts frontend/*.mjs site/src site/*.ts site/*.mts site/*.mjs",
+    "typecheck": "cd frontend && npx tsc --noEmit && cd ../site && npx tsc --noEmit && cd ../backend && npx tsc --noEmit",
     "db:up": "docker compose up -d",
     "db:down": "docker compose down",
     "db:reset": "docker compose rm -sfv postgres && docker volume rm -f luxis_postgres_data && docker compose up -d --wait postgres",

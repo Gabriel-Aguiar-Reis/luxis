@@ -23,6 +23,7 @@ WORKDIR /app
 COPY package.json package-lock.json .npmrc ./
 COPY backend/package.json backend/package.json
 COPY frontend/package.json frontend/package.json
+COPY site/package.json site/package.json
 RUN npm ci -w backend --include-workspace-root
 
 COPY backend/ backend/

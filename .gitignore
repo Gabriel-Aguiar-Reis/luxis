@@ -23,3 +23,4 @@ dev/.plan-runner
 
 # Worktrees dos subagentes do Claude Code
 .claude/worktrees
+site/tsconfig.tsbuildinfo
