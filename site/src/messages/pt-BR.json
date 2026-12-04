@@ -2,5 +2,43 @@
   "Home": {
     "title": "Em construção",
     "description": "Nosso site está sendo preparado. Enquanto isso, acompanhe as novidades no Instagram."
+  },
+  "Common": {
+    "skipToContent": "Pular para o conteúdo",
+    "loading": "Carregando"
+  },
+  "Nav": {
+    "label": "Navegação principal",
+    "home": "Início",
+    "catalog": "Catálogo",
+    "about": "Sobre",
+    "reseller": "Seja revendedora",
+    "contact": "Contato"
+  },
+  "Header": {
+    "homeLabel": "Ir para o início",
+    "openMenu": "Abrir menu",
+    "closeMenu": "Fechar menu",
+    "menuTitle": "Menu"
+  },
+  "Footer": {
+    "tagline": "Semijoias para o seu brilho de todo dia.",
+    "contactTitle": "Fale com a gente",
+    "instagram": "Instagram",
+    "whatsapp": "WhatsApp",
+    "legalTitle": "Informações",
+    "privacy": "Política de privacidade",
+    "terms": "Termos de uso",
+    "rights": "Todos os direitos reservados."
+  },
+  "Gallery": {
+    "label": "Galeria de fotos",
+    "previous": "Foto anterior",
+    "next": "Próxima foto",
+    "thumbnail": "Ver foto {index} de {total}",
+    "position": "Foto {index} de {total}"
+  },
+  "Category": {
+    "listLabel": "Categorias"
   }
 }
