@@ -36,7 +36,7 @@ STATUS: IN_PROGRESS
 | 0.3 | Módulo `database` (RDS) | S+O | PENDING | | |
 | 0.4 | Backend na AWS (Dockerfile, ECR, ECS, ALB, migração avulsa) | S+O | IN_PROGRESS (2026-12-04) | | |
 | 0.5 | Hospedagem dos front-ends (Amplify; risco R1) | S | PENDING | | |
-| 0.6 | E-mail (SES) e `EmailService` com adaptadores | S | IN_PROGRESS (2026-12-04) | | |
+| 0.6 | E-mail (SES) e `EmailService` com adaptadores | S | IN_PROGRESS (2026-12-04) | backend: merge d04c7e7 | Backend pronto (porta `EmailSender`: ses/mailersend/log; 249 testes; texto H3 em OPERATIONS.md). Falta o módulo Terraform `email` (no lote INFRA-A) |
 | 0.7 | DNS (Route 53) | S | PENDING | | |
 | 0.8 | Cognito (user pool de clientes) | S+O | IN_PROGRESS (2026-12-04) | | |
 | 0.9 | Alertas e orçamento | S | PENDING | | |

@@ -20,3 +20,6 @@ dev/.mobile-report
 # Supervisor do plano e worktrees dos subagentes
 dev/.plan-runner
 .worktrees
+
+# Worktrees dos subagentes do Claude Code
+.claude/worktrees
