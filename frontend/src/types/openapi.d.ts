@@ -390,6 +390,91 @@ export interface paths {
         patch: operations["updateProductModel"];
         trace?: never;
     };
+    "/product-models/{id}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Publish or unpublish a product model in the catalog */
+        patch: operations["setProductModelPublication"];
+        trace?: never;
+    };
+    "/product-models/{id}/featured": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Highlight or un-highlight a product model in the catalog */
+        patch: operations["setProductModelFeatured"];
+        trace?: never;
+    };
+    "/product-models/{id}/sort-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set the catalog sort order of a product model */
+        patch: operations["setProductModelSortOrder"];
+        trace?: never;
+    };
+    "/product-models/{id}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replace the image gallery of a product model */
+        put: operations["replaceProductModelImages"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/product-models/{id}/slug": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit the catalog slug of a product model */
+        patch: operations["setProductModelSlug"];
+        trace?: never;
+    };
     "/sales/{id}/confirm": {
         parameters: {
             query?: never;
@@ -2490,6 +2575,28 @@ export interface components {
              */
             value: string;
         };
+        ProductModelImage: {
+            /**
+             * @description The ID of the image
+             * @example 123e4567-e89b-12d3-a456-426614174000
+             */
+            id?: string;
+            /**
+             * @description The URL of the image
+             * @example https://example.com/iphone13.jpg
+             */
+            url: string;
+            /**
+             * @description Alternative text of the image
+             * @example Anel solitário de ouro, vista frontal
+             */
+            alt?: string | null;
+            /**
+             * @description Position in the gallery (0 is the main photo)
+             * @example 0
+             */
+            position: number;
+        };
         ProductModel: {
             /**
              * @description The ID of the product model
@@ -2527,6 +2634,29 @@ export interface components {
              * @enum {string}
              */
             status: "USED" | "ACTIVE" | "ARCHIVED";
+            /**
+             * @description URL slug used by the public catalog (stable once published)
+             * @example anel-solitario
+             */
+            slug?: string;
+            /**
+             * Format: date-time
+             * @description When the model was published in the catalog (null = not published)
+             * @example 2026-12-04T10:00:00.000Z
+             */
+            publishedAt: string | null;
+            /**
+             * @description Whether the model is highlighted in the catalog
+             * @example false
+             */
+            isFeatured: boolean;
+            /**
+             * @description Manual ordering in the catalog (lower first)
+             * @example 0
+             */
+            sortOrder: number;
+            /** @description Ordered image gallery (position 0 is the main photo) */
+            images: components["schemas"]["ProductModelImage"][];
         };
         CreateProductModelDto: {
             /**
@@ -2559,6 +2689,50 @@ export interface components {
              * @example https://res.cloudinary.com/.../image.jpg
              */
             photoUrl?: string;
+        };
+        SetProductModelPublicationDto: {
+            /**
+             * @description true publishes the model in the catalog, false unpublishes it
+             * @example true
+             */
+            published: boolean;
+        };
+        SetProductModelFeaturedDto: {
+            /**
+             * @description Whether the model is highlighted in the catalog
+             * @example true
+             */
+            featured: boolean;
+        };
+        SetProductModelSortOrderDto: {
+            /**
+             * @description Manual ordering in the catalog (lower first)
+             * @example 10
+             */
+            sortOrder: number;
+        };
+        ProductModelImageInputDto: {
+            /**
+             * @description The URL of the image
+             * @example https://res.cloudinary.com/.../image.jpg
+             */
+            url: string;
+            /**
+             * @description Alternative text of the image (max 200 characters)
+             * @example Anel solitário de ouro, vista frontal
+             */
+            alt?: string;
+        };
+        ReplaceProductModelImagesDto: {
+            /** @description Gallery in display order (replaces the current one); max 10 images */
+            images: components["schemas"]["ProductModelImageInputDto"][];
+        };
+        SetProductModelSlugDto: {
+            /**
+             * @description URL slug: lowercase letters without accents, digits and hyphens (max 80)
+             * @example anel-solitario
+             */
+            slug: string;
         };
         UpdateProductModelDto: {
             /**
@@ -5916,6 +6090,281 @@ export interface operations {
             };
             /** @description Access denied */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setProductModelPublication: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Product model ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetProductModelPublicationDto"];
+            };
+        };
+        responses: {
+            /** @description Product model updated successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductModel"];
+                };
+            };
+            /** @description Invalid data */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied (admin only) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Product model not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setProductModelFeatured: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Product model ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetProductModelFeaturedDto"];
+            };
+        };
+        responses: {
+            /** @description Product model updated successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductModel"];
+                };
+            };
+            /** @description Invalid data */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied (admin only) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Product model not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setProductModelSortOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Product model ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetProductModelSortOrderDto"];
+            };
+        };
+        responses: {
+            /** @description Product model updated successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductModel"];
+                };
+            };
+            /** @description Invalid data */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied (admin only) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Product model not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    replaceProductModelImages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Product model ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplaceProductModelImagesDto"];
+            };
+        };
+        responses: {
+            /** @description Product model updated successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductModel"];
+                };
+            };
+            /** @description Invalid data */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied (admin only) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Product model not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setProductModelSlug: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Product model ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetProductModelSlugDto"];
+            };
+        };
+        responses: {
+            /** @description Product model updated successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductModel"];
+                };
+            };
+            /** @description Invalid data */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied (admin only) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Product model not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
