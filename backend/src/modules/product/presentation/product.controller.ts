@@ -15,6 +15,8 @@ import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interfa
 import { DeleteProductPolicy } from '@/shared/infra/auth/policies/product/delete-product.policy'
 import { ReadProductPolicy } from '@/shared/infra/auth/policies/product/read-product.policy'
 import { UpdateProductPolicy } from '@/shared/infra/auth/policies/product/update-product.policy'
+import { GetProductsSummaryUseCase } from '@/modules/product/application/use-cases/get-products-summary.use-case'
+import { ProductSummaryRowDto } from '@/modules/product/application/dtos/product-summary.dto'
 import {
   Controller,
   Body,
@@ -48,6 +50,7 @@ export class ProductController {
     private readonly updateProductUseCase: UpdateProductUseCase,
     private readonly getAllProductUseCase: GetAllProductUseCase,
     private readonly getProductsPageUseCase: GetProductsPageUseCase,
+    private readonly getProductsSummaryUseCase: GetProductsSummaryUseCase,
     private readonly getOneProductUseCase: GetOneProductUseCase,
     private readonly deleteProductUseCase: DeleteProductUseCase,
     private readonly getAvailableProductsUseCase: GetAvailableProductsUseCase,
@@ -107,6 +110,21 @@ export class ProductController {
       statusCounts: page.statusCounts,
       totals: page.totals
     }
+  }
+
+  @ApiOperation({
+    summary:
+      'Count and sums of products per model and status (database aggregate)',
+    operationId: 'getProductsSummary'
+  })
+  @ApiResponse({ status: 200, type: [ProductSummaryRowDto] })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ReadProductPolicy())
+  @HttpCode(200)
+  @Get('summary')
+  async getSummary(@CurrentUser() user: UserPayload) {
+    return this.getProductsSummaryUseCase.execute(user)
   }
 
   @ApiOperation({

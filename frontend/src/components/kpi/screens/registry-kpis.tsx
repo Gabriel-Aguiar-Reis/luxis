@@ -26,13 +26,13 @@ import { useGetBatches } from '@/hooks/use-batches'
 import { useGetCategories } from '@/hooks/use-categories'
 import { useGetCustomers } from '@/hooks/use-customers'
 import { useGetModels } from '@/hooks/use-product-models'
-import { useGetProducts } from '@/hooks/use-products'
+import { useProductsSummary } from '@/hooks/use-products'
 import { useGetSales } from '@/hooks/use-sales'
 import { useGetSuppliers } from '@/hooks/use-suppliers'
 import { useGetUsers } from '@/hooks/use-users'
 import {
   customersMetrics,
-  modelsMetrics,
+  modelsMetricsFromSummary,
   revenueByReseller,
   suppliersMetrics,
   usersMetrics
@@ -108,18 +108,18 @@ export function ModelsKpis() {
   const t = useTranslations('PageKpis')
   const f = useKpiFormat()
   const models = useGetModels()
-  const products = useGetProducts()
+  const summary = useProductsSummary()
   const categories = useGetCategories()
   const isLoading =
-    models.isLoading || products.isLoading || categories.isLoading
+    models.isLoading || summary.isLoading || categories.isLoading
   const m = useMemo(
     () =>
-      modelsMetrics(
+      modelsMetricsFromSummary(
         models.data ?? [],
-        products.data ?? [],
+        summary.data ?? [],
         categories.data ?? []
       ),
-    [models.data, products.data, categories.data]
+    [models.data, summary.data, categories.data]
   )
 
   return (

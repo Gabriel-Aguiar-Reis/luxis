@@ -21,14 +21,15 @@ import {
   useTotalProductsInStockForMoreThanXDays
 } from '@/hooks/use-kpis'
 import { useGetModels } from '@/hooks/use-product-models'
-import { useGetProducts } from '@/hooks/use-products'
+import { useGetProducts, useProductsSummary } from '@/hooks/use-products'
 import { useGetSales } from '@/hooks/use-sales'
 import {
   byCategory,
+  stockByCategoryFromSummary,
+  stockMetricsFromSummary,
   byModel,
   daysBetween,
-  piecesSold,
-  stockMetrics
+  piecesSold
 } from '@/lib/kpi/metrics'
 
 const STALLED_DAYS = 30
@@ -37,23 +38,26 @@ const STALLED_DAYS = 30
 export function ProductsKpis() {
   const t = useTranslations('PageKpis')
   const f = useKpiFormat()
-  const products = useGetProducts()
+  const summary = useProductsSummary()
   const models = useGetModels()
   const categories = useGetCategories()
   const stalledTotal = useTotalProductsInStockForMoreThanXDays(STALLED_DAYS)
   const stalled = useProductsInStockForMoreThanXDays(STALLED_DAYS)
   const isLoading =
-    products.isLoading || models.isLoading || categories.isLoading
+    summary.isLoading || models.isLoading || categories.isLoading
 
-  const m = useMemo(() => stockMetrics(products.data ?? []), [products.data])
+  const m = useMemo(
+    () => stockMetricsFromSummary(summary.data ?? []),
+    [summary.data]
+  )
   const chart = useMemo(
     () =>
-      byCategory(
-        (products.data ?? []).filter((p) => p.status === 'IN_STOCK'),
+      stockByCategoryFromSummary(
+        summary.data ?? [],
         models.data ?? [],
         categories.data ?? []
       ).map((r) => ({ label: r.label, value: r.value })),
-    [products.data, models.data, categories.data]
+    [summary.data, models.data, categories.data]
   )
   const stalledItems = useMemo(
     () =>
@@ -133,7 +137,7 @@ export function ProductsKpis() {
         info={t('products.sold.info')}
         value={f.number(m.sold)}
         sub={t('products.sold.sub', {
-          total: (products.data ?? []).length
+          total: (summary.data ?? []).reduce((acc, r) => acc + r.count, 0)
         })}
         isLoading={isLoading}
       />

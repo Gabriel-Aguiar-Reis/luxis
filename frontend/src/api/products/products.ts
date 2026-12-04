@@ -28,6 +28,7 @@ import type {
   GetProductsPageParams,
   ProductPageResponseDto,
   ProductResponseDto,
+  ProductSummaryRowDto,
   UpdateProductDto
 } from '../model';
 
@@ -311,6 +312,130 @@ export function useGetProductsPage<TData = Awaited<ReturnType<typeof getProducts
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetProductsPageQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type getProductsSummaryResponse200 = {
+  data: ProductSummaryRowDto[]
+  status: 200
+}
+
+export type getProductsSummaryResponse401 = {
+  data: void
+  status: 401
+}
+
+export type getProductsSummaryResponse403 = {
+  data: void
+  status: 403
+}
+
+export type getProductsSummaryResponseSuccess = (getProductsSummaryResponse200) & {
+  headers: Headers;
+};
+export type getProductsSummaryResponseError = (getProductsSummaryResponse401 | getProductsSummaryResponse403) & {
+  headers: Headers;
+};
+
+export type getProductsSummaryResponse = (getProductsSummaryResponseSuccess | getProductsSummaryResponseError)
+
+export const getGetProductsSummaryUrl = () => {
+
+
+
+
+  return `/products/summary`
+}
+
+/**
+ * @summary Count and sums of products per model and status (database aggregate)
+ */
+export const getProductsSummary = async ( options?: Parameters<typeof customInstance>[1]): Promise<getProductsSummaryResponse> => {
+
+  return customInstance<getProductsSummaryResponse>(getGetProductsSummaryUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProductsSummaryQueryKey = () => {
+    return [
+    `/products/summary`
+    ] as const;
+    }
+
+
+export const getGetProductsSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getProductsSummary>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductsSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProductsSummaryQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProductsSummary>>> = ({ signal }) => getProductsSummary({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProductsSummary>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetProductsSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getProductsSummary>>>
+export type GetProductsSummaryQueryError = ErrorType<void>
+
+
+export function useGetProductsSummary<TData = Awaited<ReturnType<typeof getProductsSummary>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductsSummary>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductsSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getProductsSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductsSummary<TData = Awaited<ReturnType<typeof getProductsSummary>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductsSummary>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductsSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getProductsSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductsSummary<TData = Awaited<ReturnType<typeof getProductsSummary>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductsSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Count and sums of products per model and status (database aggregate)
+ */
+
+export function useGetProductsSummary<TData = Awaited<ReturnType<typeof getProductsSummary>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductsSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetProductsSummaryQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

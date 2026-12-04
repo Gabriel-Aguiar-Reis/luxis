@@ -17,6 +17,7 @@ import {
   deriveNotifications,
   STALE_DAYS
 } from '@/components/dashboard/attention'
+import { useProductsSummary } from '@/hooks/use-products'
 import { useGetPasswordResetRequests } from '@/hooks/use-password-reset-requests'
 import { useGetReturns } from '@/hooks/use-returns'
 import { useGetSales } from '@/hooks/use-sales'
@@ -65,9 +66,16 @@ export function useAttention(area: AttentionArea, options: Options = {}) {
   const passwordResets = useGetPasswordResetRequests({
     enabled: ctx.canSeePasswordResets
   })
+  // A administradora só precisa das contagens (resumo no banco); a revendedora
+  // usa a lista, que é só o estoque dela.
   const products = useGetAllProducts({
-    query: { queryKey: queryKeys.products.all(), staleTime: STALE_TIME }
+    query: {
+      queryKey: queryKeys.products.all(),
+      staleTime: STALE_TIME,
+      enabled: !isAdminArea
+    }
   })
+  const productsSummary = useProductsSummary(isAdminArea)
   const users = useGetAllUsers({
     query: {
       queryKey: queryKeys.users.all(),
@@ -124,6 +132,7 @@ export function useAttention(area: AttentionArea, options: Options = {}) {
   const transfersData = transfers.data
   const resetsData = passwordResets.data
   const productsData = products.data
+  const summaryData = productsSummary.data
   const usersData = users.data
   const staleData = staleStock.data
   const customersData = customers.data
@@ -139,6 +148,16 @@ export function useAttention(area: AttentionArea, options: Options = {}) {
       transfers: transfersData,
       passwordResets: resetsData,
       products: unwrapResponse<AttentionInput['products']>(productsData),
+      productCounts: summaryData
+        ? {
+            inStock: summaryData
+              .filter((r) => r.status === 'IN_STOCK')
+              .reduce((acc, r) => acc + r.count, 0),
+            assigned: summaryData
+              .filter((r) => r.status === 'ASSIGNED')
+              .reduce((acc, r) => acc + r.count, 0)
+          }
+        : undefined,
       users: unwrapResponse<AttentionInput['users']>(usersData),
       staleStock: unwrapResponse<number>(staleData),
       customers: unwrapResponse<unknown[]>(customersData),
@@ -169,6 +188,7 @@ export function useAttention(area: AttentionArea, options: Options = {}) {
     transfersData,
     resetsData,
     productsData,
+    summaryData,
     usersData,
     staleData,
     customersData,
@@ -198,6 +218,7 @@ export function useAttention(area: AttentionArea, options: Options = {}) {
     returns,
     transfers,
     products,
+    productsSummary,
     users,
     passwordResets,
     staleStock

@@ -83,6 +83,23 @@ describe('computeAttentionCounts', () => {
     })
   })
 
+  it('administradora usa as contagens do resumo, sem a lista de peças', () => {
+    const counts = computeAttentionCounts(
+      { productCounts: { inStock: 12, assigned: 5 } },
+      { area: 'admin' }
+    )
+    expect(counts.productsInStock).toBe(12)
+    expect(counts.productsWithResellers).toBe(5)
+  })
+
+  it('o resumo de zero peças vale zero, não "indefinido"', () => {
+    const counts = computeAttentionCounts(
+      { productCounts: { inStock: 0, assigned: 0 } },
+      { area: 'admin' }
+    )
+    expect(counts.productsInStock).toBe(0)
+  })
+
   it('deixa indefinido o que não carregou ou não pode ver', () => {
     const counts = computeAttentionCounts(
       { users: [{ id: 'u1', status: 'PENDING' }] },

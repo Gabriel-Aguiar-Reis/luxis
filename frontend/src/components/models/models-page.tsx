@@ -11,7 +11,7 @@ import {
   useChangeProductModel,
   useGetModels
 } from '@/hooks/use-product-models'
-import { useGetProducts } from '@/hooks/use-products'
+import { useProductsSummary } from '@/hooks/use-products'
 import { ModelsTable } from '@/components/models/models-table'
 import { ModelDialog } from '@/components/models/model-dialog'
 import { ModelDeleteDialog } from '@/components/models/model-delete-dialog'
@@ -53,12 +53,12 @@ export function ModelsPage() {
     isError: isErrorModels,
     refetch: refetchModels
   } = useGetModels()
-  const { data: products, isLoading: isLoadingProducts } = useGetProducts()
+  const { data: summary, isLoading: isLoadingSummary } = useProductsSummary()
 
   const { mutate: changeProductModel } = useChangeProductModel(queryClient)
 
   const canCreateBatch = can(role, 'create', 'batch')
-  const isLoading = isLoadingCategories || isLoadingModels || isLoadingProducts
+  const isLoading = isLoadingCategories || isLoadingModels || isLoadingSummary
   const isError = isErrorCategories || isErrorModels
 
   const registerBatchButton = canCreateBatch ? (
@@ -97,7 +97,7 @@ export function ModelsPage() {
           <ModelsTable
             models={models ?? EMPTY}
             categories={categories ?? EMPTY}
-            products={products ?? EMPTY}
+            summary={summary ?? EMPTY}
             isLoading={isLoading}
             emptyState={
               <EmptyState

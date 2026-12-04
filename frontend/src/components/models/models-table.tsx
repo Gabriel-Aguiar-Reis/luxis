@@ -5,10 +5,13 @@ import { Boxes, ImageOff, Pencil, Shapes, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type {
   Category,
-  Product,
   ProductModel,
   ProductModelStatus
 } from '@/lib/api-types'
+import {
+  modelCountsFromSummary,
+  type ProductSummaryRow
+} from '@/lib/kpi/metrics'
 import { cloudinaryThumb } from '@/lib/cloudinary'
 import { useFormatters } from '@/lib/use-formatters'
 import { useRouter } from '@/lib/i18n/navigation'
@@ -50,7 +53,7 @@ export type ModelRow = ProductModel & {
 type ModelsTableProps = {
   models: ProductModel[]
   categories: Category[]
-  products: Product[]
+  summary: ProductSummaryRow[]
   isLoading?: boolean
   emptyState?: React.ReactNode
   onEdit?: (model: ProductModel) => void
@@ -112,7 +115,7 @@ function ModelThumb({
 export function ModelsTable({
   models,
   categories,
-  products,
+  summary,
   isLoading,
   emptyState,
   onEdit,
@@ -126,26 +129,22 @@ export function ModelsTable({
     const categoryNames = new Map(
       categories.map((category) => [category.id, category.name.value])
     )
+    const counts = modelCountsFromSummary(summary)
     return models.map((model) => {
-      const own = products.filter((product) => product.modelId === model.id)
-      const inStock = own.filter((product) => product.status === 'IN_STOCK')
+      const own = counts.get(model.id)
       return {
         ...model,
         modelName: model.name.value,
         categoryName: categoryNames.get(model.categoryId) ?? '—',
         price: Number(model.suggestedPrice.value) || 0,
-        productCount: own.length,
-        inStockCount: inStock.length,
-        assignedCount: own.filter((product) => product.status === 'ASSIGNED')
-          .length,
-        soldCount: own.filter((product) => product.status === 'SOLD').length,
-        stockValue: inStock.reduce(
-          (acc, product) => acc + (Number(product.unitCost.value) || 0),
-          0
-        )
+        productCount: own?.total ?? 0,
+        inStockCount: own?.inStock ?? 0,
+        assignedCount: own?.assigned ?? 0,
+        soldCount: own?.sold ?? 0,
+        stockValue: own?.stockCost ?? 0
       }
     })
-  }, [models, categories, products])
+  }, [models, categories, summary])
 
   useRegisterCommandRecords(
     rows.length

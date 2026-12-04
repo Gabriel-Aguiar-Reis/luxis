@@ -1,6 +1,7 @@
 import {
   useGetAllProducts as useGetAllProductsRaw,
   useGetProductsPage as useGetProductsPageRaw,
+  useGetProductsSummary as useGetProductsSummaryRaw,
   useGetAvailableProducts as useGetAvailableProductsRaw,
   useUpdateProduct as useUpdateProductRaw
 } from '@/api/products/products'
@@ -8,6 +9,7 @@ import type {
   GetProductsPageParams,
   Product,
   ProductPageResponseDto,
+  ProductSummaryRowDto,
   UpdateProductDto as OrvalUpdateProductDto
 } from '@/api/model'
 import { queryKeys } from '@/lib/query-keys'
@@ -45,6 +47,25 @@ export function useGetProducts() {
   return {
     ...result,
     data: normalizeProducts(unwrapResponse<Product[]>(result.data))
+  }
+}
+
+/**
+ * Contagem e somas por modelo e status, agregadas no banco: alimenta os KPIs e
+ * a lista de modelos sem baixar peça por peça. Sob a chave de produtos, toda
+ * invalidação (venda, romaneio, lote…) também o recarrega.
+ */
+export function useProductsSummary(enabled = true) {
+  const result = useGetProductsSummaryRaw({
+    query: {
+      enabled,
+      queryKey: [...queryKeys.products.all(), 'summary'],
+      staleTime: 60 * 1000
+    }
+  })
+  return {
+    ...result,
+    data: unwrapResponse<ProductSummaryRowDto[]>(result.data)
   }
 }
 

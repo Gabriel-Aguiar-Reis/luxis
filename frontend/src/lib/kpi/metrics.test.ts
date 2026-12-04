@@ -17,6 +17,10 @@ import {
   salesMetrics,
   shipmentsMetrics,
   stockMetrics,
+  stockMetricsFromSummary,
+  stockByCategoryFromSummary,
+  modelsMetricsFromSummary,
+  modelCountsFromSummary,
   suppliersMetrics,
   text,
   toDate,
@@ -276,6 +280,154 @@ describe('produtos e estoque', () => {
       ['Colar', 1],
       ['Brinco', 0]
     ])
+  })
+})
+
+describe('resumo de produtos (agregado no banco)', () => {
+  const products = [
+    {
+      id: 'p1',
+      modelId: 'm1',
+      status: 'IN_STOCK',
+      salePrice: '100',
+      unitCost: '40'
+    },
+    {
+      id: 'p2',
+      modelId: 'm1',
+      status: 'IN_STOCK',
+      salePrice: '100',
+      unitCost: '40'
+    },
+    {
+      id: 'p3',
+      modelId: 'm2',
+      status: 'ASSIGNED',
+      salePrice: '80',
+      unitCost: '30'
+    },
+    {
+      id: 'p4',
+      modelId: 'm2',
+      status: 'SOLD',
+      salePrice: '80',
+      unitCost: '30'
+    },
+    {
+      id: 'p5',
+      modelId: 'm4',
+      status: 'IN_STOCK',
+      salePrice: '10',
+      unitCost: '5'
+    }
+  ]
+  const models = [
+    {
+      id: 'm1',
+      name: { value: 'Anel' },
+      categoryId: 'c1',
+      suggestedPrice: { value: '100' }
+    },
+    {
+      id: 'm2',
+      name: { value: 'Colar' },
+      categoryId: 'c2',
+      suggestedPrice: { value: '80' }
+    },
+    {
+      id: 'm3',
+      name: { value: 'Brinco' },
+      categoryId: 'c2',
+      suggestedPrice: { value: '60' }
+    },
+    {
+      id: 'm4',
+      name: { value: 'Pulseira' },
+      categoryId: 'c2',
+      suggestedPrice: { value: '10' }
+    }
+  ]
+  const categories = [
+    { id: 'c1', name: { value: 'Anéis' } },
+    { id: 'c2', name: { value: 'Colares' } }
+  ]
+  // O que o banco devolve: uma linha por modelo e status.
+  const rows = [
+    {
+      modelId: 'm1',
+      status: 'IN_STOCK',
+      count: 2,
+      totalCost: '80.00',
+      totalSalePrice: '200.00'
+    },
+    {
+      modelId: 'm2',
+      status: 'ASSIGNED',
+      count: 1,
+      totalCost: '30.00',
+      totalSalePrice: '80.00'
+    },
+    {
+      modelId: 'm2',
+      status: 'SOLD',
+      count: 1,
+      totalCost: '30.00',
+      totalSalePrice: '80.00'
+    },
+    {
+      modelId: 'm4',
+      status: 'IN_STOCK',
+      count: 1,
+      totalCost: '5.00',
+      totalSalePrice: '10.00'
+    }
+  ]
+
+  it('estoque: mesmo resultado que somar peça por peça', () => {
+    expect(stockMetricsFromSummary(rows)).toEqual(stockMetrics(products))
+  })
+
+  it('categorias do estoque: mesmo resultado que agrupar as peças', () => {
+    const fromProducts = byCategory(
+      products.filter((p) => p.status === 'IN_STOCK'),
+      models,
+      categories
+    ).map((r) => [r.label, r.value])
+    expect(
+      stockByCategoryFromSummary(rows, models, categories).map((r) => [
+        r.label,
+        r.value
+      ])
+    ).toEqual(fromProducts)
+  })
+
+  it('modelos sem estoque: mesmo resultado que a lista de peças', () => {
+    expect(modelsMetricsFromSummary(models, rows, categories)).toEqual(
+      modelsMetrics(models, products, categories)
+    )
+  })
+
+  it('contagens por modelo (total, estoque, em mãos, vendidas, custo em estoque)', () => {
+    const counts = modelCountsFromSummary(rows)
+    expect(counts.get('m1')).toEqual({
+      total: 2,
+      inStock: 2,
+      assigned: 0,
+      sold: 0,
+      stockCost: 80
+    })
+    expect(counts.get('m2')).toEqual({
+      total: 2,
+      inStock: 0,
+      assigned: 1,
+      sold: 1,
+      stockCost: 0
+    })
+    expect(counts.get('m3')).toBeUndefined()
+  })
+
+  it('sem peças nenhum número quebra', () => {
+    expect(stockMetricsFromSummary([])).toEqual(stockMetrics([]))
   })
 })
 

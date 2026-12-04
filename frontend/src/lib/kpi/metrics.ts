@@ -316,6 +316,92 @@ export function stockMetrics(products: ProductLike[]) {
   }
 }
 
+// --- Resumo de produtos (agregado no banco) -------------------------------
+
+/** Linha de `GET /products/summary`: peças de um modelo num status. */
+export type ProductSummaryRow = {
+  modelId: string
+  status: string
+  count: number
+  totalCost: unknown
+  totalSalePrice: unknown
+}
+
+/** Mesmo resultado de `stockMetrics`, a partir do resumo (sem baixar peça por peça). */
+export function stockMetricsFromSummary(rows: ProductSummaryRow[]) {
+  const of = (status: string) => rows.filter((r) => r.status === status)
+  const inStock = of('IN_STOCK')
+  const stockValue = sum(inStock, (r) => amount(r.totalSalePrice))
+  const stockCost = sum(inStock, (r) => amount(r.totalCost))
+  return {
+    inStock: sum(inStock, (r) => r.count),
+    stockValue,
+    stockCost,
+    margin: stockValue > 0 ? (stockValue - stockCost) / stockValue : 0,
+    assigned: sum(of('ASSIGNED'), (r) => r.count),
+    assignedValue: sum(of('ASSIGNED'), (r) => amount(r.totalSalePrice)),
+    sold: sum(of('SOLD'), (r) => r.count)
+  }
+}
+
+/** Mesmo resultado de `byCategory` das peças em estoque, a partir do resumo. */
+export function stockByCategoryFromSummary(
+  rows: ProductSummaryRow[],
+  models: ModelLike[],
+  categories: CategoryLike[]
+) {
+  const categoryOfModel = new Map(models.map((m) => [m.id, m.categoryId]))
+  const names = new Map(categories.map((c) => [c.id, text(c.name)]))
+  const groups = new Map<string, Ranked>()
+  for (const row of rows) {
+    if (row.status !== 'IN_STOCK') continue
+    const id = categoryOfModel.get(row.modelId) ?? ''
+    const group = groups.get(id) ?? {
+      id,
+      label: names.get(id) || '—',
+      value: 0,
+      count: 0
+    }
+    group.value += row.count
+    group.count += row.count
+    groups.set(id, group)
+  }
+  return [...groups.values()].sort(
+    (a, b) => b.value - a.value || b.count - a.count
+  )
+}
+
+/** Peças por situação de cada modelo (para a lista de modelos). */
+export function modelCountsFromSummary(rows: ProductSummaryRow[]) {
+  const byModel = new Map<
+    string,
+    {
+      total: number
+      inStock: number
+      assigned: number
+      sold: number
+      stockCost: number
+    }
+  >()
+  for (const row of rows) {
+    const entry = byModel.get(row.modelId) ?? {
+      total: 0,
+      inStock: 0,
+      assigned: 0,
+      sold: 0,
+      stockCost: 0
+    }
+    entry.total += row.count
+    if (row.status === 'IN_STOCK') {
+      entry.inStock += row.count
+      entry.stockCost += amount(row.totalCost)
+    } else if (row.status === 'ASSIGNED') entry.assigned += row.count
+    else if (row.status === 'SOLD') entry.sold += row.count
+    byModel.set(row.modelId, entry)
+  }
+  return byModel
+}
+
 // --- Lotes e fornecedores --------------------------------------------------
 
 export type BatchLike = {
@@ -571,6 +657,40 @@ export function modelsMetrics(
     categories: categories.length,
     averagePrice: prices.length ? sum(prices, (p) => p) / prices.length : 0,
     /** Sem peça no estoque central; os mais vendidos primeiro (repor). */
+    outOfStock: models
+      .filter((m) => !inStock.has(m.id))
+      .map((m) => ({
+        id: m.id,
+        label: text(m.name),
+        price: amount(m.suggestedPrice),
+        sold: soldByModel.get(m.id) ?? 0
+      }))
+      .sort((a, b) => b.sold - a.sold || a.label.localeCompare(b.label))
+  }
+}
+
+/** Mesmo resultado de `modelsMetrics`, a partir do resumo de produtos. */
+export function modelsMetricsFromSummary(
+  models: ModelLike[],
+  rows: ProductSummaryRow[],
+  categories: CategoryLike[]
+) {
+  const inStock = new Set(
+    rows.filter((r) => r.status === 'IN_STOCK').map((r) => r.modelId)
+  )
+  const soldByModel = new Map<string, number>()
+  for (const row of rows) {
+    if (row.status !== 'SOLD') continue
+    soldByModel.set(
+      row.modelId,
+      (soldByModel.get(row.modelId) ?? 0) + row.count
+    )
+  }
+  const prices = models.map((m) => amount(m.suggestedPrice)).filter((p) => p)
+  return {
+    total: models.length,
+    categories: categories.length,
+    averagePrice: prices.length ? sum(prices, (p) => p) / prices.length : 0,
     outOfStock: models
       .filter((m) => !inStock.has(m.id))
       .map((m) => ({

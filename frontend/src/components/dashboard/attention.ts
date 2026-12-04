@@ -74,6 +74,8 @@ export type AttentionInput = {
   users?: UserLike[] | null
   passwordResets?: PasswordResetLike[] | null
   products?: ProductLike[] | null
+  /** Contagens do resumo de produtos (administradora): dispensa baixar a lista. */
+  productCounts?: { inStock: number; assigned: number } | null
   customers?: unknown[] | null
   suppliers?: unknown[] | null
   models?: unknown[] | null
@@ -206,11 +208,12 @@ export function computeAttentionCounts(
   }
 
   if (area === 'admin') {
-    counts.productsInStock = countWhere(input.products, byStatus('IN_STOCK'))
-    counts.productsWithResellers = countWhere(
-      input.products,
-      byStatus('ASSIGNED')
-    )
+    counts.productsInStock = input.productCounts
+      ? input.productCounts.inStock
+      : countWhere(input.products, byStatus('IN_STOCK'))
+    counts.productsWithResellers = input.productCounts
+      ? input.productCounts.assigned
+      : countWhere(input.products, byStatus('ASSIGNED'))
     counts.staleStock = input.staleStock ?? undefined
     if (ctx.canApproveUsers) {
       counts.usersPending = countWhere(input.users, byStatus('PENDING'))

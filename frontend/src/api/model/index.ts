@@ -145,6 +145,8 @@ export * from './productPageTotalsDto';
 export * from './productResponseDto';
 export * from './productResponseDtoStatus';
 export * from './productStatus';
+export * from './productSummaryRowDto';
+export * from './productSummaryRowDtoStatus';
 export * from './productWithResellerDto';
 export * from './rejectPasswordResetRequest200';
 export * from './requestPasswordResetDto';
