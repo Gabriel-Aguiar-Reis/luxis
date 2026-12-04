@@ -72,18 +72,21 @@ type Shipment = Entity & {
   status: 'PENDING' | 'APPROVED' | 'DELIVERED' | 'CANCELLED'
   productIds: string[]
 }
+type ItemStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED' | 'CANCELLED' | 'DONE'
+type MockItem = { productId: string; status: ItemStatus; reason?: string }
 type ReturnRequest = Entity & {
   resellerId: string
   createdAt: string
-  status: 'PENDING' | 'APPROVED' | 'RETURNED' | 'CANCELLED'
-  productIds: string[]
+  status: string
+  items: MockItem[]
 }
 type Transfer = Entity & {
-  productId: string
+  items: MockItem[]
   fromResellerId: string
   toResellerId: string
   transferDate: string
-  status: 'PENDING' | 'APPROVED' | 'FINISHED' | 'CANCELLED'
+  status: string
+  correctsId?: string
 }
 type PasswordResetRequest = Entity & {
   email: Value<string>
@@ -353,13 +356,13 @@ function createSeed(): MockDb {
         resellerId: resellerB.id,
         createdAt: iso(2),
         status: 'PENDING',
-        productIds: [products[9].id]
+        items: [{ productId: products[9].id, status: 'PENDING' }]
       }
     ],
     transfers: [
       {
         id: 'trans-001',
-        productId: products[0].id,
+        items: [{ productId: products[0].id, status: 'PENDING' }],
         fromResellerId: resellerA.id,
         toResellerId: resellerB.id,
         transferDate: iso(1),
@@ -542,6 +545,38 @@ function shipmentDto(shipment: Shipment) {
   }
 }
 
+function liveItems(items: MockItem[]) {
+  return items.filter(
+    (i) => i.status !== 'REJECTED' && i.status !== 'CANCELLED'
+  )
+}
+
+function deriveStatus(items: MockItem[], done: string): string {
+  if (items.length === 0 || items.some((i) => i.status === 'PENDING'))
+    return 'PENDING'
+  if (items.some((i) => i.status === 'DONE')) return done
+  if (items.every((i) => i.status === 'CANCELLED')) return 'CANCELLED'
+  const accepted = items.filter((i) => i.status === 'ACCEPTED')
+  if (accepted.length === 0) return 'REJECTED'
+  return accepted.length === items.length ? 'APPROVED' : 'PARTIALLY_ACCEPTED'
+}
+
+function pieceDto(item: MockItem) {
+  const product = database.products.find((p) => p.id === item.productId)
+  return {
+    id: item.productId,
+    productId: item.productId,
+    serialNumber: product?.serialNumber.value ?? 'N/A',
+    modelId: product?.modelId,
+    productModelId: product?.modelId,
+    modelName: product ? (model(product)?.name.value ?? null) : null,
+    productModelName: product ? (model(product)?.name.value ?? null) : null,
+    salePrice: product?.salePrice.value ?? null,
+    status: item.status,
+    reason: item.reason ?? null
+  }
+}
+
 function returnDto(item: ReturnRequest) {
   const reseller = database.users.find((user) => user.id === item.resellerId)
   return {
@@ -550,23 +585,15 @@ function returnDto(item: ReturnRequest) {
     resellerName: fullName(reseller),
     createdAt: item.createdAt,
     status: item.status,
-    products: productsById(item.productIds).map((product) => ({
-      id: product.id,
-      productId: product.id,
-      serialNumber: product.serialNumber.value,
-      modelId: product.modelId,
-      productModelId: product.modelId,
-      modelName: model(product)?.name.value ?? 'Modelo removido',
-      productModelName: model(product)?.name.value ?? 'Modelo removido',
-      salePrice: product.salePrice.value,
-      status: product.status
-    }))
+    products: item.items.map(pieceDto)
   }
 }
 
 function returnsValue(items: ReturnRequest[]) {
   const cents = items
-    .flatMap((item) => productsById(item.productIds))
+    .flatMap((item) =>
+      productsById(liveItems(item.items).map((i) => i.productId))
+    )
     .reduce(
       (acc, product) => acc + Math.round(Number(product.salePrice.value) * 100),
       0
@@ -575,17 +602,54 @@ function returnsValue(items: ReturnRequest[]) {
 }
 
 function transferDto(item: Transfer) {
-  const product = database.products.find((entry) => entry.id === item.productId)
   const from = database.users.find((user) => user.id === item.fromResellerId)
   const to = database.users.find((user) => user.id === item.toResellerId)
   return {
-    ...item,
-    serialNumber: product?.serialNumber.value ?? 'N/A',
-    modelName: product ? (model(product)?.name.value ?? null) : null,
-    salePrice: product?.salePrice.value ?? null,
+    id: item.id,
+    products: item.items.map(pieceDto),
+    fromResellerId: item.fromResellerId,
     fromResellerName: fullName(from),
-    toResellerName: fullName(to)
+    toResellerId: item.toResellerId,
+    toResellerName: fullName(to),
+    transferDate: item.transferDate,
+    status: item.status,
+    correctsId: item.correctsId ?? null,
+    correctedById:
+      database.transfers.find((t) => t.correctsId === item.id)?.id ?? null
   }
+}
+
+function applyDecisions(
+  record: { items: MockItem[]; status: string },
+  decisions: { productId: string; status: ItemStatus; reason?: string }[],
+  done: string
+) {
+  for (const d of decisions) {
+    const it = record.items.find((i) => i.productId === d.productId)
+    if (it) {
+      it.status = d.status
+      it.reason = d.reason
+    }
+  }
+  record.status = deriveStatus(record.items, done)
+}
+
+function applyStatus(
+  record: { items: MockItem[]; status: string },
+  status: string,
+  done: string
+) {
+  if (status === 'APPROVED') {
+    for (const i of record.items)
+      if (i.status === 'PENDING') i.status = 'ACCEPTED'
+  } else if (status === 'REJECTED' || status === 'CANCELLED') {
+    const next: ItemStatus = status === 'REJECTED' ? 'REJECTED' : 'CANCELLED'
+    for (const i of record.items)
+      if (i.status === 'PENDING' || i.status === 'ACCEPTED') i.status = next
+  } else if (status === done) {
+    for (const i of record.items) if (i.status === 'ACCEPTED') i.status = 'DONE'
+  }
+  record.status = deriveStatus(record.items, done)
 }
 
 function inventoryFor(userId: string) {
@@ -848,12 +912,63 @@ function currentUser() {
   )
 }
 
+function pageOf(listing: MockResult, request: Request): MockResult {
+  const list: any[] = Array.isArray(listing.body) ? listing.body : []
+  const q = new URL(request.url).searchParams
+  const limit = Math.min(Number(q.get('limit') ?? 20) || 20, 200)
+  const page = Math.max(Number(q.get('page') ?? 1) || 1, 1)
+  const search = (q.get('search') ?? '').toLowerCase()
+  const statuses = q.getAll('status').flatMap((v) => v.split(','))
+  const searched = search
+    ? list.filter((row) => JSON.stringify(row).toLowerCase().includes(search))
+    : list
+  const statusCounts: Record<string, number> = {}
+  for (const row of searched)
+    if (row.status)
+      statusCounts[row.status] = (statusCounts[row.status] ?? 0) + 1
+  const filtered = statuses.length
+    ? searched.filter((row) => statuses.includes(row.status))
+    : searched
+  const [field, dir] = (q.get('sort') ?? '').split(':')
+  const sorted = field
+    ? [...filtered].sort(
+        (a, b) =>
+          String(a[field] ?? '').localeCompare(String(b[field] ?? '')) *
+          (dir === 'desc' ? -1 : 1)
+      )
+    : filtered
+  return result({
+    items: sorted.slice((page - 1) * limit, page * limit),
+    total: sorted.length,
+    page,
+    limit,
+    statusCounts,
+    totals: {
+      unitCost: sumField(sorted, 'unitCost'),
+      salePrice: sumField(sorted, 'salePrice'),
+      totalAmount: sumField(sorted, 'totalAmount')
+    }
+  })
+}
+
+function sumField(rows: any[], key: string) {
+  const read = (v: any) => Number(v?.value ?? v) || 0
+  return rows.reduce((acc, row) => acc + read(row[key]), 0).toFixed(2)
+}
+
 async function route(pathname: string, request: Request): Promise<MockResult> {
   const method = request.method.toUpperCase()
   const body = ['POST', 'PUT', 'PATCH'].includes(method)
     ? await readBody(request)
     : {}
   const user = currentUser()
+
+  if (method === 'GET' && pathname.endsWith('/page')) {
+    return pageOf(
+      await route(pathname.replace(/\/page$/, ''), request),
+      request
+    )
+  }
 
   if (pathname === '/health') return result({ status: 'ok', mode: 'msw' })
   if (pathname === '/auth/verify') return result({ user })
@@ -1164,7 +1279,10 @@ async function route(pathname: string, request: Request): Promise<MockResult> {
       resellerId: body.resellerId ?? user.id,
       createdAt: new Date().toISOString(),
       status: 'PENDING',
-      productIds: body.productIds ?? []
+      items: (body.productIds ?? []).map((productId: string) => ({
+        productId,
+        status: 'PENDING' as ItemStatus
+      }))
     }
     database.returns.unshift(item)
     return result(returnDto(item), 201)
@@ -1188,12 +1306,12 @@ async function route(pathname: string, request: Request): Promise<MockResult> {
       )
       return noContent()
     }
-    item.status = pathname.endsWith('/status')
-      ? (body.status ?? item.status)
-      : item.status
-    item.productIds = pathname.endsWith('/status')
-      ? item.productIds
-      : (body.items ?? body.productIds ?? item.productIds)
+    if (pathname.endsWith('/items'))
+      applyDecisions(item, body.decisions ?? [], 'RETURNED')
+    else if (pathname.endsWith('/cancel'))
+      applyStatus(item, 'CANCELLED', 'RETURNED')
+    else if (pathname.endsWith('/status'))
+      applyStatus(item, body.status, 'RETURNED')
     return result(returnDto(item))
   }
 
@@ -1201,11 +1319,15 @@ async function route(pathname: string, request: Request): Promise<MockResult> {
     if (method === 'GET') return result(database.transfers.map(transferDto))
     const transfer: Transfer = {
       id: id('trans'),
-      productId: body.productId,
+      items: (body.productIds ?? []).map((productId: string) => ({
+        productId,
+        status: 'PENDING' as ItemStatus
+      })),
       fromResellerId: body.fromResellerId ?? user.id,
       toResellerId: body.toResellerId,
       transferDate: new Date().toISOString(),
-      status: 'PENDING'
+      status: 'PENDING',
+      correctsId: body.correctsId
     }
     database.transfers.unshift(transfer)
     return result(transferDto(transfer), 201)
@@ -1221,7 +1343,19 @@ async function route(pathname: string, request: Request): Promise<MockResult> {
       )
       return noContent()
     }
-    transfer.status = body.status ?? transfer.status
+    if (pathname.endsWith('/items'))
+      applyDecisions(transfer, body.decisions ?? [], 'FINISHED')
+    else if (pathname.endsWith('/cancel'))
+      applyStatus(transfer, 'CANCELLED', 'FINISHED')
+    else if (pathname.endsWith('/status')) {
+      if (body.status === 'FINISHED') {
+        for (const i of transfer.items.filter((x) => x.status === 'ACCEPTED')) {
+          const p = database.products.find((x) => x.id === i.productId)
+          if (p) p.ownerId = transfer.toResellerId
+        }
+      }
+      applyStatus(transfer, body.status, 'FINISHED')
+    }
     return result(transferDto(transfer))
   }
 
