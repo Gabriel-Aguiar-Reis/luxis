@@ -9,8 +9,6 @@
 export interface SaleDailyRowDto {
   /** Dia da venda. */
   day: string;
-  resellerId: string;
-  resellerName: string;
   count: number;
   totalAmount: string;
   /** Peças vendidas. */

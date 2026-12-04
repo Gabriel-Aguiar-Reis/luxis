@@ -13,7 +13,10 @@ import { KpiChart, KpiList, KpiStat } from '@/components/kpi/kpi'
 import { KpiStrip } from '@/components/kpi/kpi-strip'
 import { useKpiFormat, useNow } from '@/components/kpi/use-kpi-format'
 import { useSalesSummary } from '@/hooks/use-sales'
-import { salesMetricsFromSummary } from '@/lib/kpi/summary-metrics'
+import {
+  EMPTY_SALES_SUMMARY,
+  salesMetricsFromSummary
+} from '@/lib/kpi/summary-metrics'
 
 /** Vendas: faturamento do mês, ticket, a receber, atrasadas e a confirmar. */
 export function SalesKpis({ role }: { role: 'ADMIN' | 'RESELLER' }) {
@@ -23,11 +26,7 @@ export function SalesKpis({ role }: { role: 'ADMIN' | 'RESELLER' }) {
   const { data: summary, isLoading } = useSalesSummary()
 
   const m = useMemo(
-    () =>
-      salesMetricsFromSummary(
-        summary ?? { daily: [], byStatus: [], topOverdue: [] },
-        now
-      ),
+    () => salesMetricsFromSummary(summary ?? EMPTY_SALES_SUMMARY, now),
     [summary, now]
   )
 

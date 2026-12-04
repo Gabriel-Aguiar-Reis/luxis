@@ -1006,42 +1006,6 @@
         ]
       }
     },
-    "/products": {
-      "get": {
-        "operationId": "getAllProducts",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "List of products returned successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/ProductResponseDto"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Access denied"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Get all products",
-        "tags": [
-          "Products"
-        ]
-      }
-    },
     "/products/page": {
       "get": {
         "operationId": "getProductsPage",
@@ -1242,6 +1206,42 @@
           }
         ],
         "summary": "Count and sums of products per model and status (database aggregate)",
+        "tags": [
+          "Products"
+        ]
+      }
+    },
+    "/products/summary/by-category": {
+      "get": {
+        "operationId": "getProductsSummaryByCategory",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductCategorySummaryRowDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Count and sums of products per category and status (database aggregate)",
         "tags": [
           "Products"
         ]
@@ -1730,83 +1730,6 @@
         ]
       }
     },
-    "/sales": {
-      "get": {
-        "operationId": "getAllSales",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "List of sales returned successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/GetSaleDto"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Access denied"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Get all sales",
-        "tags": [
-          "Sales"
-        ]
-      },
-      "post": {
-        "operationId": "createSale",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateSaleDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Sale created successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/SaleResponseDto"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Access denied"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Create a new sale",
-        "tags": [
-          "Sales"
-        ]
-      }
-    },
     "/sales/summary": {
       "get": {
         "operationId": "getSalesSummary",
@@ -2212,6 +2135,49 @@
         ]
       }
     },
+    "/sales": {
+      "post": {
+        "operationId": "createSale",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSaleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Sale created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SaleResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a new sale",
+        "tags": [
+          "Sales"
+        ]
+      }
+    },
     "/sales/{id}/installments/mark-paid": {
       "patch": {
         "operationId": "markInstallmentPaid",
@@ -2315,83 +2281,6 @@
         "summary": "Update sale status",
         "tags": [
           "Sales"
-        ]
-      }
-    },
-    "/shipments": {
-      "get": {
-        "operationId": "getAllShipments",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": "List of shipments returned successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/GetShipmentDto"
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Access denied"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Get all shipments",
-        "tags": [
-          "Shipments"
-        ]
-      },
-      "post": {
-        "operationId": "createShipment",
-        "parameters": [],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateShipmentDto"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Shipment created successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Shipment"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Access denied"
-          }
-        },
-        "security": [
-          {
-            "bearer": []
-          }
-        ],
-        "summary": "Create a new shipment",
-        "tags": [
-          "Shipments"
         ]
       }
     },
@@ -2646,6 +2535,49 @@
           }
         ],
         "summary": "Delete a shipment",
+        "tags": [
+          "Shipments"
+        ]
+      }
+    },
+    "/shipments": {
+      "post": {
+        "operationId": "createShipment",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateShipmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Shipment created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Shipment"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a new shipment",
         "tags": [
           "Shipments"
         ]
@@ -5365,6 +5297,51 @@
           }
         ],
         "summary": "Get Products In Stock For More Than X Days",
+        "tags": [
+          "Admins KPIs - Products"
+        ]
+      }
+    },
+    "/kpi/admin/products/in-stock/for-more-than/{days}/by-model": {
+      "get": {
+        "operationId": "getStaleStockByModel",
+        "parameters": [
+          {
+            "name": "days",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stale stock grouped by model returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StaleStockByModelDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get Products In Stock For More Than X Days, grouped by model",
         "tags": [
           "Admins KPIs - Products"
         ]
@@ -8836,6 +8813,40 @@
           "totalSalePrice"
         ]
       },
+      "ProductCategorySummaryRowDto": {
+        "type": "object",
+        "properties": {
+          "categoryId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "IN_STOCK",
+              "ASSIGNED",
+              "SOLD"
+            ]
+          },
+          "count": {
+            "type": "number"
+          },
+          "totalCost": {
+            "type": "string",
+            "example": "1250.00"
+          },
+          "totalSalePrice": {
+            "type": "string",
+            "example": "2500.00"
+          }
+        },
+        "required": [
+          "categoryId",
+          "status",
+          "count",
+          "totalCost",
+          "totalSalePrice"
+        ]
+      },
       "ProductHolderDto": {
         "type": "object",
         "properties": {
@@ -9039,6 +9050,213 @@
           }
         }
       },
+      "SaleDailyRowDto": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "string",
+            "example": "2026-11-20",
+            "description": "Dia da venda."
+          },
+          "count": {
+            "type": "number"
+          },
+          "totalAmount": {
+            "type": "string",
+            "example": "1224.00"
+          },
+          "pieces": {
+            "type": "number",
+            "description": "Peças vendidas."
+          }
+        },
+        "required": [
+          "day",
+          "count",
+          "totalAmount",
+          "pieces"
+        ]
+      },
+      "SaleResellerRowDto": {
+        "type": "object",
+        "properties": {
+          "resellerId": {
+            "type": "string"
+          },
+          "resellerName": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "totalAmount": {
+            "type": "string",
+            "example": "1224.00"
+          }
+        },
+        "required": [
+          "resellerId",
+          "resellerName",
+          "count",
+          "totalAmount"
+        ]
+      },
+      "SaleStatusRowDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number"
+          },
+          "totalAmount": {
+            "type": "string",
+            "example": "1224.00"
+          },
+          "outstanding": {
+            "type": "string",
+            "example": "300.00",
+            "description": "Saldo a receber das parcelas em aberto."
+          },
+          "openCount": {
+            "type": "number",
+            "description": "Vendas com saldo maior que zero."
+          }
+        },
+        "required": [
+          "status",
+          "count",
+          "totalAmount",
+          "outstanding",
+          "openCount"
+        ]
+      },
+      "SaleOverdueItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "customerId": {
+            "type": "string",
+            "nullable": true
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "resellerName": {
+            "type": "string"
+          },
+          "saleDate": {
+            "type": "string",
+            "example": "2026-10-05"
+          },
+          "outstanding": {
+            "type": "string",
+            "example": "300.00"
+          }
+        },
+        "required": [
+          "id",
+          "customerId",
+          "customerName",
+          "resellerName",
+          "saleDate",
+          "outstanding"
+        ]
+      },
+      "SaleSummaryDto": {
+        "type": "object",
+        "properties": {
+          "daily": {
+            "description": "Vendas que valem (sem pendentes nem canceladas), por dia, nos últimos 6 meses.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleDailyRowDto"
+            }
+          },
+          "byReseller": {
+            "description": "Faturamento do mês corrente por revendedora, maior primeiro (ranking).",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleResellerRowDto"
+            }
+          },
+          "byStatus": {
+            "description": "Totais por status, sem recorte de data.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleStatusRowDto"
+            }
+          },
+          "topOverdue": {
+            "description": "As 20 atrasadas de maior saldo.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SaleOverdueItemDto"
+            }
+          }
+        },
+        "required": [
+          "daily",
+          "byReseller",
+          "byStatus",
+          "topOverdue"
+        ]
+      },
+      "BuyersByMonthDto": {
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string",
+            "example": "2026-11"
+          },
+          "buyers": {
+            "type": "number",
+            "description": "Compradoras distintas no mês."
+          }
+        },
+        "required": [
+          "month",
+          "buyers"
+        ]
+      },
+      "CustomerPurchaseFactsDto": {
+        "type": "object",
+        "properties": {
+          "newThisMonth": {
+            "type": "number",
+            "description": "Clientes com a 1ª compra neste mês."
+          },
+          "recurring": {
+            "type": "number",
+            "description": "Clientes com 2 ou mais compras."
+          },
+          "buyersThisMonth": {
+            "type": "number",
+            "description": "Compradoras distintas no mês, do dia 1 até hoje."
+          },
+          "buyersPreviousMonth": {
+            "type": "number",
+            "description": "Compradoras distintas no mês anterior, do dia 1 até o mesmo dia."
+          },
+          "buyersByMonth": {
+            "description": "Compradoras distintas por mês, últimos 6 meses.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BuyersByMonthDto"
+            }
+          }
+        },
+        "required": [
+          "newThisMonth",
+          "recurring",
+          "buyersThisMonth",
+          "buyersPreviousMonth",
+          "buyersByMonth"
+        ]
+      },
       "GetSaleProductDto": {
         "type": "object",
         "properties": {
@@ -9195,204 +9413,6 @@
           "status",
           "installmentsInterval",
           "installmentsPaid"
-        ]
-      },
-      "SaleDailyRowDto": {
-        "type": "object",
-        "properties": {
-          "day": {
-            "type": "string",
-            "example": "2026-11-20",
-            "description": "Dia da venda."
-          },
-          "resellerId": {
-            "type": "string"
-          },
-          "resellerName": {
-            "type": "string"
-          },
-          "count": {
-            "type": "number"
-          },
-          "totalAmount": {
-            "type": "string",
-            "example": "1224.00"
-          },
-          "pieces": {
-            "type": "number",
-            "description": "Peças vendidas."
-          }
-        },
-        "required": [
-          "day",
-          "resellerId",
-          "resellerName",
-          "count",
-          "totalAmount",
-          "pieces"
-        ]
-      },
-      "SaleStatusRowDto": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string"
-          },
-          "count": {
-            "type": "number"
-          },
-          "totalAmount": {
-            "type": "string",
-            "example": "1224.00"
-          },
-          "outstanding": {
-            "type": "string",
-            "example": "300.00",
-            "description": "Saldo a receber das parcelas em aberto."
-          },
-          "openCount": {
-            "type": "number",
-            "description": "Vendas com saldo maior que zero."
-          }
-        },
-        "required": [
-          "status",
-          "count",
-          "totalAmount",
-          "outstanding",
-          "openCount"
-        ]
-      },
-      "SaleOverdueItemDto": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string"
-          },
-          "customerId": {
-            "type": "string",
-            "nullable": true
-          },
-          "customerName": {
-            "type": "string"
-          },
-          "resellerName": {
-            "type": "string"
-          },
-          "saleDate": {
-            "type": "string",
-            "example": "2026-10-05"
-          },
-          "outstanding": {
-            "type": "string",
-            "example": "300.00"
-          }
-        },
-        "required": [
-          "id",
-          "customerId",
-          "customerName",
-          "resellerName",
-          "saleDate",
-          "outstanding"
-        ]
-      },
-      "SaleSummaryDto": {
-        "type": "object",
-        "properties": {
-          "daily": {
-            "description": "Vendas que valem (sem pendentes nem canceladas), por dia e revendedora, nos últimos 6 meses.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SaleDailyRowDto"
-            }
-          },
-          "byStatus": {
-            "description": "Totais por status, sem recorte de data.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SaleStatusRowDto"
-            }
-          },
-          "topOverdue": {
-            "description": "As 20 atrasadas de maior saldo.",
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SaleOverdueItemDto"
-            }
-          }
-        },
-        "required": [
-          "daily",
-          "byStatus",
-          "topOverdue"
-        ]
-      },
-      "CustomerPurchaseDto": {
-        "type": "object",
-        "properties": {
-          "customerId": {
-            "type": "string"
-          },
-          "first": {
-            "type": "string",
-            "example": "2026-01-10"
-          },
-          "last": {
-            "type": "string",
-            "example": "2026-11-20"
-          },
-          "count": {
-            "type": "number"
-          },
-          "total": {
-            "type": "string",
-            "example": "1224.00"
-          }
-        },
-        "required": [
-          "customerId",
-          "first",
-          "last",
-          "count",
-          "total"
-        ]
-      },
-      "RecentPurchaseDto": {
-        "type": "object",
-        "properties": {
-          "customerId": {
-            "type": "string"
-          },
-          "day": {
-            "type": "string",
-            "example": "2026-11-20"
-          }
-        },
-        "required": [
-          "customerId",
-          "day"
-        ]
-      },
-      "CustomerPurchaseFactsDto": {
-        "type": "object",
-        "properties": {
-          "customers": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/CustomerPurchaseDto"
-            }
-          },
-          "recent": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RecentPurchaseDto"
-            }
-          }
-        },
-        "required": [
-          "customers",
-          "recent"
         ]
       },
       "SalePageTotalsDto": {
@@ -11868,6 +11888,32 @@
           "batchId",
           "unitCost",
           "salePrice"
+        ]
+      },
+      "StaleStockByModelDto": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "string"
+          },
+          "modelName": {
+            "type": "string"
+          },
+          "count": {
+            "type": "number",
+            "description": "Peças paradas do modelo."
+          },
+          "value": {
+            "type": "string",
+            "example": "1224.00",
+            "description": "Preço de venda somado."
+          }
+        },
+        "required": [
+          "modelId",
+          "modelName",
+          "count",
+          "value"
         ]
       },
       "SaleReturnProductDto": {

@@ -17,19 +17,20 @@ import { useGetCategories } from '@/hooks/use-categories'
 import {
   useCurrentInventory,
   useLongestTimeInInventory,
-  useProductsInStockForMoreThanXDays,
+  useStaleStockByModel,
   useTotalProductsInStockForMoreThanXDays
 } from '@/hooks/use-kpis'
-import { useGetModels } from '@/hooks/use-product-models'
-import { useProductsSummary } from '@/hooks/use-products'
+import { useProductsSummaryByCategory } from '@/hooks/use-products'
 import { useSalesSummary } from '@/hooks/use-sales'
 import {
-  stockByCategoryFromSummary,
+  stockByCategoryFromCategorySummary,
   stockMetricsFromSummary,
-  byModel,
   daysBetween
 } from '@/lib/kpi/metrics'
-import { piecesSoldFromSummary } from '@/lib/kpi/summary-metrics'
+import {
+  EMPTY_SALES_SUMMARY,
+  piecesSoldFromSummary
+} from '@/lib/kpi/summary-metrics'
 
 const STALLED_DAYS = 30
 
@@ -37,13 +38,11 @@ const STALLED_DAYS = 30
 export function ProductsKpis() {
   const t = useTranslations('PageKpis')
   const f = useKpiFormat()
-  const summary = useProductsSummary()
-  const models = useGetModels()
+  const summary = useProductsSummaryByCategory()
   const categories = useGetCategories()
   const stalledTotal = useTotalProductsInStockForMoreThanXDays(STALLED_DAYS)
-  const stalled = useProductsInStockForMoreThanXDays(STALLED_DAYS)
-  const isLoading =
-    summary.isLoading || models.isLoading || categories.isLoading
+  const stalled = useStaleStockByModel(STALLED_DAYS)
+  const isLoading = summary.isLoading || categories.isLoading
 
   const m = useMemo(
     () => stockMetricsFromSummary(summary.data ?? []),
@@ -51,24 +50,25 @@ export function ProductsKpis() {
   )
   const chart = useMemo(
     () =>
-      stockByCategoryFromSummary(
+      stockByCategoryFromCategorySummary(
         summary.data ?? [],
-        models.data ?? [],
         categories.data ?? []
       ).map((r) => ({ label: r.label, value: r.value })),
-    [summary.data, models.data, categories.data]
+    [summary.data, categories.data]
   )
   const stalledItems = useMemo(
     () =>
-      byModel(stalled.data ?? []).map((g) => ({
-        id: g.id,
-        label: g.label,
-        hint: f.currency(g.value),
+      (stalled.data ?? []).map((g) => ({
+        id: g.modelId,
+        label: g.modelName,
+        hint: f.currency(Number(g.value)),
         value: t('units.pieces', { count: g.count })
       })),
     [stalled.data, f, t]
   )
-  const stalledCount = stalledTotal.data ?? stalled.data?.length ?? 0
+  const stalledCount =
+    stalledTotal.data ??
+    (stalled.data ?? []).reduce((acc, g) => acc + g.count, 0)
 
   return (
     <KpiStrip
@@ -149,22 +149,16 @@ export function InventoryKpis() {
   const t = useTranslations('PageKpis')
   const f = useKpiFormat()
   const now = useNow()
-  const summary = useProductsSummary()
-  const models = useGetModels()
+  const summary = useProductsSummaryByCategory()
   const categories = useGetCategories()
   const inventory = useCurrentInventory()
   const longest = useLongestTimeInInventory()
   const sales = useSalesSummary()
   const sold = useMemo(
-    () =>
-      piecesSoldFromSummary(
-        sales.data ?? { daily: [], byStatus: [], topOverdue: [] },
-        now
-      ),
+    () => piecesSoldFromSummary(sales.data ?? EMPTY_SALES_SUMMARY, now),
     [sales.data, now]
   )
-  const isLoading =
-    summary.isLoading || models.isLoading || categories.isLoading
+  const isLoading = summary.isLoading || categories.isLoading
 
   // Na revendedora, o resumo já é só do estoque dela; "em mãos" = ASSIGNED.
   const stock = useMemo(
@@ -174,13 +168,12 @@ export function InventoryKpis() {
   const value = stock.assignedValue
   const chart = useMemo(
     () =>
-      stockByCategoryFromSummary(
+      stockByCategoryFromCategorySummary(
         summary.data ?? [],
-        models.data ?? [],
         categories.data ?? [],
         'ASSIGNED'
       ).map((r) => ({ label: r.label, value: r.value })),
-    [summary.data, models.data, categories.data]
+    [summary.data, categories.data]
   )
   const modelItems = useMemo(
     () =>
@@ -207,13 +200,7 @@ export function InventoryKpis() {
         .sort((a, b) => b.days - a.days),
     [longest.data, now]
   )
-  const modelsCount =
-    inventory.data?.length ??
-    new Set(
-      (summary.data ?? [])
-        .filter((r) => r.status === 'ASSIGNED')
-        .map((r) => r.modelId)
-    ).size
+  const modelsCount = inventory.data?.length ?? 0
 
   return (
     <KpiStrip

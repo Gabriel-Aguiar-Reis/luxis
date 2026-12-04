@@ -3,7 +3,6 @@ import { ShipmentPageQueryDto } from '@/modules/shipment/application/dtos/shipme
 import { ShipmentPageResponseDto } from '@/modules/shipment/application/dtos/shipment-page-response.dto'
 import { CreateShipmentUseCase } from '@/modules/shipment/application/use-cases/create-shipment.use-case'
 import { DeleteShipmentUseCase } from '@/modules/shipment/application/use-cases/delete-shipment.use-case'
-import { GetAllShipmentUseCase } from '@/modules/shipment/application/use-cases/get-all-shipment.use-case'
 import { GetOneShipmentUseCase } from '@/modules/shipment/application/use-cases/get-one-shipment.use-case'
 import { UpdateShipmentUseCase } from '@/modules/shipment/application/use-cases/update-shipment.use-case'
 import { UpdateStatusShipmentUseCase } from '@/modules/shipment/application/use-cases/update-status-shipment.use-case'
@@ -53,34 +52,11 @@ export class ShipmentController {
     private readonly getShipmentPageUseCase: GetShipmentPageUseCase,
     private readonly createShipmentUseCase: CreateShipmentUseCase,
     private readonly deleteShipmentUseCase: DeleteShipmentUseCase,
-    private readonly getAllShipmentUseCase: GetAllShipmentUseCase,
     private readonly getOneShipmentUseCase: GetOneShipmentUseCase,
     private readonly updateShipmentUseCase: UpdateShipmentUseCase,
     private readonly updateStatusShipmentUseCase: UpdateStatusShipmentUseCase,
     private readonly logger: CustomLogger
   ) {}
-
-  @ApiOperation({
-    summary: 'Get all shipments',
-    operationId: 'getAllShipments'
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'List of shipments returned successfully',
-    type: [GetShipmentDto]
-  })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Access denied' })
-  @CheckPolicies(new ReadShipmentPolicy())
-  @HttpCode(200)
-  @Get()
-  async getAll(@CurrentUser() user: UserPayload) {
-    this.logger.log(
-      `Getting all shipments - Requested by user ${user.email}`,
-      'ShipmentController'
-    )
-    return this.getAllShipmentUseCase.execute(user)
-  }
 
   @ApiOperation({
     summary:

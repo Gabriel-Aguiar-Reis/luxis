@@ -5,10 +5,17 @@
  * System API for Luxis
  * OpenAPI spec version: 1.0
  */
-import type { CustomerPurchaseDto } from './customerPurchaseDto';
-import type { RecentPurchaseDto } from './recentPurchaseDto';
+import type { BuyersByMonthDto } from './buyersByMonthDto';
 
 export interface CustomerPurchaseFactsDto {
-  customers: CustomerPurchaseDto[];
-  recent: RecentPurchaseDto[];
+  /** Clientes com a 1ª compra neste mês. */
+  newThisMonth: number;
+  /** Clientes com 2 ou mais compras. */
+  recurring: number;
+  /** Compradoras distintas no mês, do dia 1 até hoje. */
+  buyersThisMonth: number;
+  /** Compradoras distintas no mês anterior, do dia 1 até o mesmo dia. */
+  buyersPreviousMonth: number;
+  /** Compradoras distintas por mês, últimos 6 meses. */
+  buyersByMonth: BuyersByMonthDto[];
 }

@@ -1,7 +1,7 @@
 import { ForbiddenException, Inject, Injectable } from '@nestjs/common'
 import { SalePageQueryDto } from '@/modules/sale/application/dtos/sale-page-query.dto'
 import { SalePageResponseDto } from '@/modules/sale/application/dtos/sale-page-response.dto'
-import { GetAllSaleUseCase } from '@/modules/sale/application/use-cases/get-all-sale.use-case'
+import { SaleEnricher } from '@/modules/sale/application/services/sale-enricher'
 import { SaleRepository } from '@/modules/sale/domain/repositories/sale.repository'
 import { Role } from '@/modules/user/domain/enums/user-role.enum'
 import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
@@ -11,7 +11,7 @@ export class GetSalesPageUseCase {
   constructor(
     @Inject('SaleRepository')
     private readonly saleRepository: SaleRepository,
-    private readonly getAllSaleUseCase: GetAllSaleUseCase
+    private readonly saleEnricher: SaleEnricher
   ) {}
 
   async execute(
@@ -30,7 +30,7 @@ export class GetSalesPageUseCase {
       )
     }
     return {
-      items: await this.getAllSaleUseCase.enrich(page.items),
+      items: await this.saleEnricher.enrich(page.items),
       total: page.total,
       page: query.page ?? 1,
       limit: query.limit ?? 50,

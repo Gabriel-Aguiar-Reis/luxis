@@ -6,13 +6,11 @@ import { GetSaleDto } from '@/modules/sale/application/dtos/get-sale.dto'
 import { SaleResponseMapper } from '@/modules/sale/application/mappers/sale-response.mapper'
 import { Sale } from '@/modules/sale/domain/entities/sale.entity'
 import { SaleRepository } from '@/modules/sale/domain/repositories/sale.repository'
-import { Role } from '@/modules/user/domain/enums/user-role.enum'
 import { UserRepository } from '@/modules/user/domain/repositories/user.repository'
-import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
 import { Injectable, Inject, NotFoundException } from '@nestjs/common'
 
 @Injectable()
-export class GetAllSaleUseCase {
+export class SaleEnricher {
   constructor(
     @Inject('SaleRepository')
     private readonly saleRepository: SaleRepository,
@@ -27,14 +25,6 @@ export class GetAllSaleUseCase {
     @Inject('ProductModelRepository')
     private readonly productModelRepository: ProductModelRepository
   ) {}
-
-  async execute(user: UserPayload): Promise<GetSaleDto[]> {
-    const sales =
-      user.role === Role.RESELLER
-        ? await this.saleRepository.findByResellerId(user.id)
-        : await this.saleRepository.findAll()
-    return this.enrich(sales)
-  }
 
   /** Junta cliente, revendedora e peças (com modelo e categoria) às vendas. */
   async enrich(sales: Sale[]): Promise<GetSaleDto[]> {

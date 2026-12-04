@@ -16,7 +16,10 @@ function setup(inventory: { products: string[] } | null = null) {
       totalSalePrice: '30.00'
     }
   ]
-  const repo = { summarize: jest.fn().mockResolvedValue(rows) }
+  const repo = {
+    summarize: jest.fn().mockResolvedValue(rows),
+    summarizeByCategory: jest.fn().mockResolvedValue(rows)
+  }
   const inventoryService = {
     getInventory: jest.fn().mockResolvedValue(inventory)
   }
@@ -32,7 +35,7 @@ describe('GetProductsSummaryUseCase', () => {
     for (const role of [Role.ADMIN, Role.ASSISTANT]) {
       const { useCase, repo, rows } = setup()
       expect(await useCase.execute(userOf(role))).toBe(rows)
-      expect(repo.summarize).toHaveBeenCalledWith()
+      expect(repo.summarize).toHaveBeenCalledWith(undefined)
     }
   })
 
@@ -52,6 +55,26 @@ describe('GetProductsSummaryUseCase', () => {
     const { useCase } = setup()
     await expect(
       useCase.execute(userOf(Role.UNASSIGNED))
+    ).rejects.toBeInstanceOf(ForbiddenException)
+  })
+
+  it('por categoria: mesmo escopo (admin sem escopo, revendedora só o próprio estoque)', async () => {
+    const admin = setup()
+    expect(await admin.useCase.executeByCategory(userOf(Role.ADMIN))).toBe(
+      admin.rows
+    )
+    expect(admin.repo.summarizeByCategory).toHaveBeenCalledWith(undefined)
+
+    const reseller = setup({ products: ['p1'] })
+    await reseller.useCase.executeByCategory(userOf(Role.RESELLER))
+    expect(reseller.repo.summarizeByCategory).toHaveBeenCalledWith(['p1'])
+
+    const none = setup(null)
+    await none.useCase.executeByCategory(userOf(Role.RESELLER))
+    expect(none.repo.summarizeByCategory).toHaveBeenCalledWith([])
+
+    await expect(
+      setup().useCase.executeByCategory(userOf(Role.UNASSIGNED))
     ).rejects.toBeInstanceOf(ForbiddenException)
   })
 })

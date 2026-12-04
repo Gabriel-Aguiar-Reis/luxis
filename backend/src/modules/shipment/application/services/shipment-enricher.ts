@@ -4,8 +4,6 @@ import { Shipment } from '@/modules/shipment/domain/entities/shipment.entity'
 import { UserRepository } from '@/modules/user/domain/repositories/user.repository'
 import { ProductRepository } from '@/modules/product/domain/repositories/product.repository'
 import { ProductModelRepository } from '@/modules/product-model/domain/repositories/product-model.repository'
-import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
-import { Role } from '@/modules/user/domain/enums/user-role.enum'
 import { GetShipmentDto } from '@/modules/shipment/application/dtos/get-shipment.dto'
 
 function getFullName(user?: {
@@ -19,7 +17,7 @@ function getFullName(user?: {
 }
 
 @Injectable()
-export class GetAllShipmentUseCase {
+export class ShipmentEnricher {
   constructor(
     @Inject('ShipmentRepository')
     private readonly shipmentRepository: ShipmentRepository,
@@ -30,14 +28,6 @@ export class GetAllShipmentUseCase {
     @Inject('ProductModelRepository')
     private readonly productModelRepository: ProductModelRepository
   ) {}
-
-  async execute(user: UserPayload): Promise<GetShipmentDto[]> {
-    const shipments =
-      user.role === Role.RESELLER
-        ? await this.shipmentRepository.findAllByResellerId(user.id)
-        : await this.shipmentRepository.findAll()
-    return this.enrich(shipments)
-  }
 
   /** Junta revendedora e peças (com modelo) aos romaneios. */
   async enrich(shipments: Shipment[]): Promise<GetShipmentDto[]> {

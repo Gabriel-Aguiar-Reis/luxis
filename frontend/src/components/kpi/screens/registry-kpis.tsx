@@ -33,6 +33,8 @@ import { useUserCounts } from '@/hooks/use-users'
 import { modelsMetricsFromSummary, suppliersMetrics } from '@/lib/kpi/metrics'
 import {
   customersMetricsFromFacts,
+  EMPTY_CUSTOMER_FACTS,
+  EMPTY_SALES_SUMMARY,
   revenueByResellerFromSummary
 } from '@/lib/kpi/summary-metrics'
 
@@ -44,11 +46,7 @@ export function UsersKpis() {
   const { data: m, isLoading } = useUserCounts()
   const sales = useSalesSummary()
   const ranking = useMemo(
-    () =>
-      revenueByResellerFromSummary(
-        sales.data ?? { daily: [], byStatus: [], topOverdue: [] },
-        now
-      ),
+    () => revenueByResellerFromSummary(sales.data ?? EMPTY_SALES_SUMMARY, now),
     [sales.data, now]
   )
 
@@ -277,7 +275,7 @@ export function CustomersKpis() {
           ],
           inactiveTotal: (lapsed.data?.total ?? 0) + (never.data?.total ?? 0)
         },
-        facts.data ?? { customers: [], recent: [] },
+        facts.data ?? EMPTY_CUSTOMER_FACTS,
         now,
         INACTIVE_DAYS
       ),

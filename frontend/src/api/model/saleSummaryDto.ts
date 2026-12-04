@@ -7,11 +7,14 @@
  */
 import type { SaleDailyRowDto } from './saleDailyRowDto';
 import type { SaleOverdueItemDto } from './saleOverdueItemDto';
+import type { SaleResellerRowDto } from './saleResellerRowDto';
 import type { SaleStatusRowDto } from './saleStatusRowDto';
 
 export interface SaleSummaryDto {
-  /** Vendas que valem (sem pendentes nem canceladas), por dia e revendedora, nos últimos 6 meses. */
+  /** Vendas que valem (sem pendentes nem canceladas), por dia, nos últimos 6 meses. */
   daily: SaleDailyRowDto[];
+  /** Faturamento do mês corrente por revendedora, maior primeiro (ranking). */
+  byReseller: SaleResellerRowDto[];
   /** Totais por status, sem recorte de data. */
   byStatus: SaleStatusRowDto[];
   /** As 20 atrasadas de maior saldo. */

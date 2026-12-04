@@ -1,9 +1,11 @@
-import { Query, Controller, Param, Get } from '@nestjs/common'
+import { Query, Controller, Param, ParseIntPipe, Get } from '@nestjs/common'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
 import { ApiOperation, ApiBody, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { GetTotalProductsInStockUseCase } from '@/modules/kpi/admin/application/use-cases/product/get-total-products-in-stock-kpi.use-case'
 import { GetTotalProductWithResellersUseCase } from '@/modules/kpi/admin/application/use-cases/product/get-total-products-with-resellers-kpi.use-case'
 import { GetProductsInStockUseCase } from '@/modules/kpi/admin/application/use-cases/product/get-products-in-stock-kpi.use-case'
+import { GetStaleStockByModelUseCase } from '@/modules/kpi/admin/application/use-cases/product/get-stale-stock-by-model-kpi.use-case'
+import { StaleStockByModelDto } from '@/modules/kpi/admin/application/dtos/product/stale-stock-by-model.dto'
 import { GetProductsInStockForMoreThanXDaysUseCase } from '@/modules/kpi/admin/application/use-cases/product/get-products-in-stock-for-more-than-x-days-kpi.use-case'
 import { GetTotalProductsInStockForMoreThanXDaysUseCase } from '@/modules/kpi/admin/application/use-cases/product/get-total-products-in-stock-for-more-than-x-days-kpi.use-case'
 import { ProductInStockDto } from '@/modules/kpi/admin/application/dtos/product/product-in-stock.dto'
@@ -21,7 +23,8 @@ export class AdminProductKpiController {
     private readonly getTotalProductsInStockUseCase: GetTotalProductsInStockUseCase,
     private readonly getTotalProductWithResellersUseCase: GetTotalProductWithResellersUseCase,
     private readonly getProductsInStockForMoreThanXDaysUseCase: GetProductsInStockForMoreThanXDaysUseCase,
-    private readonly getTotalProductsInStockForMoreThanXDaysUseCase: GetTotalProductsInStockForMoreThanXDaysUseCase
+    private readonly getTotalProductsInStockForMoreThanXDaysUseCase: GetTotalProductsInStockForMoreThanXDaysUseCase,
+    private readonly getStaleStockByModelUseCase: GetStaleStockByModelUseCase
   ) {}
 
   @ApiOperation({
@@ -119,6 +122,28 @@ export class AdminProductKpiController {
       'AdminKpiController'
     )
     return this.getProductsInStockForMoreThanXDaysUseCase.execute(days, qParams)
+  }
+
+  @ApiOperation({
+    summary: 'Get Products In Stock For More Than X Days, grouped by model',
+    operationId: 'getStaleStockByModel'
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Stale stock grouped by model returned successfully',
+    type: [StaleStockByModelDto]
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @Get('in-stock/for-more-than/:days/by-model')
+  async getStaleStockByModel(@Param('days', ParseIntPipe) days: number) {
+    this.logger.log(
+      `Get Stale Stock By Model (${days} days)`,
+      'AdminKpiController'
+    )
+    return this.getStaleStockByModelUseCase.execute(
+      Math.min(Math.max(days, 1), 3650)
+    )
   }
 
   @ApiOperation({

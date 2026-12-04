@@ -146,241 +146,6 @@ export const useConfirmSale = <TError = ErrorType<unknown>,
       > => {
       return useMutation(getConfirmSaleMutationOptions(options), queryClient);
     }
-    export type getAllSalesResponse200 = {
-  data: GetSaleDto[]
-  status: 200
-}
-
-export type getAllSalesResponse401 = {
-  data: void
-  status: 401
-}
-
-export type getAllSalesResponse403 = {
-  data: void
-  status: 403
-}
-
-export type getAllSalesResponseSuccess = (getAllSalesResponse200) & {
-  headers: Headers;
-};
-export type getAllSalesResponseError = (getAllSalesResponse401 | getAllSalesResponse403) & {
-  headers: Headers;
-};
-
-export type getAllSalesResponse = (getAllSalesResponseSuccess | getAllSalesResponseError)
-
-export const getGetAllSalesUrl = () => {
-
-
-
-
-  return `/sales`
-}
-
-/**
- * @summary Get all sales
- */
-export const getAllSales = async ( options?: Parameters<typeof customInstance>[1]): Promise<getAllSalesResponse> => {
-
-  return customInstance<getAllSalesResponse>(getGetAllSalesUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getGetAllSalesQueryKey = () => {
-    return [
-    `/sales`
-    ] as const;
-    }
-
-
-export const getGetAllSalesQueryOptions = <TData = Awaited<ReturnType<typeof getAllSales>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllSales>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetAllSalesQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAllSales>>> = ({ signal }) => getAllSales({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAllSales>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type GetAllSalesQueryResult = NonNullable<Awaited<ReturnType<typeof getAllSales>>>
-export type GetAllSalesQueryError = ErrorType<void>
-
-
-export function useGetAllSales<TData = Awaited<ReturnType<typeof getAllSales>>, TError = ErrorType<void>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllSales>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getAllSales>>,
-          TError,
-          Awaited<ReturnType<typeof getAllSales>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetAllSales<TData = Awaited<ReturnType<typeof getAllSales>>, TError = ErrorType<void>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllSales>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getAllSales>>,
-          TError,
-          Awaited<ReturnType<typeof getAllSales>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetAllSales<TData = Awaited<ReturnType<typeof getAllSales>>, TError = ErrorType<void>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllSales>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get all sales
- */
-
-export function useGetAllSales<TData = Awaited<ReturnType<typeof getAllSales>>, TError = ErrorType<void>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllSales>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getGetAllSalesQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-export type createSaleResponse201 = {
-  data: SaleResponseDto
-  status: 201
-}
-
-export type createSaleResponse401 = {
-  data: void
-  status: 401
-}
-
-export type createSaleResponse403 = {
-  data: void
-  status: 403
-}
-
-export type createSaleResponseSuccess = (createSaleResponse201) & {
-  headers: Headers;
-};
-export type createSaleResponseError = (createSaleResponse401 | createSaleResponse403) & {
-  headers: Headers;
-};
-
-export type createSaleResponse = (createSaleResponseSuccess | createSaleResponseError)
-
-export const getCreateSaleUrl = () => {
-
-
-
-
-  return `/sales`
-}
-
-/**
- * @summary Create a new sale
- */
-export const createSale = async (createSaleDto: CreateSaleDto, options?: Parameters<typeof customInstance>[1]): Promise<createSaleResponse> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<createSaleResponse>(getCreateSaleUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(createSaleDto)
-  }
-);}
-
-
-
-
-
-export const getCreateSaleMutationKey = () => ['createSale'] as const;
-
-export const getCreateSaleMutationOptions = <TError = ErrorType<void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSale>>, TError,CreateSaleMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof createSale>>, TError,CreateSaleMutationVariables, TContext> => {
-
-const mutationKey = getCreateSaleMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSale>>, CreateSaleMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  createSale(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type CreateSaleMutationResult = NonNullable<Awaited<ReturnType<typeof createSale>>>
-    export type CreateSaleMutationBody = CreateSaleDto
-    export type CreateSaleMutationError = ErrorType<void>
-    export type CreateSaleMutationVariables = {data: CreateSaleDto}
-
-    /**
- * @summary Create a new sale
- */
-export const useCreateSale = <TError = ErrorType<void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSale>>, TError,CreateSaleMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof createSale>>,
-        TError,
-        CreateSaleMutationVariables,
-        TContext
-      > => {
-      return useMutation(getCreateSaleMutationOptions(options), queryClient);
-    }
     export type getSalesSummaryResponse200 = {
   data: SaleSummaryDto
   status: 200
@@ -1234,6 +999,117 @@ export const useDeleteSale = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getDeleteSaleMutationOptions(options), queryClient);
+    }
+    export type createSaleResponse201 = {
+  data: SaleResponseDto
+  status: 201
+}
+
+export type createSaleResponse401 = {
+  data: void
+  status: 401
+}
+
+export type createSaleResponse403 = {
+  data: void
+  status: 403
+}
+
+export type createSaleResponseSuccess = (createSaleResponse201) & {
+  headers: Headers;
+};
+export type createSaleResponseError = (createSaleResponse401 | createSaleResponse403) & {
+  headers: Headers;
+};
+
+export type createSaleResponse = (createSaleResponseSuccess | createSaleResponseError)
+
+export const getCreateSaleUrl = () => {
+
+
+
+
+  return `/sales`
+}
+
+/**
+ * @summary Create a new sale
+ */
+export const createSale = async (createSaleDto: CreateSaleDto, options?: Parameters<typeof customInstance>[1]): Promise<createSaleResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<createSaleResponse>(getCreateSaleUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(createSaleDto)
+  }
+);}
+
+
+
+
+
+export const getCreateSaleMutationKey = () => ['createSale'] as const;
+
+export const getCreateSaleMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSale>>, TError,CreateSaleMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSale>>, TError,CreateSaleMutationVariables, TContext> => {
+
+const mutationKey = getCreateSaleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSale>>, CreateSaleMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSale(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSaleMutationResult = NonNullable<Awaited<ReturnType<typeof createSale>>>
+    export type CreateSaleMutationBody = CreateSaleDto
+    export type CreateSaleMutationError = ErrorType<void>
+    export type CreateSaleMutationVariables = {data: CreateSaleDto}
+
+    /**
+ * @summary Create a new sale
+ */
+export const useCreateSale = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSale>>, TError,CreateSaleMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createSale>>,
+        TError,
+        CreateSaleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateSaleMutationOptions(options), queryClient);
     }
     export type markInstallmentPaidResponse200 = {
   data: SaleResponseDto

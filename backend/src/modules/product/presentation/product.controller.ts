@@ -2,7 +2,6 @@ import { DeleteProductUseCase } from '@/modules/product/application/use-cases/de
 import { GetProductsPageUseCase } from '@/modules/product/application/use-cases/get-products-page.use-case'
 import { ProductPageQueryDto } from '@/modules/product/application/dtos/product-page-query.dto'
 import { ProductPageResponseDto } from '@/modules/product/application/dtos/product-page-response.dto'
-import { GetAllProductUseCase } from '@/modules/product/application/use-cases/get-all-product.use-case'
 import { GetOneProductUseCase } from '@/modules/product/application/use-cases/get-one-product.use-case'
 import { UpdateProductUseCase } from '@/modules/product/application/use-cases/update-product.use-case'
 import { GetAvailableProductsUseCase } from '@/modules/product/application/use-cases/get-available-products.use-case'
@@ -21,7 +20,10 @@ import {
   ProductHoldersQueryDto
 } from '@/modules/product/application/dtos/product-holders.dto'
 import { GetProductsSummaryUseCase } from '@/modules/product/application/use-cases/get-products-summary.use-case'
-import { ProductSummaryRowDto } from '@/modules/product/application/dtos/product-summary.dto'
+import {
+  ProductCategorySummaryRowDto,
+  ProductSummaryRowDto
+} from '@/modules/product/application/dtos/product-summary.dto'
 import {
   Controller,
   Body,
@@ -53,7 +55,6 @@ import { ProductResponseMapper } from '@/modules/product/application/mappers/pro
 export class ProductController {
   constructor(
     private readonly updateProductUseCase: UpdateProductUseCase,
-    private readonly getAllProductUseCase: GetAllProductUseCase,
     private readonly getProductsPageUseCase: GetProductsPageUseCase,
     private readonly getProductsSummaryUseCase: GetProductsSummaryUseCase,
     private readonly getProductHoldersUseCase: GetProductHoldersUseCase,
@@ -62,26 +63,6 @@ export class ProductController {
     private readonly getAvailableProductsUseCase: GetAvailableProductsUseCase,
     private readonly logger: CustomLogger
   ) {}
-
-  @ApiOperation({ summary: 'Get all products', operationId: 'getAllProducts' })
-  @ApiResponse({
-    status: 200,
-    description: 'List of products returned successfully',
-    type: [ProductResponseDto]
-  })
-  @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 403, description: 'Access denied' })
-  @CheckPolicies(new ReadProductPolicy())
-  @HttpCode(200)
-  @Get()
-  async getAll(@CurrentUser() user: UserPayload) {
-    this.logger.log(
-      `Getting all products - Requested by user ${user.email}`,
-      'ProductController'
-    )
-    const products = await this.getAllProductUseCase.execute(user)
-    return ProductResponseMapper.toDtoList(products)
-  }
 
   @ApiOperation({
     summary:
@@ -131,6 +112,21 @@ export class ProductController {
   @Get('summary')
   async getSummary(@CurrentUser() user: UserPayload) {
     return this.getProductsSummaryUseCase.execute(user)
+  }
+
+  @ApiOperation({
+    summary:
+      'Count and sums of products per category and status (database aggregate)',
+    operationId: 'getProductsSummaryByCategory'
+  })
+  @ApiResponse({ status: 200, type: [ProductCategorySummaryRowDto] })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ReadProductPolicy())
+  @HttpCode(200)
+  @Get('summary/by-category')
+  async getSummaryByCategory(@CurrentUser() user: UserPayload) {
+    return this.getProductsSummaryUseCase.executeByCategory(user)
   }
 
   @ApiOperation({

@@ -84,16 +84,6 @@ export class ShipmentTypeOrmRepository implements ShipmentRepository {
     return qb
   }
 
-  async findAll(): Promise<Shipment[]> {
-    const entities = await this.repository.find()
-    return entities.map(ShipmentMapper.toDomain)
-  }
-
-  async findAllByResellerId(resellerId: UUID): Promise<Shipment[]> {
-    const entities = await this.repository.find({ where: { resellerId } })
-    return entities.map(ShipmentMapper.toDomain)
-  }
-
   async findById(id: UUID): Promise<Shipment | null> {
     const entity = await this.repository.findOne({ where: { id } })
     if (!entity) return null

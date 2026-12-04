@@ -15,8 +15,6 @@ export abstract class ShipmentRepository {
     query: ShipmentPageQueryDto,
     scopeResellerId?: UUID
   ): Promise<ShipmentPage>
-  abstract findAll(): Promise<Shipment[]>
-  abstract findAllByResellerId(resellerId: UUID): Promise<Shipment[]>
   abstract findById(id: UUID): Promise<Shipment | null>
   abstract create(shipment: Shipment): Promise<Shipment>
   abstract update(shipment: Shipment): Promise<Shipment>

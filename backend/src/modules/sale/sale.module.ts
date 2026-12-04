@@ -6,7 +6,7 @@ import { SalePriceCalculatorService } from '@/modules/sale/application/services/
 import { SaleController } from '@/modules/sale/presentation/sale.controller'
 import { InventoryOwnershipVerifierService } from '@/modules/sale/application/services/inventory-ownership-verify.service'
 import { UpdateSaleUseCase } from '@/modules/sale/application/use-cases/update/update-sale.use-case'
-import { GetAllSaleUseCase } from '@/modules/sale/application/use-cases/get-all-sale.use-case'
+import { SaleEnricher } from '@/modules/sale/application/services/sale-enricher'
 import { GetSalesSummaryUseCase } from '@/modules/sale/application/use-cases/get-sales-summary.use-case'
 import { GetSalesPageUseCase } from '@/modules/sale/application/use-cases/get-sales-page.use-case'
 import { DeleteSaleUseCase } from '@/modules/sale/application/use-cases/delete-sale.use-case'
@@ -69,7 +69,7 @@ import { CustomerPortfolioCustomerTypeOrmEntity } from '@/shared/infra/persisten
     AppConfigService,
     CreateSaleUseCase,
     GetOneSaleUseCase,
-    GetAllSaleUseCase,
+    SaleEnricher,
     GetSalesPageUseCase,
     GetSalesSummaryUseCase,
     UpdateSaleUseCase,

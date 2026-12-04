@@ -11,7 +11,7 @@ export class GetReturnPageUseCase {
   constructor(
     @Inject('ReturnRepository')
     private readonly repository: ReturnRepository,
-    private readonly getAllUseCase: GetAllReturnUseCase
+    private readonly shipmentEnricher: GetAllReturnUseCase
   ) {}
 
   async execute(
@@ -28,7 +28,7 @@ export class GetReturnPageUseCase {
       throw new ForbiddenException('Você não tem permissão para esta consulta.')
     }
     return {
-      items: await this.getAllUseCase.enrich(page.items),
+      items: await this.shipmentEnricher.enrich(page.items),
       total: page.total,
       page: query.page ?? 1,
       limit: query.limit ?? 50,

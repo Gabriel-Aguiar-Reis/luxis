@@ -24,7 +24,7 @@ import {
 } from '@/components/dashboard/attention'
 import { useBatchesSummary } from '@/hooks/use-batches'
 import { useCustomersPage } from '@/hooks/use-customers'
-import { useProductsSummary } from '@/hooks/use-products'
+import { useProductsSummaryByCategory } from '@/hooks/use-products'
 import { useGetPasswordResetRequests } from '@/hooks/use-password-reset-requests'
 import { useReturnsPage } from '@/hooks/use-returns'
 import { useSalesPage } from '@/hooks/use-sales'
@@ -139,7 +139,7 @@ export function useAttention(area: AttentionArea, options: Options = {}) {
   })
   // Peças em estoque / com a revendedora: resumo agregado no banco (a
   // revendedora recebe só o próprio estoque).
-  const productsSummary = useProductsSummary()
+  const productsSummary = useProductsSummaryByCategory()
   const staleAdmin = useGetTotalProductsInStockForMoreThanXDays(
     STALE_DAYS,
     {} as ParamsDto,
