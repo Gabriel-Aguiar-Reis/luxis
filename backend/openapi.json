@@ -2069,7 +2069,7 @@
             "name": "search",
             "required": false,
             "in": "query",
-            "description": "Busca por nome da revendedora.",
+            "description": "Busca por nome da revendedora, série ou modelo das peças.",
             "schema": {
               "maxLength": 80,
               "type": "string"
@@ -3119,7 +3119,7 @@
             "name": "search",
             "required": false,
             "in": "query",
-            "description": "Busca por nome da revendedora.",
+            "description": "Busca por nome da revendedora, série ou modelo das peças.",
             "schema": {
               "maxLength": 80,
               "type": "string"
@@ -8862,11 +8862,6 @@
               }
             ]
           },
-          "passwordHash": {
-            "type": "string",
-            "description": "The hashed password of the user",
-            "example": "$2b$10$abcdefghijklmnopqrstuvwxyz"
-          },
           "role": {
             "type": "string",
             "description": "The role of the user",
@@ -8917,7 +8912,6 @@
           "surname",
           "phone",
           "email",
-          "passwordHash",
           "role",
           "residence",
           "status"

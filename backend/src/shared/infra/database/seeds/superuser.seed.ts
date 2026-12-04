@@ -1,3 +1,4 @@
+import { User } from '@/modules/user/domain/entities/user.entity'
 import { Injectable, Inject, ForbiddenException } from '@nestjs/common'
 import { Role } from '@/modules/user/domain/enums/user-role.enum'
 import { UserStatus } from '@/modules/user/domain/enums/user-status.enum'
@@ -68,17 +69,19 @@ export class SuperuserSeed {
       return { id: updatedUser.id, email: updatedUser.email.getValue() }
     }
 
-    const user = await this.userRepository.create({
-      id: crypto.randomUUID(),
-      name: new Name(this.appConfigService.getSuperuserName()!),
-      surname: new Name(this.appConfigService.getSuperuserSurName()!),
-      email: superuserEmail,
-      phone: new PhoneNumber(this.appConfigService.getSuperuserPhone()!),
-      passwordHash,
-      role: Role.ADMIN,
-      status: UserStatus.ACTIVE,
-      residence: new Residence(defaultAddress)
-    })
+    const user = await this.userRepository.create(
+      new User(
+        crypto.randomUUID(),
+        new Name(this.appConfigService.getSuperuserName()!),
+        new Name(this.appConfigService.getSuperuserSurName()!),
+        new PhoneNumber(this.appConfigService.getSuperuserPhone()!),
+        superuserEmail,
+        passwordHash,
+        Role.ADMIN,
+        new Residence(defaultAddress),
+        UserStatus.ACTIVE
+      )
+    )
 
     return { id: user.id, email: user.email.getValue() }
   }

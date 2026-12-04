@@ -23,8 +23,6 @@ export interface User {
   phone: PhoneNumber;
   /** The email of the user */
   email: Email;
-  /** The hashed password of the user */
-  passwordHash: string;
   /** The role of the user */
   role: UserRole;
   /** The residence information of the user */

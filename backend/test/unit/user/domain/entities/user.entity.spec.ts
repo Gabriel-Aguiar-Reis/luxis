@@ -69,4 +69,11 @@ describe('User Entity', () => {
     user.name = new Name('Gabe')
     expect(user.name.getValue()).toBe('Gabe')
   })
+
+  it('nunca serializa o hash da senha', () => {
+    const json = JSON.parse(JSON.stringify(user))
+    expect(json).not.toHaveProperty('passwordHash')
+    expect(JSON.stringify(user)).not.toContain(user.passwordHash.getValue())
+    expect(json.email).toBeDefined()
+  })
 })

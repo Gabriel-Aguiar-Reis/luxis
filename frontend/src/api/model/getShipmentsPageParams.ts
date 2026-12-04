@@ -18,7 +18,7 @@ page?: number;
  */
 limit?: number;
 /**
- * Busca por nome da revendedora.
+ * Busca por nome da revendedora, série ou modelo das peças.
  * @maxLength 80
  */
 search?: string;

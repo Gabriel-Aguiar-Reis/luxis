@@ -2731,11 +2731,6 @@ export interface components {
              */
             email: components["schemas"]["Email"];
             /**
-             * @description The hashed password of the user
-             * @example $2b$10$abcdefghijklmnopqrstuvwxyz
-             */
-            passwordHash: string;
-            /**
              * @description The role of the user
              * @example RESELLER
              * @enum {string}
@@ -5640,7 +5635,7 @@ export interface operations {
             query?: {
                 page?: number;
                 limit?: number;
-                /** @description Busca por nome da revendedora. */
+                /** @description Busca por nome da revendedora, série ou modelo das peças. */
                 search?: string;
                 /** @description Ordenação "campo:asc|desc". Campos: createdAt, status, resellerName, itemCount. */
                 sort?: string;
@@ -6535,7 +6530,7 @@ export interface operations {
             query?: {
                 page?: number;
                 limit?: number;
-                /** @description Busca por nome da revendedora. */
+                /** @description Busca por nome da revendedora, série ou modelo das peças. */
                 search?: string;
                 /** @description Ordenação "campo:asc|desc". Campos: createdAt, status, resellerName, itemCount. */
                 sort?: string;
