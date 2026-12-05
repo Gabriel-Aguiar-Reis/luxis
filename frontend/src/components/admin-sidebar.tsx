@@ -8,6 +8,7 @@ import {
   CircleHelp,
   Cog,
   FileBox,
+  GalleryHorizontalEnd,
   Globe,
   Inbox,
   LogOut,
@@ -80,6 +81,7 @@ export function AdminSidebar({
   const tTransfers = useTranslations('Admin-Transfers')
   const tModels = useTranslations('Admin-Models')
   const tLeads = useTranslations('AdminLeads')
+  const tCatalog = useTranslations('CatalogPage')
 
   const tResize = useTranslations('SidebarResize')
   const { logout } = useAuthStore()
@@ -103,6 +105,18 @@ export function AdminSidebar({
           url: '/home/leads',
           icon: Inbox,
           isActive: pathname.includes('/home/leads')
+        }
+      ]
+    : []
+
+  // Catálogo do site: só ADMIN (publicação, destaque, ordem e galeria)
+  const catalogItem: NavItem[] = isAdmin
+    ? [
+        {
+          title: tCatalog('title'),
+          url: '/home/catalog',
+          icon: GalleryHorizontalEnd,
+          isActive: pathname.includes('/home/catalog')
         }
       ]
     : []
@@ -135,6 +149,7 @@ export function AdminSidebar({
           icon: FileBox,
           isActive: pathname.includes('/home/models')
         },
+        ...catalogItem,
         {
           title: tBatches('title'),
           url: '/home/batches',

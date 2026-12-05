@@ -2376,6 +2376,11 @@
         "keywords": "Product model management categories price catalog",
         "createLabel": "New model"
       },
+      "catalog": {
+        "title": "Catalog",
+        "description": "Publication, highlight, order and photos of the models on the website",
+        "keywords": "catalog site publish publication featured showcase photos gallery order health"
+      },
       "batches": {
         "title": "Batches",
         "description": "View, create, edit and delete catalog batches",
@@ -3658,6 +3663,53 @@
       "noStock": "No available piece",
       "fix": "Fix"
     }
+  },
+  "CatalogPage": {
+    "title": "Catalog",
+    "description": "Control which models appear on the website, their highlight, order and photos.",
+    "adminOnly": "Only the administrator manages the website catalog.",
+    "kpi": {
+      "published": "Published",
+      "publishedSub": "Visible on the site now",
+      "unpublished": "Unpublished",
+      "unpublishedSub": "Drafts and scheduled",
+      "problems": "With issues",
+      "problemsSub": "Published without photo or stock",
+      "featured": "Featured",
+      "featuredSub": "On the home page showcase"
+    },
+    "name": "Model",
+    "category": "Category",
+    "photos": "Photos",
+    "photoCount": "{count, plural, =0 {No photos} one {1 photo} other {# photos}}",
+    "available": "Available pieces",
+    "availableCount": "{count, plural, one {1 available} other {# available}}",
+    "publication": "Publication",
+    "featured": "Featured",
+    "featuredYes": "Featured",
+    "featuredNo": "No",
+    "order": "Order",
+    "health": "Health",
+    "healthOk": "No issues",
+    "states": {
+      "published": "Published",
+      "scheduled": "Scheduled",
+      "draft": "Draft"
+    },
+    "views": {
+      "all": "All",
+      "published": "Published",
+      "unpublished": "Unpublished",
+      "featured": "Featured",
+      "problems": "With issues"
+    },
+    "search": "Search catalog model",
+    "exportFileName": "catalog",
+    "records": "Catalog models",
+    "edit": "Edit in catalog",
+    "viewOnSite": "View on site",
+    "viewOnSiteNamed": "View {name} on the site (opens in a new tab)",
+    "noPhoto": "No photo"
   },
   "LeadsOptIn": {
     "title": "Receive contacts from site customers",
