@@ -23,7 +23,8 @@ import {
   Param,
   Patch,
   Delete,
-  HttpCode
+  HttpCode,
+  ParseUUIDPipe
 } from '@nestjs/common'
 import { UUID } from 'crypto'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
@@ -70,7 +71,7 @@ export class CategoryController {
   @Get()
   async getAll(@CurrentUser() user: UserPayload) {
     this.logger.log(
-      `Getting all categories - Requested by user ${user.email}`,
+      `Getting all categories - Requested by user ${user.id}`,
       'CategoryController'
     )
     return await this.getAllCategoryUseCase.execute()
@@ -92,9 +93,12 @@ export class CategoryController {
   @CheckPolicies(new ReadCategoryPolicy())
   @HttpCode(200)
   @Get(':id')
-  async getOne(@Param('id') id: UUID, @CurrentUser() user: UserPayload) {
+  async getOne(
+    @Param('id', ParseUUIDPipe) id: UUID,
+    @CurrentUser() user: UserPayload
+  ) {
     this.logger.log(
-      `Getting category ${id} - Requested by user ${user.email}`,
+      `Getting category ${id} - Requested by user ${user.id}`,
       'CategoryController'
     )
     return await this.getOneCategoryUseCase.execute(id)
@@ -120,7 +124,7 @@ export class CategoryController {
     @CurrentUser() user: UserPayload
   ) {
     this.logger.warn(
-      `Creating category - Requested by user ${user.email}`,
+      `Creating category - Requested by user ${user.id}`,
       'CategoryController'
     )
     return await this.createCategoryUseCase.execute(dto)
@@ -140,12 +144,12 @@ export class CategoryController {
   @HttpCode(200)
   @Patch(':id')
   async update(
-    @Param('id') id: UUID,
+    @Param('id', ParseUUIDPipe) id: UUID,
     @Body() dto: UpdateCategoryDto,
     @CurrentUser() user: UserPayload
   ) {
     this.logger.warn(
-      `Updating category ${id} - Requested by user ${user.email}`,
+      `Updating category ${id} - Requested by user ${user.id}`,
       'CategoryController'
     )
     return await this.updateCategoryUseCase.execute(id, dto)
@@ -168,12 +172,12 @@ export class CategoryController {
   @HttpCode(200)
   @Patch(':id/status')
   async updateStatus(
-    @Param('id') id: UUID,
+    @Param('id', ParseUUIDPipe) id: UUID,
     @Body('status') status: CategoryStatus,
     @CurrentUser() user: UserPayload
   ) {
     this.logger.warn(
-      `Updating status of category ${id} to ${status} - Requested by user ${user.email}`,
+      `Updating status of category ${id} to ${status} - Requested by user ${user.id}`,
       'CategoryController'
     )
     return await this.updateStatusCategoryUseCase.execute(id, status)
@@ -194,9 +198,12 @@ export class CategoryController {
   @CheckPolicies(new DeleteCategoryPolicy())
   @HttpCode(204)
   @Delete(':id')
-  async delete(@Param('id') id: UUID, @CurrentUser() user: UserPayload) {
+  async delete(
+    @Param('id', ParseUUIDPipe) id: UUID,
+    @CurrentUser() user: UserPayload
+  ) {
     this.logger.warn(
-      `Deleting category ${id} - Requested by user ${user.email}`,
+      `Deleting category ${id} - Requested by user ${user.id}`,
       'CategoryController'
     )
     await this.deleteCategoryUseCase.execute(id)

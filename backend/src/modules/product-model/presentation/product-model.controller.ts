@@ -29,7 +29,8 @@ import {
   Param,
   Delete,
   Get,
-  HttpCode
+  HttpCode,
+  ParseUUIDPipe
 } from '@nestjs/common'
 import { UUID } from 'crypto'
 import { CheckPolicies } from '@/shared/infra/auth/decorators/check-policies.decorator'
@@ -102,7 +103,7 @@ export class ProductModelController {
   @Get()
   async getAll(@CurrentUser() user: UserPayload) {
     this.logger.log(
-      `Getting all product models - Requested by user ${user.email}`,
+      `Getting all product models - Requested by user ${user.id}`,
       'ProductModelController'
     )
     return await this.getAllProductModelUseCase.execute(user)
@@ -124,9 +125,12 @@ export class ProductModelController {
   @CheckPolicies(new ReadProductModelPolicy())
   @HttpCode(200)
   @Get(':id')
-  async getOne(@Param('id') id: UUID, @CurrentUser() user: UserPayload) {
+  async getOne(
+    @Param('id', ParseUUIDPipe) id: UUID,
+    @CurrentUser() user: UserPayload
+  ) {
     this.logger.log(
-      `Getting product model ${id} - Requested by user ${user.email}`,
+      `Getting product model ${id} - Requested by user ${user.id}`,
       'ProductModelController'
     )
     return await this.getOneProductModelUseCase.execute(id)
@@ -152,7 +156,7 @@ export class ProductModelController {
     @CurrentUser() user: UserPayload
   ) {
     this.logger.warn(
-      `Creating new product model - Requested by user ${user.email}`,
+      `Creating new product model - Requested by user ${user.id}`,
       'ProductModelController'
     )
     return await this.createProductModelUseCase.execute(dto)
@@ -177,12 +181,12 @@ export class ProductModelController {
   @HttpCode(200)
   @Patch(':id/publication')
   async setProductModelPublication(
-    @Param('id') id: UUID,
+    @Param('id', ParseUUIDPipe) id: UUID,
     @Body() dto: SetProductModelPublicationDto,
     @CurrentUser() user: UserPayload
   ) {
     this.logger.warn(
-      `Setting catalog publication of product model ${id} - Requested by user ${user.email}`,
+      `Setting catalog publication of product model ${id} - Requested by user ${user.id}`,
       'ProductModelController'
     )
     return await this.setPublicationUseCase.execute(id, dto.published)
@@ -207,12 +211,12 @@ export class ProductModelController {
   @HttpCode(200)
   @Patch(':id/featured')
   async setProductModelFeatured(
-    @Param('id') id: UUID,
+    @Param('id', ParseUUIDPipe) id: UUID,
     @Body() dto: SetProductModelFeaturedDto,
     @CurrentUser() user: UserPayload
   ) {
     this.logger.warn(
-      `Setting featured flag of product model ${id} - Requested by user ${user.email}`,
+      `Setting featured flag of product model ${id} - Requested by user ${user.id}`,
       'ProductModelController'
     )
     return await this.setFeaturedUseCase.execute(id, dto.featured)
@@ -237,12 +241,12 @@ export class ProductModelController {
   @HttpCode(200)
   @Patch(':id/sort-order')
   async setProductModelSortOrder(
-    @Param('id') id: UUID,
+    @Param('id', ParseUUIDPipe) id: UUID,
     @Body() dto: SetProductModelSortOrderDto,
     @CurrentUser() user: UserPayload
   ) {
     this.logger.warn(
-      `Setting sort order of product model ${id} - Requested by user ${user.email}`,
+      `Setting sort order of product model ${id} - Requested by user ${user.id}`,
       'ProductModelController'
     )
     return await this.setSortOrderUseCase.execute(id, dto.sortOrder)
@@ -267,12 +271,12 @@ export class ProductModelController {
   @HttpCode(200)
   @Put(':id/images')
   async replaceProductModelImages(
-    @Param('id') id: UUID,
+    @Param('id', ParseUUIDPipe) id: UUID,
     @Body() dto: ReplaceProductModelImagesDto,
     @CurrentUser() user: UserPayload
   ) {
     this.logger.warn(
-      `Replacing gallery of product model ${id} - Requested by user ${user.email}`,
+      `Replacing gallery of product model ${id} - Requested by user ${user.id}`,
       'ProductModelController'
     )
     return await this.replaceImagesUseCase.execute(id, dto.images)
@@ -297,12 +301,12 @@ export class ProductModelController {
   @HttpCode(200)
   @Patch(':id/slug')
   async setProductModelSlug(
-    @Param('id') id: UUID,
+    @Param('id', ParseUUIDPipe) id: UUID,
     @Body() dto: SetProductModelSlugDto,
     @CurrentUser() user: UserPayload
   ) {
     this.logger.warn(
-      `Setting slug of product model ${id} - Requested by user ${user.email}`,
+      `Setting slug of product model ${id} - Requested by user ${user.id}`,
       'ProductModelController'
     )
     return await this.setSlugUseCase.execute(id, dto.slug)
@@ -325,12 +329,12 @@ export class ProductModelController {
   @HttpCode(200)
   @Patch(':id')
   async update(
-    @Param('id') id: UUID,
+    @Param('id', ParseUUIDPipe) id: UUID,
     @Body() dto: UpdateProductModelDto,
     @CurrentUser() user: UserPayload
   ) {
     this.logger.warn(
-      `Updating product model ${id} - Requested by user ${user.email}`,
+      `Updating product model ${id} - Requested by user ${user.id}`,
       'ProductModelController'
     )
     return await this.updateProductModelUseCase.execute(id, dto)
@@ -350,9 +354,12 @@ export class ProductModelController {
   @CheckPolicies(new DeleteProductModelPolicy())
   @HttpCode(204)
   @Delete(':id')
-  async delete(@Param('id') id: UUID, @CurrentUser() user: UserPayload) {
+  async delete(
+    @Param('id', ParseUUIDPipe) id: UUID,
+    @CurrentUser() user: UserPayload
+  ) {
     this.logger.warn(
-      `Deleting product model ${id} - Requested by user ${user.email}`,
+      `Deleting product model ${id} - Requested by user ${user.id}`,
       'ProductModelController'
     )
     return await this.deleteProductModelUseCase.execute(id)
