@@ -132,7 +132,7 @@ services:
       JWT_SECRET: dev-only-not-a-secret
       JWT_EXPIRATION_TIME: 7d
       AUTH_COOKIE_NAME: luxis_auth_token
-      CORS_ORIGINS: http://localhost:3001,http://${LUXIS_DEV_HOST:-localhost}:3001
+      CORS_ORIGINS: http://localhost:3001,http://${LUXIS_DEV_HOST:-localhost}:3001,http://localhost:3002,http://${LUXIS_DEV_HOST:-localhost}:3002
       LOG_LEVEL: info
       # Login rápido do painel de dev troca de perfil várias vezes por minuto
       AUTH_THROTTLE_LIMIT: 100
