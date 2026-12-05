@@ -5,6 +5,7 @@ import {
   House,
   Package,
   Users,
+  Inbox,
   ShoppingBag,
   RotateCcw,
   Repeat,
@@ -49,6 +50,7 @@ export function ResellerSidebar({
   const tReturns = useTranslations('Returns')
   const tTransfers = useTranslations('Transfers')
   const tShipments = useTranslations('Shipments')
+  const tLeads = useTranslations('MyLeads')
   const tHelp = useTranslations('Help')
   const tResize = useTranslations('SidebarResize')
   const tGroups = useTranslations('ResellerSidebar')
@@ -111,6 +113,13 @@ export function ResellerSidebar({
       isActive: pathname.includes('/transfers')
     },
     {
+      title: tLeads('title'),
+      routeKey: 'leads',
+      url: '/my-space/leads',
+      icon: Inbox,
+      isActive: pathname.includes('/leads')
+    },
+    {
       title: tShipments('title'),
       routeKey: 'shipments',
       url: '/my-space/shipments',
@@ -133,7 +142,7 @@ export function ResellerSidebar({
     {
       key: 'sales',
       label: tGroups('groupSales'),
-      items: byKey('sales', 'customers')
+      items: byKey('sales', 'customers', 'leads')
     }
   ]
 

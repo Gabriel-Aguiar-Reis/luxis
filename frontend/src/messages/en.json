@@ -1724,13 +1724,21 @@
       "instagramUrl": "Instagram",
       "instagramUrlHint": "Full profile address, starting with https://instagram.com/.",
       "businessName": "Business name",
-      "businessNameHint": "Use between 2 and 80 characters."
+      "businessNameHint": "Use between 2 and 80 characters.",
+      "radiusKm": "Service radius (km)",
+      "radiusKmHint": "Only resellers within this distance of the customer receive the request. From 1 to 500.",
+      "tieBandKm": "Tie band (km)",
+      "tieBandKmHint": "Resellers whose distance difference is within this band share requests in rotation. From 0 to 50; 0 turns rotation off."
     },
     "errors": {
       "adminWhatsapp": "Invalid WhatsApp. Digits only: 55 + area code + number (12 to 13 digits).",
       "instagramUrl": "Use an https address on instagram.com.",
-      "businessName": "The name must be between 2 and 80 characters."
-    }
+      "businessName": "The name must be between 2 and 80 characters.",
+      "radiusKm": "The radius must be a whole number from 1 to 500.",
+      "tieBandKm": "The band must be a whole number from 0 to 50."
+    },
+    "leadsTitle": "Leads",
+    "placeholderWarning": "This number is temporary: requests without a reseller will fall to it. Enter the administration's real WhatsApp."
   },
   "AdminSidebar": {
     "siteSettings": "Site settings",
@@ -2441,6 +2449,11 @@
         "title": "Receipt preview",
         "description": "Preview the receipt PDF",
         "keywords": "receipt pdf preview"
+      },
+      "leads": {
+        "title": "Leads",
+        "description": "Requests from website customers, with filters and indicators",
+        "keywords": "leads requests website customers whatsapp conversion reseller assignment"
       }
     },
     "reseller": {
@@ -2507,6 +2520,11 @@
         "title": "Receipt preview",
         "description": "Preview the receipt PDF",
         "keywords": "receipt pdf preview"
+      },
+      "leads": {
+        "title": "My contacts",
+        "description": "Website customers who asked for a piece and were sent to you",
+        "keywords": "contacts leads customers website whatsapp call request sold lost"
       }
     }
   },
@@ -2992,7 +3010,21 @@
     "newSale": "New sale",
     "call": "Call",
     "whatsapp": "WhatsApp",
-    "edit": "Edit"
+    "edit": "Edit",
+    "email": "E-mail",
+    "cpf": "CPF",
+    "status": "Status",
+    "origin": "Origin",
+    "statuses": {
+      "LEGACY": "Legacy",
+      "PENDING_PROFILE": "Profile pending",
+      "ACTIVE": "Active",
+      "DELETED": "Removed"
+    },
+    "origins": {
+      "site": "With website account",
+      "manual": "No website account"
+    }
   },
   "CategoriesDialog": {
     "title": "Categories",
@@ -3631,5 +3663,95 @@
     "enabledToast": "You will receive contacts from site customers",
     "disabledToast": "You will no longer receive contacts from site customers",
     "saveError": "Could not save. Try again."
+  },
+  "Leads": {
+    "statuses": {
+      "NEW": "New",
+      "CONTACTED": "Contacted",
+      "SOLD": "Sold",
+      "LOST": "Lost",
+      "EXPIRED": "Expired"
+    },
+    "toast": {
+      "updated": "Status updated.",
+      "portfolio": "Status updated. The customer joined your portfolio.",
+      "error": "Could not update the status. Nothing was changed.",
+      "conflict": "This contact already changed status. The list was refreshed."
+    }
+  },
+  "MyLeads": {
+    "title": "My contacts",
+    "whatsapp": "WhatsApp",
+    "call": "Call",
+    "noPhone": "No phone",
+    "actions": {
+      "CONTACTED": "Mark as contacted",
+      "SOLD": "Sold",
+      "LOST": "Lost"
+    },
+    "filterLabel": "Filter by status",
+    "filterAll": "All",
+    "emptyTitle": "No contacts yet.",
+    "empty": "Turn on contact reception in Settings > Website contacts.",
+    "goToSettings": "Open settings",
+    "emptyFilter": "No contact with this status on this page.",
+    "errorTitle": "Could not load your contacts",
+    "errorDescription": "Check your connection and try again.",
+    "pagination": "Pagination",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {pages}"
+  },
+  "AdminLeads": {
+    "title": "Leads",
+    "adminOnly": "Only the administrator can access website leads.",
+    "overline": "Lead",
+    "administration": "Administration",
+    "code": "Code",
+    "date": "Date",
+    "piece": "Piece",
+    "customer": "Customer",
+    "name": "Name",
+    "cpf": "CPF",
+    "email": "E-mail",
+    "reseller": "Reseller",
+    "assignment": "Assignment",
+    "assignedTo": {
+      "RESELLER": "Reseller",
+      "ADMIN": "Administration"
+    },
+    "status": "Status",
+    "request": "Request",
+    "contactedAt": "Contacted at",
+    "waOpenedAt": "WhatsApp opened at",
+    "search": "Use the filters to narrow down",
+    "empty": "No leads found with these filters.",
+    "exportFileName": "leads",
+    "period": {
+      "label": "Indicators period",
+      "30": "30 days",
+      "90": "90 days",
+      "all": "All"
+    },
+    "kpi": {
+      "total": {
+        "hint": "Leads",
+        "info": "Requests from website customers in the period.",
+        "sub": "{count, plural, one {# sold} other {# sold}}"
+      },
+      "conversion": "Conversion",
+      "conversionInfo": "Sold leads divided by received leads.",
+      "firstContact": "Time to contact",
+      "firstContactInfo": "Average between the request and the first mark as contacted.",
+      "admin": {
+        "hint": "At administration",
+        "info": "Share of leads that fell to the administration for lack of a reseller.",
+        "sub": "{count, plural, one {# lead} other {# leads}}"
+      },
+      "byReseller": "By reseller",
+      "byResellerSub": "Tap to view",
+      "byResellerEmpty": "No reseller received leads in the period.",
+      "received": "Received"
+    }
   }
 }
