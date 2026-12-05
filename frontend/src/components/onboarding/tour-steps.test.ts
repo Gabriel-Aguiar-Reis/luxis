@@ -104,6 +104,46 @@ describe('passos do tour', () => {
     expect(steps.catalogOrder.description).toMatch(/Fora do site/)
   })
 
+  it('ADMIN apresenta Leads, Clientes e Configurações do site pelo item do menu; os outros perfis não têm esses passos', () => {
+    const admin = getTourSteps('ADMIN')
+    const ids = admin.map((s) => s.id)
+    const expected = {
+      leads: '/home/leads',
+      customers: '/home/customers',
+      siteSettings: '/home/site-settings'
+    }
+    for (const [id, href] of Object.entries(expected)) {
+      const step = admin.find((s) => s.id === id)
+      expect(step?.kind, id).toBe('spot')
+      expect(step?.inSidebar, id).toBe(true)
+      expect(step?.target?.at(-1), id).toBe(
+        `[data-sidebar="menu-button"][href$="${href}"]`
+      )
+    }
+    expect(ids.indexOf('leads')).toBeGreaterThan(ids.indexOf('returns'))
+    expect(ids.indexOf('leads')).toBeLessThan(ids.indexOf('catalog'))
+    expect(ids.indexOf('siteSettings')).toBeLessThan(ids.indexOf('search'))
+    for (const role of ['ASSISTANT', 'RESELLER'] as const) {
+      const other = getTourSteps(role).map((s) => s.id)
+      expect(other).not.toContain('leads')
+      expect(other).not.toContain('siteSettings')
+    }
+    expect(getTourSteps('ASSISTANT').map((s) => s.id)).not.toContain(
+      'customers'
+    )
+  })
+
+  it('o texto do tour de Leads explica a expiração em 14 dias', () => {
+    const steps = pt.Onboarding.admin.steps as Record<
+      string,
+      { title: string; description: string }
+    >
+    expect(steps.leads.description).toMatch(/14 dias/)
+    expect(steps.leads.description).toMatch(/Expirado/)
+    expect(steps.siteSettings.description).toMatch(/WhatsApp/)
+    expect(steps.customers.description).toMatch(/consulta/)
+  })
+
   it('passo opcional sai do tour quando o alvo não existe', () => {
     const steps = getTourSteps('ADMIN')
     const without = availableTourSteps(steps, () => false)

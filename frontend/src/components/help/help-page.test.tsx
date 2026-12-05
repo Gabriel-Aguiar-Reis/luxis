@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within
+} from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import en from '@/messages/en.json'
@@ -117,6 +123,32 @@ describe('Ajuda da Fase 2: leads, clientes e configurações do site', () => {
     expect(text).toMatch(/Mais próxima, Rodízio ou Administração/)
     expect(text).toMatch(/distância/)
     expect(text).toMatch(/Contatado.*Vendi ou Perdi/)
+  })
+
+  it('Leads: explica o status Expirado (14 dias sem andamento) no passo a passo e em Status', async () => {
+    await renderHelp('admin')
+    const text = openHowTo('Acompanhar os pedidos de clientes do site (Leads)')
+    expect(text).toMatch(/14 dias sem andamento passa sozinho para Expirado/)
+    expect(text).toMatch(/Contatado não expira/)
+    expect(
+      screen.getByText('Lead (pedido de cliente do site)')
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText(/mais de 14 dias e o sistema o marcou/)
+    ).toBeTruthy()
+  })
+
+  it('Suporte não vê o grupo de status de Lead; revendedora vê', async () => {
+    role = 'ASSISTANT'
+    await renderHelp('admin')
+    expect(screen.queryByText('Lead (pedido de cliente do site)')).toBeNull()
+    cleanup()
+    role = 'RESELLER'
+    await renderHelp('reseller')
+    expect(
+      screen.getByText('Lead (pedido de cliente do site)')
+    ).toBeInTheDocument()
+    expect(openHowTo('Atender um contato do site')).toMatch(/14 dias.*Expirado/)
   })
 
   it('Clientes: só leitura, CPF protegido e origem', async () => {

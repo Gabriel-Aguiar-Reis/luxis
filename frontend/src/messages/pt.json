@@ -1156,6 +1156,18 @@
         "catalogOrder": {
           "title": "Ordem, destaques e peças fora do ar",
           "description": "Arraste as peças para mudar a ordem; a página inicial mostra só 4 destaques. A aba Fora do site diz por que uma peça não aparece e leva direto para resolver."
+        },
+        "leads": {
+          "title": "Leads: pedidos de clientes do site",
+          "description": "Cada pedido de uma cliente do site vira um lead, com a revendedora que recebeu. Um lead Novo sem andamento por 14 dias passa a Expirado."
+        },
+        "customers": {
+          "title": "Clientes",
+          "description": "Todas as clientes, das revendedoras e do site, só para consulta. O CPF aparece parcialmente escondido."
+        },
+        "siteSettings": {
+          "title": "Configurações do site",
+          "description": "WhatsApp da administração, raio de atendimento e faixa de empate. Pedidos sem revendedora caem no WhatsApp daqui, então use o número real."
         }
       }
     },
@@ -1452,7 +1464,8 @@
             "No menu, abra Leads. Cada pedido de uma cliente do site vira um lead.",
             "Os indicadores do topo mostram, no período escolhido (30 dias, 90 dias ou tudo): quantos pedidos chegaram, quantos viraram venda, quanto demorou o primeiro contato e quantos caíram na administração.",
             "Na tabela, veja a peça, a cliente, a revendedora que recebeu e como ela foi escolhida: Mais próxima, Rodízio ou Administração por falta de revendedora. A distância aparece na mesma linha.",
-            "Toque na linha para ver o detalhe. Em Ações você marca o andamento: Contatado e depois Vendi ou Perdi."
+            "Toque na linha para ver o detalhe. Em Ações você marca o andamento: Contatado e depois Vendi ou Perdi.",
+            "Um lead Novo que fica 14 dias sem andamento passa sozinho para Expirado, e esse status não volta atrás. Quem já foi marcado como Contatado não expira."
           ]
         },
         {
@@ -1607,7 +1620,7 @@
           "steps": [
             "No menu, abra Meus contatos.",
             "Em cada contato, toque em WhatsApp ou Ligar para falar com a cliente.",
-            "Marque o andamento: Marcar como contatado e, depois, Vendi ou Perdi.",
+            "Marque o andamento: Marcar como contatado e, depois, Vendi ou Perdi. Contato Novo sem andamento por 14 dias passa a Expirado.",
             "Ao contatar ou vender, a cliente entra na sua carteira e aparece em Clientes."
           ]
         }
@@ -1728,6 +1741,32 @@
             {
               "name": "Cancelada",
               "meaning": "A transferência foi cancelada. Nada muda no estoque."
+            }
+          ]
+        },
+        {
+          "id": "lead",
+          "title": "Lead (pedido de cliente do site)",
+          "items": [
+            {
+              "name": "Novo",
+              "meaning": "O pedido chegou e ninguém marcou andamento ainda."
+            },
+            {
+              "name": "Contatado",
+              "meaning": "A revendedora (ou a administração) já falou com a cliente."
+            },
+            {
+              "name": "Vendido",
+              "meaning": "O pedido virou venda."
+            },
+            {
+              "name": "Perdido",
+              "meaning": "A cliente desistiu ou não houve venda."
+            },
+            {
+              "name": "Expirado",
+              "meaning": "O lead ficou Novo, sem andamento, por mais de 14 dias e o sistema o marcou sozinho (rotina diária). É um status final: não dá para mudar. Leads com mais de 24 meses são apagados."
             }
           ]
         }

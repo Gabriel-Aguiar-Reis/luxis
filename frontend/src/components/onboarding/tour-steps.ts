@@ -7,7 +7,9 @@ import {
   CircleHelp,
   FileBox,
   GalleryHorizontalEnd,
+  Globe,
   HandCoins,
+  Inbox,
   PackageOpen,
   PartyPopper,
   Search,
@@ -15,6 +17,7 @@ import {
   Sparkles,
   Store,
   Truck,
+  UserRound,
   Users
 } from 'lucide-react'
 import type { Placement } from './tour-geometry'
@@ -122,9 +125,13 @@ const STEPS: Record<TourRole, TourStep[]> = {
     menuStep('shipments', Truck, '/home/shipments'),
     menuStep('sales', ShoppingBag, '/home/sales'),
     menuStep('returns', ArrowLeftRight, '/home/returns', '/home/transfers'),
+    // Leads (só ADMIN): vem logo depois das movimentações, como na sidebar.
+    menuStep('leads', Inbox, '/home/leads'),
     // Catálogo do site (só ADMIN): dois passos apontando para o mesmo item do menu.
     menuStep('catalog', GalleryHorizontalEnd, '/home/catalog'),
     menuStep('catalogOrder', GalleryHorizontalEnd, '/home/catalog'),
+    menuStep('customers', UserRound, '/home/customers'),
+    menuStep('siteSettings', Globe, '/home/site-settings'),
     search,
     notifications,
     { id: 'done', kind: 'outro', icon: PartyPopper, href: '/home/suppliers' }

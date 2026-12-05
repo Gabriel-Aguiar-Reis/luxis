@@ -109,7 +109,10 @@ export function HelpPage({ area }: HelpPageProps) {
     `flow.${profile === 'reseller' ? 'reseller' : 'admin'}`
   ) as FlowStep[]
   const howTo = t.raw(`howTo.${profile}`) as HowTo[]
-  const statusGroups = t.raw('status.groups') as StatusGroup[]
+  // Leads só existem para a administradora e para a revendedora: o suporte não os vê.
+  const statusGroups = (t.raw('status.groups') as StatusGroup[]).filter(
+    (group) => !(group.id === 'lead' && profile === 'assistant')
+  )
   const faq = t.raw(`faq.${profile}`) as Faq[]
   // Artigo "Catálogo do site": só a administradora gerencia o catálogo.
   const siteCatalog =

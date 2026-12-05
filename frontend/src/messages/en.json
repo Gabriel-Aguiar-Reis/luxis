@@ -1156,6 +1156,18 @@
         "catalogOrder": {
           "title": "Order, highlights and pieces that are off",
           "description": "Drag pieces to change the order; the home page shows only 4 highlights. The Off the site tab says why a piece is not shown and takes you straight to fixing it."
+        },
+        "leads": {
+          "title": "Leads: requests from website customers",
+          "description": "Each request from a website customer becomes a lead, with the reseller who received it. A New lead with no progress for 14 days becomes Expired."
+        },
+        "customers": {
+          "title": "Customers",
+          "description": "All customers, from resellers and from the website, read-only. The CPF is partly hidden."
+        },
+        "siteSettings": {
+          "title": "Site settings",
+          "description": "The administration WhatsApp, service radius and tie band. Requests with no reseller go to the WhatsApp set here, so use the real number."
         }
       }
     },
@@ -1452,7 +1464,8 @@
             "In the menu, open Leads. Each request from a website customer becomes a lead.",
             "The indicators at the top show, for the chosen period (30 days, 90 days or all): how many requests arrived, how many became a sale, how long the first contact took and how many fell to the administration.",
             "In the table, see the piece, the customer, the reseller who received it and how she was chosen: Nearest, Round robin or Administration for lack of a reseller. The distance is on the same row.",
-            "Tap the row for details. Under Actions you mark the progress: Contacted and then Sold or Lost."
+            "Tap the row for details. Under Actions you mark the progress: Contacted and then Sold or Lost.",
+            "A New lead with no progress for 14 days becomes Expired on its own, and that status is final. A lead already marked Contacted does not expire."
           ]
         },
         {
@@ -1607,7 +1620,7 @@
           "steps": [
             "In the menu, open My contacts.",
             "On each contact, tap WhatsApp or Call to talk to the customer.",
-            "Mark the progress: Mark as contacted and then Sold or Lost.",
+            "Mark the progress: Mark as contacted and then Sold or Lost. A New contact with no progress for 14 days becomes Expired.",
             "When you contact or sell, the customer enters your portfolio and shows up in Customers."
           ]
         }
@@ -1728,6 +1741,32 @@
             {
               "name": "Cancelled",
               "meaning": "The transfer was cancelled. Stock does not change."
+            }
+          ]
+        },
+        {
+          "id": "lead",
+          "title": "Lead (website customer request)",
+          "items": [
+            {
+              "name": "New",
+              "meaning": "The request arrived and nobody has marked any progress yet."
+            },
+            {
+              "name": "Contacted",
+              "meaning": "The reseller (or the administration) has already talked to the customer."
+            },
+            {
+              "name": "Sold",
+              "meaning": "The request became a sale."
+            },
+            {
+              "name": "Lost",
+              "meaning": "The customer gave up or there was no sale."
+            },
+            {
+              "name": "Expired",
+              "meaning": "The lead stayed New, with no progress, for more than 14 days and the system marked it on its own (daily routine). It is a final status: it cannot be changed. Leads older than 24 months are deleted."
             }
           ]
         }
