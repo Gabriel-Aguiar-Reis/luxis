@@ -1,7 +1,8 @@
 # Ambiente de desenvolvimento do Luxis.
 #
 #   npm run dev:setup    primeira vez: sobe tudo e cria o cenário de teste
-#   npm run dev:up       sobe tudo (dados preservados)
+#   npm run dev:up       sobe tudo (admin, site, API e serviços; dados preservados)
+#   npm run dev:repair   reinstala o node_modules do container (se um npm ci foi interrompido)
 #   npm run dev:reset    apaga os dados e recria o cenário de teste
 #   npm run dev:infra    só Postgres + serviços simulados (apps rodando no host)
 #
@@ -22,6 +23,8 @@ x-node-app: &node-app
     - backend_node_modules:/app/backend/node_modules
     - frontend_node_modules:/app/frontend/node_modules
     - frontend_next:/app/frontend/.next
+    - site_node_modules:/app/site/node_modules
+    - site_next:/app/site/.next
   environment:
     NPM_CONFIG_UPDATE_NOTIFIER: 'false'
     NPM_CONFIG_FUND: 'false'
@@ -192,6 +195,25 @@ services:
       deps:
         condition: service_completed_successfully
 
+  # Site público (institucional + catálogo + contas das clientes), porta 3002
+  site:
+    <<: *node-app
+    working_dir: /app/site
+    command: npx next dev --turbopack -p 3002 -H 0.0.0.0
+    restart: unless-stopped
+    ports:
+      - '3002:3002'
+    environment:
+      NPM_CONFIG_UPDATE_NOTIFIER: 'false'
+      NEXT_TELEMETRY_DISABLED: '1'
+      # O proxy do site fala com o backend pela rede do Docker
+      BACKEND_URL: http://backend:3000
+      NEXT_PUBLIC_SITE_URL: http://${LUXIS_DEV_HOST:-localhost}:3002
+      IMAGE_EXTRA_HOSTS: picsum.photos,placehold.co
+    depends_on:
+      deps:
+        condition: service_completed_successfully
+
   pgadmin:
     image: dpage/pgadmin4:latest
     profiles: ['tools']
@@ -212,3 +234,5 @@ volumes:
   backend_node_modules:
   frontend_node_modules:
   frontend_next:
+  site_node_modules:
+  site_next:

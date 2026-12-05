@@ -8,7 +8,8 @@ const lan = Object.values(networkInterfaces())
 const host = process.env.LUXIS_DEV_HOST || 'localhost'
 
 const rows = [
-  ['App', `http://${host}:3001`],
+  ['App (admin)', `http://${host}:3001`],
+  ['Site (institucional e catálogo)', `http://${host}:3002`],
   ['API (Swagger)', `http://${host}:3000/api/docs`],
   ['Serviços simulados (imagens e e-mails)', `http://${host}:4010`],
   ['Caixa de e-mails (Mailpit)', `http://${host}:8025`],

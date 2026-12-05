@@ -7,14 +7,16 @@ Com o Docker Desktop aberto, na raiz do projeto:
 ```bash
 npm run dev:setup   # primeira vez: sobe tudo e cria o cenário de teste (~3 min)
 npm run dev:up      # nas próximas vezes (os dados ficam guardados)
+npm run dev:repair  # reinstala o node_modules do container (se um npm ci foi interrompido)
 npm run dev:reset   # apaga os dados e recria o cenário de teste
-npm run dev:logs    # acompanha backend, frontend e serviços simulados
+npm run dev:logs    # acompanha backend, admin, site e serviços simulados
 npm run dev:down    # desliga tudo
 ```
 
 | O quê | Onde |
 | --- | --- |
-| App | http://localhost:3001 |
+| App (admin) | http://localhost:3001 |
+| Site (institucional e catálogo) | http://localhost:3002 |
 | API e Swagger | http://localhost:3000/api/docs |
 | Serviços simulados: imagens enviadas e e-mails (com links clicáveis) | http://localhost:4010 |
 | Caixa de e-mails (Mailpit) | http://localhost:8025 |
