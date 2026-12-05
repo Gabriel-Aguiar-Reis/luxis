@@ -1744,6 +1744,7 @@
     "siteSettings": "Configurações do site",
     "groupRegisters": "Cadastros",
     "groupResellers": "Revendedoras",
+    "customers": "Clientes",
     "groupPeople": "Pessoas",
     "help": "Ajuda",
     "pending": "Pendências"
@@ -2459,6 +2460,11 @@
         "title": "Leads",
         "description": "Pedidos de clientes do site, com filtros e indicadores",
         "keywords": "leads pedidos site clientes whatsapp conversão revendedora atribuição"
+      },
+      "customers": {
+        "title": "Clientes",
+        "description": "Todas as clientes, com e-mail, CPF mascarado e situação",
+        "keywords": "clientes cadastro e-mail cpf situação site origem compras"
       }
     },
     "reseller": {
@@ -3706,6 +3712,9 @@
     "previous": "Anterior",
     "next": "Próxima",
     "pageOf": "Página {page} de {pages}"
+  },
+  "AdminCustomers": {
+    "adminOnly": "Só a administração e a assistente acessam todas as clientes."
   },
   "AdminLeads": {
     "title": "Leads",

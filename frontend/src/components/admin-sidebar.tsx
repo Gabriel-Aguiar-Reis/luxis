@@ -17,6 +17,7 @@ import {
   Store,
   Truck,
   Undo2,
+  UserRound,
   Users
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -194,6 +195,12 @@ export function AdminSidebar({
           icon: Users,
           isActive: pathname.includes('/home/users'),
           signals: signals.users
+        },
+        {
+          title: tSidebar('customers'),
+          url: '/home/customers',
+          icon: UserRound,
+          isActive: pathname.includes('/home/customers')
         }
       ]
     }

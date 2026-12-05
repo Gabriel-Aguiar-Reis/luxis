@@ -57,7 +57,14 @@ export type CustomerRow = Omit<CustomerPageItem, 'totalSpent'> & {
 type CustomersTableProps = {
   isLoading?: boolean
   emptyState?: React.ReactNode
-  onEdit: (customer: Customer) => void
+  onEdit?: (customer: Customer) => void
+  /**
+   * Visão da administração (leitura): sem "nova venda" (venda é da revendedora)
+   * e sem editar (a edição exige a cliente na própria carteira).
+   */
+  readOnly?: boolean
+  /** Chave para lembrar colunas/larguras (padrão: a da revendedora). */
+  storageKey?: string
 }
 
 const INITIAL_PAGE = { page: 1, limit: 50 }
@@ -130,7 +137,9 @@ function CustomerPurchaseHistory({ customerId }: { customerId: string }) {
 export function CustomersTable({
   isLoading,
   emptyState,
-  onEdit
+  onEdit,
+  readOnly = false,
+  storageKey = 'reseller-customers'
 }: CustomersTableProps) {
   const t = useTranslations('CustomersTable')
   const tConfirmation = useTranslations('SaleConfirmation')
@@ -313,15 +322,31 @@ export function CustomersTable({
   const rowActions = (row: CustomerRow): DataTableAction[] => {
     const tel = phoneTelHref(row.phone.value)
     const wa = phoneWhatsappHref(row.phone.value)
+    const saleAction: DataTableAction[] = readOnly
+      ? []
+      : [
+          {
+            id: 'sale',
+            label: t('newSale'),
+            icon: ShoppingBag,
+            primary: true,
+            onSelect: () =>
+              router.push(`/my-space/sales/create?customerId=${row.id}`)
+          }
+        ]
+    const editAction: DataTableAction[] =
+      readOnly || !onEdit
+        ? []
+        : [
+            {
+              id: 'edit',
+              label: t('edit'),
+              icon: Pencil,
+              onSelect: () => onEdit(row)
+            }
+          ]
     return [
-      {
-        id: 'sale',
-        label: t('newSale'),
-        icon: ShoppingBag,
-        primary: true,
-        onSelect: () =>
-          router.push(`/my-space/sales/create?customerId=${row.id}`)
-      },
+      ...saleAction,
       {
         id: 'call',
         label: t('call'),
@@ -336,12 +361,7 @@ export function CustomersTable({
         disabled: !wa,
         onSelect: () => wa && window.open(wa, '_blank', 'noreferrer')
       },
-      {
-        id: 'edit',
-        label: t('edit'),
-        icon: Pencil,
-        onSelect: () => onEdit(row)
-      }
+      ...editAction
     ]
   }
 
@@ -350,7 +370,7 @@ export function CustomersTable({
       data={rows}
       columns={columns}
       getRowId={(row) => row.id}
-      storageKey="reseller-customers"
+      storageKey={storageKey}
       exportFileName={t('exportFileName')}
       isLoading={isLoading || isLoadingPage}
       server={server}
@@ -402,9 +422,11 @@ export function CustomersTable({
             onNext={ctx.next}
             onPrevious={ctx.previous}
             actions={
-              <IconAction label={t('edit')} onClick={() => onEdit(row)}>
-                <Pencil />
-              </IconAction>
+              readOnly || !onEdit ? undefined : (
+                <IconAction label={t('edit')} onClick={() => onEdit(row)}>
+                  <Pencil />
+                </IconAction>
+              )
             }
           />
           <DetailStats

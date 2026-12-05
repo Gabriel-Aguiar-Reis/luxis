@@ -1744,6 +1744,7 @@
     "siteSettings": "Site settings",
     "groupRegisters": "Registrations",
     "groupResellers": "Resellers",
+    "customers": "Customers",
     "groupPeople": "People",
     "help": "Help",
     "pending": "Pending items"
@@ -2454,6 +2455,11 @@
         "title": "Leads",
         "description": "Requests from website customers, with filters and indicators",
         "keywords": "leads requests website customers whatsapp conversion reseller assignment"
+      },
+      "customers": {
+        "title": "Customers",
+        "description": "All customers, with email, masked CPF and status",
+        "keywords": "customers registry email cpf status site origin purchases"
       }
     },
     "reseller": {
@@ -3701,6 +3707,9 @@
     "previous": "Previous",
     "next": "Next",
     "pageOf": "Page {page} of {pages}"
+  },
+  "AdminCustomers": {
+    "adminOnly": "Only the administration and assistants can access all customers."
   },
   "AdminLeads": {
     "title": "Leads",
