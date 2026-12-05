@@ -79,7 +79,7 @@ STATUS: IN_PROGRESS
 | 2.8 | Leads e roteamento | S+O | IN_PROGRESS (2026-12-05) | | |
 | 2.9 | Contas no site | S (+H) | PENDING | | |
 | 2.10 | Painéis internos (leads, configurações, clientes) | S + H | PENDING | | |
-| 2.11 | LGPD documentada (rascunho) | S/H | PENDING | | **H4** |
+| 2.11 | LGPD documentada (rascunho) | S/H | IN_PROGRESS (2026-12-05) | | **H4** |
 | 2.12 | Segurança (revisor independente) e ponta a ponta | O + revisor | PENDING | | |
 | 2.13 | **Portão da Fase 2** + tag `fase-2-pronta` | O | PENDING | | |
 
