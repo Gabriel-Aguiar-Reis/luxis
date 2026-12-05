@@ -1,0 +1,181 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import en from '@/messages/en.json'
+import pt from '@/messages/pt.json'
+import { loadMessages } from '@/lib/i18n/load-messages'
+import { HelpPage } from './help-page'
+
+let role: 'ADMIN' | 'ASSISTANT' | 'RESELLER' = 'ADMIN'
+vi.mock('@/stores/use-auth-store', () => ({
+  useAuthStore: (selector: (state: unknown) => unknown) =>
+    selector({ user: { role } })
+}))
+vi.mock('@/components/onboarding/onboarding-provider', () => ({
+  useOnboarding: () => ({ startOnboarding: vi.fn() })
+}))
+
+async function renderHelp(area: 'admin' | 'reseller') {
+  const messages = await loadMessages('pt')
+  return render(
+    <NextIntlClientProvider locale="pt" messages={messages as never}>
+      <HelpPage area={area} />
+    </NextIntlClientProvider>
+  )
+}
+
+/** Abre um "Como faço…" pelo título e devolve o texto dos passos. */
+function openHowTo(title: string) {
+  const trigger = screen.getByRole('button', { name: title })
+  fireEvent.click(trigger)
+  const panel = document.getElementById(
+    trigger.getAttribute('aria-controls') ?? ''
+  ) as HTMLElement
+  return within(panel)
+    .getAllByRole('listitem')
+    .map((li) => li.textContent)
+    .join(' | ')
+}
+
+beforeEach(() => {
+  role = 'ADMIN'
+})
+
+describe('Ajuda da administradora: Catálogo do site', () => {
+  it('tem o artigo com publicar, ordem, motivos, destaques, celular/computador e fotos', async () => {
+    await renderHelp('admin')
+    expect(screen.getByRole('link', { name: 'Catálogo do site' })).toBeTruthy()
+    const heading = screen.getByRole('heading', { name: 'Catálogo do site' })
+    expect(heading).toBeTruthy()
+    for (const title of [
+      'Modelos ou Catálogo: qual a diferença?',
+      'Como publicar uma peça',
+      'O que faz uma peça aparecer no site',
+      'O que faz uma peça sumir do site',
+      'Como a ordem funciona',
+      'Destaques da página inicial',
+      'Celular e computador',
+      'Onde ficam as fotos'
+    ]) {
+      expect(screen.getByText(title), title).toBeTruthy()
+    }
+    // os motivos que a aba Fora do site usa
+    const reasons = screen.getByText(/A aba Fora do site lista cada peça/)
+    for (const reason of [
+      'Não publicado',
+      'Agendado',
+      'Sem foto',
+      'Sem peça disponível',
+      'Categoria inativa',
+      'Modelo arquivado'
+    ]) {
+      expect(reasons.textContent).toContain(reason)
+    }
+    expect(screen.getByText(/no máximo 4 peças/)).toBeTruthy()
+  })
+
+  it('a busca encontra o artigo', async () => {
+    await renderHelp('admin')
+    fireEvent.change(screen.getByRole('searchbox'), {
+      target: { value: 'fotos' }
+    })
+    expect(screen.getByText('Onde ficam as fotos')).toBeTruthy()
+    expect(screen.queryByText('Como a ordem funciona')).toBeNull()
+  })
+
+  it('"Como faço" cobre ordem, destaques, motivos e preview', async () => {
+    await renderHelp('admin')
+    expect(openHowTo('Mudar a ordem ou os destaques do site')).toMatch(
+      /Antes e Depois.*no máximo 4 destaques/
+    )
+    expect(openHowTo('Descobrir por que uma peça não aparece no site')).toMatch(
+      /Fora do site.*motivo/
+    )
+    expect(
+      openHowTo('Ver como o site fica no celular e no computador')
+    ).toMatch(/Celular ou Computador.*só ilustrativo/)
+  })
+
+  it('FAQ responde por que a peça não aparece, o destaque que sobra e o destino do pedido', async () => {
+    await renderHelp('admin')
+    for (const q of [
+      'Publiquei a peça, mas ela não aparece no site',
+      'Uma peça sumiu do site depois de uma venda',
+      'Tenho um destaque que não aparece na página inicial',
+      'Para quem vai o pedido de uma cliente do site?'
+    ]) {
+      expect(screen.getByRole('button', { name: q }), q).toBeTruthy()
+    }
+  })
+})
+
+describe('Ajuda da Fase 2: leads, clientes e configurações do site', () => {
+  it('Leads: atribuição, distância, conversão e andamento', async () => {
+    await renderHelp('admin')
+    const text = openHowTo('Acompanhar os pedidos de clientes do site (Leads)')
+    expect(text).toMatch(/conversão|viraram venda/)
+    expect(text).toMatch(/Mais próxima, Rodízio ou Administração/)
+    expect(text).toMatch(/distância/)
+    expect(text).toMatch(/Contatado.*Vendi ou Perdi/)
+  })
+
+  it('Clientes: só leitura, CPF protegido e origem', async () => {
+    await renderHelp('admin')
+    const text = openHowTo('Ver as clientes cadastradas')
+    expect(text).toMatch(/só para consulta/)
+    expect(text).toMatch(/CPF/)
+    expect(text).toMatch(/Origem/)
+  })
+
+  it('Configurações do site: WhatsApp, raio e faixa de empate', async () => {
+    await renderHelp('admin')
+    const text = openHowTo('Ajustar as configurações do site')
+    expect(text).toMatch(/WhatsApp/)
+    expect(text).toMatch(/Raio de atendimento/)
+    expect(text).toMatch(/Faixa de empate/)
+  })
+
+  it('Suporte: vê Clientes (só leitura), mas não tem o artigo do Catálogo', async () => {
+    role = 'ASSISTANT'
+    await renderHelp('admin')
+    expect(screen.queryByRole('link', { name: 'Catálogo do site' })).toBeNull()
+    expect(screen.queryByText('Como a ordem funciona')).toBeNull()
+    expect(openHowTo('Ver as clientes cadastradas')).toMatch(/só para consulta/)
+  })
+
+  it('Revendedora: opt-in, localização aproximada pelo CEP e Meus contatos', async () => {
+    role = 'RESELLER'
+    await renderHelp('reseller')
+    expect(screen.queryByRole('link', { name: 'Catálogo do site' })).toBeNull()
+    const optIn = openHowTo('Receber contatos de clientes do site')
+    expect(optIn).toMatch(/Contatos do site/)
+    expect(optIn).toMatch(/localização aproximada.*CEP/)
+    expect(optIn).toMatch(/endereço nunca é mostrado/)
+    const handle = openHowTo('Atender um contato do site')
+    expect(handle).toMatch(/Meus contatos/)
+    expect(handle).toMatch(/carteira/)
+    expect(
+      screen.getByRole('button', {
+        name: 'Ativei o recebimento, mas nenhum contato chegou'
+      })
+    ).toBeTruthy()
+  })
+})
+
+describe('mensagens pt e en', () => {
+  const shape = (value: unknown): unknown =>
+    Array.isArray(value)
+      ? value.map(shape)
+      : value && typeof value === 'object'
+        ? Object.fromEntries(
+            Object.entries(value).map(([k, v]) => [k, shape(v)])
+          )
+        : typeof value
+
+  it.each(['Help', 'Onboarding', 'CatalogPage'] as const)(
+    '%s tem a mesma estrutura nos dois idiomas',
+    (namespace) => {
+      expect(shape(en[namespace])).toEqual(shape(pt[namespace]))
+    }
+  )
+})

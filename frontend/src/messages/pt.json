@@ -1148,6 +1148,14 @@
           "title": "Tudo pronto!",
           "description": "Comece cadastrando o primeiro fornecedor. Se travar, a Ajuda no menu tem o passo a passo.",
           "cta": "Cadastrar fornecedor"
+        },
+        "catalog": {
+          "title": "Catálogo: veja o site antes da cliente",
+          "description": "Aqui você vê o site como a cliente vê, no celular ou no computador. Não é uma cópia de Modelos: Modelos é o cadastro da peça, o Catálogo é o que vai ao ar."
+        },
+        "catalogOrder": {
+          "title": "Ordem, destaques e peças fora do ar",
+          "description": "Arraste as peças para mudar a ordem; a página inicial mostra só 4 destaques. A aba Fora do site diz por que uma peça não aparece e leva direto para resolver."
         }
       }
     },
@@ -1274,7 +1282,8 @@
       "flow": "Como funciona",
       "howTo": "Como faço…",
       "status": "Status",
-      "faq": "Perguntas frequentes"
+      "faq": "Perguntas frequentes",
+      "siteCatalog": "Catálogo do site"
     },
     "flow": {
       "title": "Como funciona",
@@ -1411,6 +1420,59 @@
             "Passe de Pendente para Aprovada e, quando tudo estiver certo, para Devolvida (devolução) ou Finalizada (transferência).",
             "Devolvida: as peças voltam ao estoque central. Finalizada: as peças saem do estoque de uma revendedora e entram no da outra."
           ]
+        },
+        {
+          "title": "Mudar a ordem ou os destaques do site",
+          "steps": [
+            "No menu, abra Catálogo e fique na aba Destaques (página inicial) ou Catálogo (grade completa).",
+            "Arraste a peça para a nova posição, ou use os botões Antes e Depois embaixo dela.",
+            "Para pôr ou tirar dos destaques, toque na estrela. A página inicial mostra no máximo 4 destaques.",
+            "A mudança é salva na hora. Se algo der errado, a ordem volta ao que era e o sistema avisa."
+          ]
+        },
+        {
+          "title": "Descobrir por que uma peça não aparece no site",
+          "steps": [
+            "No menu, abra Catálogo e vá na aba Fora do site.",
+            "Procure a peça: embaixo do nome está o motivo (sem foto, sem peça disponível, categoria inativa, não publicada…).",
+            "Toque em Resolver no catálogo para corrigir, ou em Publicar agora quando só falta publicar."
+          ]
+        },
+        {
+          "title": "Ver como o site fica no celular e no computador",
+          "steps": [
+            "No menu, abra Catálogo.",
+            "Escolha Celular ou Computador no topo da página.",
+            "Toque numa peça para ver a página dela como a cliente vê. O botão Quero esta peça é só ilustrativo."
+          ]
+        },
+        {
+          "title": "Acompanhar os pedidos de clientes do site (Leads)",
+          "steps": [
+            "No menu, abra Leads. Cada pedido de uma cliente do site vira um lead.",
+            "Os indicadores do topo mostram, no período escolhido (30 dias, 90 dias ou tudo): quantos pedidos chegaram, quantos viraram venda, quanto demorou o primeiro contato e quantos caíram na administração.",
+            "Na tabela, veja a peça, a cliente, a revendedora que recebeu e como ela foi escolhida: Mais próxima, Rodízio ou Administração por falta de revendedora. A distância aparece na mesma linha.",
+            "Toque na linha para ver o detalhe. Em Ações você marca o andamento: Contatado e depois Vendi ou Perdi."
+          ]
+        },
+        {
+          "title": "Ver as clientes cadastradas",
+          "steps": [
+            "No menu, abra Clientes. Aqui você vê todas as clientes, das revendedoras e as que criaram conta no site.",
+            "A página é só para consulta: a administração não edita nem vende por aqui. O CPF aparece parcialmente escondido.",
+            "A coluna Origem diz se a cliente tem conta no site."
+          ]
+        },
+        {
+          "title": "Ajustar as configurações do site",
+          "steps": [
+            "No menu, abra Configurações do site.",
+            "Informe o WhatsApp da administração (só números: 55, DDD e número). Pedidos sem revendedora caem nesse número, então use o real.",
+            "Confira o Instagram e o nome comercial.",
+            "Defina o Raio de atendimento (km): só revendedoras até essa distância da cliente recebem o pedido.",
+            "A Faixa de empate (km) divide os pedidos em rodízio entre revendedoras quase à mesma distância. Com 0 o rodízio fica desligado.",
+            "Toque em Salvar alterações."
+          ]
         }
       ],
       "assistant": [
@@ -1456,6 +1518,14 @@
             "No menu, abra Vendas.",
             "Use os filtros para escolher a revendedora e o status Pagamento pendente ou Parcelas em atraso.",
             "A coluna de parcelas mostra quantas já foram pagas."
+          ]
+        },
+        {
+          "title": "Ver as clientes cadastradas",
+          "steps": [
+            "No menu, abra Clientes.",
+            "A página é só para consulta: o suporte vê todas as clientes, mas não edita nem registra venda por aqui.",
+            "A coluna Origem diz se a cliente tem conta no site ou foi cadastrada pela revendedora."
           ]
         }
       ],
@@ -1521,6 +1591,24 @@
             "Logo depois de criar a venda, a tela de confirmação tem o botão Baixar comprovante (PDF).",
             "Depois, em Vendas, abra o menu da venda e toque em Baixar comprovante.",
             "Envie o PDF para a cliente."
+          ]
+        },
+        {
+          "title": "Receber contatos de clientes do site",
+          "steps": [
+            "No menu, abra Configurações e a seção Contatos do site.",
+            "Ligue a chave para receber contatos. Quando uma cliente do site pedir uma peça que você tem no estoque e morar perto de você, ela fala com você pelo WhatsApp.",
+            "Para isso o sistema usa uma localização aproximada tirada do CEP do seu perfil. Se aparecer Sem localização cadastrada, confira o CEP no seu perfil ou peça à administração.",
+            "Seu endereço nunca é mostrado para a cliente nem para o site."
+          ]
+        },
+        {
+          "title": "Atender um contato do site",
+          "steps": [
+            "No menu, abra Meus contatos.",
+            "Em cada contato, toque em WhatsApp ou Ligar para falar com a cliente.",
+            "Marque o andamento: Marcar como contatado e, depois, Vendi ou Perdi.",
+            "Ao contatar ou vender, a cliente entra na sua carteira e aparece em Clientes."
           ]
         }
       ]
@@ -1667,6 +1755,22 @@
         {
           "q": "Uma revendedora diz que se cadastrou e não consegue entrar",
           "a": "O cadastro precisa ser aprovado. Abra Usuárias, aba Aprovações, e aprove como Revendedora."
+        },
+        {
+          "q": "Publiquei a peça, mas ela não aparece no site",
+          "a": "Abra Catálogo, aba Fora do site, e veja o motivo (por exemplo, sem peça em estoque ou categoria inativa). Se está tudo certo, espere até 1 minuto: o site atualiza sozinho nesse intervalo."
+        },
+        {
+          "q": "Uma peça sumiu do site depois de uma venda",
+          "a": "Quando a última peça disponível do modelo é vendida, o site deixa de mostrá-lo. Ela volta sozinha quando entrar um novo lote ou uma devolução."
+        },
+        {
+          "q": "Tenho um destaque que não aparece na página inicial",
+          "a": "A página inicial mostra no máximo 4 destaques. Na aba Destaques do Catálogo, os que sobram ficam numa lista à parte: tire outro destaque ou mude a ordem."
+        },
+        {
+          "q": "Para quem vai o pedido de uma cliente do site?",
+          "a": "Para a revendedora mais próxima que ativou o recebimento, tem a peça no estoque e mora dentro do raio de atendimento. Se não houver nenhuma, o pedido vai para a administração, no WhatsApp das Configurações do site. Veja cada caso em Leads."
         }
       ],
       "assistant": [
@@ -1703,6 +1807,75 @@
         {
           "q": "Esqueci minha senha",
           "a": "Na tela de login, toque em Esqueceu sua senha e informe seu e-mail. A administradora aprova e envia um link para você criar uma nova senha."
+        },
+        {
+          "q": "Ativei o recebimento, mas nenhum contato chegou",
+          "a": "Você só recebe quando a cliente pede uma peça que está no seu estoque e mora dentro do raio de atendimento. Confira se o CEP do seu perfil está certo e se você tem a peça em estoque (peças já vendidas não contam)."
+        }
+      ]
+    },
+    "siteCatalog": {
+      "title": "Catálogo do site",
+      "intro": "A página Catálogo (no menu) mostra o site exatamente como a cliente vai ver, antes de qualquer cliente. Nela você cuida do que aparece, da ordem e dos destaques.",
+      "sections": [
+        {
+          "title": "Modelos ou Catálogo: qual a diferença?",
+          "body": [
+            "Modelos é o cadastro da peça: nome, descrição, preço, categoria e se está ativa. Catálogo é o que o site mostra: se a peça está publicada, se é destaque, a ordem e as fotos.",
+            "O nome, a descrição e o preço que a cliente vê vêm do cadastro em Modelos. Para mudar o preço, edite o modelo em Modelos."
+          ]
+        },
+        {
+          "title": "Como publicar uma peça",
+          "body": [
+            "1. Abra o Catálogo, toque em Editar na peça (ou use o botão Resolver na aba Fora do site).",
+            "2. Adicione ao menos uma foto à galeria. A primeira foto é a principal.",
+            "3. Marque Publicado no catálogo e salve. Sem foto o sistema não deixa publicar.",
+            "O site pode levar até 1 minuto para mostrar a mudança."
+          ]
+        },
+        {
+          "title": "O que faz uma peça aparecer no site",
+          "body": [
+            "Ela precisa estar publicada, com o modelo ativo (não arquivado) e a categoria ativa.",
+            "Precisa ter ao menos uma foto.",
+            "Precisa ter ao menos uma peça em estoque ou com uma revendedora. Peça já vendida não conta."
+          ]
+        },
+        {
+          "title": "O que faz uma peça sumir do site",
+          "body": [
+            "A aba Fora do site lista cada peça que a cliente não vê e diz o motivo: Não publicado, Agendado (a data de publicação ainda não chegou), Sem foto, Sem peça disponível (a última peça foi vendida), Categoria inativa ou Modelo arquivado.",
+            "Cada linha tem um botão para resolver: Resolver no catálogo abre a edição, e Publicar agora aparece quando só falta publicar."
+          ]
+        },
+        {
+          "title": "Como a ordem funciona",
+          "body": [
+            "Os destaques vêm sempre primeiro. Dentro de cada grupo (destaques e demais peças) vale a ordem que você definiu. Se duas peças estiverem empatadas, a publicada mais recentemente vem antes.",
+            "Para mudar a ordem, arraste a peça ou use os botões Antes e Depois (os botões funcionam também pelo teclado). A mudança é salva na hora e o preview já mostra o resultado."
+          ]
+        },
+        {
+          "title": "Destaques da página inicial",
+          "body": [
+            "A faixa de destaques da página inicial mostra no máximo 4 peças. Se houver mais destaques, os que sobram aparecem só no catálogo, e a aba Destaques avisa quantos ficaram de fora.",
+            "Use a estrela para pôr ou tirar uma peça dos destaques. Só entram na faixa as peças que também aparecem no site."
+          ]
+        },
+        {
+          "title": "Celular e computador",
+          "body": [
+            "No topo da aba escolha Celular ou Computador para ver o site na largura de cada aparelho (no celular a grade tem 2 colunas, no computador 4).",
+            "Desligue Controles de edição para ver a página limpa, como a cliente. O preview é uma boa aproximação do site: pode haver pequenas diferenças de fonte e espaçamento."
+          ]
+        },
+        {
+          "title": "Onde ficam as fotos",
+          "body": [
+            "As fotos são enviadas na edição do catálogo (galeria, até 10 por peça) e ficam guardadas num serviço de imagens online, não no seu computador nem no celular.",
+            "Para trocar a foto principal, mude a ordem na galeria: a primeira é a que aparece nos cartões."
+          ]
         }
       ]
     }
@@ -3671,17 +3844,15 @@
   },
   "CatalogPage": {
     "title": "Catálogo",
-    "description": "Controle quais modelos aparecem no site, o destaque, a ordem e as fotos.",
+    "description": "Veja o site como a cliente vê e arrume a ordem, os destaques e o que está faltando.",
     "adminOnly": "Só a administradora gerencia o catálogo do site.",
     "kpi": {
-      "published": "Publicados",
-      "publishedSub": "Visíveis no site agora",
-      "unpublished": "Não publicados",
-      "unpublishedSub": "Rascunhos e agendados",
-      "problems": "Com problema",
-      "problemsSub": "Publicados sem foto ou sem peça",
+      "live": "No site",
+      "liveSub": "A cliente vê agora",
+      "hidden": "Fora do site",
+      "hiddenSub": "Veja o motivo de cada uma",
       "featured": "Em destaque",
-      "featuredSub": "Na vitrine da página inicial"
+      "featuredSub": "{shown} de {limit} lugares na página inicial"
     },
     "name": "Modelo",
     "category": "Categoria",
@@ -3690,7 +3861,19 @@
     "available": "Peças disponíveis",
     "availableCount": "{count, plural, one {1 disponível} other {# disponíveis}}",
     "publication": "Publicação",
-    "featured": "Destaque",
+    "featured": {
+      "title": "Destaques da página inicial",
+      "intro": "É a faixa que a cliente vê logo na página inicial do site. Cabem {limit} peças, na ordem mostrada. Arraste ou use os botões para mudar a ordem.",
+      "fits": "{shown} de {limit} lugares ocupados",
+      "overflow": "{count, plural, one {# destaque a mais não cabe} other {# destaques a mais não cabem}} na página inicial (limite de {limit}). Ele só aparece se você tirar ou mover outro destaque.",
+      "frameLabel": "Prévia da página inicial do site",
+      "overflowTitle": "Em destaque, mas sem lugar na página inicial",
+      "overflowHint": "Estas peças aparecem em primeiro lugar no catálogo, mas não na faixa da página inicial.",
+      "addLabel": "Pôr outra peça em destaque",
+      "addPlaceholder": "Escolha a peça",
+      "addNone": "Todas as peças do site já estão em destaque",
+      "addButton": "Pôr em destaque"
+    },
     "featuredYes": "Em destaque",
     "featuredNo": "Não",
     "order": "Ordem",
@@ -3714,7 +3897,128 @@
     "edit": "Editar no catálogo",
     "viewOnSite": "Ver no site",
     "viewOnSiteNamed": "Ver {name} no site (abre em nova aba)",
-    "noPhoto": "Sem foto"
+    "noPhoto": "Sem foto",
+    "loading": "Carregando o catálogo...",
+    "tabsLabel": "Modos de visualização do site",
+    "tabs": {
+      "featured": "Destaques",
+      "catalog": "Catálogo",
+      "piece": "Peça",
+      "hidden": "Fora do site ({count})",
+      "list": "Lista"
+    },
+    "device": {
+      "label": "Aparelho",
+      "mobile": "Celular",
+      "desktop": "Computador"
+    },
+    "controls": {
+      "label": "Controles de edição"
+    },
+    "card": {
+      "open": "Ver {name} como a cliente vê",
+      "controls": "Controles de {name}",
+      "before": "Mover {name} para antes",
+      "after": "Mover {name} para depois",
+      "beforeShort": "Antes",
+      "afterShort": "Depois",
+      "feature": "Pôr {name} em destaque",
+      "unfeature": "Tirar destaque de {name}",
+      "featureShort": "Pôr em destaque",
+      "unfeatureShort": "Tirar destaque",
+      "edit": "Editar {name} no catálogo",
+      "editShort": "Editar"
+    },
+    "catalog": {
+      "title": "Catálogo do site",
+      "intro": "A página /catalogo como a cliente vê, na mesma ordem: destaques primeiro, depois a ordem manual e as publicações mais recentes.",
+      "frameLabel": "Prévia da página de catálogo do site",
+      "hint": "Os destaques ficam sempre antes das demais peças; para mudar uma peça de grupo, use a estrela."
+    },
+    "piece": {
+      "title": "Página da peça",
+      "intro": "Escolha uma peça para ver a página que a cliente abre ao tocar nela.",
+      "pick": "Peça",
+      "pickPlaceholder": "Escolha uma peça",
+      "groupVisible": "Aparecem no site",
+      "groupHidden": "Fora do site",
+      "empty": "Escolha uma peça acima, ou toque em uma peça nas outras abas.",
+      "hiddenWarning": "Esta peça não aparece no site agora: {reasons}.",
+      "edit": "Editar no catálogo",
+      "frameLabel": "Prévia da página da peça",
+      "galleryLabel": "Fotos da peça",
+      "photo": "Ver a foto {n}",
+      "wantNote": "Os botões são só ilustrativos aqui: não enviam nenhum pedido."
+    },
+    "hidden": {
+      "title": "Fora do site",
+      "intro": "Peças cadastradas que a cliente não vê, e o que falta para cada uma aparecer.",
+      "empty": "Todas as peças cadastradas aparecem no site.",
+      "reasonsLabel": "Motivos de {name} não aparecer",
+      "edit": "Resolver no catálogo",
+      "editNamed": "Resolver {name} no catálogo",
+      "publishNow": "Publicar agora",
+      "publishNamed": "Publicar {name} agora",
+      "reasons": {
+        "archived": "Modelo arquivado",
+        "draft": "Não publicado",
+        "scheduled": "Agendado para {date}",
+        "categoryInactive": "Categoria inativa",
+        "noPhoto": "Sem foto",
+        "noStock": "Sem peça disponível"
+      },
+      "hints": {
+        "archived": "Volte o modelo para ativo na página Modelos.",
+        "draft": "Publique quando a peça estiver pronta.",
+        "scheduled": "Aparece sozinha na data marcada, ou publique agora.",
+        "categoryInactive": "Ative a categoria na página Modelos.",
+        "noPhoto": "Adicione ao menos uma foto à galeria.",
+        "noStock": "Precisa de ao menos uma peça em estoque ou com uma revendedora."
+      },
+      "showMore": "Mostrar mais ({count} restantes)"
+    },
+    "toast": {
+      "orderSaved": "Ordem atualizada.",
+      "orderError": "Não foi possível salvar a ordem. Voltamos como estava.",
+      "featuredOn": "{name} entrou nos destaques.",
+      "featuredOff": "{name} saiu dos destaques.",
+      "featuredError": "Não foi possível mudar o destaque. Voltamos como estava.",
+      "published": "{name} foi publicada.",
+      "publishError": "Não foi possível publicar. Nada foi alterado."
+    },
+    "site": {
+      "address": "preciosas.com.br",
+      "brand": "Preciosas Semijoias",
+      "navHome": "Início",
+      "navCatalog": "Catálogo",
+      "navAbout": "Sobre",
+      "featuredTitle": "Destaques do catálogo",
+      "featuredListLabel": "Peças em destaque",
+      "featuredAll": "Ver todo o catálogo",
+      "featuredEmpty": "Os destaques aparecem aqui assim que forem publicados. Enquanto isso, veja as novidades no Instagram.",
+      "catalogTitle": "Catálogo",
+      "catalogLead": "Escolha sua próxima semijoia. Toque em uma peça para ver as fotos e os detalhes.",
+      "searchLabel": "Buscar peça",
+      "searchPlaceholder": "Buscar por nome ou descrição",
+      "categoriesLabel": "Categorias",
+      "allCategories": "Todas",
+      "clearFilters": "Limpar filtros",
+      "listLabel": "Peças do catálogo",
+      "resultCount": "{count, plural, =0 {Nenhuma peça} one {# peça} other {# peças}}",
+      "emptyTitle": "Nenhuma peça encontrada",
+      "emptyText": "Tente outra busca ou outra categoria. Você também pode ver as novidades no Instagram.",
+      "paginationLabel": "Paginação do catálogo",
+      "previousPage": "Página anterior",
+      "nextPage": "Próxima página",
+      "pageOf": "Página {page} de {total}",
+      "backToCatalog": "Voltar ao catálogo",
+      "category": "Categoria",
+      "available": "Disponível",
+      "descriptionTitle": "Sobre a peça",
+      "noImage": "Sem foto",
+      "want": "Quero esta peça",
+      "talkDirect": "Falar direto com a loja"
+    }
   },
   "LeadsOptIn": {
     "title": "Receber contatos de clientes do site",

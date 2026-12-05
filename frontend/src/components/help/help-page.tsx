@@ -27,6 +27,12 @@ type HowTo = { title: string; steps: string[] }
 type StatusItem = { name: string; meaning: string }
 type StatusGroup = { id: string; title: string; items: StatusItem[] }
 type Faq = { q: string; a: string }
+type SiteCatalogSection = { title: string; body: string[] }
+type SiteCatalog = {
+  title: string
+  intro: string
+  sections: SiteCatalogSection[]
+}
 
 type HelpPageProps = {
   area: 'admin' | 'reseller'
@@ -105,6 +111,9 @@ export function HelpPage({ area }: HelpPageProps) {
   const howTo = t.raw(`howTo.${profile}`) as HowTo[]
   const statusGroups = t.raw('status.groups') as StatusGroup[]
   const faq = t.raw(`faq.${profile}`) as Faq[]
+  // Artigo "Catálogo do site": só a administradora gerencia o catálogo.
+  const siteCatalog =
+    profile === 'admin' ? (t.raw('siteCatalog') as SiteCatalog) : null
 
   const subtitleKey = {
     admin: 'subtitleAdmin',
@@ -124,7 +133,8 @@ export function HelpPage({ area }: HelpPageProps) {
           group,
           items: group.items
         })),
-        faq: faq.map((item, index) => ({ item, index }))
+        faq: faq.map((item, index) => ({ item, index })),
+        siteCatalog: siteCatalog?.sections ?? []
       }
     }
     const matches = (...parts: string[]) =>
@@ -146,20 +156,27 @@ export function HelpPage({ area }: HelpPageProps) {
         .filter(({ items }) => items.length > 0),
       faq: faq
         .map((item, index) => ({ item, index }))
-        .filter(({ item }) => matches(item.q, item.a))
+        .filter(({ item }) => matches(item.q, item.a)),
+      siteCatalog: (siteCatalog?.sections ?? []).filter((section) =>
+        matches(siteCatalog?.title ?? '', section.title, ...section.body)
+      )
     }
-  }, [searching, q, flow, howTo, statusGroups, faq])
+  }, [searching, q, flow, howTo, statusGroups, faq, siteCatalog])
 
   const nothingFound =
     searching &&
     filtered.flow.length === 0 &&
     filtered.howTo.length === 0 &&
     filtered.statusGroups.length === 0 &&
+    filtered.siteCatalog.length === 0 &&
     filtered.faq.length === 0
 
   const navItems = [
     { id: 'how-it-works', label: t('nav.flow') },
     { id: 'how-to', label: t('nav.howTo') },
+    ...(siteCatalog
+      ? [{ id: 'site-catalog', label: t('nav.siteCatalog') }]
+      : []),
     { id: 'statuses', label: t('nav.status') },
     { id: 'faq', label: t('nav.faq') }
   ]
@@ -314,6 +331,35 @@ export function HelpPage({ area }: HelpPageProps) {
                 </AccordionItem>
               ))}
             </Accordion>
+          </section>
+        )}
+
+        {siteCatalog && filtered.siteCatalog.length > 0 && (
+          <section className="space-y-3">
+            <SectionTitle
+              id="site-catalog"
+              title={siteCatalog.title}
+              intro={siteCatalog.intro}
+            />
+            <div className="space-y-3">
+              {filtered.siteCatalog.map((section) => (
+                <Card key={section.title}>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-base">{section.title}</CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-2">
+                    {section.body.map((paragraph) => (
+                      <p
+                        key={paragraph}
+                        className="text-muted-foreground text-sm leading-relaxed"
+                      >
+                        {paragraph}
+                      </p>
+                    ))}
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           </section>
         )}
 
