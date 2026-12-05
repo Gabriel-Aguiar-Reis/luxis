@@ -47,7 +47,8 @@ vi.mock('next-intl', () => ({
       Sales: { title: 'Minhas Vendas' },
       Returns: { title: 'Devoluções' },
       Transfers: { title: 'Trocas' },
-      Shipments: { title: 'Romaneios' }
+      Shipments: { title: 'Romaneios' },
+      MyLeads: { title: 'Meus contatos' }
     }
 
     return messages[namespace]?.[key] ?? key
@@ -110,6 +111,12 @@ describe('ResellerSidebar', () => {
       'salesToConfirm'
     ])
     expect(link).toHaveTextContent('2')
+  })
+
+  it('tem a entrada "Meus contatos" apontando para a página de leads', () => {
+    renderSidebar()
+    const link = screen.getByRole('link', { name: 'Meus contatos' })
+    expect(link.getAttribute('href')).toBe('/my-space/leads')
   })
 
   it('redimensiona pelo teclado e volta ao padrão com duplo clique', () => {

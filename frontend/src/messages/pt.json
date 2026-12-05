@@ -1724,13 +1724,21 @@
       "instagramUrl": "Instagram",
       "instagramUrlHint": "Endereço completo do perfil, começando com https://instagram.com/.",
       "businessName": "Nome comercial",
-      "businessNameHint": "Use entre 2 e 80 caracteres."
+      "businessNameHint": "Use entre 2 e 80 caracteres.",
+      "radiusKm": "Raio de atendimento (km)",
+      "radiusKmHint": "Só revendedoras a até essa distância da cliente recebem o pedido. De 1 a 500.",
+      "tieBandKm": "Faixa de empate (km)",
+      "tieBandKmHint": "Revendedoras com diferença de distância dentro desta faixa dividem os pedidos em rodízio. De 0 a 50; 0 desliga o rodízio."
     },
     "errors": {
       "adminWhatsapp": "WhatsApp inválido. Use só dígitos: 55 + DDD + número (12 a 13 dígitos).",
       "instagramUrl": "Use um endereço https do instagram.com.",
-      "businessName": "O nome deve ter entre 2 e 80 caracteres."
-    }
+      "businessName": "O nome deve ter entre 2 e 80 caracteres.",
+      "radiusKm": "O raio deve ser um número inteiro de 1 a 500.",
+      "tieBandKm": "A faixa deve ser um número inteiro de 0 a 50."
+    },
+    "leadsTitle": "Leads",
+    "placeholderWarning": "Este número é provisório: os pedidos sem revendedora cairão nele. Informe o WhatsApp real da administração."
   },
   "AdminSidebar": {
     "siteSettings": "Configurações do site",
@@ -2446,6 +2454,11 @@
         "title": "Prévia do comprovante",
         "description": "Visualize o PDF do comprovante",
         "keywords": "comprovante pdf recibo prévia"
+      },
+      "leads": {
+        "title": "Leads",
+        "description": "Pedidos de clientes do site, com filtros e indicadores",
+        "keywords": "leads pedidos site clientes whatsapp conversão revendedora atribuição"
       }
     },
     "reseller": {
@@ -2512,6 +2525,11 @@
         "title": "Prévia do comprovante",
         "description": "Visualize o PDF do comprovante",
         "keywords": "comprovante pdf recibo prévia"
+      },
+      "leads": {
+        "title": "Meus contatos",
+        "description": "Clientes do site que pediram uma peça e foram encaminhados a você",
+        "keywords": "contatos leads clientes site whatsapp ligar pedido vendi perdi"
       }
     }
   },
@@ -2997,7 +3015,21 @@
     "newSale": "Nova venda",
     "call": "Ligar",
     "whatsapp": "WhatsApp",
-    "edit": "Editar"
+    "edit": "Editar",
+    "email": "E-mail",
+    "cpf": "CPF",
+    "status": "Situação",
+    "origin": "Origem",
+    "statuses": {
+      "LEGACY": "Antiga",
+      "PENDING_PROFILE": "Perfil pendente",
+      "ACTIVE": "Ativa",
+      "DELETED": "Removida"
+    },
+    "origins": {
+      "site": "Com conta no site",
+      "manual": "Sem conta no site"
+    }
   },
   "CategoriesDialog": {
     "title": "Categorias",
@@ -3636,5 +3668,95 @@
     "enabledToast": "Você vai receber contatos de clientes do site",
     "disabledToast": "Você não vai mais receber contatos de clientes do site",
     "saveError": "Não foi possível salvar. Tente novamente."
+  },
+  "Leads": {
+    "statuses": {
+      "NEW": "Novo",
+      "CONTACTED": "Contatado",
+      "SOLD": "Vendido",
+      "LOST": "Perdido",
+      "EXPIRED": "Expirado"
+    },
+    "toast": {
+      "updated": "Status atualizado.",
+      "portfolio": "Status atualizado. A cliente entrou na sua carteira.",
+      "error": "Não foi possível atualizar o status. Nada foi alterado.",
+      "conflict": "Esse contato já mudou de status. Atualizamos a lista."
+    }
+  },
+  "MyLeads": {
+    "title": "Meus contatos",
+    "whatsapp": "WhatsApp",
+    "call": "Ligar",
+    "noPhone": "Sem telefone",
+    "actions": {
+      "CONTACTED": "Marcar como contatado",
+      "SOLD": "Vendi",
+      "LOST": "Perdi"
+    },
+    "filterLabel": "Filtrar por status",
+    "filterAll": "Todos",
+    "emptyTitle": "Nenhum contato ainda.",
+    "empty": "Ative o recebimento em Configurações > Contatos do site.",
+    "goToSettings": "Abrir configurações",
+    "emptyFilter": "Nenhum contato com esse status nesta página.",
+    "errorTitle": "Não foi possível carregar seus contatos",
+    "errorDescription": "Verifique a conexão e tente de novo.",
+    "pagination": "Paginação",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "pageOf": "Página {page} de {pages}"
+  },
+  "AdminLeads": {
+    "title": "Leads",
+    "adminOnly": "Só a administradora acessa os leads do site.",
+    "overline": "Lead",
+    "administration": "Administração",
+    "code": "Código",
+    "date": "Data",
+    "piece": "Peça",
+    "customer": "Cliente",
+    "name": "Nome",
+    "cpf": "CPF",
+    "email": "E-mail",
+    "reseller": "Revendedora",
+    "assignment": "Atribuição",
+    "assignedTo": {
+      "RESELLER": "Revendedora",
+      "ADMIN": "Administração"
+    },
+    "status": "Status",
+    "request": "Pedido",
+    "contactedAt": "Contatado em",
+    "waOpenedAt": "WhatsApp aberto em",
+    "search": "Use os filtros para refinar",
+    "empty": "Nenhum lead encontrado com esses filtros.",
+    "exportFileName": "leads",
+    "period": {
+      "label": "Período dos indicadores",
+      "30": "30 dias",
+      "90": "90 dias",
+      "all": "Tudo"
+    },
+    "kpi": {
+      "total": {
+        "hint": "Leads",
+        "info": "Pedidos de clientes do site no período.",
+        "sub": "{count, plural, one {# vendido} other {# vendidos}}"
+      },
+      "conversion": "Conversão",
+      "conversionInfo": "Leads vendidos divididos pelos leads recebidos.",
+      "firstContact": "Tempo até o contato",
+      "firstContactInfo": "Média entre o pedido e a primeira marcação como contatado.",
+      "admin": {
+        "hint": "Na administração",
+        "info": "Parcela dos leads que caiu na administração por falta de revendedora.",
+        "sub": "{count, plural, one {# lead} other {# leads}}"
+      },
+      "byReseller": "Por revendedora",
+      "byResellerSub": "Toque para ver",
+      "byResellerEmpty": "Nenhuma revendedora recebeu leads no período.",
+      "received": "Recebidos"
+    }
   }
 }

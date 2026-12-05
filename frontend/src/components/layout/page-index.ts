@@ -5,6 +5,7 @@ import {
   CircleHelp,
   Cog,
   FileBox,
+  Inbox,
   Package,
   PackageOpen,
   PackagePlus,
@@ -90,6 +91,7 @@ export const PAGE_INDEX: Record<PageArea, PageEntry[]> = {
       group: 'operations',
       createHref: '/home/transfers?new=1'
     },
+    { id: 'leads', href: '/home/leads', icon: Inbox, group: 'operations' },
     { id: 'users', href: '/home/users', icon: Users, group: 'people' },
     { id: 'help', href: '/home/help', icon: CircleHelp, group: 'support' },
     { id: 'settings', href: '/home/settings', icon: Cog, group: 'support' },
@@ -120,6 +122,12 @@ export const PAGE_INDEX: Record<PageArea, PageEntry[]> = {
       icon: UserRound,
       group: 'people',
       createHref: '/my-space/customers?new=1'
+    },
+    {
+      id: 'leads',
+      href: '/my-space/leads',
+      icon: Inbox,
+      group: 'people'
     },
     {
       id: 'sales',

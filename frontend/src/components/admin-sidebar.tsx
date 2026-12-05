@@ -9,6 +9,7 @@ import {
   Cog,
   FileBox,
   Globe,
+  Inbox,
   LogOut,
   PackageOpen,
   ShoppingBag,
@@ -77,6 +78,7 @@ export function AdminSidebar({
   const tReturns = useTranslations('Admin-Returns')
   const tTransfers = useTranslations('Admin-Transfers')
   const tModels = useTranslations('Admin-Models')
+  const tLeads = useTranslations('AdminLeads')
 
   const tResize = useTranslations('SidebarResize')
   const { logout } = useAuthStore()
@@ -92,6 +94,17 @@ export function AdminSidebar({
     toast.success(t('LogoutSuccess'))
     router.push('/admin-login')
   }
+
+  const leadsItem: NavItem[] = isAdmin
+    ? [
+        {
+          title: tLeads('title'),
+          url: '/home/leads',
+          icon: Inbox,
+          isActive: pathname.includes('/home/leads')
+        }
+      ]
+    : []
 
   const groups: NavGroup[] = [
     {
@@ -167,7 +180,8 @@ export function AdminSidebar({
           icon: ArrowLeftRight,
           isActive: pathname.includes('/home/transfers'),
           signals: signals.transfers
-        }
+        },
+        ...leadsItem
       ]
     },
     {

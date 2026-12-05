@@ -1,0 +1,137 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import { Building2, Inbox, Percent, Timer, Users } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import type { LeadKpiSummaryDto, LeadsByResellerDto } from '@/api/model'
+import { KpiStat } from '@/components/kpi/kpi'
+import { KpiStrip } from '@/components/kpi/kpi-strip'
+import { useLeadKpiSummary, useLeadsByReseller } from '@/hooks/use-leads'
+import { formatDuration } from '@/lib/leads'
+import { useFormatters } from '@/lib/use-formatters'
+
+export type LeadPeriod = '30' | '90' | 'all'
+
+/** Lista (um cartão por revendedora) com recebidos, conversão, tempo e vendas. */
+export function LeadsByResellerList({ rows }: { rows: LeadsByResellerDto[] }) {
+  const t = useTranslations('AdminLeads.kpi')
+  const f = useFormatters()
+
+  if (rows.length === 0) {
+    return (
+      <p className="text-muted-foreground py-4 text-center text-sm">
+        {t('byResellerEmpty')}
+      </p>
+    )
+  }
+  return (
+    <ul className="flex max-h-80 flex-col gap-2 overflow-y-auto">
+      {rows.map((row) => (
+        <li
+          key={row.resellerId}
+          className="grid grid-cols-2 gap-x-3 gap-y-1 rounded-md border p-2 text-sm"
+        >
+          <span className="col-span-2 truncate font-medium">
+            {row.resellerName}
+          </span>
+          <span className="text-muted-foreground">{t('received')}</span>
+          <span className="text-right tabular">
+            {f.number(row.receivedLeads)}
+          </span>
+          <span className="text-muted-foreground">{t('conversion')}</span>
+          <span className="text-right tabular">
+            {f.number(row.conversionPercent)}%
+          </span>
+          <span className="text-muted-foreground">{t('firstContact')}</span>
+          <span className="text-right tabular">
+            {formatDuration(row.avgFirstContactSeconds)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+type LeadKpiViewProps = {
+  summary?: LeadKpiSummaryDto
+  byReseller?: LeadsByResellerDto[]
+  isLoading: boolean
+}
+
+/** Cartões de KPI dos leads (puro, sem rede). */
+export function LeadKpiView({
+  summary,
+  byReseller,
+  isLoading
+}: LeadKpiViewProps) {
+  const t = useTranslations('AdminLeads.kpi')
+  const f = useFormatters()
+
+  return (
+    <KpiStrip id="leads">
+      <KpiStat
+        icon={Inbox}
+        hint={t('total.hint')}
+        info={t('total.info')}
+        value={f.number(summary?.totalLeads ?? 0)}
+        sub={t('total.sub', { count: summary?.soldLeads ?? 0 })}
+        isLoading={isLoading}
+      />
+      <KpiStat
+        icon={Percent}
+        hint={t('conversion')}
+        info={t('conversionInfo')}
+        value={`${f.number(summary?.conversionPercent ?? 0)}%`}
+        isLoading={isLoading}
+      />
+      <KpiStat
+        icon={Timer}
+        hint={t('firstContact')}
+        info={t('firstContactInfo')}
+        value={formatDuration(summary?.avgFirstContactSeconds)}
+        isLoading={isLoading}
+      />
+      <KpiStat
+        icon={Building2}
+        hint={t('admin.hint')}
+        info={t('admin.info')}
+        value={`${f.number(summary?.adminPercent ?? 0)}%`}
+        sub={t('admin.sub', { count: summary?.adminLeads ?? 0 })}
+        isLoading={isLoading}
+      />
+      <KpiStat
+        icon={Users}
+        hint={t('byReseller')}
+        value={f.number(byReseller?.length ?? 0)}
+        sub={t('byResellerSub')}
+        detailsLabel={t('byReseller')}
+        details={<LeadsByResellerList rows={byReseller ?? []} />}
+        isLoading={isLoading}
+      />
+    </KpiStrip>
+  )
+}
+
+/** Início do período (ISO) ou undefined para "tudo". */
+function periodStart(period: LeadPeriod, now: Date) {
+  if (period === 'all') return undefined
+  return new Date(now.getTime() - Number(period) * 86_400_000).toISOString()
+}
+
+export function LeadKpis({ period }: { period: LeadPeriod }) {
+  const [now] = useState(() => new Date())
+  const params = useMemo(() => {
+    const start = periodStart(period, now)
+    return start ? { start } : {}
+  }, [period, now])
+  const summary = useLeadKpiSummary(params)
+  const byReseller = useLeadsByReseller(params)
+
+  return (
+    <LeadKpiView
+      summary={summary.data}
+      byReseller={byReseller.data}
+      isLoading={summary.isLoading || byReseller.isLoading}
+    />
+  )
+}
