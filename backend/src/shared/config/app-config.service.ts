@@ -1,5 +1,9 @@
 import { BadRequestException, Injectable } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
+import {
+  buildPostgresConnection,
+  PostgresConnection
+} from '@/shared/config/postgres-connection'
 
 type NodeEnv = 'development' | 'test' | 'production' | 'spec'
 type LogLevel = 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace'
@@ -217,5 +221,55 @@ export class AppConfigService {
 
   getAwsRegion(): string {
     return this.config.get<string>('AWS_REGION') || 'us-east-2'
+  }
+
+  /** Conexão Postgres de produção: DATABASE_URL, ou DB_* + SSL (ver postgres-connection.ts). */
+  getPostgresConnection(): PostgresConnection {
+    const env: Record<string, string | undefined> = {}
+    for (const nome of [
+      'DATABASE_URL',
+      'DB_HOST',
+      'DB_PORT',
+      'DB_NAME',
+      'DB_USER',
+      'DB_PASSWORD',
+      'DB_SSL',
+      'DB_SSL_CA_PATH',
+      'DB_SSL_REJECT_UNAUTHORIZED'
+    ]) {
+      const valor = this.config.get(nome)
+      env[nome] = valor === undefined ? undefined : String(valor)
+    }
+    return buildPostgresConnection(env)
+  }
+
+  // Cognito (opcionais por ora; a Fase 2 exige onde precisar)
+  getCognitoUserPoolId(): string | undefined {
+    return this.config.get<string>('COGNITO_USER_POOL_ID') || undefined
+  }
+
+  getCognitoIssuer(): string | undefined {
+    return this.config.get<string>('COGNITO_ISSUER') || undefined
+  }
+
+  getCognitoBackendClientId(): string | undefined {
+    return this.config.get<string>('COGNITO_BACKEND_CLIENT_ID') || undefined
+  }
+
+  getCognitoBackendClientSecret(): string | undefined {
+    return this.config.get<string>('COGNITO_BACKEND_CLIENT_SECRET') || undefined
+  }
+
+  // Cofre de CPF (opcionais por ora)
+  getCpfKmsKeyId(): string | undefined {
+    return this.config.get<string>('CPF_KMS_KEY_ID') || undefined
+  }
+
+  getCpfHashKey(): string | undefined {
+    return this.config.get<string>('CPF_HASH_KEY') || undefined
+  }
+
+  getCpfVaultKey(): string | undefined {
+    return this.config.get<string>('CPF_VAULT_KEY') || undefined
   }
 }

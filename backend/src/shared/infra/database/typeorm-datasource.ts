@@ -24,6 +24,7 @@ import { PasswordResetRequestTypeOrmEntity } from '@/shared/infra/persistence/ty
 import { CustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer/customer.typeorm.entity'
 import { CustomerPortfolioTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer-portfolio/customer-portfolio.typeorm.entity'
 import { CustomerPortfolioCustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer-portfolio/customer-portfolio-customer.typeorm.entity'
+import { buildPostgresConnection } from '@/shared/config/postgres-connection'
 import { migrations } from '@/shared/infra/database/migrations'
 dotenv.config({ path: '.env.development' })
 
@@ -86,10 +87,8 @@ switch (appConfigService.getNodeEnv()) {
   case 'production':
     AppDataSource = new DataSource({
       type: 'postgres',
-      url: process.env.DATABASE_URL,
-      ssl: {
-        rejectUnauthorized: false
-      },
+      // DATABASE_URL ou DB_* + SSL (a tarefa avulsa de migração do ECS usa DB_*)
+      ...buildPostgresConnection(process.env),
       migrationsRun: true,
       ...commonConfig
     })
