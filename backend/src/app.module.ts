@@ -48,6 +48,8 @@ import { SiteSettingsCaslRule } from '@/shared/infra/auth/casl/rules/site-settin
 import { CustomerAuthModule } from '@/modules/customer-auth/customer-auth.module'
 import { LOG_REDACT } from '@/shared/infra/logging/redact.config'
 import { CatalogModule } from '@/modules/catalog/catalog.module'
+import { LeadModule } from '@/modules/lead/lead.module'
+import { LeadCaslRule } from '@/shared/infra/auth/casl/rules/lead.rules'
 import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.filter'
 
 @Module({
@@ -112,7 +114,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     forwardRef(() => ResellerKpiModule),
     forwardRef(() => SiteSettingsModule),
     CatalogModule,
-    CustomerAuthModule
+    CustomerAuthModule,
+    forwardRef(() => LeadModule)
   ],
   controllers: [AppController],
   providers: [
@@ -135,6 +138,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     ResellerKpiCaslRule,
     PasswordResetRequestCaslRule,
     SiteSettingsCaslRule,
+    LeadCaslRule,
     {
       provide: 'CASL_RULE_BUILDERS',
       useFactory: (
@@ -153,7 +157,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         adminKpiCaslRule: AdminKpiCaslRule,
         resellerKpiCaslRule: ResellerKpiCaslRule,
         passwordResetRequestRule: PasswordResetRequestCaslRule,
-        siteSettingsRule: SiteSettingsCaslRule
+        siteSettingsRule: SiteSettingsCaslRule,
+        leadRule: LeadCaslRule
       ): CaslRuleBuilder[] => [
         saleRule,
         userRule,
@@ -170,7 +175,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         adminKpiCaslRule,
         resellerKpiCaslRule,
         passwordResetRequestRule,
-        siteSettingsRule
+        siteSettingsRule,
+        leadRule
       ],
       inject: [
         SaleCaslRule,
@@ -188,7 +194,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         AdminKpiCaslRule,
         ResellerKpiCaslRule,
         PasswordResetRequestCaslRule,
-        SiteSettingsCaslRule
+        SiteSettingsCaslRule,
+        LeadCaslRule
       ]
     },
     {
