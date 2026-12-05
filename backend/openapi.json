@@ -3147,6 +3147,109 @@
         ]
       }
     },
+    "/users/me/leads-opt-in": {
+      "patch": {
+        "description": "Turning it on without coordinates is allowed, but the response carries hasLocation=false: a reseller without coordinates does not receive leads until the postal code is geocoded or an admin adjusts the location.",
+        "operationId": "updateMyLeadsOptIn",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLeadsOptInDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Opt-in updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadsOptInResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Only resellers"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Turn on/off receiving customer contacts from the site (own user, RESELLER only)",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/users/{id}/location": {
+      "patch": {
+        "operationId": "updateResellerLocation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Reseller user ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateResellerLocationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Location updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid coordinates or not a reseller"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "User not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Adjust a reseller location (admin only)",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
     "/users/{id}": {
       "get": {
         "operationId": "getOneUser",
@@ -11173,6 +11276,26 @@
               "PENDING"
             ],
             "example": "ACTIVE"
+          },
+          "leadsOptIn": {
+            "type": "boolean",
+            "description": "Reseller opted in to receive customer contacts from the site. Only the user and admins see it."
+          },
+          "lat": {
+            "type": "number",
+            "description": "Coarse latitude derived from the postal code (never public). Only the user and admins see it.",
+            "nullable": true
+          },
+          "lng": {
+            "type": "number",
+            "description": "Coarse longitude derived from the postal code (never public). Only the user and admins see it.",
+            "nullable": true
+          },
+          "lastLeadAt": {
+            "type": "string",
+            "description": "When the reseller last received a lead (routing tiebreak)",
+            "format": "date-time",
+            "nullable": true
           }
         },
         "required": [
@@ -11219,6 +11342,59 @@
           "page",
           "limit",
           "statusCounts"
+        ]
+      },
+      "UpdateLeadsOptInDto": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Receber contatos de clientes do site",
+            "example": true
+          }
+        },
+        "required": [
+          "enabled"
+        ]
+      },
+      "LeadsOptInResponseDto": {
+        "type": "object",
+        "properties": {
+          "leadsOptIn": {
+            "type": "boolean",
+            "description": "Estado atual do opt-in"
+          },
+          "hasLocation": {
+            "type": "boolean",
+            "description": "Falso quando a revendedora não tem coordenadas: enquanto faltarem, ela não recebe contatos (a administração pode ajustar a localização)."
+          }
+        },
+        "required": [
+          "leadsOptIn",
+          "hasLocation"
+        ]
+      },
+      "UpdateResellerLocationDto": {
+        "type": "object",
+        "properties": {
+          "lat": {
+            "type": "number",
+            "description": "Latitude (Brasil: -34 a 6, até 5 casas decimais)",
+            "example": -23.55,
+            "minimum": -34,
+            "maximum": 6
+          },
+          "lng": {
+            "type": "number",
+            "description": "Longitude (Brasil: -74 a -28, até 5 casas decimais)",
+            "example": -46.63,
+            "minimum": -74,
+            "maximum": -28
+          }
+        },
+        "required": [
+          "lat",
+          "lng"
         ]
       },
       "FederativeUnit": {

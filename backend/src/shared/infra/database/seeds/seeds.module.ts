@@ -62,6 +62,8 @@ import { InventoryTypeOrmRepository } from '@/shared/infra/persistence/typeorm/i
 import { InventoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/inventory/inventory.typeorm.entity'
 import { UpdateProductModelUseCase } from '@/modules/product-model/application/use-cases/update-product-model.use-case'
 import { CustomerTypeOrmRepository } from '@/shared/infra/persistence/typeorm/customer/customer.typeorm.repository'
+import { UserLocationService } from '@/modules/user/application/services/user-location.service'
+import { GeocodingModule } from '@/shared/infra/geocoding/geocoding.module'
 import { UpdateUserRoleUseCase } from '@/modules/user/application/use-cases/update-user-role.use-case'
 import { UpdateStatusShipmentUseCase } from '@/modules/shipment/application/use-cases/update-status-shipment.use-case'
 import { DecideReturnItemsUseCase } from '@/modules/return/application/use-cases/decide-return-items.use-case'
@@ -76,6 +78,7 @@ import { ReturnConfirmedHandler } from '@/modules/inventory/application/handlers
 
 @Module({
   imports: [
+    GeocodingModule,
     TypeOrmModule.forFeature([
       UserTypeOrmEntity,
       CategoryTypeOrmEntity,
@@ -141,6 +144,7 @@ import { ReturnConfirmedHandler } from '@/modules/inventory/application/handlers
       inject: [DataSource]
     },
     UpdateUserRoleUseCase,
+    UserLocationService,
     UpdateStatusShipmentUseCase,
     DecideReturnItemsUseCase,
     UpdateReturnStatusUseCase,

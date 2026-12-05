@@ -18,7 +18,9 @@ export const SENSITIVE = {
 }
 
 /** Banco em memória (pg-mem) só com as tabelas lidas pelo catálogo. */
-export async function makeCatalogDataSource(): Promise<DataSource> {
+export async function makeCatalogDataSource(
+  extraEntities: Function[] = []
+): Promise<DataSource> {
   const db = newDb({ autoCreateForeignKeyIndices: true })
   db.public.registerFunction({
     name: 'current_database',
@@ -52,7 +54,8 @@ export async function makeCatalogDataSource(): Promise<DataSource> {
       CategoryTypeOrmEntity,
       ProductModelTypeOrmEntity,
       ProductModelImageTypeOrmEntity,
-      ProductTypeOrmEntity
+      ProductTypeOrmEntity,
+      ...extraEntities
     ],
     synchronize: true,
     logging: false

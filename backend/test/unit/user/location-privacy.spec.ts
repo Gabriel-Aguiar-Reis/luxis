@@ -1,0 +1,279 @@
+import 'reflect-metadata'
+import { randomUUID } from 'crypto'
+import { readdirSync, readFileSync, statSync } from 'fs'
+import { join } from 'path'
+import type { DataSource } from 'typeorm'
+import { GetCatalogItemUseCase } from '@/modules/catalog/application/use-cases/get-catalog-item.use-case'
+import { ListCatalogUseCase } from '@/modules/catalog/application/use-cases/list-catalog.use-case'
+import { ListFeaturedCatalogUseCase } from '@/modules/catalog/application/use-cases/list-featured-catalog.use-case'
+import { ListPublicCategoriesUseCase } from '@/modules/catalog/application/use-cases/list-public-categories.use-case'
+import { CatalogTypeOrmQueryRepository } from '@/modules/catalog/infrastructure/catalog.typeorm-query.repository'
+import { PublicCatalogController } from '@/modules/catalog/presentation/public-catalog.controller'
+import { PublicCategoriesController } from '@/modules/catalog/presentation/public-categories.controller'
+import { PublicSiteSettingsController } from '@/modules/site-settings/presentation/public-site-settings.controller'
+import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
+import { Role } from '@/modules/user/domain/enums/user-role.enum'
+import { UserController } from '@/modules/user/presentation/user.controller'
+import { UserStatus } from '@/modules/user/domain/enums/user-status.enum'
+import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.typeorm.entity'
+import {
+  addCategory,
+  addModel,
+  makeCatalogDataSource
+} from '../catalog/catalog-db'
+import { makeUser } from '../helpers/stock-fixtures'
+import { makeDomainUser } from './user-fixtures'
+
+/** Chaves que nenhuma rota pública pode devolver (localização/endereço da revendedora). */
+const FORBIDDEN_KEYS = [
+  'address',
+  'residence',
+  'street',
+  'neighborhood',
+  'postalCode',
+  'cep',
+  'lat',
+  'lng',
+  'latitude',
+  'longitude',
+  'lastLeadAt',
+  'last_lead_at',
+  'leadsOptIn',
+  'leads_opt_in'
+]
+const LOCATION_KEYS = ['lat', 'lng', 'leadsOptIn', 'lastLeadAt']
+
+const collectKeys = (value: unknown, acc = new Set<string>()): Set<string> => {
+  if (Array.isArray(value)) {
+    for (const v of value) collectKeys(v, acc)
+  } else if (value && typeof value === 'object') {
+    for (const [k, v] of Object.entries(value)) {
+      acc.add(k)
+      collectKeys(v, acc)
+    }
+  }
+  return acc
+}
+
+const walk = (dir: string, out: string[] = []): string[] => {
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name)
+    if (statSync(full).isDirectory()) walk(full, out)
+    else if (name.endsWith('.controller.ts')) out.push(full)
+  }
+  return out
+}
+
+describe('privacidade da localização da revendedora', () => {
+  describe('rotas públicas (/public/v1/*)', () => {
+    // Fixture com valores que jamais podem aparecer em JSON público
+    const SECRET = {
+      street: 'Rua Segredo Fixture',
+      lat: -23.12345,
+      lng: -46.54321
+    }
+    let ds: DataSource
+    let catalog: PublicCatalogController
+    let categories: PublicCategoriesController
+
+    beforeAll(async () => {
+      ds = await makeCatalogDataSource([UserTypeOrmEntity])
+      const repo = new CatalogTypeOrmQueryRepository(ds)
+      catalog = new PublicCatalogController(
+        new ListCatalogUseCase(repo),
+        new ListFeaturedCatalogUseCase(repo),
+        new GetCatalogItemUseCase(repo)
+      )
+      categories = new PublicCategoriesController(
+        new ListPublicCategoriesUseCase(repo)
+      )
+      const owner = randomUUID()
+      await ds.getRepository(UserTypeOrmEntity).insert({
+        id: owner,
+        name: 'Revendedora',
+        surname: 'Fixture',
+        phone: '11999999999',
+        email: 'fixture@luxis.test',
+        passwordHash: 'x',
+        role: Role.RESELLER,
+        residence: `${SECRET.street}, 1 - Centro, Cidade - SP, 01001000, Brasil`,
+        status: UserStatus.ACTIVE,
+        leadsOptIn: true,
+        lat: SECRET.lat,
+        lng: SECRET.lng,
+        lastLeadAt: new Date('2026-01-01T00:00:00Z')
+      } as never)
+      const cat = await addCategory(ds, 'Brincos')
+      await addModel(ds, {
+        categoryId: cat,
+        slug: 'brinco-um',
+        featured: true,
+        units: [ProductStatus.IN_STOCK, ProductStatus.ASSIGNED]
+      })
+    })
+    afterAll(async () => {
+      await ds.destroy()
+    })
+
+    const siteSettings = async () => {
+      // O caso de uso devolve a entidade inteira; o controller escolhe as chaves
+      const controller = new PublicSiteSettingsController({
+        execute: async () => ({
+          adminWhatsapp: '5511900000000',
+          radiusKm: 30,
+          tieBandKm: 1,
+          instagramUrl: 'https://www.instagram.com/x/',
+          businessName: 'Marca',
+          lat: SECRET.lat,
+          lng: SECRET.lng
+        })
+      } as never)
+      return controller.get()
+    }
+
+    const responses = async () => ({
+      lista: await catalog.list({ page: 1, limit: 12 }),
+      destaques: await catalog.featured({ limit: 8 }),
+      detalhe: await catalog.getBySlug('brinco-um'),
+      categorias: await categories.list(),
+      configuracoes: await siteSettings()
+    })
+
+    it('nenhuma chave de endereço/localização aparece, em nenhum nível', async () => {
+      for (const [rota, body] of Object.entries(await responses())) {
+        const keys = collectKeys(JSON.parse(JSON.stringify(body)))
+        const presentes = FORBIDDEN_KEYS.filter((k) => keys.has(k))
+        expect({ rota, presentes }).toEqual({ rota, presentes: [] })
+      }
+    })
+
+    it('valores da fixture (rua, coordenadas) não aparecem no JSON', async () => {
+      const json = JSON.stringify(await responses())
+      expect(json).not.toContain(SECRET.street)
+      expect(json).not.toContain(String(SECRET.lat))
+      expect(json).not.toContain(String(SECRET.lng))
+      expect(json).not.toContain('01001000')
+    })
+
+    it('todo controller com prefixo public/v1 está coberto por este teste', () => {
+      const root = join(__dirname, '../../../src')
+      const publicControllers = walk(root)
+        .filter((f) =>
+          /@Controller\(\s*['"`]public\/v1/.test(readFileSync(f, 'utf8'))
+        )
+        .map((f) => f.split('/').pop())
+        .sort()
+      // Rota pública nova? Cubra-a em `responses()` e acrescente o nome aqui.
+      expect(publicControllers).toEqual([
+        'public-catalog.controller.ts',
+        'public-categories.controller.ts',
+        'public-site-settings.controller.ts'
+      ])
+    })
+  })
+
+  describe('rotas internas de usuário', () => {
+    const admin = makeUser(Role.ADMIN)
+    const a = makeDomainUser(Role.RESELLER, {
+      leadsOptIn: true,
+      lat: -23.55,
+      lng: -46.63,
+      lastLeadAt: new Date('2026-01-01T00:00:00Z')
+    })
+    const b = makeDomainUser(Role.RESELLER, { lat: -22.9, lng: -43.2 })
+    const asPayload = (u: typeof a) =>
+      ({
+        id: u.id,
+        email: 'x@luxis.test',
+        role: u.role,
+        status: u.status,
+        name: 'x'
+      }) as ReturnType<typeof makeUser>
+
+    const build = () => {
+      const returnUsers = { execute: jest.fn().mockResolvedValue([a, b]) }
+      const one = {
+        execute: jest
+          .fn()
+          .mockImplementation(async (id) => (id === a.id ? a : b))
+      }
+      const page = {
+        execute: jest.fn().mockResolvedValue({
+          items: [a, b],
+          total: 2,
+          page: 1,
+          limit: 10,
+          statusCounts: {}
+        })
+      }
+      const noop = { execute: jest.fn() }
+      const logger = { log: jest.fn(), warn: jest.fn() }
+      // Ordem do construtor do UserController
+      return new UserController(
+        page as never,
+        noop as never,
+        one as never,
+        returnUsers as never,
+        noop as never,
+        noop as never,
+        noop as never,
+        noop as never,
+        noop as never,
+        noop as never,
+        returnUsers as never,
+        noop as never,
+        noop as never,
+        logger as never
+      )
+    }
+
+    const json = (v: unknown) => JSON.parse(JSON.stringify(v))
+    const hasLocation = (v: unknown) => {
+      const keys = collectKeys(json(v))
+      return LOCATION_KEYS.filter((k) => keys.has(k))
+    }
+
+    it('revendedora B listando usuários não vê lat/lng/opt-in da A (nem da B no GET :id alheio)', async () => {
+      const c = build()
+      expect(hasLocation(await c.getAll(asPayload(b)))).toEqual(
+        // só a própria B enxerga os dados dela
+        ['lat', 'lng', 'leadsOptIn', 'lastLeadAt']
+      )
+      const listed = json(await c.getAll(asPayload(b)))
+      const aOut = listed.find((u: { id: string }) => u.id === a.id)
+      for (const k of LOCATION_KEYS) expect(aOut).not.toHaveProperty(k)
+
+      const pageOut = json(await c.getPage(asPayload(b), {} as never))
+      const aPage = pageOut.items.find((u: { id: string }) => u.id === a.id)
+      for (const k of LOCATION_KEYS) expect(aPage).not.toHaveProperty(k)
+
+      const pending = json(await c.getAllPending(asPayload(b)))
+      const aPending = pending.find((u: { id: string }) => u.id === a.id)
+      for (const k of LOCATION_KEYS) expect(aPending).not.toHaveProperty(k)
+
+      const oneOut = json(await c.getOne(a.id, asPayload(b)))
+      for (const k of LOCATION_KEYS) expect(oneOut).not.toHaveProperty(k)
+    })
+
+    it('o próprio usuário vê a localização e o opt-in dele', async () => {
+      const c = build()
+      const out = json(await c.getOne(a.id, asPayload(a)))
+      expect(out).toMatchObject({ lat: -23.55, lng: -46.63, leadsOptIn: true })
+    })
+
+    it('admin vê tudo na listagem', async () => {
+      const c = build()
+      const listed = json(await c.getAll(admin))
+      for (const u of listed) {
+        for (const k of LOCATION_KEYS) expect(u).toHaveProperty(k)
+      }
+    })
+
+    it('o JSON de usuário nunca traz o hash da senha', async () => {
+      const c = build()
+      expect(JSON.stringify(await c.getAll(admin))).not.toContain(
+        'passwordHash'
+      )
+    })
+  })
+})
