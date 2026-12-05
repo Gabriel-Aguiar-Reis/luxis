@@ -17,6 +17,9 @@ import {
   phoneWhatsappHref
 } from '@/lib/format-phone'
 import { cn } from '@/lib/utils'
+import { customerOrigin } from '@/lib/customer-status'
+import { CustomerStatusChip } from '@/components/customers/customer-status-chip'
+import { useAuthStore } from '@/stores/use-auth-store'
 import { useFormatters } from '@/lib/use-formatters'
 import { useRouter } from '@/lib/i18n/navigation'
 import {
@@ -133,6 +136,10 @@ export function CustomersTable({
   const tConfirmation = useTranslations('SaleConfirmation')
   const f = useFormatters()
   const router = useRouter()
+  // E-mail, CPF mascarado e situação só chegam para a administração; para a
+  // revendedora a tabela segue como era.
+  const role = useAuthStore((state) => state.user?.role)
+  const showSite = role === 'ADMIN' || role === 'ASSISTANT'
 
   const {
     items: customers,
@@ -196,6 +203,66 @@ export function CustomersTable({
           cell: ({ getValue }) => (
             <span className="text-muted-foreground tabular">{getValue()}</span>
           )
+        }),
+        helper.accessor('email', {
+          id: 'email',
+          enableSorting: false,
+          header: t('email'),
+          size: 220,
+          meta: { label: t('email') },
+          cell: ({ getValue }) => (
+            <span className="text-muted-foreground truncate">
+              {getValue() ?? '—'}
+            </span>
+          )
+        }),
+        helper.accessor('cpfMask', {
+          id: 'cpfMask',
+          enableSorting: false,
+          header: t('cpf'),
+          size: 150,
+          meta: { label: t('cpf') },
+          cell: ({ getValue }) => (
+            <span className="text-muted-foreground tabular">
+              {getValue() ?? '—'}
+            </span>
+          )
+        }),
+        helper.accessor('status', {
+          id: 'status',
+          enableSorting: false,
+          header: t('status'),
+          size: 150,
+          meta: {
+            label: t('status'),
+            format: (v) => (v ? t(`statuses.${v}`) : '—'),
+            export: {
+              value: (row: CustomerRow) =>
+                row.status ? t(`statuses.${row.status}`) : ''
+            }
+          },
+          cell: ({ getValue }) => {
+            const status = getValue()
+            return status ? <CustomerStatusChip status={status} /> : '—'
+          }
+        }),
+        helper.accessor((row) => customerOrigin(row.status) ?? '', {
+          id: 'origin',
+          enableSorting: false,
+          header: t('origin'),
+          size: 170,
+          meta: {
+            label: t('origin'),
+            format: (v) => (v ? t(`origins.${v as 'site' | 'manual'}`) : '—')
+          },
+          cell: ({ getValue }) => {
+            const origin = getValue()
+            return (
+              <span className="text-muted-foreground">
+                {origin ? t(`origins.${origin}`) : '—'}
+              </span>
+            )
+          }
         }),
         helper.accessor('purchaseCount', {
           header: t('purchases'),
@@ -290,6 +357,12 @@ export function CustomersTable({
       emptyState={emptyState}
       searchPlaceholder={t('search')}
       initialSorting={[{ id: 'name', desc: false }]}
+      initialColumnVisibility={{
+        email: showSite,
+        cpfMask: showSite,
+        status: showSite,
+        origin: showSite
+      }}
       rowActions={rowActions}
       detailLabel={(row) => row.nameLabel}
       renderMobileItem={(row) => (
@@ -302,6 +375,12 @@ export function CustomersTable({
             <div className="text-muted-foreground text-xs tabular">
               {row.phoneLabel}
             </div>
+            {showSite && row.status && (
+              <CustomerStatusChip
+                status={row.status}
+                className="mt-1 inline-block"
+              />
+            )}
           </div>
           <div className="text-right">
             <div className="text-sm font-semibold tabular">
@@ -348,6 +427,30 @@ export function CustomersTable({
           <DetailBody>
             <DetailSection title={t('contact')}>
               <DetailField label={t('phone')} value={row.phoneLabel} />
+              {showSite && (
+                <>
+                  <DetailField label={t('email')} value={row.email ?? '—'} />
+                  <DetailField label={t('cpf')} value={row.cpfMask ?? '—'} />
+                  <DetailField
+                    label={t('status')}
+                    value={
+                      row.status ? (
+                        <CustomerStatusChip status={row.status} />
+                      ) : (
+                        '—'
+                      )
+                    }
+                  />
+                  <DetailField
+                    label={t('origin')}
+                    value={
+                      customerOrigin(row.status)
+                        ? t(`origins.${customerOrigin(row.status)!}`)
+                        : '—'
+                    }
+                  />
+                </>
+              )}
             </DetailSection>
             <DetailSection
               title={t('purchaseHistory')}
