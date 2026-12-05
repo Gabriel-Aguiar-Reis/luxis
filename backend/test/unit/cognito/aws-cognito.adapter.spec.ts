@@ -283,6 +283,13 @@ describe('AwsCognitoAdapter', () => {
   })
 
   describe('listUnconfirmedUsersOlderThan', () => {
+    const buildPool = (c: ReturnType<typeof fakeClient>) =>
+      new AwsCognitoAdapter({
+        client: c,
+        clientId: 'cid',
+        userPoolId: 'us-east-2_TEST',
+        verifier
+      })
     const user = (name: string, status: string, daysAgo: number) => ({
       Username: name,
       UserStatus: status,
@@ -312,13 +319,13 @@ describe('AwsCognitoAdapter', () => {
               PaginationToken: 'p2'
             }
       )
-      const out = await build(c).listUnconfirmedUsersOlderThan(7, 3)
+      const out = await buildPool(c).listUnconfirmedUsersOlderThan(7, 3)
       expect(out.map((u) => u.sub)).toEqual(['sub-a', 'sub-c', 'sub-d'])
       expect(c.calls[0].name).toBe('ListUsersCommand')
       expect(c.calls[0].input.Filter).toBe(
         'cognito:user_status = "UNCONFIRMED"'
       )
-      const limited = await build(c).listUnconfirmedUsersOlderThan(7, 2)
+      const limited = await buildPool(c).listUnconfirmedUsersOlderThan(7, 2)
       expect(limited).toHaveLength(2)
     })
   })
