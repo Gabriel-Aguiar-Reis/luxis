@@ -66,7 +66,12 @@ export class LeadPageQueryDto {
   @Min(1)
   page?: number
 
-  @ApiPropertyOptional({ type: 'number', default: 20, minimum: 1, maximum: 100 })
+  @ApiPropertyOptional({
+    type: 'number',
+    default: 20,
+    minimum: 1,
+    maximum: 100
+  })
   @IsOptional()
   @Type(() => Number)
   @IsInt()

@@ -39,7 +39,8 @@ export class PublicLeadController {
   ) {}
 
   @ApiOperation({
-    summary: 'Request contact about a catalog item (creates the lead and routes it)',
+    summary:
+      'Request contact about a catalog item (creates the lead and routes it)',
     description:
       'Idempotente por cliente + peça em 10 minutos. Exige perfil completo (409 PROFILE_INCOMPLETE).',
     operationId: 'createPublicLead'
@@ -47,7 +48,10 @@ export class PublicLeadController {
   @ApiResponse({ status: 201, type: PublicLeadDto })
   @ApiResponse({ status: 401, description: 'Not authenticated' })
   @ApiResponse({ status: 403, description: 'Origin not allowed' })
-  @ApiResponse({ status: 404, description: 'Item not published or unavailable' })
+  @ApiResponse({
+    status: 404,
+    description: 'Item not published or unavailable'
+  })
   @ApiResponse({ status: 409, description: 'PROFILE_INCOMPLETE' })
   @HttpCode(201)
   @Post()

@@ -121,16 +121,16 @@ d('roteamento de leads (Postgres real)', () => {
   }
 
   const lastLeadAt = async (id: UUID): Promise<Date | null> =>
-    (
-      await ds.query(`SELECT last_lead_at FROM users WHERE id = $1`, [id])
-    )[0].last_lead_at
+    (await ds.query(`SELECT last_lead_at FROM users WHERE id = $1`, [id]))[0]
+      .last_lead_at
 
   const contaLeads = async (customerId: UUID): Promise<number> =>
     Number(
       (
-        await ds.query(`SELECT COUNT(*) AS n FROM leads WHERE customer_id = $1`, [
-          customerId
-        ])
+        await ds.query(
+          `SELECT COUNT(*) AS n FROM leads WHERE customer_id = $1`,
+          [customerId]
+        )
       )[0].n
     )
 
@@ -351,10 +351,10 @@ d('roteamento de leads (Postgres real)', () => {
       const cliente = await novaCliente()
       await comEstoque(modelo)
       const a = await repo.routeAndCreate(cmd(cliente, modelo))
-      await ds.query(
-        `UPDATE leads SET created_at = $2 WHERE id = $1`,
-        [a.lead.id, new Date(Date.now() - 11 * 60_000)]
-      )
+      await ds.query(`UPDATE leads SET created_at = $2 WHERE id = $1`, [
+        a.lead.id,
+        new Date(Date.now() - 11 * 60_000)
+      ])
       const b = await repo.routeAndCreate(cmd(cliente, modelo))
       expect(b.reused).toBe(false)
       expect(b.lead.id).not.toBe(a.lead.id)
@@ -455,7 +455,11 @@ d('roteamento de leads (Postgres real)', () => {
       )
       expect(await repo.markWaOpened(lead.code, cliente, t1)).toBe(true)
       expect(
-        await repo.markWaOpened(lead.code, cliente, new Date('2026-12-05T11:00:00'))
+        await repo.markWaOpened(
+          lead.code,
+          cliente,
+          new Date('2026-12-05T11:00:00')
+        )
       ).toBe(true)
       const salvo = await repo.findById(lead.id)
       expect(salvo?.waOpenedAt).toEqual(t1)

@@ -7859,6 +7859,154 @@
         ]
       }
     },
+    "/kpi/admin/leads/summary": {
+      "get": {
+        "description": "Conversão (SOLD / recebidos), tempo médio até o primeiro contato e % que caiu na administração. Período opcional (start/end) sobre a data de criação do lead.",
+        "operationId": "getLeadKpiSummary",
+        "parameters": [
+          {
+            "name": "start",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "example": "2025-01-01T00:00:00Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "end",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "example": "2025-01-01T00:00:00Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Lead KPI summary returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadKpiSummaryDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get Lead KPI Summary",
+        "tags": [
+          "Admins KPIs - Leads"
+        ]
+      }
+    },
+    "/kpi/admin/leads/by-reseller": {
+      "get": {
+        "operationId": "getLeadsByReseller",
+        "parameters": [
+          {
+            "name": "start",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "example": "2025-01-01T00:00:00Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "end",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "example": "2025-01-01T00:00:00Z",
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 10,
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "example": 1,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Leads by reseller returned successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LeadsByResellerDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get Leads By Reseller",
+        "tags": [
+          "Admins KPIs - Leads"
+        ]
+      }
+    },
     "/kpi/my-space/sales/monthly": {
       "post": {
         "operationId": "ResellerSaleKpi_getMonthlySales",
@@ -8818,6 +8966,292 @@
         "summary": "Confere se há sessão de cliente válida",
         "tags": [
           "public"
+        ]
+      }
+    },
+    "/public/v1/leads": {
+      "post": {
+        "description": "Idempotente por cliente + peça em 10 minutos. Exige perfil completo (409 PROFILE_INCOMPLETE).",
+        "operationId": "createPublicLead",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateLeadDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicLeadDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "403": {
+            "description": "Origin not allowed"
+          },
+          "404": {
+            "description": "Item not published or unavailable"
+          },
+          "409": {
+            "description": "PROFILE_INCOMPLETE"
+          }
+        },
+        "summary": "Request contact about a catalog item (creates the lead and routes it)",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/v1/leads/{code}/wa-opened": {
+      "patch": {
+        "operationId": "markPublicLeadWaOpened",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Marked (first time only)"
+          },
+          "401": {
+            "description": "Not authenticated"
+          },
+          "404": {
+            "description": "Lead not found"
+          }
+        },
+        "summary": "Mark that the customer opened WhatsApp for this lead",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/leads/my": {
+      "get": {
+        "operationId": "getMyLeads",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResellerLeadPageDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "My leads (reseller): newest first, with the customer contact",
+        "tags": [
+          "Leads"
+        ]
+      }
+    },
+    "/leads/page": {
+      "get": {
+        "operationId": "getLeadsPage",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NEW",
+                "CONTACTED",
+                "SOLD",
+                "LOST",
+                "EXPIRED"
+              ]
+            }
+          },
+          {
+            "name": "resellerId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "start",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "end",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLeadPageDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "All leads (admin), filter by status, reseller and period",
+        "tags": [
+          "Leads"
+        ]
+      }
+    },
+    "/leads/{id}/status": {
+      "patch": {
+        "description": "NEW → CONTACTED → SOLD | LOST. Lead de outra revendedora responde 404, igual a inexistente. CONTACTED/SOLD coloca a cliente na carteira da revendedora.",
+        "operationId": "updateLeadStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateLeadStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeadStatusResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Lead not found"
+          },
+          "409": {
+            "description": "Invalid status transition"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change a lead status (owner reseller or admin)",
+        "tags": [
+          "Leads"
         ]
       }
     },
@@ -13790,6 +14224,86 @@
           "totalValue"
         ]
       },
+      "LeadKpiSummaryDto": {
+        "type": "object",
+        "properties": {
+          "totalLeads": {
+            "type": "number",
+            "description": "Leads criados no período."
+          },
+          "soldLeads": {
+            "type": "number",
+            "description": "Leads com status SOLD."
+          },
+          "conversionPercent": {
+            "type": "number",
+            "example": 12.5,
+            "description": "Leads SOLD / leads recebidos, em % (0 se não houve leads)."
+          },
+          "avgFirstContactSeconds": {
+            "type": "number",
+            "nullable": true,
+            "example": 5400,
+            "description": "Tempo médio, em segundos, entre a criação do lead e a primeira mudança para CONTACTED (nulo se nenhum foi contatado)."
+          },
+          "adminLeads": {
+            "type": "number",
+            "description": "Leads atendidos pela administração (sem revendedora)."
+          },
+          "adminPercent": {
+            "type": "number",
+            "example": 20,
+            "description": "Parcela dos leads que caiu na administração, em %."
+          }
+        },
+        "required": [
+          "totalLeads",
+          "soldLeads",
+          "conversionPercent",
+          "avgFirstContactSeconds",
+          "adminLeads",
+          "adminPercent"
+        ]
+      },
+      "LeadsByResellerDto": {
+        "type": "object",
+        "properties": {
+          "resellerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resellerName": {
+            "type": "string",
+            "example": "Maria Silva"
+          },
+          "receivedLeads": {
+            "type": "number",
+            "description": "Leads recebidos no período."
+          },
+          "soldLeads": {
+            "type": "number",
+            "description": "Leads SOLD."
+          },
+          "conversionPercent": {
+            "type": "number",
+            "example": 12.5,
+            "description": "SOLD / recebidos, em %."
+          },
+          "avgFirstContactSeconds": {
+            "type": "number",
+            "nullable": true,
+            "description": "Tempo médio até o primeiro contato, em segundos."
+          }
+        },
+        "required": [
+          "resellerId",
+          "resellerName",
+          "receivedLeads",
+          "soldLeads",
+          "conversionPercent",
+          "avgFirstContactSeconds"
+        ]
+      },
       "MonthlySalesDto": {
         "type": "object",
         "properties": {
@@ -14333,6 +14847,301 @@
         },
         "required": [
           "authenticated"
+        ]
+      },
+      "CreateLeadDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string",
+            "description": "Slug da peça no catálogo público",
+            "example": "brinco-ouro-perola",
+            "maxLength": 80
+          }
+        },
+        "required": [
+          "slug"
+        ]
+      },
+      "PublicLeadDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Código curto do pedido (consta na mensagem do WhatsApp)",
+            "example": "K7M2QX"
+          },
+          "waUrl": {
+            "type": "string",
+            "description": "Link do WhatsApp (wa.me) com a mensagem pronta",
+            "example": "https://wa.me/5511987654321?text=Ol%C3%A1..."
+          },
+          "assignedTo": {
+            "type": "string",
+            "description": "Quem atenderá: uma revendedora ou a administração",
+            "enum": [
+              "RESELLER",
+              "ADMIN"
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "waUrl",
+          "assignedTo"
+        ]
+      },
+      "LeadCustomerContactDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Maria Souza"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "example": "11987654321"
+          }
+        },
+        "required": [
+          "name",
+          "phone"
+        ]
+      },
+      "ResellerLeadDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "K7M2QX"
+          },
+          "productName": {
+            "type": "string",
+            "example": "Brinco Ouro Pérola"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NEW",
+              "CONTACTED",
+              "SOLD",
+              "LOST",
+              "EXPIRED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/LeadCustomerContactDto"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "productName",
+          "status",
+          "createdAt",
+          "customer"
+        ]
+      },
+      "ResellerLeadPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ResellerLeadDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ]
+      },
+      "AdminLeadCustomerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Maria Souza"
+          },
+          "email": {
+            "type": "string",
+            "nullable": true
+          },
+          "cpfMask": {
+            "type": "string",
+            "nullable": true,
+            "example": "***.***.***-25"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "email",
+          "cpfMask"
+        ]
+      },
+      "AdminLeadDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "K7M2QX"
+          },
+          "productName": {
+            "type": "string",
+            "example": "Brinco Ouro Pérola"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NEW",
+              "CONTACTED",
+              "SOLD",
+              "LOST",
+              "EXPIRED"
+            ]
+          },
+          "assignedTo": {
+            "type": "string",
+            "enum": [
+              "RESELLER",
+              "ADMIN"
+            ]
+          },
+          "resellerId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "resellerName": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "contactedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "waOpenedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "customer": {
+            "$ref": "#/components/schemas/AdminLeadCustomerDto"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "productName",
+          "status",
+          "assignedTo",
+          "resellerId",
+          "resellerName",
+          "createdAt",
+          "contactedAt",
+          "waOpenedAt",
+          "customer"
+        ]
+      },
+      "AdminLeadPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminLeadDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ]
+      },
+      "UpdateLeadStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "CONTACTED",
+              "SOLD",
+              "LOST"
+            ],
+            "description": "Novo status: NEW → CONTACTED → SOLD ou LOST"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "LeadStatusResponseDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NEW",
+              "CONTACTED",
+              "SOLD",
+              "LOST",
+              "EXPIRED"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "status"
         ]
       }
     }

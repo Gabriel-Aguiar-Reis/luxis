@@ -120,12 +120,17 @@ describe('normalizeWhatsapp', () => {
     expect(normalizeWhatsapp(input)).toBe(expected)
   })
 
-  it.each(['', '123', 'abc', '12345678901234', '4411987654321', null, undefined])(
-    'inválido (%s) devolve null',
-    (input) => {
-      expect(normalizeWhatsapp(input as string)).toBeNull()
-    }
-  )
+  it.each([
+    '',
+    '123',
+    'abc',
+    '12345678901234',
+    '4411987654321',
+    null,
+    undefined
+  ])('inválido (%s) devolve null', (input) => {
+    expect(normalizeWhatsapp(input as string)).toBeNull()
+  })
 })
 
 describe('buildWaUrl', () => {

@@ -58,7 +58,10 @@ import { SiteSettingsTypeOrmRepository } from '@/shared/infra/persistence/typeor
       useClass: CustomerPortfolioTypeOrmRepository
     },
     { provide: 'CustomerPortfolioService', useClass: CustomerPortfolioService },
-    { provide: 'SiteSettingsRepository', useClass: SiteSettingsTypeOrmRepository },
+    {
+      provide: 'SiteSettingsRepository',
+      useClass: SiteSettingsTypeOrmRepository
+    },
     // visibilidade do catálogo: a mesma implementação do catálogo público
     {
       provide: CATALOG_QUERY_REPOSITORY,

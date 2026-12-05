@@ -60,9 +60,9 @@ describe('UpdateLeadStatusUseCase', () => {
     ])('%s → %s: 409 e nada é gravado', async (from, to) => {
       const lead = makeLead({ resellerId: reseller.id, status: from })
       const { useCase, leads, portfolio } = build(lead)
-      await expect(useCase.execute(reseller, lead.id, to)).rejects.toBeInstanceOf(
-        ConflictException
-      )
+      await expect(
+        useCase.execute(reseller, lead.id, to)
+      ).rejects.toBeInstanceOf(ConflictException)
       expect(leads.transition).not.toHaveBeenCalled()
       expect(portfolio.addCustomerOnLeadHandled).not.toHaveBeenCalled()
     })

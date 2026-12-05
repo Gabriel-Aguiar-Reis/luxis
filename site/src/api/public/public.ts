@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0
  */
 import type {
+  CreateLeadDto,
   CustomerAcceptedMessageDto,
   CustomerAuthSessionDto,
   CustomerConfirmDto,
@@ -20,6 +21,7 @@ import type {
   PublicCatalogCategoryDto,
   PublicCatalogItemDto,
   PublicCatalogPageDto,
+  PublicLeadDto,
   PublicSiteSettingsDto
 } from '../model';
 
@@ -818,6 +820,139 @@ export const customerSession = async ( options?: RequestInit): Promise<customerS
 
   const data: customerSessionResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as customerSessionResponse
+}
+
+
+export type createPublicLeadResponse201 = {
+  data: PublicLeadDto
+  status: 201
+}
+
+export type createPublicLeadResponse401 = {
+  data: void
+  status: 401
+}
+
+export type createPublicLeadResponse403 = {
+  data: void
+  status: 403
+}
+
+export type createPublicLeadResponse404 = {
+  data: void
+  status: 404
+}
+
+export type createPublicLeadResponse409 = {
+  data: void
+  status: 409
+}
+
+export type createPublicLeadResponseSuccess = (createPublicLeadResponse201) & {
+  headers: Headers;
+};
+export type createPublicLeadResponseError = (createPublicLeadResponse401 | createPublicLeadResponse403 | createPublicLeadResponse404 | createPublicLeadResponse409) & {
+  headers: Headers;
+};
+
+export type createPublicLeadResponse = (createPublicLeadResponseSuccess | createPublicLeadResponseError)
+
+export const getCreatePublicLeadUrl = () => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/leads`
+}
+
+/**
+ * Idempotente por cliente + peça em 10 minutos. Exige perfil completo (409 PROFILE_INCOMPLETE).
+ * @summary Request contact about a catalog item (creates the lead and routes it)
+ */
+export const createPublicLead = async (createLeadDto: CreateLeadDto, options?: RequestInit): Promise<createPublicLeadResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+const res = await fetch(getCreatePublicLeadUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(createLeadDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: createPublicLeadResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as createPublicLeadResponse
+}
+
+
+export type markPublicLeadWaOpenedResponse204 = {
+  data: void
+  status: 204
+}
+
+export type markPublicLeadWaOpenedResponse401 = {
+  data: void
+  status: 401
+}
+
+export type markPublicLeadWaOpenedResponse404 = {
+  data: void
+  status: 404
+}
+
+export type markPublicLeadWaOpenedResponseSuccess = (markPublicLeadWaOpenedResponse204) & {
+  headers: Headers;
+};
+export type markPublicLeadWaOpenedResponseError = (markPublicLeadWaOpenedResponse401 | markPublicLeadWaOpenedResponse404) & {
+  headers: Headers;
+};
+
+export type markPublicLeadWaOpenedResponse = (markPublicLeadWaOpenedResponseSuccess | markPublicLeadWaOpenedResponseError)
+
+export const getMarkPublicLeadWaOpenedUrl = (code: string,) => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/leads/${code}/wa-opened`
+}
+
+/**
+ * @summary Mark that the customer opened WhatsApp for this lead
+ */
+export const markPublicLeadWaOpened = async (code: string, options?: RequestInit): Promise<markPublicLeadWaOpenedResponse> => {
+
+  const res = await fetch(getMarkPublicLeadWaOpenedUrl(code),
+  {
+    ...options,
+    method: 'PATCH'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: markPublicLeadWaOpenedResponse['data'] = body ? JSON.parse(body) : undefined
+  return { data, status: res.status, headers: res.headers } as markPublicLeadWaOpenedResponse
 }
 
 

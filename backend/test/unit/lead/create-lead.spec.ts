@@ -147,7 +147,13 @@ describe('CreateLeadUseCase', () => {
     const { useCase } = build()
     const res = await useCase.execute(principal, 'brinco')
     const text = decodeURIComponent(res.waUrl.split('?text=')[1])
-    for (const dado of ['Maria', '11987654321', '***', '01001000', 'x@example']) {
+    for (const dado of [
+      'Maria',
+      '11987654321',
+      '***',
+      '01001000',
+      'x@example'
+    ]) {
       expect(text).not.toContain(dado)
     }
   })

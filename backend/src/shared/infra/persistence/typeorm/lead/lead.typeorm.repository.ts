@@ -125,10 +125,10 @@ export class LeadTypeOrmRepository implements LeadRepository {
         ]
       )
       if (choice) {
-        await manager.query(`UPDATE users SET last_lead_at = $2 WHERE id = $1`, [
-          choice.candidate.id,
-          now
-        ])
+        await manager.query(
+          `UPDATE users SET last_lead_at = $2 WHERE id = $1`,
+          [choice.candidate.id, now]
+        )
       }
       return {
         lead: toLead(rows[0]),
@@ -264,7 +264,9 @@ export class LeadTypeOrmRepository implements LeadRepository {
       [id, from, to, now]
     )
     // UPDATE ... RETURNING do pg devolve [linhas, contagem] em alguns drivers
-    const list = Array.isArray(rows[0]) ? (rows[0] as unknown as LeadRow[]) : rows
+    const list = Array.isArray(rows[0])
+      ? (rows[0] as unknown as LeadRow[])
+      : rows
     return list[0] ? toLead(list[0]) : null
   }
 

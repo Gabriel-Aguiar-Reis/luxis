@@ -55,7 +55,9 @@ export class LeadRetentionService implements OnModuleInit, OnModuleDestroy {
   async runOnce(
     now: Date = new Date()
   ): Promise<{ expired: number; deleted: number }> {
-    const expireBefore = new Date(now.getTime() - LEAD_EXPIRE_AFTER_DAYS * DAY_MS)
+    const expireBefore = new Date(
+      now.getTime() - LEAD_EXPIRE_AFTER_DAYS * DAY_MS
+    )
     const deleteBefore = new Date(now)
     deleteBefore.setMonth(deleteBefore.getMonth() - LEAD_RETENTION_MONTHS)
 
