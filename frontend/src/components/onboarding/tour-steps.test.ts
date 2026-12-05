@@ -70,6 +70,40 @@ describe('passos do tour', () => {
     )
   })
 
+  it('ADMIN apresenta a página Catálogo (previewer, ordem e Fora do site); os outros perfis não', () => {
+    const ids = getTourSteps('ADMIN').map((s) => s.id)
+    expect(ids).toContain('catalog')
+    expect(ids).toContain('catalogOrder')
+    // vem depois de devoluções e antes da busca
+    expect(ids.indexOf('catalog')).toBeGreaterThan(ids.indexOf('returns'))
+    expect(ids.indexOf('catalogOrder')).toBeLessThan(ids.indexOf('search'))
+    for (const step of getTourSteps('ADMIN').filter((s) =>
+      s.id.startsWith('catalog')
+    )) {
+      expect(step.inSidebar).toBe(true)
+      expect(step.target).toEqual([
+        '[data-tour-id="nav-catalog"]',
+        '[data-tour="nav-catalog"]',
+        '[data-sidebar="menu-button"][href$="/home/catalog"]'
+      ])
+    }
+    for (const role of ['ASSISTANT', 'RESELLER'] as const) {
+      expect(getTourSteps(role).map((s) => s.id)).not.toContain('catalog')
+    }
+  })
+
+  it('o texto do tour explica o previewer, a ordem dos destaques, o Fora do site e a diferença para Modelos', () => {
+    const steps = pt.Onboarding.admin.steps as Record<
+      string,
+      { title: string; description: string }
+    >
+    expect(steps.catalog.description).toMatch(/celular ou no computador/)
+    expect(steps.catalog.description).toMatch(/Modelos/)
+    expect(steps.catalogOrder.description).toMatch(/ordem/)
+    expect(steps.catalogOrder.description).toMatch(/4 destaques/)
+    expect(steps.catalogOrder.description).toMatch(/Fora do site/)
+  })
+
   it('passo opcional sai do tour quando o alvo não existe', () => {
     const steps = getTourSteps('ADMIN')
     const without = availableTourSteps(steps, () => false)

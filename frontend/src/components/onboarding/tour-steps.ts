@@ -6,6 +6,7 @@ import {
   Box,
   CircleHelp,
   FileBox,
+  GalleryHorizontalEnd,
   HandCoins,
   PackageOpen,
   PartyPopper,
@@ -121,6 +122,9 @@ const STEPS: Record<TourRole, TourStep[]> = {
     menuStep('shipments', Truck, '/home/shipments'),
     menuStep('sales', ShoppingBag, '/home/sales'),
     menuStep('returns', ArrowLeftRight, '/home/returns', '/home/transfers'),
+    // Catálogo do site (só ADMIN): dois passos apontando para o mesmo item do menu.
+    menuStep('catalog', GalleryHorizontalEnd, '/home/catalog'),
+    menuStep('catalogOrder', GalleryHorizontalEnd, '/home/catalog'),
     search,
     notifications,
     { id: 'done', kind: 'outro', icon: PartyPopper, href: '/home/suppliers' }

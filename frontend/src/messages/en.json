@@ -1148,6 +1148,14 @@
           "title": "All set!",
           "description": "Start by registering your first supplier. If you get stuck, Help in the menu has step-by-step guides.",
           "cta": "Register supplier"
+        },
+        "catalog": {
+          "title": "Catalog: see the website before customers do",
+          "description": "Here you see the website the way customers see it, on a phone or a computer. It is not a copy of Models: Models is the piece registry, the Catalog is what goes live."
+        },
+        "catalogOrder": {
+          "title": "Order, highlights and pieces that are off",
+          "description": "Drag pieces to change the order; the home page shows only 4 highlights. The Off the site tab says why a piece is not shown and takes you straight to fixing it."
         }
       }
     },
@@ -1274,7 +1282,8 @@
       "flow": "How it works",
       "howTo": "How do I…",
       "status": "Statuses",
-      "faq": "FAQ"
+      "faq": "FAQ",
+      "siteCatalog": "Website catalog"
     },
     "flow": {
       "title": "How it works",
@@ -1411,6 +1420,59 @@
             "Move from Pending to Approved and, when everything is right, to Returned (return) or Finished (transfer).",
             "Returned: pieces go back to central stock. Finished: pieces leave one reseller's stock and enter the other's."
           ]
+        },
+        {
+          "title": "Change the order or the highlights of the website",
+          "steps": [
+            "In the menu, open Catalog and stay on the Featured tab (home page) or the Catalog tab (full grid).",
+            "Drag the piece to its new position, or use the Earlier and Later buttons below it.",
+            "To feature or unfeature, tap the star. The home page shows at most 4 highlights.",
+            "The change is saved right away. If something goes wrong, the order goes back to what it was and the system tells you."
+          ]
+        },
+        {
+          "title": "Find out why a piece is not on the website",
+          "steps": [
+            "In the menu, open Catalog and go to the Off the site tab.",
+            "Find the piece: under the name is the reason (no photo, no piece available, inactive category, not published...).",
+            "Tap Fix in the catalog to correct it, or Publish now when publishing is the only thing missing."
+          ]
+        },
+        {
+          "title": "See how the website looks on a phone and on a computer",
+          "steps": [
+            "In the menu, open Catalog.",
+            "Choose Phone or Computer at the top of the page.",
+            "Tap a piece to see its page the way customers see it. The Quero esta peça button is only illustrative."
+          ]
+        },
+        {
+          "title": "Follow requests from website customers (Leads)",
+          "steps": [
+            "In the menu, open Leads. Each request from a website customer becomes a lead.",
+            "The indicators at the top show, for the chosen period (30 days, 90 days or all): how many requests arrived, how many became a sale, how long the first contact took and how many fell to the administration.",
+            "In the table, see the piece, the customer, the reseller who received it and how she was chosen: Nearest, Round robin or Administration for lack of a reseller. The distance is on the same row.",
+            "Tap the row for details. Under Actions you mark the progress: Contacted and then Sold or Lost."
+          ]
+        },
+        {
+          "title": "See the registered customers",
+          "steps": [
+            "In the menu, open Customers. Here you see all customers, the resellers own and the ones who created an account on the website.",
+            "The page is read-only: the administration does not edit or sell from here. The CPF shows partially hidden.",
+            "The Origin column tells whether the customer has a website account."
+          ]
+        },
+        {
+          "title": "Adjust the website settings",
+          "steps": [
+            "In the menu, open Website settings.",
+            "Enter the administration WhatsApp (digits only: 55, area code and number). Requests without a reseller land on this number, so use the real one.",
+            "Check the Instagram and the business name.",
+            "Set the Service radius (km): only resellers within this distance of the customer receive the request.",
+            "The Tie band (km) splits requests in rotation among resellers at almost the same distance. With 0 the rotation is off.",
+            "Tap Save changes."
+          ]
         }
       ],
       "assistant": [
@@ -1456,6 +1518,14 @@
             "In the menu, open Sales.",
             "Use the filters to pick the reseller and the status Payment pending or Overdue installments.",
             "The installments column shows how many were already paid."
+          ]
+        },
+        {
+          "title": "See the registered customers",
+          "steps": [
+            "In the menu, open Customers.",
+            "The page is read-only: support sees all customers, but does not edit or register sales from here.",
+            "The Origin column tells whether the customer has a website account or was registered by the reseller."
           ]
         }
       ],
@@ -1521,6 +1591,24 @@
             "Right after creating the sale, the confirmation screen has the Download receipt (PDF) button.",
             "Later, in Sales, open the sale menu and tap Download receipt.",
             "Send the PDF to the customer."
+          ]
+        },
+        {
+          "title": "Receive contacts from website customers",
+          "steps": [
+            "In the menu, open Settings and the Website contacts section.",
+            "Turn on the switch to receive contacts. When a website customer asks for a piece you have in stock and lives near you, she talks to you on WhatsApp.",
+            "For this the system uses an approximate location taken from the ZIP code of your profile. If it says No location registered, check the ZIP code in your profile or ask the administration.",
+            "Your address is never shown to the customer or the website."
+          ]
+        },
+        {
+          "title": "Handle a website contact",
+          "steps": [
+            "In the menu, open My contacts.",
+            "On each contact, tap WhatsApp or Call to talk to the customer.",
+            "Mark the progress: Mark as contacted and then Sold or Lost.",
+            "When you contact or sell, the customer enters your portfolio and shows up in Customers."
           ]
         }
       ]
@@ -1667,6 +1755,22 @@
         {
           "q": "A reseller says she signed up and cannot sign in",
           "a": "The sign-up must be approved. Open Users, Approvals tab, and approve as Reseller."
+        },
+        {
+          "q": "I published the piece, but it does not show on the website",
+          "a": "Open Catalog, Off the site tab, and see the reason (for example, no piece in stock or inactive category). If everything is right, wait up to 1 minute: the website updates by itself within that time."
+        },
+        {
+          "q": "A piece disappeared from the website after a sale",
+          "a": "When the last available piece of the model is sold, the website stops showing it. It comes back by itself when a new batch or a return arrives."
+        },
+        {
+          "q": "I have a featured piece that does not show on the home page",
+          "a": "The home page shows at most 4 highlights. In the Featured tab of the Catalog, the extra ones stay in a separate list: remove another highlight or change the order."
+        },
+        {
+          "q": "Who gets the request from a website customer?",
+          "a": "The nearest reseller who turned on receiving, has the piece in stock and lives inside the service radius. If there is none, the request goes to the administration, on the WhatsApp from Website settings. See each case in Leads."
         }
       ],
       "assistant": [
@@ -1703,6 +1807,75 @@
         {
           "q": "I forgot my password",
           "a": "On the login screen, tap Forgot your password and enter your e-mail. The administrator approves and sends you a link to create a new password."
+        },
+        {
+          "q": "I turned receiving on, but no contact arrived",
+          "a": "You only receive when the customer asks for a piece that is in your stock and lives inside the service radius. Check that the ZIP code in your profile is right and that you have the piece in stock (pieces already sold do not count)."
+        }
+      ]
+    },
+    "siteCatalog": {
+      "title": "Website catalog",
+      "intro": "The Catalog page (in the menu) shows the website exactly the way customers will see it, before any customer does. There you take care of what is shown, the order and the highlights.",
+      "sections": [
+        {
+          "title": "Models or Catalog: what is the difference?",
+          "body": [
+            "Models is the piece registry: name, description, price, category and whether it is active. Catalog is what the website shows: whether the piece is published, whether it is featured, the order and the photos.",
+            "The name, description and price customers see come from the registry in Models. To change the price, edit the model in Models."
+          ]
+        },
+        {
+          "title": "How to publish a piece",
+          "body": [
+            "1. Open Catalog and tap Edit on the piece (or use the Fix button in the Off the site tab).",
+            "2. Add at least one photo to the gallery. The first photo is the main one.",
+            "3. Turn on Published in the catalog and save. Without a photo the system will not let you publish.",
+            "The website can take up to 1 minute to show the change."
+          ]
+        },
+        {
+          "title": "What makes a piece show up on the website",
+          "body": [
+            "It must be published, with the model active (not archived) and the category active.",
+            "It must have at least one photo.",
+            "It must have at least one piece in stock or with a reseller. A piece that was already sold does not count."
+          ]
+        },
+        {
+          "title": "What makes a piece disappear from the website",
+          "body": [
+            "The Off the site tab lists every piece customers cannot see and says why: Not published, Scheduled (the publication date has not arrived yet), No photo, No piece available (the last piece was sold), Inactive category or Archived model.",
+            "Each row has a button to fix it: Fix in the catalog opens the editor, and Publish now shows up when the only thing missing is publishing."
+          ]
+        },
+        {
+          "title": "How the order works",
+          "body": [
+            "Featured pieces always come first. Inside each group (featured and the others) the order you set applies. If two pieces tie, the most recently published comes first.",
+            "To change the order, drag the piece or use the Earlier and Later buttons (the buttons also work with the keyboard). The change is saved right away and the preview shows the result."
+          ]
+        },
+        {
+          "title": "Home page highlights",
+          "body": [
+            "The highlights strip on the home page shows at most 4 pieces. If there are more featured pieces, the extra ones only show in the catalog, and the Featured tab tells you how many were left out.",
+            "Use the star to feature or unfeature a piece. Only pieces that also show on the website enter the strip."
+          ]
+        },
+        {
+          "title": "Phone and computer",
+          "body": [
+            "At the top of the tab choose Phone or Computer to see the website at the width of each device (on the phone the grid has 2 columns, on the computer 4).",
+            "Turn off Editing controls to see the clean page, like a customer. The preview is a good approximation of the website: there may be small differences in font and spacing."
+          ]
+        },
+        {
+          "title": "Where the photos are kept",
+          "body": [
+            "Photos are uploaded in the catalog editor (gallery, up to 10 per piece) and kept in an online image service, not on your computer or phone.",
+            "To change the main photo, change the order in the gallery: the first one is the one shown on the cards."
+          ]
         }
       ]
     }
@@ -3666,17 +3839,15 @@
   },
   "CatalogPage": {
     "title": "Catalog",
-    "description": "Control which models appear on the website, their highlight, order and photos.",
+    "description": "See the website the way customers see it and fix the order, the highlights and whatever is missing.",
     "adminOnly": "Only the administrator manages the website catalog.",
     "kpi": {
-      "published": "Published",
-      "publishedSub": "Visible on the site now",
-      "unpublished": "Unpublished",
-      "unpublishedSub": "Drafts and scheduled",
-      "problems": "With issues",
-      "problemsSub": "Published without photo or stock",
+      "live": "On the site",
+      "liveSub": "Customers see them now",
+      "hidden": "Off the site",
+      "hiddenSub": "See the reason for each one",
       "featured": "Featured",
-      "featuredSub": "On the home page showcase"
+      "featuredSub": "{shown} of {limit} spots on the home page"
     },
     "name": "Model",
     "category": "Category",
@@ -3685,7 +3856,19 @@
     "available": "Available pieces",
     "availableCount": "{count, plural, one {1 available} other {# available}}",
     "publication": "Publication",
-    "featured": "Featured",
+    "featured": {
+      "title": "Home page highlights",
+      "intro": "This is the strip customers see right on the home page of the website. It fits {limit} pieces, in the order shown. Drag or use the buttons to change the order.",
+      "fits": "{shown} of {limit} spots used",
+      "overflow": "{count, plural, one {# extra featured piece does not fit} other {# extra featured pieces do not fit}} on the home page (limit of {limit}). It only shows up if you remove or move another featured piece.",
+      "frameLabel": "Preview of the website home page",
+      "overflowTitle": "Featured, but no room on the home page",
+      "overflowHint": "These pieces come first in the catalog, but not in the home page strip.",
+      "addLabel": "Feature another piece",
+      "addPlaceholder": "Choose the piece",
+      "addNone": "Every piece on the site is already featured",
+      "addButton": "Feature it"
+    },
     "featuredYes": "Featured",
     "featuredNo": "No",
     "order": "Order",
@@ -3709,7 +3892,128 @@
     "edit": "Edit in catalog",
     "viewOnSite": "View on site",
     "viewOnSiteNamed": "View {name} on the site (opens in a new tab)",
-    "noPhoto": "No photo"
+    "noPhoto": "No photo",
+    "loading": "Loading the catalog...",
+    "tabsLabel": "Website preview modes",
+    "tabs": {
+      "featured": "Featured",
+      "catalog": "Catalog",
+      "piece": "Piece",
+      "hidden": "Off the site ({count})",
+      "list": "List"
+    },
+    "device": {
+      "label": "Device",
+      "mobile": "Phone",
+      "desktop": "Computer"
+    },
+    "controls": {
+      "label": "Editing controls"
+    },
+    "card": {
+      "open": "See {name} as the customer sees it",
+      "controls": "Controls for {name}",
+      "before": "Move {name} earlier",
+      "after": "Move {name} later",
+      "beforeShort": "Earlier",
+      "afterShort": "Later",
+      "feature": "Feature {name}",
+      "unfeature": "Remove {name} from featured",
+      "featureShort": "Feature",
+      "unfeatureShort": "Remove from featured",
+      "edit": "Edit {name} in the catalog",
+      "editShort": "Edit"
+    },
+    "catalog": {
+      "title": "Website catalog",
+      "intro": "The /catalogo page as customers see it, in the same order: featured first, then the manual order and the most recent publications.",
+      "frameLabel": "Preview of the website catalog page",
+      "hint": "Featured pieces always come before the others; to move a piece to the other group, use the star."
+    },
+    "piece": {
+      "title": "Piece page",
+      "intro": "Choose a piece to see the page customers open when they tap it.",
+      "pick": "Piece",
+      "pickPlaceholder": "Choose a piece",
+      "groupVisible": "Shown on the site",
+      "groupHidden": "Off the site",
+      "empty": "Choose a piece above, or tap a piece in the other tabs.",
+      "hiddenWarning": "This piece is not shown on the site right now: {reasons}.",
+      "edit": "Edit in the catalog",
+      "frameLabel": "Preview of the piece page",
+      "galleryLabel": "Piece photos",
+      "photo": "See photo {n}",
+      "wantNote": "The buttons are only illustrative here: they do not send any request."
+    },
+    "hidden": {
+      "title": "Off the site",
+      "intro": "Registered pieces customers do not see, and what each one needs to show up.",
+      "empty": "Every registered piece is shown on the site.",
+      "reasonsLabel": "Reasons {name} is not shown",
+      "edit": "Fix in the catalog",
+      "editNamed": "Fix {name} in the catalog",
+      "publishNow": "Publish now",
+      "publishNamed": "Publish {name} now",
+      "reasons": {
+        "archived": "Archived model",
+        "draft": "Not published",
+        "scheduled": "Scheduled for {date}",
+        "categoryInactive": "Inactive category",
+        "noPhoto": "No photo",
+        "noStock": "No piece available"
+      },
+      "hints": {
+        "archived": "Set the model back to active on the Models page.",
+        "draft": "Publish when the piece is ready.",
+        "scheduled": "It shows up by itself on the chosen date, or publish now.",
+        "categoryInactive": "Activate the category on the Models page.",
+        "noPhoto": "Add at least one photo to the gallery.",
+        "noStock": "It needs at least one piece in stock or with a reseller."
+      },
+      "showMore": "Show more ({count} left)"
+    },
+    "toast": {
+      "orderSaved": "Order updated.",
+      "orderError": "Could not save the order. Everything is back as it was.",
+      "featuredOn": "{name} is now featured.",
+      "featuredOff": "{name} is no longer featured.",
+      "featuredError": "Could not change the highlight. Everything is back as it was.",
+      "published": "{name} was published.",
+      "publishError": "Could not publish. Nothing was changed."
+    },
+    "site": {
+      "address": "preciosas.com.br",
+      "brand": "Preciosas Semijoias",
+      "navHome": "Início",
+      "navCatalog": "Catálogo",
+      "navAbout": "Sobre",
+      "featuredTitle": "Destaques do catálogo",
+      "featuredListLabel": "Peças em destaque",
+      "featuredAll": "Ver todo o catálogo",
+      "featuredEmpty": "Os destaques aparecem aqui assim que forem publicados. Enquanto isso, veja as novidades no Instagram.",
+      "catalogTitle": "Catálogo",
+      "catalogLead": "Escolha sua próxima semijoia. Toque em uma peça para ver as fotos e os detalhes.",
+      "searchLabel": "Buscar peça",
+      "searchPlaceholder": "Buscar por nome ou descrição",
+      "categoriesLabel": "Categorias",
+      "allCategories": "Todas",
+      "clearFilters": "Limpar filtros",
+      "listLabel": "Peças do catálogo",
+      "resultCount": "{count, plural, =0 {Nenhuma peça} one {# peça} other {# peças}}",
+      "emptyTitle": "Nenhuma peça encontrada",
+      "emptyText": "Tente outra busca ou outra categoria. Você também pode ver as novidades no Instagram.",
+      "paginationLabel": "Paginação do catálogo",
+      "previousPage": "Página anterior",
+      "nextPage": "Próxima página",
+      "pageOf": "Página {page} de {total}",
+      "backToCatalog": "Voltar ao catálogo",
+      "category": "Categoria",
+      "available": "Disponível",
+      "descriptionTitle": "Sobre a peça",
+      "noImage": "Sem foto",
+      "want": "Quero esta peça",
+      "talkDirect": "Falar direto com a loja"
+    }
   },
   "LeadsOptIn": {
     "title": "Receive contacts from site customers",
