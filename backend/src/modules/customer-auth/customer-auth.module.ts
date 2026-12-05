@@ -9,6 +9,7 @@ import { ConfigModule } from '@/shared/config/config.module'
 import { CookieOriginGuard } from '@/shared/infra/auth/customer/cookie-origin.guard'
 import { CustomerAuthGuard } from '@/shared/infra/auth/customer/customer-auth.guard'
 import { CognitoModule } from '@/shared/infra/cognito/cognito.module'
+import { ClientIpModule } from '@/shared/infra/http/client-ip.module'
 
 /**
  * Autenticação da cliente (Cognito via BFF). Quem tiver rotas de cliente
@@ -16,7 +17,7 @@ import { CognitoModule } from '@/shared/infra/cognito/cognito.module'
  * `@UseGuards(CustomerAuthGuard, CookieOriginGuard)` + `@CurrentCustomer()`.
  */
 @Module({
-  imports: [ConfigModule, CognitoModule],
+  imports: [ConfigModule, CognitoModule, ClientIpModule],
   controllers: [CustomerAuthController],
   providers: [
     CustomerAuthService,
@@ -33,6 +34,7 @@ import { CognitoModule } from '@/shared/infra/cognito/cognito.module'
     CookieOriginGuard,
     CognitoModule,
     ConfigModule,
+    ClientIpModule,
     // perfil da cliente (2.5): limites compartilhados e limpeza de cookies
     AuthRateLimiter,
     AuthCookieService

@@ -6,7 +6,9 @@ import {
   NestFastifyApplication
 } from '@nestjs/platform-fastify'
 import { Test } from '@nestjs/testing'
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
+import { ThrottlerModule } from '@nestjs/throttler'
+import { ClientIpModule } from '@/shared/infra/http/client-ip.module'
+import { ClientIpThrottlerGuard } from '@/shared/infra/http/client-ip-throttler.guard'
 import { randomBytes, randomUUID, UUID } from 'crypto'
 import { CustomerCpfService } from '@/modules/customer/application/services/customer-cpf.service'
 import { CustomerProfileLimits } from '@/modules/customer/application/services/customer-profile-limits'
@@ -187,9 +189,10 @@ export async function buildProfileApp(opts: ProfileEnv = {}) {
   const moduleRef = await Test.createTestingModule({
     imports: [
       ProfileTestModule,
+      ClientIpModule,
       ThrottlerModule.forRoot([{ ttl: 60_000, limit: 100_000 }])
     ],
-    providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }]
+    providers: [{ provide: APP_GUARD, useClass: ClientIpThrottlerGuard }]
   })
     .overrideProvider(COGNITO_PORT)
     .useValue(cognito)

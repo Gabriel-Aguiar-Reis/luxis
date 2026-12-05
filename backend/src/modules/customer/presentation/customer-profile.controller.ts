@@ -1,5 +1,6 @@
 import {
   Body,
+  ConflictException,
   Controller,
   Delete,
   Get,
@@ -32,7 +33,12 @@ import {
   CustomerPrincipal,
   isBearerClient
 } from '@/shared/infra/auth/customer/customer-principal'
+import {
+  CustomerDailyLimit,
+  CustomerDailyLimitGuard
+} from '@/shared/infra/auth/customer/customer-daily-limit.guard'
 import { Public } from '@/shared/infra/auth/decorators/public.decorator'
+import { ClientIpService } from '@/shared/infra/http/client-ip.service'
 
 const MINUTE = 60_000
 const HOUR = 60 * MINUTE
@@ -53,7 +59,8 @@ export class CustomerProfileController {
   constructor(
     private readonly profile: CustomerProfileService,
     private readonly limits: CustomerProfileLimits,
-    private readonly cookies: AuthCookieService
+    private readonly cookies: AuthCookieService,
+    private readonly clientIp: ClientIpService
   ) {}
 
   @ApiOperation({
@@ -85,20 +92,36 @@ export class CustomerProfileController {
     status: 409,
     description: 'Não foi possível concluir o cadastro (mensagem genérica).'
   })
-  @ApiResponse({ status: 429, description: 'Muitas tentativas de CPF.' })
+  @ApiResponse({
+    status: 429,
+    description:
+      'Muitas tentativas (CPF, falhas de CPF ou trocas de CEP no dia).'
+  })
   @Throttle({ default: { limit: 60, ttl: HOUR } })
+  @UseGuards(CustomerDailyLimitGuard)
+  @CustomerDailyLimit('cep-change')
   @HttpCode(200)
   @Patch()
-  update(
+  async update(
     @CurrentCustomer() customer: CustomerPrincipal,
     @Body() dto: MeUpdateDto,
     @Req() req: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply
   ): Promise<MeProfileDto> {
-    if (dto.cpf !== undefined) {
-      this.enforce(reply, this.limits.cpfAttempt(customer.sub, String(req.ip)))
+    if (dto.cpf === undefined) return this.profile.updateProfile(customer, dto)
+
+    const ip = this.clientIp.resolve(req)
+    this.enforce(reply, this.limits.cpfConflictBlocked(customer.sub, ip))
+    this.enforce(reply, this.limits.cpfAttempt(customer.sub, ip))
+    try {
+      return await this.profile.updateProfile(customer, dto)
+    } catch (error) {
+      // 409 de CPF: conta como falha (limite próprio por conta e por IP real).
+      if (error instanceof ConflictException) {
+        this.limits.recordCpfConflict(customer.sub, ip)
+      }
+      throw error
     }
-    return this.profile.updateProfile(customer, dto)
   }
 
   @ApiOperation({

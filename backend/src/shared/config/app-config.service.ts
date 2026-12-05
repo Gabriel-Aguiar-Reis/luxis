@@ -5,6 +5,13 @@ import {
   PostgresConnection
 } from '@/shared/config/postgres-connection'
 
+import { resolveTrustProxyHops } from '@/shared/infra/http/client-ip'
+
+const positiveInt = (raw: string | undefined, fallback: number): number =>
+  raw !== undefined && /^\d+$/.test(raw) && Number(raw) > 0
+    ? Number(raw)
+    : fallback
+
 type NodeEnv = 'development' | 'test' | 'production' | 'spec'
 type LogLevel = 'fatal' | 'error' | 'warn' | 'info' | 'debug' | 'trace'
 
@@ -117,10 +124,46 @@ export class AppConfigService {
       return ['http://localhost:3001', 'http://127.0.0.1:3001']
     }
 
-    return rawOrigins
+    const origins = rawOrigins
       .split(',')
       .map((origin) => origin.trim())
       .filter(Boolean)
+    // A API responde com credenciais: `*` em produção refletiria qualquer origem.
+    if (this.isProduction() && origins.includes('*')) {
+      throw new BadRequestException(
+        'CORS_ORIGINS=* is not allowed in production (credentials are enabled)'
+      )
+    }
+    return origins
+  }
+
+  /** Saltos de proxy confiáveis (ver `resolveTrustProxyHops`). */
+  getTrustProxyHops(): number {
+    return resolveTrustProxyHops({
+      NODE_ENV: this.getNodeEnv(),
+      TRUST_PROXY_HOPS: this.config.get<string>('TRUST_PROXY_HOPS')
+    })
+  }
+
+  /** Segredo do proxy do site; sem ele o `x-luxis-client-ip` é sempre ignorado. */
+  getSiteProxySecret(): string | undefined {
+    return this.config.get<string>('SITE_PROXY_SECRET') || undefined
+  }
+
+  /** Leads que uma cliente pode criar por dia (padrão 20). */
+  getLeadsPerCustomerPerDay(): number {
+    return positiveInt(
+      this.config.get<string>('LEADS_PER_CUSTOMER_PER_DAY'),
+      20
+    )
+  }
+
+  /** Trocas de CEP por dia no PATCH /me (padrão 5). */
+  getCepChangesPerCustomerPerDay(): number {
+    return positiveInt(
+      this.config.get<string>('CEP_CHANGES_PER_CUSTOMER_PER_DAY'),
+      5
+    )
   }
 
   getThrottleTtl(): number {

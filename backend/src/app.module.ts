@@ -37,7 +37,9 @@ import { AuthModule } from '@/modules/auth/auth.module'
 import { AppConfigService } from '@/shared/config/app-config.service'
 import { InventoryModule } from '@/modules/inventory/inventory.module'
 import { SeedsModule } from '@/shared/infra/database/seeds/seeds.module'
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
+import { ThrottlerModule } from '@nestjs/throttler'
+import { ClientIpModule } from '@/shared/infra/http/client-ip.module'
+import { ClientIpThrottlerGuard } from '@/shared/infra/http/client-ip-throttler.guard'
 import { APP_GUARD } from '@nestjs/core'
 import { AdminKpiModule } from '@/modules/kpi/admin/admin-kpi.module'
 import { ResellerKpiModule } from '@/modules/kpi/reseller/reseller-kpi.module'
@@ -55,6 +57,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
 @Module({
   imports: [
     ConfigModule,
+    ClientIpModule,
     ThrottlerModule.forRootAsync({
       imports: [ConfigModule],
       inject: [AppConfigService],
@@ -200,7 +203,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     },
     {
       provide: APP_GUARD,
-      useClass: ThrottlerGuard
+      useClass: ClientIpThrottlerGuard
     }
   ],
   exports: [CaslAbilityFactory, 'CASL_RULE_BUILDERS']

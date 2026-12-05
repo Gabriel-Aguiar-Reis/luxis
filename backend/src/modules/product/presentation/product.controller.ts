@@ -33,7 +33,8 @@ import {
   Delete,
   UseGuards,
   HttpCode,
-  Query
+  Query,
+  ParseUUIDPipe
 } from '@nestjs/common'
 import { UUID } from 'crypto'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
@@ -85,7 +86,7 @@ export class ProductController {
     @Query() query: ProductPageQueryDto
   ): Promise<ProductPageResponseDto> {
     this.logger.log(
-      `Getting products page - Requested by user ${user.email}`,
+      `Getting products page - Requested by user ${user.id}`,
       'ProductController'
     )
     const page = await this.getProductsPageUseCase.execute(query, user)
@@ -163,7 +164,7 @@ export class ProductController {
   @Get('available/in-stock')
   async getAvailable(@CurrentUser() user: UserPayload) {
     this.logger.log(
-      `Getting available products - Requested by user ${user.email}`,
+      `Getting available products - Requested by user ${user.id}`,
       'ProductController'
     )
     const products = await this.getAvailableProductsUseCase.execute()
@@ -186,9 +187,12 @@ export class ProductController {
   @CheckPolicies(new ReadProductPolicy())
   @HttpCode(200)
   @Get(':id')
-  async getOne(@Param('id') id: UUID, @CurrentUser() user: UserPayload) {
+  async getOne(
+    @Param('id', ParseUUIDPipe) id: UUID,
+    @CurrentUser() user: UserPayload
+  ) {
     this.logger.log(
-      `Getting product ${id} - Requested by user ${user.email}`,
+      `Getting product ${id} - Requested by user ${user.id}`,
       'ProductController'
     )
     const product = await this.getOneProductUseCase.execute(id, user)
@@ -209,12 +213,12 @@ export class ProductController {
   @HttpCode(200)
   @Patch(':id')
   async update(
-    @Param('id') id: UUID,
+    @Param('id', ParseUUIDPipe) id: UUID,
     @Body() dto: UpdateProductDto,
     @CurrentUser() user: UserPayload
   ) {
     this.logger.warn(
-      `Updating product ${id} - Requested by user ${user.email}`,
+      `Updating product ${id} - Requested by user ${user.id}`,
       'ProductController'
     )
     const product = await this.updateProductUseCase.execute(id, dto)
@@ -229,9 +233,12 @@ export class ProductController {
   @CheckPolicies(new DeleteProductPolicy())
   @HttpCode(204)
   @Delete(':id')
-  async delete(@Param('id') id: UUID, @CurrentUser() user: UserPayload) {
+  async delete(
+    @Param('id', ParseUUIDPipe) id: UUID,
+    @CurrentUser() user: UserPayload
+  ) {
     this.logger.warn(
-      `Deleting product ${id} - Requested by user ${user.email}`,
+      `Deleting product ${id} - Requested by user ${user.id}`,
       'ProductController'
     )
     return await this.deleteProductUseCase.execute(id)

@@ -54,6 +54,21 @@ export class AuthRateLimiter {
     return { allowed: true, retryAfterSec: 0 }
   }
 
+  /** Já estourou o limite? Não conta nada (para limites que só contam falhas). */
+  isBlocked(key: string, limit: number): RateLimitResult {
+    const bucket = this.buckets.get(key)
+    if (!bucket || bucket.resetAt <= Date.now() || bucket.count < limit) {
+      return { allowed: true, retryAfterSec: 0 }
+    }
+    return {
+      allowed: false,
+      retryAfterSec: Math.max(
+        1,
+        Math.ceil((bucket.resetAt - Date.now()) / 1000)
+      )
+    }
+  }
+
   size(): number {
     return this.buckets.size
   }

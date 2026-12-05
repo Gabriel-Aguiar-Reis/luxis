@@ -46,7 +46,8 @@ import {
   Patch,
   Delete,
   HttpCode,
-  Query
+  Query,
+  ParseUUIDPipe
 } from '@nestjs/common'
 import { UUID } from 'crypto'
 import {
@@ -97,7 +98,7 @@ export class UserController {
   @Get()
   async getAll(@CurrentUser() user: UserPayload) {
     this.logger.log(
-      `Getting all users - Requested by user ${user.email}`,
+      `Getting all users - Requested by user ${user.id}`,
       'UserController'
     )
     return redactUsersLocation(
@@ -127,11 +128,14 @@ export class UserController {
     @Query() query: UserPageQueryDto
   ): Promise<UserPageResponseDto> {
     this.logger.log(
-      `Getting users page - Requested by user ${user.email}`,
+      `Getting users page - Requested by user ${user.id}`,
       'UserController'
     )
-    const page = await this.getUserPageUseCase.execute(query)
-    return { ...page, items: redactUsersLocation(page.items, user) }
+    const page = await this.getUserPageUseCase.execute(query, user)
+    const items = redactUsersLocation(page.items, user)
+    // Revendedora: só a própria linha, então totais e abas refletem só ela.
+    if (items.length === page.items.length) return { ...page, items }
+    return { ...page, items, total: items.length, statusCounts: {} }
   }
 
   @ApiOperation({
@@ -150,7 +154,7 @@ export class UserController {
   @Get('pending')
   async getAllPending(@CurrentUser() user: UserPayload) {
     this.logger.log(
-      `Getting all pending users - Requested by user ${user.email}`,
+      `Getting all pending users - Requested by user ${user.id}`,
       'UserController'
     )
     return redactUsersLocation(
@@ -182,7 +186,7 @@ export class UserController {
     @CurrentUser() user: UserPayload
   ): Promise<LeadsOptInResponseDto> {
     this.logger.log(
-      `Leads opt-in set to ${dto.enabled} - Requested by user ${user.email}`,
+      `Leads opt-in set to ${dto.enabled} - Requested by user ${user.id}`,
       'UserController'
     )
     return await this.updateLeadsOptInUseCase.execute(dto, user)
@@ -210,12 +214,12 @@ export class UserController {
   @HttpCode(200)
   @Patch(':id/location')
   async updateResellerLocation(
-    @Param('id') id: UUID,
+    @Param('id', ParseUUIDPipe) id: UUID,
     @Body() dto: UpdateResellerLocationDto,
     @CurrentUser() user: UserPayload
   ) {
     this.logger.warn(
-      `Adjusting location of user ${id} - Requested by user ${user.email}`,
+      `Adjusting location of user ${id} - Requested by user ${user.id}`,
       'UserController'
     )
     return await this.updateResellerLocationUseCase.execute(id, dto, user)
@@ -234,9 +238,12 @@ export class UserController {
   @CheckPolicies(new ReadUserPolicy())
   @HttpCode(200)
   @Get(':id')
-  async getOne(@Param('id') id: UUID, @CurrentUser() user: UserPayload) {
+  async getOne(
+    @Param('id', ParseUUIDPipe) id: UUID,
+    @CurrentUser() user: UserPayload
+  ) {
     this.logger.log(
-      `Getting user ${id} - Requested by user ${user.email}`,
+      `Getting user ${id} - Requested by user ${user.id}`,
       'UserController'
     )
     return redactUserLocation(
@@ -257,7 +264,7 @@ export class UserController {
   @HttpCode(201)
   @Post('signup')
   async create(@Body() dto: CreateUserDto) {
-    this.logger.warn(`Creating new user: ${dto.email}`, 'UserController')
+    this.logger.warn('Creating new user', 'UserController')
     return await this.createUserUseCase.execute(dto)
   }
 
@@ -276,12 +283,12 @@ export class UserController {
   @HttpCode(200)
   @Patch(':id')
   async update(
-    @Param('id') id: UUID,
+    @Param('id', ParseUUIDPipe) id: UUID,
     @Body() dto: UpdateUserDto,
     @CurrentUser() user: UserPayload
   ) {
     this.logger.warn(
-      `Updating user ${id} - Requested by user ${user.email}`,
+      `Updating user ${id} - Requested by user ${user.id}`,
       'UserController'
     )
     return redactUserLocation(
@@ -307,12 +314,12 @@ export class UserController {
   @HttpCode(200)
   @Patch(':id/role')
   async updateRole(
-    @Param('id') id: UUID,
+    @Param('id', ParseUUIDPipe) id: UUID,
     @Body() dto: UpdateUserRoleDto,
     @CurrentUser() user: UserPayload
   ) {
     this.logger.warn(
-      `Updating user ${id} role to ${dto.role} - Requested by user ${user.email}`,
+      `Updating user ${id} role to ${dto.role} - Requested by user ${user.id}`,
       'UserController'
     )
     return redactUserLocation(
@@ -330,9 +337,12 @@ export class UserController {
   @HttpCode(204)
   @CheckPolicies(new DeleteUserPolicy())
   @Delete(':id')
-  async delete(@Param('id') id: UUID, @CurrentUser() user: UserPayload) {
+  async delete(
+    @Param('id', ParseUUIDPipe) id: UUID,
+    @CurrentUser() user: UserPayload
+  ) {
     this.logger.warn(
-      `Deleting user ${id} - Requested by user ${user.email}`,
+      `Deleting user ${id} - Requested by user ${user.id}`,
       'UserController'
     )
     return await this.deleteUserUseCase.execute(id)
@@ -351,9 +361,12 @@ export class UserController {
   @CheckPolicies(new UpdateUserPolicy())
   @HttpCode(200)
   @Patch(':id/disable')
-  async disable(@Param('id') id: UUID, @CurrentUser() user: UserPayload) {
+  async disable(
+    @Param('id', ParseUUIDPipe) id: UUID,
+    @CurrentUser() user: UserPayload
+  ) {
     this.logger.warn(
-      `Disabling user ${id} - Requested by user ${user.email}`,
+      `Disabling user ${id} - Requested by user ${user.id}`,
       'UserController'
     )
     return redactUserLocation(
@@ -380,12 +393,12 @@ export class UserController {
   @HttpCode(200)
   @Patch(':id/status')
   async updateStatus(
-    @Param('id') id: UUID,
+    @Param('id', ParseUUIDPipe) id: UUID,
     @Body() dto: UpdateUserStatusDto,
     @CurrentUser() user: UserPayload
   ) {
     this.logger.warn(
-      `Updating user ${id} status to ${dto.status} - Requested by user ${user.email}`,
+      `Updating user ${id} status to ${dto.status} - Requested by user ${user.id}`,
       'UserController'
     )
     return redactUserLocation(
@@ -411,11 +424,11 @@ export class UserController {
   @HttpCode(200)
   @Get(':id/products')
   async getUserProducts(
-    @Param('id') id: UUID,
+    @Param('id', ParseUUIDPipe) id: UUID,
     @CurrentUser() user: UserPayload
   ) {
     this.logger.log(
-      `Getting products for user ${id} - Requested by user ${user.email}`,
+      `Getting products for user ${id} - Requested by user ${user.id}`,
       'UserController'
     )
     return await this.getUserProductsUseCase.execute(id, user)

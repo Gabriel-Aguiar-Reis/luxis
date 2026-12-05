@@ -50,7 +50,12 @@ export class CustomerAuthService {
         await this.cognito.signUp(email, password)
       } catch (error) {
         const code = this.codeOf(error)
-        if (code === 'UserExists') return
+        if (code === 'UserExists') {
+          // Conta ainda não confirmada: reenvia o código dentro do mesmo envelope
+          // (mesma resposta e mesmo piso de latência); qualquer erro é engolido.
+          await this.tryResend(email)
+          return
+        }
         if (code === 'InvalidPassword') {
           throw new BadRequestException(PASSWORD_POLICY_MESSAGE)
         }
@@ -64,9 +69,18 @@ export class CustomerAuthService {
   }
 
   async forgotPassword(email: string): Promise<void> {
-    await this.padded(() =>
-      this.swallow(() => this.cognito.forgotPassword(email))
-    )
+    await this.padded(async () => {
+      try {
+        await this.cognito.forgotPassword(email)
+      } catch (error) {
+        if (this.codeOf(error) === 'TooManyRequests') {
+          throw this.generic('TooManyRequests')
+        }
+        // Conta não confirmada não pode redefinir a senha: reenvia o código de
+        // confirmação (sem erro visível, igual a quem não tem conta).
+        await this.tryResend(email)
+      }
+    })
   }
 
   /** Confirma a conta; com `password`, abre a sessão em seguida. */
@@ -181,6 +195,15 @@ export class CustomerAuthService {
 
   private codeOf(error: unknown): string {
     return error instanceof CognitoError ? error.code : 'Unknown'
+  }
+
+  /** Reenvio de código sem efeito visível: qualquer erro (inclusive excesso de tentativas) é engolido. */
+  private async tryResend(email: string): Promise<void> {
+    try {
+      await this.cognito.resendCode(email)
+    } catch {
+      // indistinguível de conta inexistente ou já confirmada
+    }
   }
 
   /** Engole qualquer erro, exceto excesso de tentativas (que não depende da conta). */

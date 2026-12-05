@@ -32,7 +32,11 @@ describe('TtlCache', () => {
 describe('resolveGeocodingProvider', () => {
   it('respeita o valor explícito', () => {
     expect(resolveGeocodingProvider('aws', 'development')).toBe('aws')
-    expect(resolveGeocodingProvider('fixed', 'production')).toBe('fixed')
+    // em produção `fixed` é erro (não cai em silêncio para coordenadas falsas)
+    expect(() => resolveGeocodingProvider('fixed', 'production')).toThrow(
+      /fixed/
+    )
+    expect(resolveGeocodingProvider('fixed', 'development')).toBe('fixed')
   })
 
   it('padrão: fixed em development/test/spec, aws em produção', () => {

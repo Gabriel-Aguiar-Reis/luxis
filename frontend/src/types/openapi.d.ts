@@ -9621,7 +9621,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Muitas tentativas de CPF. */
+            /** @description Muitas tentativas (CPF, falhas de CPF ou trocas de CEP no dia). */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -12280,6 +12280,13 @@ export interface operations {
             };
             /** @description PROFILE_INCOMPLETE */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests (daily limit) */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

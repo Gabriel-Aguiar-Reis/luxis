@@ -98,19 +98,21 @@ Esqueleto para a administração e o jurídico completarem. Nada aqui foi testad
 
 ## 7. Lacunas conhecidas (o código de hoje não resolve)
 
-1. **Logs podem conter CEP e nome.** A lista de redact do Pino (`backend/src/shared/infra/logging/redact.config.ts`) cobre `cpf`, `email`, `phone`, `authorization`, `cookie`, `set-cookie`, `password`, `newPassword`, `code`, `token`, `accessToken`, `refreshToken`, `idToken`. **Não cobre `cep` nem `name`** (corpo de `PATCH /me` e `req.body` ficam protegidos só nas chaves listadas). O serviço de perfil e o geocodificador evitam logar CEP, mas o redact não é uma rede de segurança para ele.
+1. **Logs e CEP/nome (mitigado).** A lista de redact do Pino (`backend/src/shared/infra/logging/redact.config.ts`) agora também cobre `cep`, `name`, `surname`, `address`, `residence`, `lat` e `lng`, além de `cpf`, `email`, `phone`, credenciais e tokens; o filtro de exceções loga só o caminho (sem query string) e, em produção, não devolve a mensagem de erro não-HTTP ao cliente. O redact vale para as chaves listadas até 3 níveis; texto livre em mensagem de log continua fora do alcance dele.
 2. **Backups.** Dado apagado permanece nas cópias do RDS por até 7 dias; não há rotina para reaplicar a exclusão após uma restauração.
 3. **`phone` anonimizado como `00000000000`.** A coluna `customers.phone` é NOT NULL; o "telefone nulo" do ADR-4c virou esse valor. Várias clientes anonimizadas compartilham o mesmo telefone fictício (não identifica ninguém, mas atrapalha qualquer regra de unicidade ou limpeza por telefone). Corrigir exige migração.
 4. **Vendas sem chave estrangeira.** `sales.customer_id` não tem FK para `customers`, então o banco não impede apagar uma cliente com venda: a proteção está só no código (`hasSales` e carteira decidem anonimizar em vez de apagar). Qualquer outro caminho de exclusão ignora isso.
 5. **Versão do aceite não é gravada.** O backend guarda só a data (`terms_accepted_at`, `marketing_consent_at`). `CONSENT_VERSION` existe no site mas não chega ao banco: não há como provar qual texto a cliente viu. Exige coluna e campo novo em `PATCH /me`.
 6. **Consentimento de novidades sem uso.** O dado é guardado e revogável, mas **não existe envio de novidades** nem lista de supressão própria. O texto de consentimento o declara como opcional e já sairá certo quando o envio existir. O pedido de saída do sandbox do SES declara que não há marketing.
-7. **`GET /users` mostra a residência de uma revendedora às outras** (pendência aberta da 2.6; a 2.12 decide). Dado pessoal de revendedora exposto a pares sem necessidade.
+7. **Listas de usuárias (mitigado).** `GET /users`, `/users/page` e `/users/pending`: a REVENDEDORA lista só a si mesma; a ASSISTENTE vê as demais sem `residence` (e-mail e telefone seguem visíveis a ela, pois o painel os usa para aprovar cadastros); o ADMIN vê tudo.
 8. **CPF obrigatório para ativar o perfil** (`ACTIVE` exige CEP, CPF e aceite). O H4 deve avaliar se a finalidade justifica coleta obrigatória (minimização, art. 6º III).
 9. **Sem expiração por inatividade** de conta confirmada, e sem rotina de leads (2.8) até a integração.
 10. **Limites de taxa por processo.** Cada tarefa ECS tem o próprio contador; vários processos multiplicam o limite efetivo.
 11. **Exportação sem lista de destinatários.** A cliente não vê para quais revendedoras o nome e o telefone foram.
 12. **Vínculo com cliente antiga** (mesmo CPF, e-mail verificado): a cliente passa a ter nome e telefone dela e a linha mantém o id e as carteiras. Quem lançou o cadastro antigo não é avisado. O H4 avalie a base e a transparência.
 13. **Interface dos direitos (2.9) ainda não existe**; até lá só há API.
+14. **CPF sem prova de titularidade (limitação conhecida).** `PATCH /me` mantém o 409 quando o CPF já está vinculado a outra conta (regra de negócio), o que permite, em tese, confirmar por tentativa e erro se um CPF existe na base. Mitigação atual: o 409 tem mensagem genérica idêntica para todo conflito, e as falhas (409) têm limite próprio de **5 por hora por conta e 20 por dia por IP real** (além do limite geral de tentativas de CPF), com 429 genérico. Não há prova de que quem informa o CPF é o titular. Plano: revisão manual dos vínculos suspeitos pelo suporte e, se a base jurídica exigir, verificação de titularidade (ex.: confirmação por canal já cadastrado).
+15. **Cofre de CPF sem vínculo com o id da cliente.** A cifra (KMS ou AES-GCM local) não inclui o id da cliente no contexto (EncryptionContext/AAD): uma cifra poderia ser copiada para outra linha e ainda decifrar. Incluir o id exige mudar a porta do cofre e o fluxo de criação do perfil (o id nasce depois da cifra) e manter leitura do formato antigo; adiado.
 
 ## 8. Checklist de pendências
 

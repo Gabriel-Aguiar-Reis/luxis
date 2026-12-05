@@ -53,7 +53,7 @@ export class SiteSettingsController {
   @Get()
   async get(@CurrentUser() user: UserPayload) {
     this.logger.log(
-      `Getting site settings - Requested by user ${user.email}`,
+      `Getting site settings - Requested by user ${user.id}`,
       'SiteSettingsController'
     )
     return await this.getSiteSettingsUseCase.execute()
@@ -80,7 +80,7 @@ export class SiteSettingsController {
     @CurrentUser() user: UserPayload
   ) {
     this.logger.log(
-      `Updating site settings - Requested by user ${user.email}`,
+      `Updating site settings - Requested by user ${user.id}`,
       'SiteSettingsController'
     )
     return await this.updateSiteSettingsUseCase.execute(dto)

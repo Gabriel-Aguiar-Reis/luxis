@@ -10,6 +10,31 @@ function backendUrl() {
 
 const UPSTREAM_TIMEOUT_MS = 15000
 
+// Corpo máximo repassado ao backend (os formulários do site são minúsculos).
+const MAX_BODY_BYTES = 64 * 1024
+
+// Saltos de proxy confiáveis à frente do site (CDN/balanceador): o IP do
+// cliente é o `n`-ésimo contado do fim do X-Forwarded-For (o começo da lista é
+// forjável). Padrão 1.
+function trustedHops() {
+  const raw = process.env.TRUST_PROXY_HOPS
+  return raw && /^\d+$/.test(raw) && Number(raw) > 0 ? Number(raw) : 1
+}
+
+// IP real do cliente para os limites de taxa do backend. Só vale com
+// SITE_PROXY_SECRET configurado (o backend ignora o cabeçalho sem o segredo).
+function clientIp(request: NextRequest): string | null {
+  const forwarded = request.headers.get('x-forwarded-for')
+  if (!forwarded) return null
+  const parts = forwarded
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+  const ip = parts[parts.length - trustedHops()]
+  // Formato simples de IPv4/IPv6; o backend valida de novo.
+  return ip && /^[0-9a-fA-F:.]{2,45}$/.test(ip) ? ip : null
+}
+
 // O site só fala com a API pública: nunca vira proxy do painel.
 const ALLOWED_PREFIX = 'public/v1/'
 
@@ -54,6 +79,16 @@ function rewriteSetCookie(cookie: string): string {
     .join('; ')
 }
 
+function tooLarge(path: string[]) {
+  return withNoStore(
+    NextResponse.json(
+      { message: 'Requisição grande demais.' },
+      { status: 413 }
+    ),
+    path
+  )
+}
+
 function notFound() {
   return NextResponse.json({ message: 'Não encontrado.' }, { status: 404 })
 }
@@ -86,9 +121,13 @@ async function proxy(request: NextRequest, { params }: RouteParams) {
     return notFound()
   }
 
+  const declared = Number(request.headers.get('content-length') ?? 0)
+  if (declared > MAX_BODY_BYTES) return tooLarge(path)
+
   const body = ['GET', 'HEAD'].includes(request.method)
     ? undefined
     : await request.text()
+  if (body && Buffer.byteLength(body) > MAX_BODY_BYTES) return tooLarge(path)
   const headers: Record<string, string> = {}
   const contentType = request.headers.get('content-type')
   const cookie = request.headers.get('cookie')
@@ -106,6 +145,15 @@ async function proxy(request: NextRequest, { params }: RouteParams) {
   const origin = request.headers.get('origin')
   if (origin) {
     headers.origin = origin
+  }
+
+  // Identifica o site perante o backend e informa o IP real do cliente (sem o
+  // segredo o backend ignora). Cabeçalhos do cliente nunca são repassados.
+  const proxySecret = process.env.SITE_PROXY_SECRET
+  const ip = proxySecret ? clientIp(request) : null
+  if (proxySecret && ip) {
+    headers['x-luxis-proxy-secret'] = proxySecret
+    headers['x-luxis-client-ip'] = ip
   }
 
   let backendResponse: Response

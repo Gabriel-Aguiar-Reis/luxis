@@ -4,7 +4,7 @@ import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { type FormEvent, useState } from 'react'
-import { login } from '@/lib/account-api'
+import { login, resendCode } from '@/lib/account-api'
 import { safeNext } from '@/lib/safe-next'
 import { Button } from '../ui/Button'
 import { FormMessage, PasswordField, TextField } from './fields'
@@ -23,6 +23,22 @@ export function LoginForm() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [resent, setResent] = useState(false)
+
+  // "Não recebeu o código?": reenvia o código de confirmação. A resposta é a
+  // mesma exista ou não a conta (a mensagem também é neutra).
+  const resend = async () => {
+    setError(null)
+    setResent(false)
+    if (!email.trim()) return setError(t('errors.emailForCode'))
+    setResending(true)
+    const result = await resendCode(email.trim())
+    setResending(false)
+    if (result.network) return setError(t('errors.network'))
+    if (result.status === 429) return setError(t('errors.rate'))
+    setResent(true)
+  }
 
   const submit = async (event: FormEvent) => {
     event.preventDefault()
@@ -62,6 +78,7 @@ export function LoginForm() {
         maxLength={128}
       />
       {error && <FormMessage tone="error">{error}</FormMessage>}
+      {resent && <FormMessage tone="success">{t('codeResent')}</FormMessage>}
       <Button type="submit" size="lg" disabled={busy}>
         {busy ? t('submitting') : t('submit')}
       </Button>
@@ -72,6 +89,14 @@ export function LoginForm() {
         >
           {t('forgot')}
         </Link>
+        <button
+          type="button"
+          onClick={resend}
+          disabled={resending}
+          className="inline-flex min-h-11 items-center self-start font-medium text-primary underline underline-offset-2"
+        >
+          {resending ? t('resending') : t('noCode')}
+        </button>
         <span>
           {t('noAccount')}{' '}
           <Link

@@ -17,6 +17,8 @@ export interface CognitoSettings {
   clientSecret?: string
   endpoint?: string
   region: string
+  /** NODE_ENV=production: o provedor `fake`/`local` vira erro no boot. */
+  isProduction?: boolean
 }
 
 /** Sem COGNITO_PROVIDER: `fake` se não há pool (dev/teste), senão `aws`. */
@@ -41,6 +43,12 @@ function required(value: string | undefined, name: string): string {
 
 export function createCognitoPort(settings: CognitoSettings): CognitoPort {
   const provider = resolveCognitoProvider(settings)
+  if (settings.isProduction && provider !== 'aws') {
+    // Nunca sobe em produção com contas falsas (qualquer senha entraria).
+    throw new Error(
+      `COGNITO_PROVIDER=${provider} não é permitido em produção: configure o provedor aws (COGNITO_USER_POOL_ID e COGNITO_BACKEND_CLIENT_ID)`
+    )
+  }
   if (provider === 'fake') return new FakeCognitoAdapter()
 
   const userPoolId = required(settings.userPoolId, 'COGNITO_USER_POOL_ID')

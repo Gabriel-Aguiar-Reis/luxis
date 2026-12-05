@@ -81,10 +81,11 @@ import { CustomerProfileLimits } from '@/modules/customer/application/services/c
       inject: [AppConfigService]
     },
     {
-      // resolve o adaptador só no uso (o arranque não depende do cofre)
+      // Fora de produção resolve o adaptador só no uso (o arranque não depende
+      // do cofre); em produção resolve já no boot: configuração errada derruba a subida.
       provide: CPF_VAULT,
-      useFactory: (config: AppConfigService) =>
-        new LazyCpfVault(() =>
+      useFactory: (config: AppConfigService) => {
+        const build = () =>
           createCpfVault({
             provider: config.getCpfVaultProvider(),
             isProduction: config.isProduction(),
@@ -92,7 +93,8 @@ import { CustomerProfileLimits } from '@/modules/customer/application/services/c
             kmsKeyId: config.getCpfKmsKeyId(),
             region: config.getAwsRegion()
           })
-        ),
+        return config.isProduction() ? build() : new LazyCpfVault(build)
+      },
       inject: [AppConfigService]
     },
     { provide: 'CustomerRepository', useClass: CustomerTypeOrmRepository },

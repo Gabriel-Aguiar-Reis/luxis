@@ -19,7 +19,7 @@ export class CustomerPortfolioService implements ICustomerPortfolioService {
     user: UserPayload
   ): Promise<void> {
     this.logger.warn(
-      `Adding customers to reseller ${resellerId} - Requested by user ${user.email}`,
+      `Adding customers to reseller ${resellerId} - Requested by user ${user.id}`,
       'CustomerPortfolioService'
     )
     let portfolio =
@@ -43,7 +43,7 @@ export class CustomerPortfolioService implements ICustomerPortfolioService {
     user: UserPayload
   ): Promise<void> {
     this.logger.warn(
-      `Removing customers from reseller ${resellerId} - Requested by user ${user.email}`,
+      `Removing customers from reseller ${resellerId} - Requested by user ${user.id}`,
       'CustomerPortfolioService'
     )
     const portfolio =
@@ -105,7 +105,7 @@ export class CustomerPortfolioService implements ICustomerPortfolioService {
     user: UserPayload
   ): Promise<CustomerPortfolio | null> {
     this.logger.log(
-      `Getting portfolio for reseller ${resellerId} - Requested by user ${user.email}`,
+      `Getting portfolio for reseller ${resellerId} - Requested by user ${user.id}`,
       'CustomerPortfolioService'
     )
     return this.customerPortfolioRepository.findByResellerId(resellerId)

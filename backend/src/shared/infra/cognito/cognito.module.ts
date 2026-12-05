@@ -18,7 +18,8 @@ import { COGNITO_PORT } from '@/shared/infra/cognito/cognito.port'
           clientId: config.getCognitoBackendClientId(),
           clientSecret: config.getCognitoBackendClientSecret(),
           endpoint: config.getCognitoEndpoint(),
-          region: config.getAwsRegion()
+          region: config.getAwsRegion(),
+          isProduction: config.isProduction()
         })
     }
   ],

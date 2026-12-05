@@ -14,7 +14,8 @@ import {
   NestFastifyApplication
 } from '@nestjs/platform-fastify'
 import { Test } from '@nestjs/testing'
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
+import { ThrottlerModule } from '@nestjs/throttler'
+import { ClientIpThrottlerGuard } from '@/shared/infra/http/client-ip-throttler.guard'
 import { CustomerAuthModule } from '@/modules/customer-auth/customer-auth.module'
 import { AppConfigService } from '@/shared/config/app-config.service'
 import { CookieOriginGuard } from '@/shared/infra/auth/customer/cookie-origin.guard'
@@ -52,12 +53,19 @@ export const INTERNAL_SECRET = 'segredo-interno-de-teste'
 export interface TestEnv {
   env?: 'development' | 'test' | 'production'
   origins?: string[]
+  /** SITE_PROXY_SECRET simulado (sem ele o x-luxis-client-ip é ignorado). */
+  proxySecret?: string
+  leadsPerDay?: number
+  cepChangesPerDay?: number
 }
 
 /** Configuração simulada: só o que o módulo de autenticação de cliente lê. */
 export function makeConfig({
   env = 'test',
-  origins = [SITE_ORIGIN]
+  origins = [SITE_ORIGIN],
+  proxySecret,
+  leadsPerDay = 20,
+  cepChangesPerDay = 5
 }: TestEnv = {}) {
   return {
     getNodeEnv: () => env,
@@ -68,7 +76,10 @@ export function makeConfig({
     isCustomerPurgeEnabled: () => false,
     getAuthMinResponseMs: () => 0,
     getAuthCookieName: () => 'luxis_auth_token',
-    getJwtSecret: () => INTERNAL_SECRET
+    getJwtSecret: () => INTERNAL_SECRET,
+    getSiteProxySecret: () => proxySecret,
+    getLeadsPerCustomerPerDay: () => leadsPerDay,
+    getCepChangesPerCustomerPerDay: () => cepChangesPerDay
   }
 }
 
@@ -115,7 +126,7 @@ export async function buildApp(opts: TestEnv = {}) {
     providers: [
       JwtStrategy,
       { provide: AppConfigService, useValue: config },
-      { provide: APP_GUARD, useClass: ThrottlerGuard }
+      { provide: APP_GUARD, useClass: ClientIpThrottlerGuard }
     ]
   })
     .overrideProvider(COGNITO_PORT)
