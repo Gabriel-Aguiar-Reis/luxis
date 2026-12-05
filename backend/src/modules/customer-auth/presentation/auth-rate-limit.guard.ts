@@ -7,6 +7,7 @@ import {
   SetMetadata
 } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
+import { ClientIpService } from '@/shared/infra/http/client-ip.service'
 import { AuthRateLimiter } from '@/modules/customer-auth/application/services/auth-rate-limiter'
 
 export interface AuthLimitRule {
@@ -38,7 +39,8 @@ export const HOUR = 60 * MINUTE
 export class AuthRateLimitGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
-    private readonly limiter: AuthRateLimiter
+    private readonly limiter: AuthRateLimiter,
+    private readonly clientIp: ClientIpService
   ) {}
 
   canActivate(context: ExecutionContext): boolean {
@@ -55,7 +57,7 @@ export class AuthRateLimitGuard implements CanActivate {
     for (const rule of options.rules) {
       const key = this.limiter.key(
         `${options.scope}:${rule.by}`,
-        rule.by === 'ip-email' ? String(request.ip) : undefined,
+        rule.by === 'ip-email' ? this.clientIp.resolve(request) : undefined,
         email
       )
       const result = this.limiter.consume(key, rule.limit, rule.windowMs)

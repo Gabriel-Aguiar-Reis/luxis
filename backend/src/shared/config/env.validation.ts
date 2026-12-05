@@ -100,10 +100,62 @@ export const envSchema = z.object({
   CPF_HASH_KEY: chave32Base64.optional(),
   CPF_VAULT_KEY: chave32Base64.optional(),
   // Adaptador do cofre de CPF; ausente = local fora de produção (em produção é erro no uso)
-  CPF_VAULT_PROVIDER: z.enum(['local', 'kms']).optional()
+  CPF_VAULT_PROVIDER: z.enum(['local', 'kms']).optional(),
+  // Saltos de proxy confiáveis (ALB) para o IP do cliente; padrão 1 em produção, 0 fora dela
+  TRUST_PROXY_HOPS: z.string().regex(/^\d+$/).optional(),
+  // Segredo que o servidor do site envia em x-luxis-proxy-secret para o backend aceitar x-luxis-client-ip
+  SITE_PROXY_SECRET: z.string().min(16).optional(),
+  // Limites diários por cliente (padrões em código): leads criados e trocas de CEP no PATCH /me
+  LEADS_PER_CUSTOMER_PER_DAY: z.string().regex(/^\d+$/).optional(),
+  CEP_CHANGES_PER_CUSTOMER_PER_DAY: z.string().regex(/^\d+$/).optional()
 })
 
 export type EnvVars = z.infer<typeof envSchema>
+
+/**
+ * Configurações que em produção não podem cair em silêncio no modo de dev:
+ * Cognito fake, cofre de CPF sem provedor, geocodificação fixa, CORS `*`
+ * (a API responde com credenciais). Devolve as mensagens de erro (vazio = ok).
+ */
+export function productionConfigErrors(env: EnvVars): string[] {
+  if (env.NODE_ENV !== 'production') return []
+  const errors: string[] = []
+
+  const cognito =
+    env.COGNITO_PROVIDER ?? (env.COGNITO_USER_POOL_ID ? 'aws' : 'fake')
+  if (cognito === 'fake') {
+    errors.push(
+      'COGNITO_PROVIDER=fake (ou sem pool) não é permitido em produção'
+    )
+  } else if (cognito === 'local') {
+    errors.push('COGNITO_PROVIDER=local não é permitido em produção')
+  } else {
+    if (!env.COGNITO_USER_POOL_ID)
+      errors.push('COGNITO_USER_POOL_ID é obrigatório')
+    if (!env.COGNITO_BACKEND_CLIENT_ID)
+      errors.push('COGNITO_BACKEND_CLIENT_ID é obrigatório')
+  }
+
+  if (!env.CPF_VAULT_PROVIDER) {
+    errors.push('CPF_VAULT_PROVIDER é obrigatório em produção (kms ou local)')
+  } else if (env.CPF_VAULT_PROVIDER === 'kms' && !env.CPF_KMS_KEY_ID) {
+    errors.push('CPF_VAULT_PROVIDER=kms exige CPF_KMS_KEY_ID')
+  } else if (env.CPF_VAULT_PROVIDER === 'local' && !env.CPF_VAULT_KEY) {
+    errors.push('CPF_VAULT_PROVIDER=local exige CPF_VAULT_KEY')
+  }
+
+  if (env.GEOCODING_PROVIDER === 'fixed') {
+    errors.push('GEOCODING_PROVIDER=fixed não é permitido em produção')
+  }
+
+  const origins = (env.CORS_ORIGINS ?? '').split(',').map((o) => o.trim())
+  if (origins.includes('*')) {
+    errors.push(
+      'CORS_ORIGINS=* não é permitido em produção (a API usa credenciais)'
+    )
+  }
+  return errors
+}
 
 export function validateEnv(raw: Record<string, unknown>): EnvVars {
   const parsed = envSchema.safeParse(raw)
@@ -111,6 +163,13 @@ export function validateEnv(raw: Record<string, unknown>): EnvVars {
   if (!parsed.success) {
     console.error('[❌] Invalid environment variables:')
     console.error(parsed.error.format())
+    process.exit(1)
+  }
+
+  const errors = productionConfigErrors(parsed.data)
+  if (errors.length > 0) {
+    console.error('[❌] Invalid production configuration:')
+    for (const e of errors) console.error(` - ${e}`)
     process.exit(1)
   }
 

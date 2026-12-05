@@ -25,6 +25,10 @@ locals {
     { name = "COGNITO_ISSUER", value = var.cognito_issuer },
     { name = "COGNITO_BACKEND_CLIENT_ID", value = var.cognito_backend_client_id },
     { name = "CPF_KMS_KEY_ID", value = aws_kms_alias.cpf.name },
+    # Cofre de CPF no KMS (o backend em produção recusa subir sem provedor explícito).
+    { name = "CPF_VAULT_PROVIDER", value = "kms" },
+    # Um salto de proxy confiável (o ALB): o IP do cliente vem do último X-Forwarded-For.
+    { name = "TRUST_PROXY_HOPS", value = "1" },
   ]
 
   # Segredos injetados pelo ECS (papel de execução lê SSM e Secrets Manager).

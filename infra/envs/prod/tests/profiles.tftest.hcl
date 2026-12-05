@@ -109,6 +109,21 @@ run "standard_sem_dominio" {
   }
 
   assert {
+    condition     = module.backend[0].environment_variables["CPF_VAULT_PROVIDER"] == "kms"
+    error_message = "o standard injeta CPF_VAULT_PROVIDER=kms (produção não cai para o cofre local)"
+  }
+
+  assert {
+    condition     = module.backend[0].environment_variables["TRUST_PROXY_HOPS"] == "1"
+    error_message = "o standard injeta TRUST_PROXY_HOPS=1 (um salto: o ALB)"
+  }
+
+  assert {
+    condition     = module.backend[0].environment_variables["NODE_ENV"] == "production"
+    error_message = "NODE_ENV=production no backend"
+  }
+
+  assert {
     condition     = length(module.monitoring[0].budget_names) == 2
     error_message = "budgets ligados no standard"
   }
