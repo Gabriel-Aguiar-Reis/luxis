@@ -152,6 +152,26 @@ export class CustomerTypeOrmRepository implements CustomerRepository {
     return CustomerMapper.toDomain(entity)
   }
 
+  async findByCpfHash(cpfHash: string): Promise<Customer | null> {
+    const entity = await this.repository.findOne({ where: { cpfHash } })
+    return entity ? CustomerMapper.toDomain(entity) : null
+  }
+
+  async findByEmail(email: string): Promise<Customer | null> {
+    // coluna citext: a comparação já ignora maiúsculas/minúsculas
+    const entity = await this.repository.findOne({
+      where: { email: email.trim() }
+    })
+    return entity ? CustomerMapper.toDomain(entity) : null
+  }
+
+  async findByCognitoSub(sub: string): Promise<Customer | null> {
+    const entity = await this.repository.findOne({
+      where: { cognitoSub: sub }
+    })
+    return entity ? CustomerMapper.toDomain(entity) : null
+  }
+
   async update(customer: Customer): Promise<Customer> {
     const entity = await this.repository.findOne({ where: { id: customer.id } })
     if (!entity) throw new NotFoundException('Customer not found')
