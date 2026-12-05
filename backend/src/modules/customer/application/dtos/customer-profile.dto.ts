@@ -57,6 +57,18 @@ export class MeUpdateDto {
   acceptTerms?: boolean
 
   @ApiPropertyOptional({
+    description:
+      'Versão do texto de termos/política que a cliente viu ao aceitar (obrigatória junto do primeiro `acceptTerms: true`)',
+    example: '2026-12-rascunho'
+  })
+  @IsOptional()
+  @IsString({ message: 'Versão do consentimento deve ser texto.' })
+  @Matches(/^[A-Za-z0-9._-]{1,40}$/, {
+    message: 'Versão do consentimento inválida.'
+  })
+  consentVersion?: string
+
+  @ApiPropertyOptional({
     description: 'Consentimento de marketing (revogável a qualquer momento)'
   })
   @IsOptional()
@@ -112,6 +124,13 @@ export class MeExportProfileDto {
 
 export class MeExportTermsDto {
   @ApiProperty() accepted: boolean
+  @ApiPropertyOptional({
+    nullable: true,
+    type: String,
+    description:
+      'Versão do texto aceito (vazia em aceites anteriores ao registro da versão)'
+  })
+  version?: string | null
   @ApiPropertyOptional({ type: String, format: 'date-time', nullable: true })
   acceptedAt?: string | null
 }

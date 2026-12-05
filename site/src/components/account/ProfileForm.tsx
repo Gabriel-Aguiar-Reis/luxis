@@ -65,6 +65,7 @@ export function ProfileForm({
       cep: onlyDigits(cep),
       cpf: onlyDigits(cpf),
       acceptTerms: true,
+      consentVersion: consentTexts.terms.version,
       marketingConsent: marketing
     }
     const result = await updateMe(dto)

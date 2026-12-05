@@ -189,8 +189,8 @@ export function AdminLeadsTable() {
             </span>
           )
         }),
+        // Única coluna ordenável: o backend ordena por status (NEW primeiro).
         helper.accessor('status', {
-          enableSorting: false,
           header: t('status'),
           size: 130,
           meta: {

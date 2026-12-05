@@ -285,6 +285,7 @@ describe('SignUpFlow: passo 3 (perfil)', () => {
       cep: '01310100',
       cpf: '52998224725',
       acceptTerms: true,
+      consentVersion: '2026-12-rascunho',
       marketingConsent: false
     })
   })

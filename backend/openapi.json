@@ -4898,7 +4898,7 @@
         ]
       },
       "patch": {
-        "description": "Primeira chamada: nome, telefone e `acceptTerms: true` são obrigatórios. O CPF só é aceito enquanto a conta não tem um. Qualquer conflito de cadastro devolve o mesmo 409 genérico.",
+        "description": "Primeira chamada: nome, telefone e `acceptTerms: true` (com `consentVersion`) são obrigatórios. O CPF só é aceito enquanto a conta não tem um. Qualquer conflito de cadastro devolve o mesmo 409 genérico.",
         "operationId": "updateMyProfile",
         "parameters": [],
         "requestBody": {
@@ -13410,6 +13410,11 @@
             "type": "boolean",
             "description": "Aceite dos termos e da política de privacidade (obrigatório na primeira chamada; não é desfeito aqui)"
           },
+          "consentVersion": {
+            "type": "string",
+            "description": "Versão do texto de termos/política que a cliente viu ao aceitar (obrigatória junto do primeiro `acceptTerms: true`)",
+            "example": "2026-12-rascunho"
+          },
           "marketingConsent": {
             "type": "boolean",
             "description": "Consentimento de marketing (revogável a qualquer momento)"
@@ -13464,6 +13469,11 @@
         "properties": {
           "accepted": {
             "type": "boolean"
+          },
+          "version": {
+            "type": "string",
+            "nullable": true,
+            "description": "Versão do texto aceito (vazia em aceites anteriores ao registro da versão)"
           },
           "acceptedAt": {
             "type": "string",

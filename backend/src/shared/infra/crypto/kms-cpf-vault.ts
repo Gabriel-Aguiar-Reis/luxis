@@ -3,12 +3,23 @@ import {
   GenerateDataKeyCommand,
   KMSClient
 } from '@aws-sdk/client-kms'
-import { CpfVault } from '@/shared/infra/crypto/cpf-vault.port'
+import {
+  CPF_CONTEXT_CUSTOMER_KEY,
+  CPF_CONTEXT_PURPOSE,
+  CpfVault
+} from '@/shared/infra/crypto/cpf-vault.port'
 import { gcmDecrypt, gcmEncrypt } from '@/shared/infra/crypto/key.util'
 
-const PREFIX = 'v1k:'
-// Amarra a chave de dados a este uso (o KMS a exige igual no Decrypt).
-const ENCRYPTION_CONTEXT = { purpose: 'luxis-cpf' }
+const PREFIX = 'v2k:'
+// Formato antigo (contexto só com `purpose`): só leitura, fallback explícito.
+const LEGACY_PREFIX = 'v1k:'
+
+// Amarra a chave de dados ao uso e à cliente (o KMS a exige igual no Decrypt).
+const encryptionContext = (customerId: string) => ({
+  purpose: CPF_CONTEXT_PURPOSE,
+  [CPF_CONTEXT_CUSTOMER_KEY]: customerId
+})
+const LEGACY_CONTEXT = { purpose: CPF_CONTEXT_PURPOSE }
 
 /** Só o que usamos do cliente (facilita simular nos testes). */
 export interface KmsLike {
@@ -18,8 +29,9 @@ export interface KmsLike {
 /**
  * Adaptador KMS (produção), criptografia de envelope: `GenerateDataKey` gera
  * uma chave AES-256 por CPF; ciframos com AES-GCM e guardamos a chave de dados
- * cifrada pelo KMS junto do payload. Formato:
- * `v1k:<base64(u16 tamanho da chave cifrada | chave cifrada | iv|tag|ct)>`.
+ * cifrada pelo KMS junto do payload. O `EncryptionContext` leva `purpose` e
+ * `customer_id`. Formato:
+ * `v2k:<base64(u16 tamanho da chave cifrada | chave cifrada | iv|tag|ct)>`.
  */
 export class KmsCpfVault implements CpfVault {
   private readonly client: KmsLike
@@ -34,13 +46,13 @@ export class KmsCpfVault implements CpfVault {
         : clientOrRegion
   }
 
-  async encrypt(cpfDigits: string): Promise<string> {
+  async encrypt(cpfDigits: string, customerId: string): Promise<string> {
     if (!this.keyId) throw new Error('CPF_KMS_KEY_ID não configurada')
     const out = await this.client.send(
       new GenerateDataKeyCommand({
         KeyId: this.keyId,
         KeySpec: 'AES_256',
-        EncryptionContext: ENCRYPTION_CONTEXT
+        EncryptionContext: encryptionContext(customerId)
       })
     )
     if (!out.Plaintext || !out.CiphertextBlob) {
@@ -53,20 +65,26 @@ export class KmsCpfVault implements CpfVault {
       len.writeUInt16BE(wrapped.length)
       return (
         PREFIX +
-        Buffer.concat([len, wrapped, gcmEncrypt(dataKey, cpfDigits)]).toString(
-          'base64'
-        )
+        Buffer.concat([
+          len,
+          wrapped,
+          gcmEncrypt(dataKey, cpfDigits, customerId)
+        ]).toString('base64')
       )
     } finally {
       dataKey.fill(0)
     }
   }
 
-  async decrypt(cipher: string): Promise<string> {
-    if (!cipher.startsWith(PREFIX)) {
+  async decrypt(cipher: string, customerId: string): Promise<string> {
+    const legacy = cipher.startsWith(LEGACY_PREFIX)
+    if (!legacy && !cipher.startsWith(PREFIX)) {
       throw new Error('Cifra de CPF com formato desconhecido')
     }
-    const raw = Buffer.from(cipher.slice(PREFIX.length), 'base64')
+    const raw = Buffer.from(
+      cipher.slice((legacy ? LEGACY_PREFIX : PREFIX).length),
+      'base64'
+    )
     if (raw.length < 2) throw new Error('Cifra de CPF com formato inválido')
     const wrappedLen = raw.readUInt16BE(0)
     if (raw.length < 2 + wrappedLen) {
@@ -77,14 +95,16 @@ export class KmsCpfVault implements CpfVault {
     const out = await this.client.send(
       new DecryptCommand({
         CiphertextBlob: wrapped,
-        EncryptionContext: ENCRYPTION_CONTEXT,
+        EncryptionContext: legacy
+          ? LEGACY_CONTEXT
+          : encryptionContext(customerId),
         ...(this.keyId ? { KeyId: this.keyId } : {})
       })
     )
     if (!out.Plaintext) throw new Error('KMS não devolveu a chave de dados')
     const dataKey = Buffer.from(out.Plaintext)
     try {
-      return gcmDecrypt(dataKey, payload)
+      return gcmDecrypt(dataKey, payload, legacy ? undefined : customerId)
     } finally {
       dataKey.fill(0)
     }

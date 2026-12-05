@@ -51,6 +51,7 @@ describe('GET /public/v1/me/export', () => {
       status: 'ACTIVE'
     })
     expect(body.consents.terms.acceptedAt).toEqual(expect.any(String))
+    expect(body.consents.terms.version).toBe('2026-12-teste')
     expect(body.consents.marketing).toMatchObject({ granted: true })
     expect(body.consents.marketing.updatedAt).toEqual(expect.any(String))
     expect(body.leads).toEqual([])

@@ -15,6 +15,7 @@ import { CreateLeadUseCase } from '@/modules/lead/application/use-cases/create-l
 import { PublicLeadController } from '@/modules/lead/presentation/public-lead.controller'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
 import { Role } from '@/modules/user/domain/enums/user-role.enum'
+import { redactUserLocation } from '@/modules/user/application/user-location-privacy'
 import { UserController } from '@/modules/user/presentation/user.controller'
 import { UserStatus } from '@/modules/user/domain/enums/user-status.enum'
 import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.typeorm.entity'
@@ -300,15 +301,36 @@ describe('privacidade da localização da revendedora', () => {
       for (const u of listed) {
         expect(u).not.toHaveProperty('residence')
         for (const k of LOCATION_KEYS) expect(u).not.toHaveProperty(k)
-        // e-mail e telefone seguem visíveis (o painel os usa)
-        expect(u).toHaveProperty('email')
+        // a assistente (só leitura, não aprova cadastros) não vê o contato
+        expect(u).not.toHaveProperty('email')
+        expect(u).not.toHaveProperty('phone')
+      }
+      const texto = JSON.stringify(listed)
+      for (const alvo of [a, b]) {
+        expect(texto).not.toContain(alvo.email.getValue())
       }
       const page = json(await c.getPage(assistant, {} as never))
       expect(page.items).toHaveLength(2)
       for (const u of page.items) expect(u).not.toHaveProperty('residence')
 
       const adminOut = json(await c.getAll(admin))
-      for (const u of adminOut) expect(u).toHaveProperty('residence')
+      for (const u of adminOut) {
+        expect(u).toHaveProperty('residence')
+        expect(u).toHaveProperty('email')
+        expect(u).toHaveProperty('phone')
+      }
+    })
+
+    it('assistente vê o próprio e-mail e telefone (só o das outras some)', () => {
+      const assistant = makeDomainUser(Role.ASSISTANT)
+      const self = { id: assistant.id, role: Role.ASSISTANT }
+      expect(redactUserLocation(assistant, self).email).toBeDefined()
+      expect(redactUserLocation(assistant, self).phone).toBeDefined()
+      const outra = redactUserLocation(a, self)
+      expect(outra.email).toBeUndefined()
+      expect(outra.phone).toBeUndefined()
+      // a entidade original não é alterada
+      expect(a.email).toBeDefined()
     })
 
     it('o próprio usuário vê a localização e o opt-in dele', async () => {

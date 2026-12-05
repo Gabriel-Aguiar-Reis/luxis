@@ -43,12 +43,12 @@ export class LazyCpfVault implements CpfVault {
     return this.inner
   }
 
-  encrypt(cpfDigits: string): Promise<string> {
-    return this.call((v) => v.encrypt(cpfDigits))
+  encrypt(cpfDigits: string, customerId: string): Promise<string> {
+    return this.call((v) => v.encrypt(cpfDigits, customerId))
   }
 
-  decrypt(cipher: string): Promise<string> {
-    return this.call((v) => v.decrypt(cipher))
+  decrypt(cipher: string, customerId: string): Promise<string> {
+    return this.call((v) => v.decrypt(cipher, customerId))
   }
 
   private async call<T>(fn: (v: CpfVault) => Promise<T>): Promise<T> {

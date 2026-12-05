@@ -42,5 +42,14 @@
     "puppeteer-core": "^24.43.1",
     "typeorm": "^1.1.1",
     "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "exceljs": {
+      "glob": "^14.0.7",
+      "uuid": "^14.0.2"
+    },
+    "@fastify/static": {
+      "glob": "^14.0.7"
+    }
   }
 }

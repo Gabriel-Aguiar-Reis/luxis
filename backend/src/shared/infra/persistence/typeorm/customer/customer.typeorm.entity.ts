@@ -79,6 +79,14 @@ export class CustomerTypeOrmEntity {
   @Column({ name: 'terms_accepted_at', type: 'timestamp', nullable: true })
   termsAcceptedAt: Date | null
 
+  @Column({
+    name: 'terms_version',
+    type: 'varchar',
+    length: 40,
+    nullable: true
+  })
+  termsVersion: string | null
+
   @Column({ name: 'status', type: 'varchar', length: 20, default: 'LEGACY' })
   status: string
 }

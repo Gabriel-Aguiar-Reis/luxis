@@ -43,7 +43,9 @@ describe('CPF no perfil', () => {
     await h.patch(cookie, { ...BASE_BODY, cpf: CPF_A })
     const linha = [...h.repo.store.values()][0]
     expect(linha.cpfHash).toBe(h.hasher.hash('52998224725'))
-    expect(await h.vault.decrypt(linha.cpfCipher as string)).toBe('52998224725')
+    expect(await h.vault.decrypt(linha.cpfCipher as string, linha.id)).toBe(
+      '52998224725'
+    )
     expect(linha.cpfMask).toBe('***.***.***-25')
     expect(JSON.stringify([...h.repo.store.values()])).not.toContain(
       '52998224725'
@@ -144,6 +146,7 @@ describe('CPF no perfil', () => {
         name: 'Laura Nova',
         phone: '11988887777',
         acceptTerms: true,
+        consentVersion: '2026-12-teste',
         cpf: CPF_A,
         cep: '01310100'
       })
@@ -163,6 +166,10 @@ describe('CPF no perfil', () => {
       expect(linha?.name.getValue()).toBe('Laura Nova')
       // a carteira das revendedoras continua apontando para o mesmo id
       expect(await h.portfolio.countPortfoliosWithCustomer(antiga.id)).toBe(2)
+      // a cifra nova vale para o id da linha vinculada (contexto de cifra)
+      expect(await h.vault.decrypt(linha?.cpfCipher as string, antiga.id)).toBe(
+        '52998224725'
+      )
     })
 
     it('exige e-mail verificado na conta (Cognito) para vincular', async () => {

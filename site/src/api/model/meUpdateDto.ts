@@ -17,6 +17,8 @@ export interface MeUpdateDto {
   cpf?: string;
   /** Aceite dos termos e da política de privacidade (obrigatório na primeira chamada; não é desfeito aqui) */
   acceptTerms?: boolean;
+  /** Versão do texto de termos/política que a cliente viu ao aceitar (obrigatória junto do primeiro `acceptTerms: true`) */
+  consentVersion?: string;
   /** Consentimento de marketing (revogável a qualquer momento) */
   marketingConsent?: boolean;
 }

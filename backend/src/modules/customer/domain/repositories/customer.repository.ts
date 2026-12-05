@@ -36,6 +36,8 @@ export interface CustomerRepository {
    * limpos e `status=DELETED`. Preserva o id (vendas e carteiras apontam para ele).
    */
   anonymize(id: UUID): Promise<void>
+  /** Só troca a cifra do CPF (re-cifra de formato antigo). */
+  updateCpfCipher(id: UUID, cipher: string): Promise<void>
   update(customer: Customer): Promise<Customer>
   delete(id: UUID): Promise<void>
 }

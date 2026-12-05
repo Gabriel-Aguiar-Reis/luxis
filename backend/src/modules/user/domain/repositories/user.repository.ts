@@ -12,7 +12,11 @@ export type UserPage = {
 }
 
 export abstract class UserRepository {
-  abstract findPage(query: UserPageQueryDto): Promise<UserPage>
+  /** `contactHidden`: busca e ordenação ignoram e-mail e telefone (assistente). */
+  abstract findPage(
+    query: UserPageQueryDto,
+    options?: { contactHidden?: boolean }
+  ): Promise<UserPage>
   abstract findAll(): Promise<User[]>
   abstract findAllPending(): Promise<User[]>
   abstract findById(id: UUID): Promise<User | null>

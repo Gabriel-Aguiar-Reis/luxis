@@ -60,7 +60,12 @@ export class DeleteCustomerUseCase {
 
     const holders =
       await this.customerPortfolioService.countPortfoliosWithCustomer(id)
-    if (holders === 0 && customer.status === CustomerStatus.LEGACY) {
+    // Cliente com venda fica (a FK de `sales` também impede apagar): registro financeiro.
+    if (
+      holders === 0 &&
+      customer.status === CustomerStatus.LEGACY &&
+      !(await this.customerRepository.hasSales(id))
+    ) {
       await this.customerRepository.delete(id)
     }
   }

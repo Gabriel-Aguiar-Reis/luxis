@@ -18,6 +18,11 @@ function setup() {
   const vault = new LocalCpfVault(chave())
   const store = new Map<string, Customer>()
   const repo = {
+    updateCpfCipher: jest.fn(async (id: UUID, cipher: string) => {
+      const c = store.get(id)
+      if (c) c.cpfCipher = cipher
+    }),
+    findAll: jest.fn(async () => [...store.values()]),
     findById: jest.fn(async (id: UUID) => store.get(id) ?? null),
     findByCpfHash: jest.fn(async (hash: string) => {
       for (const c of store.values()) if (c.cpfHash === hash) return c
@@ -39,22 +44,24 @@ const novoCliente = (extra = {}) =>
 describe('CustomerCpfService', () => {
   it('protect devolve hash, cifra e máscara (nunca o CPF)', async () => {
     const { service, hasher, vault } = setup()
-    const p = await service.protect(CPF)
+    const id = randomUUID()
+    const p = await service.protect(CPF, id)
     expect(p.hash).toBe(hasher.hash('52998224725'))
     expect(p.mask).toBe('***.***.***-25')
-    expect(await vault.decrypt(p.cipher)).toBe('52998224725')
+    expect(await vault.decrypt(p.cipher, id)).toBe('52998224725')
     expect(JSON.stringify(p)).not.toContain('52998224725')
   })
 
   it('protect rejeita CPF inválido', async () => {
     const { service } = setup()
-    await expect(service.protect('11111111111')).rejects.toThrow()
+    await expect(service.protect('11111111111', randomUUID())).rejects.toThrow()
   })
 
   it('isTaken: livre, ocupado, e ocupado pelo próprio (exceptCustomerId)', async () => {
     const { service, store } = setup()
     expect(await service.isTaken(CPF)).toBe(false)
-    const p = await service.protect(CPF)
+    const donoId = randomUUID()
+    const p = await service.protect(CPF, donoId)
     const dono = novoCliente({
       cpfHash: p.hash,
       cpfCipher: p.cipher,
@@ -67,11 +74,57 @@ describe('CustomerCpfService', () => {
   })
 
   it('decryptOwnCpf devolve o CPF da cliente (uso exclusivo da exportação 2.5)', async () => {
-    const { service, store } = setup()
-    const p = await service.protect(CPF)
-    const c = novoCliente({ cpfHash: p.hash, cpfCipher: p.cipher })
+    const { service, store, repo } = setup()
+    const c = novoCliente()
+    const p = await service.protect(CPF, c.id)
+    c.cpfHash = p.hash
+    c.cpfCipher = p.cipher
     store.set(c.id, c)
     expect(await service.decryptOwnCpf(c.id)).toBe('52998224725')
+    expect(repo.updateCpfCipher).not.toHaveBeenCalled()
+  })
+
+  it('cifra de uma cliente copiada para outra linha não decifra', async () => {
+    const { service, store } = setup()
+    const a = novoCliente()
+    const b = novoCliente()
+    const p = await service.protect(CPF, a.id)
+    b.cpfCipher = p.cipher
+    store.set(b.id, b)
+    await expect(service.decryptOwnCpf(b.id)).rejects.toThrow()
+  })
+
+  it('cifra de formato antigo (v1:) é lida e re-cifrada com o id (v2:)', async () => {
+    const { service, store, repo, vault } = setup()
+    const { gcmEncrypt, parseKey32 } = await import(
+      '@/shared/infra/crypto/key.util'
+    )
+    const chaveVault = (vault as unknown as { keyBase64: string }).keyBase64
+    const c = novoCliente()
+    c.cpfCipher = `v1:${gcmEncrypt(parseKey32(chaveVault, 'k'), '52998224725').toString('base64')}`
+    store.set(c.id, c)
+    expect(await service.decryptOwnCpf(c.id)).toBe('52998224725')
+    expect(repo.updateCpfCipher).toHaveBeenCalledTimes(1)
+    expect(c.cpfCipher?.startsWith('v2:')).toBe(true)
+    expect(await service.decryptOwnCpf(c.id)).toBe('52998224725')
+    expect(repo.updateCpfCipher).toHaveBeenCalledTimes(1)
+  })
+
+  it('upgradeLegacyCiphers migra só as de formato antigo e devolve a contagem', async () => {
+    const { service, store, vault } = setup()
+    const { gcmEncrypt, parseKey32 } = await import(
+      '@/shared/infra/crypto/key.util'
+    )
+    const chaveVault = (vault as unknown as { keyBase64: string }).keyBase64
+    const velho = novoCliente()
+    velho.cpfCipher = `v1:${gcmEncrypt(parseKey32(chaveVault, 'k'), '52998224725').toString('base64')}`
+    const novo = novoCliente()
+    novo.cpfCipher = (await service.protect(CPF, novo.id)).cipher
+    store.set(velho.id, velho)
+    store.set(novo.id, novo)
+    expect(await service.upgradeLegacyCiphers()).toBe(1)
+    expect(velho.cpfCipher?.startsWith('v2:')).toBe(true)
+    expect(await service.upgradeLegacyCiphers()).toBe(0)
   })
 
   it('decryptOwnCpf devolve null sem CPF cadastrado e 404 sem cliente', async () => {

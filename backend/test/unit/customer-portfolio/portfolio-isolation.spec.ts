@@ -165,6 +165,17 @@ describe('Carteira: isolamento entre revendedoras', () => {
       expect(s.portfolios.idsOf(s.a.id)).toEqual([])
     })
 
+    it('cliente só da carteira de A, mas com venda, sai da carteira e a linha fica (registro financeiro)', async () => {
+      const s = setup()
+      const comVenda = makeCustomer('Com Venda')
+      s.customers.add(comVenda)
+      s.customers.withSales.add(comVenda.id)
+      s.portfolios.give(s.a.id, comVenda)
+      await s.remove.execute(comVenda.id, s.a.id, s.a)
+      expect(s.customers.rows.has(comVenda.id)).toBe(true)
+      expect(s.portfolios.idsOf(s.a.id)).toEqual([])
+    })
+
     it('cliente com conta no site nunca é apagada por revendedora (só sai da carteira)', async () => {
       const s = setup()
       const doSite = makeCustomer('Cliente do Site', true)

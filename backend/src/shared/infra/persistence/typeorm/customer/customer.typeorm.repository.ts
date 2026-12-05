@@ -38,7 +38,7 @@ const SORT_COLUMNS: Record<CustomerSortField, string> = {
 }
 import {
   ANONYMIZED_NAME,
-  ANONYMIZED_PHONE
+  anonymizedPhoneFor
 } from '@/modules/customer/domain/anonymization'
 import { CustomerStatus } from '@/modules/customer/domain/enums/customer-status.enum'
 import { CustomerRepository } from '@/modules/customer/domain/repositories/customer.repository'
@@ -190,7 +190,7 @@ export class CustomerTypeOrmRepository implements CustomerRepository {
       { id },
       {
         name: ANONYMIZED_NAME,
-        phone: ANONYMIZED_PHONE,
+        phone: anonymizedPhoneFor(id),
         email: null,
         cpfHash: null,
         cpfCipher: null,
@@ -202,9 +202,14 @@ export class CustomerTypeOrmRepository implements CustomerRepository {
         marketingConsent: false,
         marketingConsentAt: null,
         termsAcceptedAt: null,
+        termsVersion: null,
         status: CustomerStatus.DELETED
       }
     )
+  }
+
+  async updateCpfCipher(id: UUID, cipher: string): Promise<void> {
+    await this.repository.update({ id }, { cpfCipher: cipher })
   }
 
   async update(customer: Customer): Promise<Customer> {

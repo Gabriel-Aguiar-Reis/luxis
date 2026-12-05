@@ -128,10 +128,11 @@ export class CustomerProfileService {
 
     // --- CPF ---
     let target: Customer | null = existing
+    const newId = randomUUID()
     let linking = false
     let cpf: ProtectedCpf | undefined
     if (dto.cpf !== undefined) {
-      const candidate = await this.cpfService.protect(dto.cpf) // 400 se inválido
+      const candidate = this.cpfService.fingerprint(dto.cpf) // 400 se inválido
       if (existing?.cpfHash) {
         // CPF já definido: repetir o mesmo é inofensivo; trocar exige o suporte.
         if (existing.cpfHash !== candidate.hash) throw this.conflict()
@@ -142,7 +143,11 @@ export class CustomerProfileService {
           target = holder
           linking = true
         }
-        cpf = candidate
+        // O id da linha final entra no contexto de cifra.
+        cpf = await this.cpfService.protect(
+          dto.cpf,
+          (target?.id ?? newId) as UUID
+        )
       }
     }
 
@@ -164,8 +169,15 @@ export class CustomerProfileService {
 
     // --- consentimentos ---
     const now = new Date()
+    const accepting = !base?.termsAcceptedAt && dto.acceptTerms === true
+    if (accepting && !dto.consentVersion) {
+      throw new BadRequestException(
+        'Informe a versão do texto de termos e política aceito.'
+      )
+    }
     const termsAcceptedAt =
-      base?.termsAcceptedAt ?? (dto.acceptTerms === true ? now : undefined)
+      base?.termsAcceptedAt ?? (accepting ? now : undefined)
+    const termsVersion = accepting ? dto.consentVersion : base?.termsVersion
     let marketingConsent = base?.marketingConsent ?? false
     let marketingConsentAt = base?.marketingConsentAt
     if (
@@ -184,27 +196,21 @@ export class CustomerProfileService {
     const cpfHash = cpf?.hash ?? base?.cpfHash
     const complete = !!(cepFinal && cpfHash && termsAcceptedAt)
 
-    const customer = new Customer(
-      base?.id ?? randomUUID(),
-      finalName,
-      finalPhone,
-      {
-        email: new Email(accountEmail),
-        cpfHash,
-        cpfCipher: cpf?.cipher ?? base?.cpfCipher,
-        cpfMask: cpf?.mask ?? base?.cpfMask,
-        cep: cepFinal,
-        lat,
-        lng,
-        cognitoSub: principal.sub,
-        marketingConsent,
-        marketingConsentAt,
-        termsAcceptedAt,
-        status: complete
-          ? CustomerStatus.ACTIVE
-          : CustomerStatus.PENDING_PROFILE
-      }
-    )
+    const customer = new Customer(base?.id ?? newId, finalName, finalPhone, {
+      email: new Email(accountEmail),
+      cpfHash,
+      cpfCipher: cpf?.cipher ?? base?.cpfCipher,
+      cpfMask: cpf?.mask ?? base?.cpfMask,
+      cep: cepFinal,
+      lat,
+      lng,
+      cognitoSub: principal.sub,
+      marketingConsent,
+      marketingConsentAt,
+      termsAcceptedAt,
+      termsVersion,
+      status: complete ? CustomerStatus.ACTIVE : CustomerStatus.PENDING_PROFILE
+    })
 
     try {
       if (base) await this.customers.update(customer)
@@ -241,7 +247,8 @@ export class CustomerProfileService {
       consents: {
         terms: {
           accepted: !!customer.termsAcceptedAt,
-          acceptedAt: customer.termsAcceptedAt?.toISOString() ?? null
+          acceptedAt: customer.termsAcceptedAt?.toISOString() ?? null,
+          version: customer.termsVersion ?? null
         },
         marketing: {
           granted: customer.marketingConsent,

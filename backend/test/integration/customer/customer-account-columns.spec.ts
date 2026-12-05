@@ -52,6 +52,7 @@ d('customers: colunas de conta (Postgres real)', () => {
   })
 
   beforeEach(async () => {
+    await ds.query('DELETE FROM sales')
     await ds.query('DELETE FROM customers')
   })
 

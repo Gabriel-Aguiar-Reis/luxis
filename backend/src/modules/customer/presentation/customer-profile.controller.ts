@@ -81,7 +81,7 @@ export class CustomerProfileController {
       'Cria ou atualiza o perfil (nome, telefone, CEP, CPF, consentimentos)',
     operationId: 'updateMyProfile',
     description:
-      'Primeira chamada: nome, telefone e `acceptTerms: true` são obrigatórios. ' +
+      'Primeira chamada: nome, telefone e `acceptTerms: true` (com `consentVersion`) são obrigatórios. ' +
       'O CPF só é aceito enquanto a conta não tem um. Qualquer conflito de cadastro ' +
       'devolve o mesmo 409 genérico.'
   })

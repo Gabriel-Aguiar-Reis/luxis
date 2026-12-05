@@ -12,6 +12,9 @@ import { CreateTransferAndReturnItems1789079000000 } from './1789079000000-Creat
 import { CreateSiteSettings1789080100000 } from './1789080100000-CreateSiteSettings'
 import { AddCustomerAccountColumns1789080200000 } from './1789080200000-AddCustomerAccountColumns'
 import { AddResellerLeadFields1789080300000 } from './1789080300000-AddResellerLeadFields'
+import { AddCustomerTermsVersion1789080500000 } from './1789080500000-AddCustomerTermsVersion'
+import { AddSalesCustomerForeignKey1789080600000 } from './1789080600000-AddSalesCustomerForeignKey'
+import { DistinctAnonymizedCustomerPhone1789080700000 } from './1789080700000-DistinctAnonymizedCustomerPhone'
 import { CreateLeads1789080400000 } from './1789080400000-CreateLeads'
 
 export const migrations = [
@@ -29,5 +32,8 @@ export const migrations = [
   CreateSiteSettings1789080100000,
   AddCustomerAccountColumns1789080200000,
   AddResellerLeadFields1789080300000,
-  CreateLeads1789080400000
+  CreateLeads1789080400000,
+  AddCustomerTermsVersion1789080500000,
+  AddSalesCustomerForeignKey1789080600000,
+  DistinctAnonymizedCustomerPhone1789080700000
 ]

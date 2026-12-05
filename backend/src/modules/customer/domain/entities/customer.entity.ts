@@ -18,6 +18,7 @@ export interface CustomerAccountData {
   marketingConsent?: boolean
   marketingConsentAt?: Date | null
   termsAcceptedAt?: Date | null
+  termsVersion?: string | null
   status?: CustomerStatus
 }
 
@@ -35,7 +36,8 @@ const INTERNAL_FIELDS = [
   'cognitoSub',
   'marketingConsent',
   'marketingConsentAt',
-  'termsAcceptedAt'
+  'termsAcceptedAt',
+  'termsVersion'
 ] as const
 
 export class Customer {
@@ -91,6 +93,7 @@ export class Customer {
   public marketingConsent: boolean
   public marketingConsentAt?: Date
   public termsAcceptedAt?: Date
+  public termsVersion?: string
 
   constructor(
     id: UUID,
@@ -114,7 +117,8 @@ export class Customer {
       cognitoSub: account.cognitoSub ?? undefined,
       marketingConsent: account.marketingConsent ?? false,
       marketingConsentAt: account.marketingConsentAt ?? undefined,
-      termsAcceptedAt: account.termsAcceptedAt ?? undefined
+      termsAcceptedAt: account.termsAcceptedAt ?? undefined,
+      termsVersion: account.termsVersion ?? undefined
     }
     for (const campo of INTERNAL_FIELDS) {
       Object.defineProperty(this, campo, {
@@ -140,6 +144,7 @@ export class Customer {
       marketingConsent: this.marketingConsent,
       marketingConsentAt: this.marketingConsentAt,
       termsAcceptedAt: this.termsAcceptedAt,
+      termsVersion: this.termsVersion,
       status: this.status
     }
   }

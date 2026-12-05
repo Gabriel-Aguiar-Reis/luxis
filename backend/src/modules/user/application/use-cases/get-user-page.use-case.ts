@@ -26,7 +26,10 @@ export class GetUserPageUseCase {
         statusCounts: {}
       }
     }
-    const page = await this.userRepository.findPage(query)
+    // Assistente não vê e-mail/telefone das outras usuárias: nem como filtro nem como ordem.
+    const page = await this.userRepository.findPage(query, {
+      contactHidden: requester?.role === Role.ASSISTANT
+    })
     return {
       items: page.items,
       total: page.total,

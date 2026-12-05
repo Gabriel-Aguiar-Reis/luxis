@@ -70,6 +70,20 @@ describe('filtros da tabela do admin → parâmetros', () => {
     })
   })
 
+  it('ordenar pela coluna Status pede sort=status (qualquer sentido); outras colunas não ordenam', () => {
+    for (const desc of [false, true]) {
+      expect(
+        toLeadsPageParams({ ...base, sorting: [{ id: 'status', desc }] }).sort
+      ).toBe('status')
+    }
+    expect(
+      toLeadsPageParams({ ...base, sorting: [{ id: 'createdAt', desc: true }] })
+        .sort
+    ).toBeUndefined()
+    expect(toLeadsPageParams({ ...base, sorting: [] }).sort).toBeUndefined()
+    expect(toLeadsPageParams(base).sort).toBeUndefined()
+  })
+
   it('descarta status inválido', () => {
     expect(
       toLeadsPageParams({

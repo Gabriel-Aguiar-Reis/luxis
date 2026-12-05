@@ -33,6 +33,8 @@
     "seed:dev": "cross-env NODE_ENV=development TS_NODE_PROJECT=tsconfig.json ts-node -r tsconfig-paths/register src/shared/infra/database/seeds/main.seed.ts",
     "seed:dev:dist": "cross-env NODE_ENV=development node dist/src/shared/infra/database/seeds/main.seed.js",
     "migration:drift": "cross-env NODE_ENV=development TS_NODE_PROJECT=tsconfig.json ts-node -r tsconfig-paths/register ../node_modules/typeorm/cli.js migration:generate -d src/shared/infra/database/typeorm-datasource.ts --check src/shared/infra/database/migrations/DriftCheck",
+    "cpf:reencrypt": "cross-env NODE_ENV=development TS_NODE_PROJECT=tsconfig.json ts-node -r tsconfig-paths/register src/shared/infra/database/maintenance/reencrypt-cpf.ts",
+    "prod:cpf:reencrypt": "cross-env NODE_ENV=production node dist/src/shared/infra/database/maintenance/reencrypt-cpf.js",
     "seed:superuser": "cross-env NODE_ENV=development TS_NODE_PROJECT=tsconfig.json ts-node -r tsconfig-paths/register src/shared/infra/database/seeds/superuser.bootstrap.ts",
     "generate:spec": "cross-env NODE_ENV=spec JWT_SECRET=spec-only MAILERSEND_API_KEY=spec-only EMAIL_FROM=spec@spec.com ts-node -r tsconfig-paths/register src/generate-spec.ts"
   },

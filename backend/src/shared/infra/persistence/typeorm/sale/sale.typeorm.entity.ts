@@ -1,4 +1,5 @@
-import { Column, Entity, PrimaryColumn, Index } from 'typeorm'
+import { Column, Entity, ForeignKey, PrimaryColumn, Index } from 'typeorm'
+import { CustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer/customer.typeorm.entity'
 import { UUID } from 'crypto'
 import { PaymentMethod } from '@/modules/sale/domain/enums/payment-method.enum'
 import { SaleStatus } from '@/modules/sale/domain/enums/sale-status.enum'
@@ -13,6 +14,10 @@ export class SaleTypeOrmEntity {
   @PrimaryColumn('uuid')
   id: UUID
 
+  @ForeignKey(() => CustomerTypeOrmEntity, {
+    name: 'FK_sales_customer',
+    onDelete: 'RESTRICT'
+  })
   @Column('uuid', { name: 'customer_id', nullable: true })
   customerId: UUID
 

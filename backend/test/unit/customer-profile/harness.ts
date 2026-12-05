@@ -114,6 +114,10 @@ export class InMemoryCustomerRepository implements CustomerRepository {
     this.store.set(c.id, c)
     return c
   }
+  async updateCpfCipher(id: UUID, cipher: string) {
+    const c = this.store.get(id)
+    if (c) c.cpfCipher = cipher
+  }
   async delete(id: UUID) {
     this.store.delete(id)
   }
@@ -282,7 +286,8 @@ export type ProfileHarness = Awaited<ReturnType<typeof buildProfileApp>>
 export const BASE_BODY = {
   name: 'Maria Silva',
   phone: '11987654321',
-  acceptTerms: true
+  acceptTerms: true,
+  consentVersion: '2026-12-teste'
 }
 
 /** Cliente antiga cadastrada por revendedora (sem conta), opcionalmente com CPF. */
@@ -291,11 +296,12 @@ export async function seedLegacy(
   cpf?: string,
   extra: { name?: string; phone?: string } = {}
 ) {
+  const id = randomUUID()
   const protectedCpf = cpf
-    ? await h.moduleRef.get(CustomerCpfService).protect(cpf)
+    ? await h.moduleRef.get(CustomerCpfService).protect(cpf, id)
     : undefined
   const customer = new Customer(
-    randomUUID(),
+    id,
     new Name(extra.name ?? 'Laura Antiga'),
     new PhoneNumber(extra.phone ?? '11911112222'),
     protectedCpf

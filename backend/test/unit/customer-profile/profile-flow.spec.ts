@@ -82,6 +82,37 @@ describe('perfil da cliente: GET/PATCH /public/v1/me', () => {
     expect(h.repo.store.size).toBe(0)
   })
 
+  it('o aceite grava a versão do texto; sem a versão ou com versão inválida é 400', async () => {
+    const { cookie } = await h.signUp()
+    const { consentVersion: _v, ...semVersao } = BASE_BODY
+    expect((await h.patch(cookie, semVersao)).statusCode).toBe(400)
+    expect(
+      (await h.patch(cookie, { ...BASE_BODY, consentVersion: 'x y;<' }))
+        .statusCode
+    ).toBe(400)
+    expect(h.repo.store.size).toBe(0)
+
+    expect((await h.patch(cookie, BASE_BODY)).statusCode).toBe(200)
+    const linha = [...h.repo.store.values()][0]
+    expect(linha.termsVersion).toBe('2026-12-teste')
+
+    // reenviar com outra versão não reescreve o aceite já registrado
+    await h.patch(cookie, {
+      acceptTerms: true,
+      consentVersion: '2027-01-outra'
+    })
+    expect([...h.repo.store.values()][0].termsVersion).toBe('2026-12-teste')
+  })
+
+  it('a versão não vaza no perfil nem no JSON da entidade', async () => {
+    const { cookie } = await h.signUp()
+    const res = await h.patch(cookie, BASE_BODY)
+    expect(JSON.stringify(res.json())).not.toContain('2026-12-teste')
+    expect(JSON.stringify([...h.repo.store.values()])).not.toContain(
+      '2026-12-teste'
+    )
+  })
+
   it('valida nome, telefone e CEP (400)', async () => {
     const { cookie } = await h.signUp()
     expect(

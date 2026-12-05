@@ -29,6 +29,7 @@ export class CustomerMapper {
         marketingConsent: entity.marketingConsent ?? false,
         marketingConsentAt: entity.marketingConsentAt,
         termsAcceptedAt: entity.termsAcceptedAt,
+        termsVersion: entity.termsVersion,
         status: (entity.status as CustomerStatus) ?? CustomerStatus.LEGACY
       }
     )
@@ -50,6 +51,7 @@ export class CustomerMapper {
     entity.marketingConsent = customer.marketingConsent ?? false
     entity.marketingConsentAt = customer.marketingConsentAt ?? null
     entity.termsAcceptedAt = customer.termsAcceptedAt ?? null
+    entity.termsVersion = customer.termsVersion ?? null
     entity.status = customer.status
     return entity
   }

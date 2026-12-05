@@ -35,6 +35,8 @@ const lead = (over: Partial<AdminLeadDto> = {}): AdminLeadDto => ({
 
 let items: AdminLeadDto[] = []
 let params: unknown[] = []
+let tableSorting: { id: string; desc: boolean }[] = []
+let sortable: Record<string, boolean | undefined> = {}
 vi.mock('@/hooks/use-leads', () => ({
   useLeadsPage: (p: unknown) => {
     params.push(p)
@@ -56,17 +58,21 @@ vi.mock('@/components/data-table/data-table', () => ({
     data: AdminLeadDto[]
     columns: {
       accessorKey: string
+      enableSorting?: boolean
       cell?: (ctx: unknown) => React.ReactNode
     }[]
     searchPlaceholder?: string
     server?: { onQueryChange: (q: unknown) => void }
   }) => {
+    sortable = Object.fromEntries(
+      props.columns.map((c) => [c.accessorKey, c.enableSorting])
+    )
     // a tabela real só avisa o servidor depois de montar (uma vez)
     useEffect(() => {
       props.server?.onQueryChange({
         pageIndex: 0,
         pageSize: 50,
-        sorting: [],
+        sorting: tableSorting,
         columnFilters: [],
         globalFilter: ' brinco '
       })
@@ -139,5 +145,18 @@ describe('AdminLeadsTable', () => {
       limit: 50,
       search: 'brinco'
     })
+  })
+
+  it('só a coluna Status é ordenável, e ordenar por ela vai ao servidor como sort=status', () => {
+    items = []
+    params = []
+    tableSorting = [{ id: 'status', desc: false }]
+    render(<AdminLeadsTable />)
+    expect(sortable.status).not.toBe(false)
+    for (const [key, enabled] of Object.entries(sortable)) {
+      if (key !== 'status') expect(enabled).toBe(false)
+    }
+    expect(params.at(-1)).toMatchObject({ sort: 'status' })
+    tableSorting = []
   })
 })

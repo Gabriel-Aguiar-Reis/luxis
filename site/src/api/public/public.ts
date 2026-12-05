@@ -121,7 +121,7 @@ export const getUpdateMyProfileUrl = () => {
 }
 
 /**
- * Primeira chamada: nome, telefone e `acceptTerms: true` são obrigatórios. O CPF só é aceito enquanto a conta não tem um. Qualquer conflito de cadastro devolve o mesmo 409 genérico.
+ * Primeira chamada: nome, telefone e `acceptTerms: true` (com `consentVersion`) são obrigatórios. O CPF só é aceito enquanto a conta não tem um. Qualquer conflito de cadastro devolve o mesmo 409 genérico.
  * @summary Cria ou atualiza o perfil (nome, telefone, CEP, CPF, consentimentos)
  */
 export const updateMyProfile = async (meUpdateDto: MeUpdateDto, options?: RequestInit): Promise<updateMyProfileResponse> => {

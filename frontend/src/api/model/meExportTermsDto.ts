@@ -8,6 +8,11 @@
 
 export interface MeExportTermsDto {
   accepted: boolean;
+  /**
+     * Versão do texto aceito (vazia em aceites anteriores ao registro da versão)
+     * @nullable
+     */
+  version?: string | null;
   /** @nullable */
   acceptedAt?: string | null;
 }

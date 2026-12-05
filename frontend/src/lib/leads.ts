@@ -69,13 +69,16 @@ type Range = { from?: string; to?: string } | undefined
 
 /**
  * Estado da tabela do admin → parâmetros de `GET /leads/page`. O endpoint só
- * filtra por um status, uma revendedora, o período e a busca por texto.
+ * filtra por um status, uma revendedora, o período e a busca por texto, e só
+ * ordena por data (padrão) ou por status (`NEW` antes dos demais; não há
+ * sentido crescente/decrescente, então qualquer seta da coluna Status pede `sort=status`).
  */
 export function toLeadsPageParams(query: {
   pageIndex: number
   pageSize: number
   columnFilters: { id: string; value: unknown }[]
   globalFilter?: string
+  sorting?: { id: string; desc: boolean }[]
 }): GetLeadsPageParams {
   const params: GetLeadsPageParams = {
     page: query.pageIndex + 1,
@@ -84,6 +87,9 @@ export function toLeadsPageParams(query: {
   // Busca no banco: código, peça ou cliente (o backend limita a 80 caracteres).
   const search = query.globalFilter?.trim()
   if (search) params.search = search.slice(0, 80)
+  if (query.sorting?.some((entry) => entry.id === 'status')) {
+    params.sort = 'status'
+  }
   const first = (id: string) => {
     const value = query.columnFilters.find((entry) => entry.id === id)?.value
     return Array.isArray(value) ? value.map(String).find(Boolean) : undefined

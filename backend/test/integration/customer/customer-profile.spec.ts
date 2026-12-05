@@ -2,7 +2,11 @@ import { randomBytes, randomUUID } from 'crypto'
 import { DataSource } from 'typeorm'
 import { CustomerCpfService } from '@/modules/customer/application/services/customer-cpf.service'
 import { CustomerProfileService } from '@/modules/customer/application/services/customer-profile.service'
-import { ANONYMIZED_NAME } from '@/modules/customer/domain/anonymization'
+import {
+  ANONYMIZED_NAME,
+  anonymizedPhoneFor,
+  isAnonymizedPhone
+} from '@/modules/customer/domain/anonymization'
 import { Customer } from '@/modules/customer/domain/entities/customer.entity'
 import { Name } from '@/modules/user/domain/value-objects/name.vo'
 import { PhoneNumber } from '@/modules/user/domain/value-objects/phone-number.vo'
@@ -55,7 +59,8 @@ d('perfil da cliente (Postgres real)', () => {
   const body = {
     name: 'Maria Silva',
     phone: '11987654321',
-    acceptTerms: true
+    acceptTerms: true,
+    consentVersion: '2026-12-teste'
   }
 
   beforeAll(async () => {
@@ -149,10 +154,11 @@ d('perfil da cliente (Postgres real)', () => {
   })
 
   it('vínculo com cliente antiga: mesma linha, mesmo id, dados da cliente', async () => {
-    const protegido = await cpfService.protect(CPF_B)
+    const antigaId = randomUUID()
+    const protegido = await cpfService.protect(CPF_B, antigaId)
     const antiga = await repo.create(
       new Customer(
-        randomUUID(),
+        antigaId,
         new Name('Laura Antiga'),
         new PhoneNumber('11911112222'),
         {
@@ -175,6 +181,8 @@ d('perfil da cliente (Postgres real)', () => {
     const linha = await repo.findById(antiga.id)
     expect(linha?.cognitoSub).toBe(conta.sub)
     expect(linha?.name.getValue()).toBe('Laura Nova')
+    // a cifra nova está amarrada ao id da linha vinculada
+    expect((await service.exportData(conta)).profile.cpf).toBe('11144477735')
   })
 
   it('anonimização preserva a venda: linha e vínculo ficam, dado pessoal some', async () => {
@@ -233,6 +241,63 @@ d('perfil da cliente (Postgres real)', () => {
     expect((await repo.findById(idB as never))?.status).toBe('DELETED')
     // segundo DELETE: sem erro
     await expect(service.deleteAccount(b)).resolves.toBeUndefined()
+  })
+
+  it('anonimizadas não compartilham o telefone: marcador por linha, 00 + 11 dígitos, lido pelo VO', async () => {
+    const ids: string[] = []
+    for (let i = 0; i < 2; i++) {
+      const conta = await novaConta()
+      await service.updateProfile(conta, body)
+      const c = (await repo.findByCognitoSub(conta.sub)) as Customer
+      await venda(c.id)
+      await service.deleteAccount(conta)
+      ids.push(c.id)
+    }
+    const linhas = await ds.query(
+      'SELECT phone FROM customers WHERE id = ANY($1)',
+      [ids]
+    )
+    const fones = linhas.map((l: { phone: string }) => l.phone)
+    expect(new Set(fones).size).toBe(2)
+    for (const f of fones) expect(isAnonymizedPhone(f)).toBe(true)
+    expect((await repo.findById(ids[0] as never))?.phone.getValue()).toBe(
+      anonymizedPhoneFor(ids[0])
+    )
+  })
+
+  it('grava a versão do aceite dos termos e a anonimização a limpa', async () => {
+    const conta = await novaConta()
+    await service.updateProfile(conta, body)
+    const c = (await repo.findByCognitoSub(conta.sub)) as Customer
+    const [{ terms_version }] = await ds.query(
+      'SELECT terms_version FROM customers WHERE id = $1',
+      [c.id]
+    )
+    expect(terms_version).toBe('2026-12-teste')
+    expect((await service.exportData(conta)).consents.terms.version).toBe(
+      '2026-12-teste'
+    )
+    await venda(c.id)
+    await service.deleteAccount(conta)
+    const [limpa] = await ds.query(
+      'SELECT terms_version FROM customers WHERE id = $1',
+      [c.id]
+    )
+    expect(limpa.terms_version).toBeNull()
+  })
+
+  it('FK de sales.customer_id: venda não aceita cliente inexistente e a cliente com venda não é apagada (RESTRICT)', async () => {
+    await expect(venda(randomUUID())).rejects.toThrow(/FK_sales_customer/)
+    const c = await repo.create(
+      new Customer(
+        randomUUID(),
+        new Name('Ana Teste'),
+        new PhoneNumber('11911112222')
+      )
+    )
+    await venda(c.id)
+    await expect(repo.delete(c.id)).rejects.toThrow(/FK_sales_customer/)
+    expect(await repo.findById(c.id)).not.toBeNull()
   })
 
   it('hasSales vê venda de qualquer status', async () => {

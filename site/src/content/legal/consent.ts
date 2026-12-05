@@ -5,9 +5,9 @@
 // desmarcado; o de novidades e OPCIONAL e tambem vem desmarcado. Marcar e
 // sempre ato da cliente (nada vem pre-marcado).
 //
-// A versao identifica o texto exibido no momento do aceite. LACUNA CONHECIDA:
-// o backend (`PATCH /me`) ainda grava so a DATA do aceite (`terms_accepted_at`,
-// `marketing_consent_at`), nao esta versao; registrar a versao exige coluna nova.
+// A versao identifica o texto exibido no momento do aceite. O formulario a envia
+// em `consentVersion` (`PATCH /me`) junto do `acceptTerms` e o backend a grava em
+// `customers.terms_version`. Ao mudar o texto, mude tambem a versao.
 
 export const CONSENT_VERSION = '2026-12-rascunho'
 

@@ -1228,7 +1228,7 @@ export interface paths {
         head?: never;
         /**
          * Cria ou atualiza o perfil (nome, telefone, CEP, CPF, consentimentos)
-         * @description Primeira chamada: nome, telefone e `acceptTerms: true` são obrigatórios. O CPF só é aceito enquanto a conta não tem um. Qualquer conflito de cadastro devolve o mesmo 409 genérico.
+         * @description Primeira chamada: nome, telefone e `acceptTerms: true` (com `consentVersion`) são obrigatórios. O CPF só é aceito enquanto a conta não tem um. Qualquer conflito de cadastro devolve o mesmo 409 genérico.
          */
         patch: operations["updateMyProfile"];
         trace?: never;
@@ -4545,6 +4545,11 @@ export interface components {
             cpf?: string;
             /** @description Aceite dos termos e da política de privacidade (obrigatório na primeira chamada; não é desfeito aqui) */
             acceptTerms?: boolean;
+            /**
+             * @description Versão do texto de termos/política que a cliente viu ao aceitar (obrigatória junto do primeiro `acceptTerms: true`)
+             * @example 2026-12-rascunho
+             */
+            consentVersion?: string;
             /** @description Consentimento de marketing (revogável a qualquer momento) */
             marketingConsent?: boolean;
         };
@@ -4562,6 +4567,8 @@ export interface components {
         };
         MeExportTermsDto: {
             accepted: boolean;
+            /** @description Versão do texto aceito (vazia em aceites anteriores ao registro da versão) */
+            version?: string | null;
             /** Format: date-time */
             acceptedAt?: string | null;
         };

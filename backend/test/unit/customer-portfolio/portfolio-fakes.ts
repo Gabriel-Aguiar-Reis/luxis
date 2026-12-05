@@ -84,6 +84,12 @@ export class FakePortfolioRepository {
 /** Repositório de clientes em memória; `findPage` honra o escopo e a busca como o SQL. */
 export class FakeCustomerRepository {
   readonly rows = new Map<UUID, Customer>()
+  /** Clientes com venda (o banco impede apagá-las: FK RESTRICT). */
+  readonly withSales = new Set<UUID>()
+
+  async hasSales(id: UUID) {
+    return this.withSales.has(id)
+  }
 
   add(...customers: Customer[]) {
     for (const customer of customers) this.rows.set(customer.id, customer)
