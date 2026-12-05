@@ -52,6 +52,8 @@
     "neighborhood": "Bairro",
     "city": "Cidade",
     "federativeUnit": "UF",
+    "federativeUnitSearch": "Buscar estado ou UF",
+    "federativeUnitEmpty": "Nenhum estado encontrado",
     "postalCode": "CEP",
     "postalCodePlaceholder": "00000-000",
     "select": "Selecione",

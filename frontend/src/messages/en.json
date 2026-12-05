@@ -52,6 +52,8 @@
     "neighborhood": "Neighborhood",
     "city": "City",
     "federativeUnit": "State",
+    "federativeUnitSearch": "Search state",
+    "federativeUnitEmpty": "No state found",
     "postalCode": "ZIP Code",
     "postalCodePlaceholder": "00000-000",
     "select": "Select",
