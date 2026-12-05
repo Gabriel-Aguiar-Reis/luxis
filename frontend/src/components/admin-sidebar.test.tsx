@@ -59,6 +59,26 @@ describe('menu do admin: Clientes', () => {
     ).toBe('/home/customers')
   })
 
+  it('só a administração vê Catálogo (logo após Modelos)', () => {
+    renderSidebar()
+    const links = screen.getAllByRole('link')
+    const names = links.map((link) => link.textContent)
+    expect(
+      screen
+        .getByRole('link', { name: 'CatalogPage.title' })
+        .getAttribute('href')
+    ).toBe('/home/catalog')
+    expect(names.indexOf('CatalogPage.title')).toBe(
+      names.indexOf('Admin-Models.title') + 1
+    )
+  })
+
+  it('assistente não vê Catálogo', () => {
+    role = 'ASSISTANT'
+    renderSidebar()
+    expect(screen.queryByRole('link', { name: 'CatalogPage.title' })).toBeNull()
+  })
+
   it('assistente também vê Clientes (mas não Leads)', () => {
     role = 'ASSISTANT'
     renderSidebar()

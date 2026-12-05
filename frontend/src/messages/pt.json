@@ -2381,6 +2381,11 @@
         "keywords": "Gerenciamento de modelos de produtos categorias preço catálogo",
         "createLabel": "Novo modelo"
       },
+      "catalog": {
+        "title": "Catálogo",
+        "description": "Publicação, destaque, ordem e fotos dos modelos no site",
+        "keywords": "catálogo site publicar publicação destaque vitrine fotos galeria ordem saúde"
+      },
       "batches": {
         "title": "Lotes",
         "description": "Visualize, crie, edite e exclua lotes do catálogo",
@@ -3663,6 +3668,53 @@
       "noStock": "Sem peça disponível",
       "fix": "Corrigir"
     }
+  },
+  "CatalogPage": {
+    "title": "Catálogo",
+    "description": "Controle quais modelos aparecem no site, o destaque, a ordem e as fotos.",
+    "adminOnly": "Só a administradora gerencia o catálogo do site.",
+    "kpi": {
+      "published": "Publicados",
+      "publishedSub": "Visíveis no site agora",
+      "unpublished": "Não publicados",
+      "unpublishedSub": "Rascunhos e agendados",
+      "problems": "Com problema",
+      "problemsSub": "Publicados sem foto ou sem peça",
+      "featured": "Em destaque",
+      "featuredSub": "Na vitrine da página inicial"
+    },
+    "name": "Modelo",
+    "category": "Categoria",
+    "photos": "Fotos",
+    "photoCount": "{count, plural, =0 {Sem fotos} one {1 foto} other {# fotos}}",
+    "available": "Peças disponíveis",
+    "availableCount": "{count, plural, one {1 disponível} other {# disponíveis}}",
+    "publication": "Publicação",
+    "featured": "Destaque",
+    "featuredYes": "Em destaque",
+    "featuredNo": "Não",
+    "order": "Ordem",
+    "health": "Saúde",
+    "healthOk": "Sem problemas",
+    "states": {
+      "published": "Publicado",
+      "scheduled": "Agendado",
+      "draft": "Rascunho"
+    },
+    "views": {
+      "all": "Todos",
+      "published": "Publicados",
+      "unpublished": "Não publicados",
+      "featured": "Em destaque",
+      "problems": "Com problema"
+    },
+    "search": "Buscar modelo no catálogo",
+    "exportFileName": "catalogo",
+    "records": "Modelos do catálogo",
+    "edit": "Editar no catálogo",
+    "viewOnSite": "Ver no site",
+    "viewOnSiteNamed": "Ver {name} no site (abre em nova aba)",
+    "noPhoto": "Sem foto"
   },
   "LeadsOptIn": {
     "title": "Receber contatos de clientes do site",

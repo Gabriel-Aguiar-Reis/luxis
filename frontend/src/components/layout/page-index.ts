@@ -5,6 +5,7 @@ import {
   CircleHelp,
   Cog,
   FileBox,
+  GalleryHorizontalEnd,
   Inbox,
   Package,
   PackageOpen,
@@ -31,6 +32,8 @@ export type PageEntry = {
   group: 'overview' | 'registers' | 'operations' | 'people' | 'support'
   /** Atalhos de criação que a página entende via `?new=1`. */
   createHref?: string
+  /** Só ADMIN vê a página no ⌘K. */
+  adminOnly?: boolean
 }
 
 /**
@@ -54,6 +57,13 @@ export const PAGE_INDEX: Record<PageArea, PageEntry[]> = {
       icon: FileBox,
       group: 'registers',
       createHref: '/home/models?new=1'
+    },
+    {
+      id: 'catalog',
+      href: '/home/catalog',
+      icon: GalleryHorizontalEnd,
+      group: 'registers',
+      adminOnly: true
     },
     {
       id: 'batches',
