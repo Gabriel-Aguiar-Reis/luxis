@@ -25,6 +25,8 @@ export class GetLeadPageUseCase {
       resellerId: query.resellerId as UUID | undefined,
       start: query.start,
       end: query.end,
+      search: query.search,
+      sort: query.sort,
       page,
       limit
     })
@@ -35,6 +37,8 @@ export class GetLeadPageUseCase {
         productName: r.productName,
         status: r.status,
         assignedTo: r.assignedTo,
+        assignedBy: r.assignedBy,
+        distanceKm: r.distanceKm,
         resellerId: r.resellerId,
         resellerName: r.resellerName,
         createdAt: r.createdAt,

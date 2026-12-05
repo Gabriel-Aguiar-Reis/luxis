@@ -18,6 +18,7 @@ import {
   pickReseller,
   RouteCandidate
 } from '@/modules/lead/domain/services/lead-routing'
+import { toLikePattern } from '@/modules/lead/domain/services/lead-search'
 import { normalizeWhatsapp } from '@/modules/lead/domain/services/lead-whatsapp'
 import { boundingBox } from '@/shared/infra/geocoding/geo'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
@@ -287,11 +288,15 @@ export class LeadTypeOrmRepository implements LeadRepository {
   async pageForReseller(
     resellerId: UUID,
     page: number,
-    limit: number
+    limit: number,
+    status?: LeadStatus
   ): Promise<{ items: ResellerLeadRow[]; total: number }> {
+    // o status entra como parâmetro ($2); sem ele a cláusula some
+    const statusClause = status ? 'AND l.status = $2' : ''
+    const base: unknown[] = status ? [resellerId, status] : [resellerId]
     const total: { n: string }[] = await this.dataSource.query(
-      `SELECT COUNT(*) AS n FROM leads WHERE reseller_id = $1`,
-      [resellerId]
+      `SELECT COUNT(*) AS n FROM leads l WHERE l.reseller_id = $1 ${statusClause}`,
+      base
     )
     const rows: {
       id: string
@@ -307,10 +312,10 @@ export class LeadTypeOrmRepository implements LeadRepository {
          FROM leads l
          JOIN product_models pm ON pm.id = l.product_model_id
          JOIN customers c ON c.id = l.customer_id
-        WHERE l.reseller_id = $1
+        WHERE l.reseller_id = $1 ${statusClause}
         ORDER BY l.created_at DESC, l.id
-        LIMIT $2 OFFSET $3`,
-      [resellerId, limit, (page - 1) * limit]
+        LIMIT $${base.length + 1} OFFSET $${base.length + 2}`,
+      [...base, limit, (page - 1) * limit]
     )
     return {
       total: Number(total[0]?.n ?? 0),
@@ -339,10 +344,28 @@ export class LeadTypeOrmRepository implements LeadRepository {
     if (filter.resellerId) add('l.reseller_id = ?', filter.resellerId)
     if (filter.start) add('l.created_at >= ?', filter.start)
     if (filter.end) add('l.created_at <= ?', filter.end)
+    const pattern = toLikePattern(filter.search)
+    if (pattern) {
+      params.push(pattern)
+      const n = `$${params.length}`
+      where.push(
+        `(l.code ILIKE ${n} ESCAPE '\\' OR pm.name ILIKE ${n} ESCAPE '\\' OR c.name ILIKE ${n} ESCAPE '\\')`
+      )
+    }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : ''
+    // ordem vinda de lista fechada (nunca texto do usuário no SQL)
+    const orderBy =
+      filter.sort === 'status'
+        ? `CASE l.status WHEN 'NEW' THEN 0 WHEN 'CONTACTED' THEN 1 WHEN 'SOLD' THEN 2 WHEN 'LOST' THEN 3 ELSE 4 END,
+           l.created_at DESC, l.id`
+        : 'l.created_at DESC, l.id'
 
     const total: { n: string }[] = await this.dataSource.query(
-      `SELECT COUNT(*) AS n FROM leads l ${clause}`,
+      `SELECT COUNT(*) AS n
+         FROM leads l
+         JOIN product_models pm ON pm.id = l.product_model_id
+         JOIN customers c ON c.id = l.customer_id
+         ${clause}`,
       params
     )
     const rows: {
@@ -350,6 +373,8 @@ export class LeadTypeOrmRepository implements LeadRepository {
       code: string
       product_name: string
       status: string
+      assigned_by: string
+      distance_km: string | number | null
       reseller_id: string | null
       reseller_name: string | null
       created_at: Date
@@ -361,6 +386,7 @@ export class LeadTypeOrmRepository implements LeadRepository {
       customer_cpf_mask: string | null
     }[] = await this.dataSource.query(
       `SELECT l.id, l.code, pm.name AS product_name, l.status, l.reseller_id,
+              l.assigned_by, l.distance_km,
               NULLIF(TRIM(CONCAT(u.name, ' ', u.surname)), '') AS reseller_name,
               l.created_at, l.contacted_at, l.wa_opened_at,
               c.id AS customer_id, c.name AS customer_name,
@@ -370,7 +396,7 @@ export class LeadTypeOrmRepository implements LeadRepository {
          JOIN customers c ON c.id = l.customer_id
          LEFT JOIN users u ON u.id = l.reseller_id
          ${clause}
-        ORDER BY l.created_at DESC, l.id
+        ORDER BY ${orderBy}
         LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
       [...params, filter.limit, (filter.page - 1) * filter.limit]
     )
@@ -382,6 +408,8 @@ export class LeadTypeOrmRepository implements LeadRepository {
         productName: r.product_name,
         status: r.status as LeadStatus,
         assignedTo: r.reseller_id ? 'RESELLER' : 'ADMIN',
+        assignedBy: r.assigned_by as LeadAssignedBy,
+        distanceKm: r.distance_km === null ? null : Number(r.distance_km),
         resellerId: r.reseller_id,
         resellerName: r.reseller_name,
         createdAt: r.created_at,

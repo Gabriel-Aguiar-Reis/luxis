@@ -327,7 +327,12 @@ describe('leads: HTTP (guards, validação e formato dos erros)', () => {
         internal(Role.RESELLER, resellerId)
       )
       expect(res.statusCode).toBe(200)
-      expect(leads.pageForReseller).toHaveBeenCalledWith(resellerId, 2, 5)
+      expect(leads.pageForReseller).toHaveBeenCalledWith(
+        resellerId,
+        2,
+        5,
+        undefined
+      )
       expect(
         (await get('/leads/my', internal(Role.ASSISTANT))).statusCode
       ).toBe(403)
@@ -337,6 +342,104 @@ describe('leads: HTTP (guards, validação e formato dos erros)', () => {
       const t = internal(Role.RESELLER, resellerId)
       expect((await get('/leads/my?limit=101', t)).statusCode).toBe(400)
       expect((await get('/leads/my?page=0', t)).statusCode).toBe(400)
+    })
+
+    it('GET /leads/my: filtro de status repassado; status inválido 400', async () => {
+      const t = internal(Role.RESELLER, resellerId)
+      const ok = await get('/leads/my?status=SOLD', t)
+      expect(ok.statusCode).toBe(200)
+      expect(leads.pageForReseller).toHaveBeenCalledWith(
+        resellerId,
+        1,
+        20,
+        'SOLD'
+      )
+      expect((await get('/leads/my?status=XYZ', t)).statusCode).toBe(400)
+    })
+
+    it('GET /leads/my: resposta da revendedora não traz atribuição, distância nem coordenadas', async () => {
+      leads.pageForReseller.mockResolvedValueOnce({
+        total: 1,
+        items: [
+          {
+            id: randomUUID(),
+            code: 'AB23CD',
+            productName: 'Brinco Lua',
+            status: LeadStatus.NEW,
+            createdAt: new Date(),
+            customerName: 'Maria',
+            customerPhone: '11987654321'
+          }
+        ]
+      })
+      const res = await get('/leads/my', internal(Role.RESELLER, resellerId))
+      const keys = collectKeys(JSON.parse(res.body))
+      for (const k of [
+        'assignedBy',
+        'assignedTo',
+        'distanceKm',
+        'lat',
+        'lng',
+        'cep',
+        'email',
+        'cpfMask'
+      ]) {
+        expect(keys.has(k)).toBe(false)
+      }
+    })
+
+    it('GET /leads/my: revendedora não consegue usar search/sort (campos do admin: 400)', async () => {
+      const t = internal(Role.RESELLER, resellerId)
+      expect((await get('/leads/my?search=a', t)).statusCode).toBe(400)
+    })
+
+    it('GET /leads/page: search e sort válidos passam; inválidos 400', async () => {
+      const t = internal(Role.ADMIN)
+      const ok = await get('/leads/page?search=brinco&sort=status', t)
+      expect(ok.statusCode).toBe(200)
+      expect(leads.pageForAdmin).toHaveBeenCalledWith(
+        expect.objectContaining({ search: 'brinco', sort: 'status' })
+      )
+      expect((await get('/leads/page?sort=id;DROP', t)).statusCode).toBe(400)
+      expect(
+        (await get(`/leads/page?search=${'a'.repeat(81)}`, t)).statusCode
+      ).toBe(400)
+      expect(
+        (await get(`/leads/page?search=${'a'.repeat(80)}`, t)).statusCode
+      ).toBe(200)
+    })
+
+    it('GET /leads/page: admin recebe assignedBy e distanceKm', async () => {
+      leads.pageForAdmin.mockResolvedValueOnce({
+        total: 1,
+        items: [
+          {
+            id: randomUUID(),
+            code: 'AB23CD',
+            productName: 'Brinco Lua',
+            status: LeadStatus.NEW,
+            assignedTo: 'RESELLER',
+            assignedBy: 'ROUND_ROBIN',
+            distanceKm: 3.5,
+            resellerId,
+            resellerName: 'Rev',
+            createdAt: new Date(),
+            contactedAt: null,
+            waOpenedAt: null,
+            customerId: randomUUID(),
+            customerName: 'Maria',
+            customerEmail: null,
+            customerCpfMask: null
+          }
+        ]
+      })
+      const res = await get('/leads/page', internal(Role.ADMIN))
+      const item = JSON.parse(res.body).items[0]
+      expect(item.assignedBy).toBe('ROUND_ROBIN')
+      expect(item.distanceKm).toBe(3.5)
+      const keys = collectKeys(JSON.parse(res.body))
+      for (const k of ['lat', 'lng', 'cep', 'cpfHash', 'cpfCipher'])
+        expect(keys.has(k)).toBe(false)
     })
 
     it('GET /leads/page: só administração (revendedora e assistente 403)', async () => {

@@ -1744,6 +1744,7 @@
     "siteSettings": "Site settings",
     "groupRegisters": "Registrations",
     "groupResellers": "Resellers",
+    "customers": "Customers",
     "groupPeople": "People",
     "help": "Help",
     "pending": "Pending items"
@@ -2454,6 +2455,11 @@
         "title": "Leads",
         "description": "Requests from website customers, with filters and indicators",
         "keywords": "leads requests website customers whatsapp conversion reseller assignment"
+      },
+      "customers": {
+        "title": "Customers",
+        "description": "All customers, with email, masked CPF and status",
+        "keywords": "customers registry email cpf status site origin purchases"
       }
     },
     "reseller": {
@@ -3694,13 +3700,16 @@
     "emptyTitle": "No contacts yet.",
     "empty": "Turn on contact reception in Settings > Website contacts.",
     "goToSettings": "Open settings",
-    "emptyFilter": "No contact with this status on this page.",
+    "emptyFilter": "No contact with this status.",
     "errorTitle": "Could not load your contacts",
     "errorDescription": "Check your connection and try again.",
     "pagination": "Pagination",
     "previous": "Previous",
     "next": "Next",
     "pageOf": "Page {page} of {pages}"
+  },
+  "AdminCustomers": {
+    "adminOnly": "Only the administration and assistants can access all customers."
   },
   "AdminLeads": {
     "title": "Leads",
@@ -3720,11 +3729,17 @@
       "RESELLER": "Reseller",
       "ADMIN": "Administration"
     },
+    "assignedBy": {
+      "NEAREST": "Nearest",
+      "ROUND_ROBIN": "Round robin",
+      "FALLBACK_ADMIN": "Administration (no reseller available)"
+    },
+    "distance": "Distance",
     "status": "Status",
     "request": "Request",
     "contactedAt": "Contacted at",
     "waOpenedAt": "WhatsApp opened at",
-    "search": "Use the filters to narrow down",
+    "search": "Search by code, piece or customer",
     "empty": "No leads found with these filters.",
     "exportFileName": "leads",
     "period": {

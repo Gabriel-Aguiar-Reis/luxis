@@ -96,7 +96,7 @@ export const getGetMyLeadsUrl = (params?: GetMyLeadsParams,) => {
 }
 
 /**
- * @summary My leads (reseller): newest first, with the customer contact
+ * @summary My leads (reseller): newest first, optional status filter, with the customer contact
  */
 export const getMyLeads = async (params?: GetMyLeadsParams, options?: Parameters<typeof customInstance>[1]): Promise<getMyLeadsResponse> => {
 
@@ -167,7 +167,7 @@ export function useGetMyLeads<TData = Awaited<ReturnType<typeof getMyLeads>>, TE
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary My leads (reseller): newest first, with the customer contact
+ * @summary My leads (reseller): newest first, optional status filter, with the customer contact
  */
 
 export function useGetMyLeads<TData = Awaited<ReturnType<typeof getMyLeads>>, TError = ErrorType<void>>(
@@ -227,7 +227,7 @@ export const getGetLeadsPageUrl = (params?: GetLeadsPageParams,) => {
 }
 
 /**
- * @summary All leads (admin), filter by status, reseller and period
+ * @summary All leads (admin), filter by status, reseller, period and text search
  */
 export const getLeadsPage = async (params?: GetLeadsPageParams, options?: Parameters<typeof customInstance>[1]): Promise<getLeadsPageResponse> => {
 
@@ -298,7 +298,7 @@ export function useGetLeadsPage<TData = Awaited<ReturnType<typeof getLeadsPage>>
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary All leads (admin), filter by status, reseller and period
+ * @summary All leads (admin), filter by status, reseller, period and text search
  */
 
 export function useGetLeadsPage<TData = Awaited<ReturnType<typeof getLeadsPage>>, TError = ErrorType<void>>(

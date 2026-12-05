@@ -93,6 +93,12 @@ export const PAGE_INDEX: Record<PageArea, PageEntry[]> = {
     },
     { id: 'leads', href: '/home/leads', icon: Inbox, group: 'operations' },
     { id: 'users', href: '/home/users', icon: Users, group: 'people' },
+    {
+      id: 'customers',
+      href: '/home/customers',
+      icon: UserRound,
+      group: 'people'
+    },
     { id: 'help', href: '/home/help', icon: CircleHelp, group: 'support' },
     { id: 'settings', href: '/home/settings', icon: Cog, group: 'support' },
     {

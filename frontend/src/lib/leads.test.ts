@@ -3,6 +3,7 @@ import {
   customerEntersPortfolio,
   formatDuration,
   patchLeadStatusInCache,
+  formatDistanceKm,
   toLeadsPageParams,
   validNextStatuses
 } from './leads'
@@ -53,6 +54,19 @@ describe('filtros da tabela do admin → parâmetros', () => {
       resellerId: 'r-1',
       start: '2026-12-01',
       end: '2026-12-31'
+    })
+  })
+
+  it('traduz a busca (aparada, no máximo 80 caracteres); vazia some', () => {
+    expect(
+      toLeadsPageParams({ ...base, globalFilter: '  brinco  ' }).search
+    ).toBe('brinco')
+    expect(
+      toLeadsPageParams({ ...base, globalFilter: 'a'.repeat(120) }).search
+    ).toBe('a'.repeat(80))
+    expect(toLeadsPageParams({ ...base, globalFilter: '   ' })).toEqual({
+      page: 3,
+      limit: 50
     })
   })
 
@@ -109,5 +123,16 @@ describe('atualização otimista do cache', () => {
     expect(patchLeadStatusInCache(undefined, 'a', 'SOLD')).toBeUndefined()
     const odd = { foo: 1 }
     expect(patchLeadStatusInCache(odd, 'a', 'SOLD')).toBe(odd)
+  })
+})
+
+describe('distância e atribuição', () => {
+  it('formata km com uma casa e vírgula; nulo vira traço', () => {
+    expect(formatDistanceKm(12.4, 'pt-BR')).toBe('12,4 km')
+    expect(formatDistanceKm(12.4, 'en')).toBe('12.4 km')
+    expect(formatDistanceKm(0, 'pt-BR')).toBe('0 km')
+    expect(formatDistanceKm(null, 'pt-BR')).toBe('—')
+    expect(formatDistanceKm(undefined, 'pt-BR')).toBe('—')
+    expect(formatDistanceKm(Number.NaN, 'pt-BR')).toBe('—')
   })
 })

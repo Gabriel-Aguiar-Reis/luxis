@@ -3,6 +3,7 @@ import { NotFoundException } from '@nestjs/common'
 import { GetLeadPageUseCase } from '@/modules/lead/application/use-cases/get-lead-page.use-case'
 import { GetMyLeadsUseCase } from '@/modules/lead/application/use-cases/get-my-leads.use-case'
 import { MarkLeadWaOpenedUseCase } from '@/modules/lead/application/use-cases/mark-lead-wa-opened.use-case'
+import { LeadAssignedBy } from '@/modules/lead/domain/enums/lead-assigned-by.enum'
 import { LeadStatus } from '@/modules/lead/domain/enums/lead-status.enum'
 import { Role } from '@/modules/user/domain/enums/user-role.enum'
 import { makeUser } from '../helpers/stock-fixtures'
@@ -17,10 +18,27 @@ describe('GetMyLeadsUseCase', () => {
     }
     const useCase = new GetMyLeadsUseCase(leads as never)
     const res = await useCase.execute(reseller, {})
-    expect(leads.pageForReseller).toHaveBeenCalledWith(reseller.id, 1, 20)
+    expect(leads.pageForReseller).toHaveBeenCalledWith(
+      reseller.id,
+      1,
+      20,
+      undefined
+    )
     expect(res).toEqual({ items: [], total: 0, page: 1, limit: 20 })
     await useCase.execute(reseller, { page: 3, limit: 5 })
-    expect(leads.pageForReseller).toHaveBeenLastCalledWith(reseller.id, 3, 5)
+    expect(leads.pageForReseller).toHaveBeenLastCalledWith(
+      reseller.id,
+      3,
+      5,
+      undefined
+    )
+    await useCase.execute(reseller, { status: LeadStatus.SOLD })
+    expect(leads.pageForReseller).toHaveBeenLastCalledWith(
+      reseller.id,
+      1,
+      20,
+      LeadStatus.SOLD
+    )
   })
 
   it('mostra nome e telefone da cliente, e nunca CPF, e-mail, CEP ou coordenadas', async () => {
@@ -69,7 +87,7 @@ describe('GetMyLeadsUseCase', () => {
 })
 
 describe('GetLeadPageUseCase (admin)', () => {
-  it('repassa filtros e devolve cliente com cpfMask e e-mail, sem cifra/hash/distância', async () => {
+  it('repassa filtros e devolve cliente com cpfMask e e-mail, atribuição e distância; sem cifra/hash/coordenadas', async () => {
     const resellerId = randomUUID()
     const row = {
       id: randomUUID(),
@@ -77,6 +95,8 @@ describe('GetLeadPageUseCase (admin)', () => {
       productName: 'Brinco Lua',
       status: LeadStatus.CONTACTED,
       assignedTo: 'RESELLER' as const,
+      assignedBy: LeadAssignedBy.NEAREST,
+      distanceKm: 12.4,
       resellerId,
       resellerName: 'Rev Teste',
       createdAt: new Date('2026-12-05T10:00:00'),
@@ -103,11 +123,15 @@ describe('GetLeadPageUseCase (admin)', () => {
       resellerId,
       start,
       end: undefined,
+      search: undefined,
+      sort: undefined,
       page: 2,
       limit: 10
     })
     expect(res.page).toBe(2)
     expect(res.limit).toBe(10)
+    expect(res.items[0].assignedBy).toBe('NEAREST')
+    expect(res.items[0].distanceKm).toBe(12.4)
     expect(res.items[0].customer).toEqual({
       id: row.customerId,
       name: 'Maria Teste',
@@ -123,12 +147,57 @@ describe('GetLeadPageUseCase (admin)', () => {
       'cep',
       'lat',
       'lng',
-      'distanceKm',
       'phone',
       'cognitoSub'
     ]) {
       expect(keys.has(proibida)).toBe(false)
     }
+  })
+})
+
+describe('GetLeadPageUseCase: busca e ordenação', () => {
+  it('repassa search e sort ao repositório', async () => {
+    const leads = {
+      pageForAdmin: jest.fn().mockResolvedValue({ items: [], total: 0 })
+    }
+    await new GetLeadPageUseCase(leads as never).execute({
+      search: 'brinco',
+      sort: 'status'
+    })
+    expect(leads.pageForAdmin).toHaveBeenCalledWith(
+      expect.objectContaining({ search: 'brinco', sort: 'status' })
+    )
+  })
+
+  it('distância nula (administração) sai como null', async () => {
+    const leads = {
+      pageForAdmin: jest.fn().mockResolvedValue({
+        total: 1,
+        items: [
+          {
+            id: randomUUID(),
+            code: 'AB23CD',
+            productName: 'Brinco Lua',
+            status: LeadStatus.NEW,
+            assignedTo: 'ADMIN',
+            assignedBy: LeadAssignedBy.FALLBACK_ADMIN,
+            distanceKm: null,
+            resellerId: null,
+            resellerName: null,
+            createdAt: new Date(),
+            contactedAt: null,
+            waOpenedAt: null,
+            customerId: randomUUID(),
+            customerName: 'Maria',
+            customerEmail: null,
+            customerCpfMask: null
+          }
+        ]
+      })
+    }
+    const res = await new GetLeadPageUseCase(leads as never).execute({})
+    expect(res.items[0].assignedBy).toBe('FALLBACK_ADMIN')
+    expect(res.items[0].distanceKm).toBeNull()
   })
 })
 

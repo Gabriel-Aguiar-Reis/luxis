@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common'
 import {
-  LeadPageQueryDto,
+  ResellerLeadPageQueryDto,
   ResellerLeadPageDto
 } from '@/modules/lead/application/dtos/lead.dto'
 import {
@@ -23,14 +23,15 @@ export class GetMyLeadsUseCase {
    */
   async execute(
     user: UserPayload,
-    query: LeadPageQueryDto
+    query: ResellerLeadPageQueryDto
   ): Promise<ResellerLeadPageDto> {
     const page = query.page ?? 1
     const limit = query.limit ?? 20
     const { items, total } = await this.leads.pageForReseller(
       user.id,
       page,
-      limit
+      limit,
+      query.status
     )
     return {
       items: items.map((r) => ({

@@ -1,7 +1,14 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { ResellerLeadDto } from '@/api/model'
-import { MyLeadsView } from './my-leads-page'
+import { MyLeadsPage, MyLeadsView } from './my-leads-page'
+
+const useMyLeadsMock = vi.hoisted(() => vi.fn())
+vi.mock('@/hooks/use-leads', () => ({
+  useMyLeads: useMyLeadsMock,
+  useUpdateLeadStatus: () => ({ mutate: vi.fn() })
+}))
+vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({}) }))
 
 vi.mock('next-intl', () => ({
   useLocale: () => 'pt',
@@ -93,7 +100,7 @@ describe('Meus contatos', () => {
     }
   )
 
-  it('filtra por status (na página carregada)', () => {
+  it('mostra o que o servidor devolveu, sem refiltrar na tela', () => {
     view({
       leads: [
         lead({ id: 'a', productName: 'Anel A', status: 'NEW' }),
@@ -102,7 +109,7 @@ describe('Meus contatos', () => {
       total: 2,
       filter: 'SOLD'
     })
-    expect(screen.queryByText('Anel A')).toBeNull()
+    expect(screen.getByText('Anel A')).toBeTruthy()
     expect(screen.getByText('Colar B')).toBeTruthy()
   })
 
@@ -113,9 +120,11 @@ describe('Meus contatos', () => {
     expect(props.onFilterChange).toHaveBeenCalledWith('SOLD')
   })
 
-  it('filtro sem resultados mostra aviso próprio', () => {
-    view({ filter: 'LOST' })
+  it('filtro sem resultados mantém a barra de filtros e mostra aviso próprio', () => {
+    view({ filter: 'LOST', leads: [], total: 0 })
     expect(screen.getByText('emptyFilter')).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'filterLabel' })).toBeTruthy()
+    expect(screen.queryByText('goToSettings')).toBeNull()
   })
 
   it('estado vazio orienta a ativar o recebimento', () => {
@@ -145,5 +154,29 @@ describe('Meus contatos', () => {
     fireEvent.click(screen.getByText('previous'))
     expect(props.onPageChange).toHaveBeenNthCalledWith(1, 3)
     expect(props.onPageChange).toHaveBeenNthCalledWith(2, 1)
+  })
+})
+
+describe('MyLeadsPage: filtro de status vai ao servidor', () => {
+  it('pede a página com status e volta para a página 1', () => {
+    useMyLeadsMock.mockReturnValue({
+      data: { items: [lead()], total: 45, page: 1, limit: 20 },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn()
+    })
+    render(<MyLeadsPage />)
+    expect(useMyLeadsMock).toHaveBeenLastCalledWith({ page: 1, limit: 20 })
+    fireEvent.click(screen.getByText('next'))
+    expect(useMyLeadsMock).toHaveBeenLastCalledWith({ page: 2, limit: 20 })
+    const group = screen.getByRole('group', { name: 'filterLabel' })
+    fireEvent.click(within(group).getByText('SOLD'))
+    expect(useMyLeadsMock).toHaveBeenLastCalledWith({
+      page: 1,
+      limit: 20,
+      status: 'SOLD'
+    })
+    fireEvent.click(within(group).getByText('filterAll'))
+    expect(useMyLeadsMock).toHaveBeenLastCalledWith({ page: 1, limit: 20 })
   })
 })

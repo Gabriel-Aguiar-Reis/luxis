@@ -1744,6 +1744,7 @@
     "siteSettings": "Configurações do site",
     "groupRegisters": "Cadastros",
     "groupResellers": "Revendedoras",
+    "customers": "Clientes",
     "groupPeople": "Pessoas",
     "help": "Ajuda",
     "pending": "Pendências"
@@ -2459,6 +2460,11 @@
         "title": "Leads",
         "description": "Pedidos de clientes do site, com filtros e indicadores",
         "keywords": "leads pedidos site clientes whatsapp conversão revendedora atribuição"
+      },
+      "customers": {
+        "title": "Clientes",
+        "description": "Todas as clientes, com e-mail, CPF mascarado e situação",
+        "keywords": "clientes cadastro e-mail cpf situação site origem compras"
       }
     },
     "reseller": {
@@ -3699,13 +3705,16 @@
     "emptyTitle": "Nenhum contato ainda.",
     "empty": "Ative o recebimento em Configurações > Contatos do site.",
     "goToSettings": "Abrir configurações",
-    "emptyFilter": "Nenhum contato com esse status nesta página.",
+    "emptyFilter": "Nenhum contato com esse status.",
     "errorTitle": "Não foi possível carregar seus contatos",
     "errorDescription": "Verifique a conexão e tente de novo.",
     "pagination": "Paginação",
     "previous": "Anterior",
     "next": "Próxima",
     "pageOf": "Página {page} de {pages}"
+  },
+  "AdminCustomers": {
+    "adminOnly": "Só a administração e a assistente acessam todas as clientes."
   },
   "AdminLeads": {
     "title": "Leads",
@@ -3725,11 +3734,17 @@
       "RESELLER": "Revendedora",
       "ADMIN": "Administração"
     },
+    "assignedBy": {
+      "NEAREST": "Mais próxima",
+      "ROUND_ROBIN": "Rodízio",
+      "FALLBACK_ADMIN": "Administração por falta de revendedora"
+    },
+    "distance": "Distância",
     "status": "Status",
     "request": "Pedido",
     "contactedAt": "Contatado em",
     "waOpenedAt": "WhatsApp aberto em",
-    "search": "Use os filtros para refinar",
+    "search": "Buscar por código, peça ou cliente",
     "empty": "Nenhum lead encontrado com esses filtros.",
     "exportFileName": "leads",
     "period": {

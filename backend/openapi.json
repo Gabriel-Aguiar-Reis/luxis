@@ -9196,6 +9196,21 @@
               "default": 20,
               "type": "number"
             }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "NEW",
+                "CONTACTED",
+                "SOLD",
+                "LOST",
+                "EXPIRED"
+              ]
+            }
           }
         ],
         "responses": {
@@ -9221,7 +9236,7 @@
             "bearer": []
           }
         ],
-        "summary": "My leads (reseller): newest first, with the customer contact",
+        "summary": "My leads (reseller): newest first, optional status filter, with the customer contact",
         "tags": [
           "Leads"
         ]
@@ -9250,6 +9265,30 @@
               "maximum": 100,
               "default": 20,
               "type": "number"
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "description": "Texto: código do lead, nome da peça ou nome da cliente (contém, sem diferenciar maiúsculas)",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "createdAt = mais novos primeiro; status = NEW antes dos demais",
+            "schema": {
+              "default": "createdAt",
+              "type": "string",
+              "enum": [
+                "createdAt",
+                "status"
+              ]
             }
           },
           {
@@ -9318,7 +9357,7 @@
             "bearer": []
           }
         ],
-        "summary": "All leads (admin), filter by status, reseller and period",
+        "summary": "All leads (admin), filter by status, reseller, period and text search",
         "tags": [
           "Leads"
         ]
@@ -15387,6 +15426,21 @@
               "ADMIN"
             ]
           },
+          "assignedBy": {
+            "type": "string",
+            "enum": [
+              "NEAREST",
+              "ROUND_ROBIN",
+              "FALLBACK_ADMIN"
+            ],
+            "description": "Como o lead chegou ao destinatário (dado interno, só admin)"
+          },
+          "distanceKm": {
+            "type": "number",
+            "nullable": true,
+            "example": 12.4,
+            "description": "Distância aproximada em km até a revendedora (dado interno, só admin); null sem revendedora"
+          },
           "resellerId": {
             "type": "string",
             "format": "uuid",
@@ -15420,6 +15474,8 @@
           "productName",
           "status",
           "assignedTo",
+          "assignedBy",
+          "distanceKm",
           "resellerId",
           "resellerName",
           "createdAt",
