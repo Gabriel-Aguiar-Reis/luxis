@@ -28,6 +28,14 @@ export interface CustomerRepository {
   findByCpfHash(cpfHash: string): Promise<Customer | null>
   findByEmail(email: string): Promise<Customer | null>
   findByCognitoSub(sub: string): Promise<Customer | null>
+  /** A cliente tem alguma venda (qualquer status)? Decide apagar x anonimizar. */
+  hasSales(id: UUID): Promise<boolean>
+  /**
+   * Anonimiza a linha (exclusão de conta, ADR-4c): nome `Cliente removida`,
+   * telefone neutro, e-mail/CEP/coordenadas/CPF/vínculo Cognito/consentimentos
+   * limpos e `status=DELETED`. Preserva o id (vendas e carteiras apontam para ele).
+   */
+  anonymize(id: UUID): Promise<void>
   update(customer: Customer): Promise<Customer>
   delete(id: UUID): Promise<void>
 }

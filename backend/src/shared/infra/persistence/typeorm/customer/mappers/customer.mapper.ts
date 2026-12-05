@@ -1,4 +1,5 @@
 import { Customer } from '@/modules/customer/domain/entities/customer.entity'
+import { anonymizedCustomer } from '@/modules/customer/domain/anonymization'
 import { CustomerStatus } from '@/modules/customer/domain/enums/customer-status.enum'
 import { Email } from '@/modules/customer/domain/value-objects/email.vo'
 import { Name } from '@/modules/user/domain/value-objects/name.vo'
@@ -7,6 +8,10 @@ import { CustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/custom
 
 export class CustomerMapper {
   static toDomain(entity: CustomerTypeOrmEntity): Customer {
+    // linha anonimizada: nome/telefone neutros que não passam nos VOs de entrada
+    if (entity.status === CustomerStatus.DELETED) {
+      return anonymizedCustomer(entity.id)
+    }
     return new Customer(
       entity.id,
       new Name(entity.name),
