@@ -43,44 +43,56 @@ export function PieceTab({
   const pickerId = 'catalog-piece-picker'
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold">{t('piece.title')}</h2>
-        <p className="text-muted-foreground text-sm">{t('piece.intro')}</p>
-      </div>
-
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={pickerId} className="text-sm font-medium">
-          {t('piece.pick')}
-        </label>
-        <select
-          id={pickerId}
-          value={current?.item.id ?? ''}
-          onChange={(event) =>
-            event.target.value && onSelect(event.target.value)
-          }
-          className="border-input bg-background min-h-11 max-w-md rounded-md border px-3 text-sm"
-        >
-          <option value="">{t('piece.pickPlaceholder')}</option>
-          {preview.visible.length > 0 && (
-            <optgroup label={t('piece.groupVisible')}>
-              {preview.visible.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </optgroup>
-          )}
-          {preview.hidden.length > 0 && (
-            <optgroup label={t('piece.groupHidden')}>
-              {preview.hidden.map(({ item }) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </optgroup>
-          )}
-        </select>
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <h2 className="sr-only">{t('piece.title')}</h2>
+      <div className="flex shrink-0 flex-col gap-1">
+        <div className="flex items-center gap-2" title={t('piece.intro')}>
+          <label htmlFor={pickerId} className="shrink-0 text-sm font-medium">
+            {t('piece.pick')}
+          </label>
+          <select
+            id={pickerId}
+            value={current?.item.id ?? ''}
+            onChange={(event) =>
+              event.target.value && onSelect(event.target.value)
+            }
+            className="border-input bg-background min-h-11 min-w-0 flex-1 rounded-md border px-3 text-sm md:min-h-9 md:max-w-md"
+          >
+            <option value="">{t('piece.pickPlaceholder')}</option>
+            {preview.visible.length > 0 && (
+              <optgroup label={t('piece.groupVisible')}>
+                {preview.visible.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {preview.hidden.length > 0 && (
+              <optgroup label={t('piece.groupHidden')}>
+                {preview.hidden.map(({ item }) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
+        </div>
+        {current && current.reasons.length > 0 && (
+          <p
+            role="status"
+            className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
+          >
+            <TriangleAlert
+              className="mt-0.5 size-3.5 shrink-0"
+              aria-hidden="true"
+            />
+            {t('piece.hiddenWarning', {
+              reasons: current.reasons.map(reasonLabel).join(', ')
+            })}
+          </p>
+        )}
       </div>
 
       {!current ? (
@@ -92,24 +104,16 @@ export function PieceTab({
         </p>
       ) : (
         <>
-          {current.reasons.length > 0 && (
-            <p
-              role="status"
-              className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
-            >
-              <TriangleAlert
-                className="mt-0.5 size-4 shrink-0"
-                aria-hidden="true"
-              />
-              {t('piece.hiddenWarning', {
-                reasons: current.reasons.map(reasonLabel).join(', ')
-              })}
-            </p>
-          )}
-          <div className="flex flex-wrap gap-2">
+          <PieceDetail
+            key={current.item.id}
+            item={current.item}
+            device={device}
+            onBack={onBack}
+          />
+          <div className="bg-background flex shrink-0 flex-wrap gap-2 border-t pt-2">
             <Button
               type="button"
-              className="min-h-11"
+              className="min-h-11 md:min-h-9"
               onClick={() => onEdit(current.item)}
             >
               <Pencil className="mr-2 size-4" aria-hidden="true" />
@@ -117,7 +121,11 @@ export function PieceTab({
             </Button>
             {current.reasons.length === 0 &&
               siteCatalogUrl(current.item.slug) && (
-                <Button asChild variant="outline" className="min-h-11">
+                <Button
+                  asChild
+                  variant="outline"
+                  className="min-h-11 md:min-h-9"
+                >
                   <a
                     href={siteCatalogUrl(current.item.slug) ?? undefined}
                     target="_blank"
@@ -129,12 +137,6 @@ export function PieceTab({
                 </Button>
               )}
           </div>
-          <PieceDetail
-            key={current.item.id}
-            item={current.item}
-            device={device}
-            onBack={onBack}
-          />
         </>
       )}
     </div>

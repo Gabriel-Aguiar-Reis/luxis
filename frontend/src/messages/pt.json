@@ -3844,16 +3844,7 @@
   },
   "CatalogPage": {
     "title": "Catálogo",
-    "description": "Veja o site como a cliente vê e arrume a ordem, os destaques e o que está faltando.",
     "adminOnly": "Só a administradora gerencia o catálogo do site.",
-    "kpi": {
-      "live": "No site",
-      "liveSub": "A cliente vê agora",
-      "hidden": "Fora do site",
-      "hiddenSub": "Veja o motivo de cada uma",
-      "featured": "Em destaque",
-      "featuredSub": "{shown} de {limit} lugares na página inicial"
-    },
     "name": "Modelo",
     "category": "Categoria",
     "photos": "Fotos",
@@ -3902,8 +3893,8 @@
     "loading": "Carregando o catálogo...",
     "tabsLabel": "Modos de visualização do site",
     "tabs": {
-      "featured": "Destaques",
-      "catalog": "Catálogo",
+      "featured": "Destaques ({count})",
+      "catalog": "Catálogo ({count})",
       "piece": "Peça",
       "hidden": "Fora do site ({count})",
       "list": "Lista"

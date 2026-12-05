@@ -3839,16 +3839,7 @@
   },
   "CatalogPage": {
     "title": "Catalog",
-    "description": "See the website the way customers see it and fix the order, the highlights and whatever is missing.",
     "adminOnly": "Only the administrator manages the website catalog.",
-    "kpi": {
-      "live": "On the site",
-      "liveSub": "Customers see them now",
-      "hidden": "Off the site",
-      "hiddenSub": "See the reason for each one",
-      "featured": "Featured",
-      "featuredSub": "{shown} of {limit} spots on the home page"
-    },
     "name": "Model",
     "category": "Category",
     "photos": "Photos",
@@ -3897,8 +3888,8 @@
     "loading": "Loading the catalog...",
     "tabsLabel": "Website preview modes",
     "tabs": {
-      "featured": "Featured",
-      "catalog": "Catalog",
+      "featured": "Featured ({count})",
+      "catalog": "Catalog ({count})",
       "piece": "Piece",
       "hidden": "Off the site ({count})",
       "list": "List"
