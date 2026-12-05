@@ -9,6 +9,7 @@ Este diretorio concentra a documentacao tecnica e operacional do projeto.
 - [API](API.md): Swagger, OpenAPI, autenticacao e convencoes HTTP.
 - [Operacao e deploy](OPERATIONS.md): Docker, Render (descontinuado), AWS (runbook de deploy, rollback, restauracao, segredos, custo e alarmes), frontend, observabilidade e troubleshooting.
 - [Infraestrutura (Terraform)](../infra/README.md): perfis free/standard, modulos e decisoes.
+- [Roteiro de ativacao da AWS](AWS-ATIVACAO.md): do perfil free ao standard, passo a passo (orcamentos, dominio, upgrade do plano, deploy, CI e como voltar).
 - [Onboarding do frontend](../frontend/ONBOARDING.md): tour guiado e sua configuracao.
 - [Utilitarios de telefone](../backend/docs/PHONE_UTILITIES.md): regras e uso dos utilitarios de telefone.
 - [Nomes de bounded contexts](../backend/docs/BOUNDED_CONTEXTS_NAMES.md): convencoes de dominio.
