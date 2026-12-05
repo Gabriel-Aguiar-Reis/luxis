@@ -12,6 +12,7 @@ import { CreateTransferAndReturnItems1789079000000 } from './1789079000000-Creat
 import { CreateSiteSettings1789080100000 } from './1789080100000-CreateSiteSettings'
 import { AddCustomerAccountColumns1789080200000 } from './1789080200000-AddCustomerAccountColumns'
 import { AddResellerLeadFields1789080300000 } from './1789080300000-AddResellerLeadFields'
+import { CreateLeads1789080400000 } from './1789080400000-CreateLeads'
 
 export const migrations = [
   Init1749406833692,
@@ -27,5 +28,6 @@ export const migrations = [
   AddCatalogPublishing1789080000000,
   CreateSiteSettings1789080100000,
   AddCustomerAccountColumns1789080200000,
-  AddResellerLeadFields1789080300000
+  AddResellerLeadFields1789080300000,
+  CreateLeads1789080400000
 ]
