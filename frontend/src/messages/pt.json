@@ -3862,6 +3862,8 @@
       "overflowHint": "Estas peças aparecem em primeiro lugar no catálogo, mas não na faixa da página inicial.",
       "addLabel": "Pôr outra peça em destaque",
       "addPlaceholder": "Escolha a peça",
+      "addSearch": "Buscar peça pelo nome",
+      "addEmpty": "Nenhuma peça encontrada.",
       "addNone": "Todas as peças do site já estão em destaque",
       "addButton": "Pôr em destaque"
     },
@@ -3932,6 +3934,8 @@
       "intro": "Escolha uma peça para ver a página que a cliente abre ao tocar nela.",
       "pick": "Peça",
       "pickPlaceholder": "Escolha uma peça",
+      "pickSearch": "Buscar peça pelo nome",
+      "pickEmpty": "Nenhuma peça encontrada.",
       "groupVisible": "Aparecem no site",
       "groupHidden": "Fora do site",
       "empty": "Escolha uma peça acima, ou toque em uma peça nas outras abas.",

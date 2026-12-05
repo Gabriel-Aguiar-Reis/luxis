@@ -3857,6 +3857,8 @@
       "overflowHint": "These pieces come first in the catalog, but not in the home page strip.",
       "addLabel": "Feature another piece",
       "addPlaceholder": "Choose the piece",
+      "addSearch": "Search piece by name",
+      "addEmpty": "No piece found.",
       "addNone": "Every piece on the site is already featured",
       "addButton": "Feature it"
     },
@@ -3927,6 +3929,8 @@
       "intro": "Choose a piece to see the page customers open when they tap it.",
       "pick": "Piece",
       "pickPlaceholder": "Choose a piece",
+      "pickSearch": "Search piece by name",
+      "pickEmpty": "No piece found.",
       "groupVisible": "Shown on the site",
       "groupHidden": "Off the site",
       "empty": "Choose a piece above, or tap a piece in the other tabs.",

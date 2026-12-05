@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { TriangleAlert } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { Combobox } from '@/components/ui/combobox'
 import { Button } from '@/components/ui/button'
 import { homeFeatured, type SitePreview } from '@/lib/catalog-preview'
 import { PieceGrid, type PreviewActions } from './piece-grid'
@@ -110,24 +111,28 @@ export function FeaturedTab({ preview, device, actions }: FeaturedTabProps) {
         >
           {t('featured.addLabel')}
         </label>
-        <select
+        <Combobox
           id="catalog-add-featured"
           value={candidate}
-          onChange={(event) => setCandidate(event.target.value)}
+          onValueChange={setCandidate}
           disabled={candidates.length === 0}
-          className="border-input bg-background min-h-11 min-w-0 flex-1 rounded-md border px-3 text-sm sm:max-w-sm md:min-h-9"
-        >
-          <option value="">
-            {candidates.length === 0
+          groups={[
+            {
+              options: candidates.map((item) => ({
+                value: item.id,
+                label: item.name
+              }))
+            }
+          ]}
+          placeholder={
+            candidates.length === 0
               ? t('featured.addNone')
-              : t('featured.addPlaceholder')}
-          </option>
-          {candidates.map((item) => (
-            <option key={item.id} value={item.id}>
-              {item.name}
-            </option>
-          ))}
-        </select>
+              : t('featured.addPlaceholder')
+          }
+          searchPlaceholder={t('featured.addSearch')}
+          emptyText={t('featured.addEmpty')}
+          className="flex-1 sm:max-w-sm"
+        />
         <Button
           type="button"
           className="min-h-11 shrink-0 md:min-h-9"

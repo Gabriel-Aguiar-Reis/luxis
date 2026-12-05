@@ -16,6 +16,17 @@ import { loadMessages } from '@/lib/i18n/load-messages'
 import { publicationState, siteCatalogUrl } from '@/lib/catalog-page'
 import { CatalogPage } from './catalog-page'
 
+// O combobox (cmdk) precisa de APIs que o jsdom não traz.
+vi.stubGlobal(
+  'ResizeObserver',
+  class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  }
+)
+Element.prototype.scrollIntoView = () => {}
+
 let role: 'ADMIN' | 'ASSISTANT' = 'ADMIN'
 vi.mock('@/stores/use-auth-store', () => ({
   useAuthStore: (selector: (state: unknown) => unknown) =>
@@ -404,9 +415,10 @@ describe('aba Destaques (home)', () => {
 
   it('pôr em destaque uma peça do site', async () => {
     await renderPage()
-    fireEvent.change(screen.getByLabelText('Pôr outra peça em destaque'), {
-      target: { value: 'n2' }
-    })
+    fireEvent.click(
+      screen.getByRole('combobox', { name: 'Pôr outra peça em destaque' })
+    )
+    fireEvent.click(await screen.findByRole('option', { name: /Anel Comum/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Pôr em destaque' }))
     await waitFor(() =>
       expect(h.featured).toHaveBeenCalledWith({
@@ -587,9 +599,10 @@ describe('aba Peça', () => {
   it('peça fora do site mostra o aviso com os motivos', async () => {
     await renderPage()
     openTab('Peça')
-    fireEvent.change(screen.getByRole('combobox', { name: 'Peça' }), {
-      target: { value: 'nophoto' }
-    })
+    fireEvent.click(screen.getByRole('combobox', { name: 'Peça' }))
+    fireEvent.click(
+      await screen.findByRole('option', { name: /Anel Sem Foto/ })
+    )
     expect(
       screen.getByText('Esta peça não aparece no site agora: Sem foto.')
     ).toBeTruthy()

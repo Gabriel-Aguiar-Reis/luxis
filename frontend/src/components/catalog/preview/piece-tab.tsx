@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ExternalLink, Pencil, TriangleAlert } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { Combobox } from '@/components/ui/combobox'
 import { Button } from '@/components/ui/button'
 import { siteCatalogUrl } from '@/lib/catalog-page'
 import { cloudinaryThumb } from '@/lib/cloudinary'
@@ -50,34 +51,31 @@ export function PieceTab({
           <label htmlFor={pickerId} className="shrink-0 text-sm font-medium">
             {t('piece.pick')}
           </label>
-          <select
+          <Combobox
             id={pickerId}
             value={current?.item.id ?? ''}
-            onChange={(event) =>
-              event.target.value && onSelect(event.target.value)
-            }
-            className="border-input bg-background min-h-11 min-w-0 flex-1 rounded-md border px-3 text-sm md:min-h-9 md:max-w-md"
-          >
-            <option value="">{t('piece.pickPlaceholder')}</option>
-            {preview.visible.length > 0 && (
-              <optgroup label={t('piece.groupVisible')}>
-                {preview.visible.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-            {preview.hidden.length > 0 && (
-              <optgroup label={t('piece.groupHidden')}>
-                {preview.hidden.map(({ item }) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </optgroup>
-            )}
-          </select>
+            onValueChange={onSelect}
+            groups={[
+              {
+                label: t('piece.groupVisible'),
+                options: preview.visible.map((item) => ({
+                  value: item.id,
+                  label: item.name
+                }))
+              },
+              {
+                label: t('piece.groupHidden'),
+                options: preview.hidden.map(({ item }) => ({
+                  value: item.id,
+                  label: item.name
+                }))
+              }
+            ].filter((group) => group.options.length > 0)}
+            placeholder={t('piece.pickPlaceholder')}
+            searchPlaceholder={t('piece.pickSearch')}
+            emptyText={t('piece.pickEmpty')}
+            className="flex-1 md:max-w-md"
+          />
         </div>
         {current && current.reasons.length > 0 && (
           <p
