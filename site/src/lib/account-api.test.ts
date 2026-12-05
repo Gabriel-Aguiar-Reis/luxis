@@ -70,9 +70,8 @@ describe('account-api', () => {
     )
 
     setSessionHint(false)
-    fetchMock.mockResolvedValueOnce(json(401, {}))
     expect(await checkSession()).toBe(false)
-    expect(fetchMock).toHaveBeenCalledTimes(2) // login + session, sem refresh
+    expect(fetchMock).toHaveBeenCalledTimes(1) // só o login: sem a dica não consulta a sessão
   })
 
   it('com a dica, 401 na sessão renova e confirma', async () => {

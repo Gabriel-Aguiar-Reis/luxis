@@ -106,6 +106,8 @@ async function authed<T>(
 // --- sessão ---
 
 export async function checkSession(): Promise<boolean> {
+  // Sem a dica não houve login neste navegador: não consulta (evita o 401 anônimo no console).
+  if (!readHint()) return false
   const result = await request('GET', '/auth/session')
   if (result.ok) return true
   if (result.status === 401 && readHint()) return refreshSession()
