@@ -13,7 +13,9 @@ vi.mock('next-intl', () => ({
 const messages = {
   adminWhatsapp: 'whatsapp-invalido',
   instagramUrl: 'instagram-invalido',
-  businessName: 'nome-invalido'
+  businessName: 'nome-invalido',
+  radiusKm: 'raio-invalido',
+  tieBandKm: 'faixa-invalida'
 }
 
 const labels = {
@@ -24,6 +26,12 @@ const labels = {
   instagramUrlHint: 'dica',
   businessName: 'Nome',
   businessNameHint: 'dica',
+  radiusKm: 'Raio',
+  radiusKmHint: 'dica raio',
+  tieBandKm: 'Faixa',
+  tieBandKmHint: 'dica faixa',
+  leadsTitle: 'Leads',
+  placeholderWarning: 'Este número é provisório',
   save: 'Salvar',
   saving: 'Salvando'
 }
@@ -31,13 +39,28 @@ const labels = {
 const initial = {
   adminWhatsapp: '5500000000000',
   instagramUrl: 'https://www.instagram.com/preciosastt_semijoias/',
-  businessName: 'Preciosas Semijoias'
+  businessName: 'Preciosas Semijoias',
+  radiusKm: '50',
+  tieBandKm: '5'
 }
 
 describe('schema das configurações do site', () => {
   const schema = buildSiteSettingsSchema(messages)
   const parse = (over: Partial<typeof initial>) =>
     schema.safeParse({ ...initial, ...over })
+
+  it.each(['0', '501', '', 'abc', '1.5', '-3'])('rejeita raio %j', (v) => {
+    expect(parse({ radiusKm: v }).success).toBe(false)
+  })
+
+  it.each(['51', '', 'x', '2.5', '-1'])('rejeita faixa %j', (v) => {
+    expect(parse({ tieBandKm: v }).success).toBe(false)
+  })
+
+  it('aceita os limites 1 e 500 (raio) e 0 e 50 (faixa)', () => {
+    expect(parse({ radiusKm: '1', tieBandKm: '50' }).success).toBe(true)
+    expect(parse({ radiusKm: '500', tieBandKm: '0' }).success).toBe(true)
+  })
 
   it('aceita WhatsApp com 12 ou 13 dígitos', () => {
     expect(parse({ adminWhatsapp: '5511987654321' }).success).toBe(true)
@@ -117,7 +140,53 @@ describe('formulário de configurações do site', () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
     expect(onSubmit.mock.calls[0][0]).toEqual({
       ...initial,
-      adminWhatsapp: '5511987654321'
+      adminWhatsapp: '5511987654321',
+      radiusKm: 50,
+      tieBandKm: 5
     })
+  })
+
+  it('mostra o bloco Leads com raio e faixa e valida o raio', async () => {
+    const onSubmit = vi.fn()
+    render(
+      <SiteSettingsFormView
+        initial={initial}
+        messages={messages}
+        labels={labels}
+        onSubmit={onSubmit}
+      />
+    )
+    expect(screen.getByText('Leads')).toBeTruthy()
+    expect((screen.getByLabelText(/Raio/) as HTMLInputElement).value).toBe('50')
+    fireEvent.change(screen.getByLabelText(/Raio/), {
+      target: { value: '900' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    expect(await screen.findByText('raio-invalido')).toBeTruthy()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('avisa quando o WhatsApp ainda é o placeholder', () => {
+    render(
+      <SiteSettingsFormView
+        initial={initial}
+        messages={messages}
+        labels={labels}
+        onSubmit={vi.fn()}
+      />
+    )
+    expect(screen.getByText('Este número é provisório')).toBeTruthy()
+  })
+
+  it('não avisa quando o WhatsApp é um número real', () => {
+    render(
+      <SiteSettingsFormView
+        initial={{ ...initial, adminWhatsapp: '5511987654321' }}
+        messages={messages}
+        labels={labels}
+        onSubmit={vi.fn()}
+      />
+    )
+    expect(screen.queryByText('Este número é provisório')).toBeNull()
   })
 })
