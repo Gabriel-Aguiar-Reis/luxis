@@ -80,6 +80,10 @@ export const envSchema = z.object({
       'UUID, alias/<nome> ou ARN do KMS'
     )
     .optional(),
+  // Geocodificação por CEP: ausente = fixed em dev/test, aws em produção
+  GEOCODING_PROVIDER: z.enum(['fixed', 'aws']).optional(),
+  // Nome do índice de lugares do Amazon Location (sem ele, o aws usa a tabela por UF)
+  LOCATION_PLACE_INDEX: z.string().min(1).optional(),
   CPF_HASH_KEY: chave32Base64.optional(),
   CPF_VAULT_KEY: chave32Base64.optional()
 })
