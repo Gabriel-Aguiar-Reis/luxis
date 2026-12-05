@@ -17,6 +17,18 @@ export async function accountMetadata(
   }
 }
 
+// Altura mínima do "Carregando" por página (formulário em 390 px: ~408, ~414 e
+// ~212 px). Sem ela, o formulário entra e empurra o rodapé (CLS ~0,3).
+const FALLBACK_MIN_HEIGHT: Record<
+  'create' | 'login' | 'recover' | 'area',
+  string
+> = {
+  login: 'min-h-[25rem]',
+  create: 'min-h-[25.5rem]',
+  recover: 'min-h-[13rem]',
+  area: ''
+}
+
 export async function AccountPage({
   locale,
   pageKey,
@@ -38,7 +50,10 @@ export async function AccountPage({
         <Container className={wide ? 'max-w-3xl' : 'max-w-lg'}>
           <Suspense
             fallback={
-              <p role="status" className="text-muted">
+              <p
+                role="status"
+                className={`text-muted ${FALLBACK_MIN_HEIGHT[pageKey]}`}
+              >
                 {tc('loading')}
               </p>
             }

@@ -187,11 +187,17 @@ async function proxy(request: NextRequest, { params }: RouteParams) {
     responseHeaders.set('content-type', responseType)
   }
 
+  // 429: o navegador/site decide quando tentar de novo pelo Retry-After (só números).
+  const retryAfter = backendResponse.headers.get('retry-after')
+  if (retryAfter && /^\d{1,7}$/.test(retryAfter)) {
+    responseHeaders.set('retry-after', retryAfter)
+  }
+
   for (const cookieValue of backendResponse.headers.getSetCookie()) {
     responseHeaders.append('set-cookie', rewriteSetCookie(cookieValue))
   }
 
-  // Só content-type e set-cookie atravessam: cabeçalhos hop-by-hop
+  // Só content-type, retry-after e set-cookie atravessam: cabeçalhos hop-by-hop
   // (connection, keep-alive, transfer-encoding...) nunca são repassados.
   if (backendResponse.status === 204 || backendResponse.status === 304) {
     return withNoStore(
