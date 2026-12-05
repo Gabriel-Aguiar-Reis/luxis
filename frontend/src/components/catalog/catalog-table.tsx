@@ -218,10 +218,10 @@ export function CatalogTable({
           )
         }),
         helper.accessor('featured', {
-          header: t('featured'),
+          header: t('featuredLabel'),
           size: 120,
           meta: {
-            label: t('featured'),
+            label: t('featuredLabel'),
             format: (v) => (v ? t('featuredYes') : t('featuredNo')),
             export: {
               value: (row: CatalogRow) =>
@@ -404,7 +404,7 @@ export function CatalogTable({
                 value={stateLabel(row.state)}
               />
               <DetailField
-                label={t('featured')}
+                label={t('featuredLabel')}
                 value={row.featured ? t('featuredYes') : t('featuredNo')}
               />
               <DetailField label={t('order')} value={f.number(row.order)} />

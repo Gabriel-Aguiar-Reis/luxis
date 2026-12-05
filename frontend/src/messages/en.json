@@ -3871,6 +3871,7 @@
     },
     "featuredYes": "Featured",
     "featuredNo": "No",
+    "featuredLabel": "Featured",
     "order": "Order",
     "health": "Health",
     "healthOk": "No issues",
