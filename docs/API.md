@@ -45,6 +45,7 @@ Os controllers sao agrupados por contexto:
 
 - `auth`: autenticacao, senha e sessao.
 - `users`: administracao de usuarios e papeis.
+- `users` (localização da revendedora): `PATCH /users/me/leads-opt-in` (`{ enabled }`; só RESELLER, no próprio usuário) liga/desliga o recebimento de contatos de clientes do site e responde `{ leadsOptIn, hasLocation }`. Ligar sem coordenadas é permitido, mas `hasLocation: false` avisa que ela **não receberá contatos** até haver `lat`/`lng` (CEP geocodificado ou ajuste da administração). `PATCH /users/:id/location` (`{ lat, lng }`; só ADMIN; lat −34..6, lng −74..−28, até 5 casas) ajusta as coordenadas. As coordenadas são grosseiras (≈ 1 km), derivadas do CEP da residência ao mudar o CEP ou ao virar revendedora; falha de geocodificação nunca bloqueia o cadastro (ficam nulas). `lat`, `lng`, `leadsOptIn` e `lastLeadAt` só aparecem para a administração e para o próprio usuário, e nenhum endpoint `/public/v1/*` devolve endereço ou localização (teste: `backend/test/unit/user/location-privacy.spec.ts`).
 - `categories`: categorias.
 - `product-models`: modelos de produto.
 - `products`: unidades, status e catalogo. `GET /products/page` pagina no banco (`page`, `limit` ≤ 200, `search`, `sort=campo:asc|desc`, `status`, `modelId`, `categoryId`, `supplierId`, `minPrice`, `maxPrice`, `arrivedFrom`, `arrivedTo`) e devolve `{ items, total, statusCounts, totals }`; revendedora só enxerga o próprio estoque.

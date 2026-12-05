@@ -176,8 +176,10 @@
       "profile": "Your personal data and address",
       "security": "Sign-in password",
       "appearance": "Interface theme",
-      "tour": "Guided tour of the system"
-    }
+      "tour": "Guided tour of the system",
+      "contacts": "Customers who ask for a piece on the site"
+    },
+    "contacts": "Site contacts"
   },
   "Returns": {
     "title": "Returns"
@@ -3618,5 +3620,16 @@
       "noStock": "No available piece",
       "fix": "Fix"
     }
+  },
+  "LeadsOptIn": {
+    "title": "Receive contacts from site customers",
+    "description": "When a customer on the site asks for a piece you have in stock and lives near you, she can reach you on WhatsApp.",
+    "privacy": "Your address is never shown. We only use an approximate location (from your postal code) to find the nearest reseller.",
+    "noLocationTitle": "No location on file",
+    "noLocationBody": "Until there is an approximate location you will not receive contacts, even with the switch on. Check the postal code in your profile or ask the administration to adjust it.",
+    "loadError": "Could not load your preference. Try again.",
+    "enabledToast": "You will receive contacts from site customers",
+    "disabledToast": "You will no longer receive contacts from site customers",
+    "saveError": "Could not save. Try again."
   }
 }

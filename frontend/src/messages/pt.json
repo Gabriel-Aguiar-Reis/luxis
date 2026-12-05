@@ -176,8 +176,10 @@
       "profile": "Seus dados pessoais e endereço",
       "security": "Senha de acesso",
       "appearance": "Tema da interface",
-      "tour": "Tour guiado pelo sistema"
-    }
+      "tour": "Tour guiado pelo sistema",
+      "contacts": "Clientes que pedem uma peça no site"
+    },
+    "contacts": "Contatos do site"
   },
   "Returns": {
     "title": "Devoluções"
@@ -3623,5 +3625,16 @@
       "noStock": "Sem peça disponível",
       "fix": "Corrigir"
     }
+  },
+  "LeadsOptIn": {
+    "title": "Receber contatos de clientes do site",
+    "description": "Quando uma cliente do site pedir uma peça que você tem no estoque e morar perto de você, ela pode falar com você pelo WhatsApp.",
+    "privacy": "Seu endereço nunca é mostrado. Usamos só uma localização aproximada (a partir do seu CEP) para encontrar a revendedora mais próxima.",
+    "noLocationTitle": "Sem localização cadastrada",
+    "noLocationBody": "Enquanto não houver uma localização aproximada, você não receberá contatos, mesmo com a chave ligada. Confira o CEP no seu perfil ou peça à administração para ajustar.",
+    "loadError": "Não foi possível carregar sua preferência. Tente novamente.",
+    "enabledToast": "Você vai receber contatos de clientes do site",
+    "disabledToast": "Você não vai mais receber contatos de clientes do site",
+    "saveError": "Não foi possível salvar. Tente novamente."
   }
 }
