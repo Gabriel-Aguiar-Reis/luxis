@@ -38,12 +38,18 @@ resource "aws_sesv2_configuration_set" "main" {
   suppression_options {
     suppressed_reasons = ["BOUNCE", "COMPLAINT"]
   }
+
+  # O provedor lê max_delivery_seconds = 0 e quer null: diff perpétuo sem efeito real.
+  lifecycle {
+    ignore_changes = [delivery_options]
+  }
 }
 
 data "aws_iam_policy_document" "send" {
   statement {
-    sid     = "EnviarPelasIdentidadesDoLuxis"
-    actions = ["ses:SendEmail", "ses:SendRawEmail"]
+    sid = "EnviarPelasIdentidadesDoLuxis"
+    # Ordem que a AWS devolve (evita diff perpétuo no plano).
+    actions = ["ses:SendRawEmail", "ses:SendEmail"]
     resources = concat(
       aws_sesv2_email_identity.domain[*].arn,
       [for i in aws_sesv2_email_identity.test_recipient : i.arn],
