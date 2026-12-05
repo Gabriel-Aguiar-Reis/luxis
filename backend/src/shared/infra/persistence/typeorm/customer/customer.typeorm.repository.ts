@@ -36,6 +36,11 @@ const SORT_COLUMNS: Record<CustomerSortField, string> = {
   totalSpent: 'total_spent',
   lastPurchase: 'last_purchase'
 }
+import {
+  ANONYMIZED_NAME,
+  ANONYMIZED_PHONE
+} from '@/modules/customer/domain/anonymization'
+import { CustomerStatus } from '@/modules/customer/domain/enums/customer-status.enum'
 import { CustomerRepository } from '@/modules/customer/domain/repositories/customer.repository'
 
 @Injectable()
@@ -170,6 +175,36 @@ export class CustomerTypeOrmRepository implements CustomerRepository {
       where: { cognitoSub: sub }
     })
     return entity ? CustomerMapper.toDomain(entity) : null
+  }
+
+  async hasSales(id: UUID): Promise<boolean> {
+    const rows = await this.repository.manager.query(
+      'SELECT 1 FROM sales WHERE customer_id = $1 LIMIT 1',
+      [id]
+    )
+    return rows.length > 0
+  }
+
+  async anonymize(id: UUID): Promise<void> {
+    await this.repository.update(
+      { id },
+      {
+        name: ANONYMIZED_NAME,
+        phone: ANONYMIZED_PHONE,
+        email: null,
+        cpfHash: null,
+        cpfCipher: null,
+        cpfMask: null,
+        cep: null,
+        lat: null,
+        lng: null,
+        cognitoSub: null,
+        marketingConsent: false,
+        marketingConsentAt: null,
+        termsAcceptedAt: null,
+        status: CustomerStatus.DELETED
+      }
+    )
   }
 
   async update(customer: Customer): Promise<Customer> {

@@ -28,15 +28,22 @@ import {
   createCpfVault,
   LazyCpfVault
 } from '@/shared/infra/crypto/cpf-vault.factory'
+import { CustomerAuthModule } from '@/modules/customer-auth/customer-auth.module'
+import { GeocodingModule } from '@/shared/infra/geocoding/geocoding.module'
+import { CustomerProfileController } from '@/modules/customer/presentation/customer-profile.controller'
+import { CustomerProfileService } from '@/modules/customer/application/services/customer-profile.service'
+import { CustomerProfileLimits } from '@/modules/customer/application/services/customer-profile-limits'
 @Module({
   imports: [
+    CustomerAuthModule,
+    GeocodingModule,
     TypeOrmModule.forFeature([
       CustomerTypeOrmEntity,
       CustomerPortfolioTypeOrmEntity
     ]),
     forwardRef(() => AppModule)
   ],
-  controllers: [CustomerController],
+  controllers: [CustomerController, CustomerProfileController],
   providers: [
     CustomLogger,
     AppConfigService,
@@ -52,6 +59,8 @@ import {
     CustomerDeletedHandler,
     CustomerTransferredHandler,
     CustomerCpfService,
+    CustomerProfileService,
+    CustomerProfileLimits,
     {
       provide: 'CpfHasher',
       useFactory: (config: AppConfigService) =>

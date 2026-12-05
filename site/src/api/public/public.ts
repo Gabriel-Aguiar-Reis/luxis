@@ -17,11 +17,255 @@ import type {
   CustomerSignUpDto,
   ListPublicCatalogFeaturedParams,
   ListPublicCatalogParams,
+  MeExportDto,
+  MeProfileDto,
+  MeUpdateDto,
   PublicCatalogCategoryDto,
   PublicCatalogItemDto,
   PublicCatalogPageDto,
   PublicSiteSettingsDto
 } from '../model';
+
+
+export type getMyProfileResponse200 = {
+  data: MeProfileDto
+  status: 200
+}
+
+export type getMyProfileResponse401 = {
+  data: void
+  status: 401
+}
+
+export type getMyProfileResponseSuccess = (getMyProfileResponse200) & {
+  headers: Headers;
+};
+export type getMyProfileResponseError = (getMyProfileResponse401) & {
+  headers: Headers;
+};
+
+export type getMyProfileResponse = (getMyProfileResponseSuccess | getMyProfileResponseError)
+
+export const getGetMyProfileUrl = () => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/me`
+}
+
+/**
+ * @summary Perfil da conta logada (não cria nada)
+ */
+export const getMyProfile = async ( options?: RequestInit): Promise<getMyProfileResponse> => {
+
+  const res = await fetch(getGetMyProfileUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getMyProfileResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getMyProfileResponse
+}
+
+
+export type updateMyProfileResponse200 = {
+  data: MeProfileDto
+  status: 200
+}
+
+export type updateMyProfileResponse400 = {
+  data: void
+  status: 400
+}
+
+export type updateMyProfileResponse401 = {
+  data: void
+  status: 401
+}
+
+export type updateMyProfileResponse409 = {
+  data: void
+  status: 409
+}
+
+export type updateMyProfileResponse429 = {
+  data: void
+  status: 429
+}
+
+export type updateMyProfileResponseSuccess = (updateMyProfileResponse200) & {
+  headers: Headers;
+};
+export type updateMyProfileResponseError = (updateMyProfileResponse400 | updateMyProfileResponse401 | updateMyProfileResponse409 | updateMyProfileResponse429) & {
+  headers: Headers;
+};
+
+export type updateMyProfileResponse = (updateMyProfileResponseSuccess | updateMyProfileResponseError)
+
+export const getUpdateMyProfileUrl = () => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/me`
+}
+
+/**
+ * Primeira chamada: nome, telefone e `acceptTerms: true` são obrigatórios. O CPF só é aceito enquanto a conta não tem um. Qualquer conflito de cadastro devolve o mesmo 409 genérico.
+ * @summary Cria ou atualiza o perfil (nome, telefone, CEP, CPF, consentimentos)
+ */
+export const updateMyProfile = async (meUpdateDto: MeUpdateDto, options?: RequestInit): Promise<updateMyProfileResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+const res = await fetch(getUpdateMyProfileUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(meUpdateDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: updateMyProfileResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as updateMyProfileResponse
+}
+
+
+export type deleteMyAccountResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteMyAccountResponse401 = {
+  data: void
+  status: 401
+}
+
+export type deleteMyAccountResponse502 = {
+  data: void
+  status: 502
+}
+
+export type deleteMyAccountResponseSuccess = (deleteMyAccountResponse204) & {
+  headers: Headers;
+};
+export type deleteMyAccountResponseError = (deleteMyAccountResponse401 | deleteMyAccountResponse502) & {
+  headers: Headers;
+};
+
+export type deleteMyAccountResponse = (deleteMyAccountResponseSuccess | deleteMyAccountResponseError)
+
+export const getDeleteMyAccountUrl = () => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/me`
+}
+
+/**
+ * @summary Apaga a conta (Cognito) e remove/anonimiza o perfil
+ */
+export const deleteMyAccount = async ( options?: RequestInit): Promise<deleteMyAccountResponse> => {
+
+  const res = await fetch(getDeleteMyAccountUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: deleteMyAccountResponse['data'] = body ? JSON.parse(body) : undefined
+  return { data, status: res.status, headers: res.headers } as deleteMyAccountResponse
+}
+
+
+export type exportMyDataResponse200 = {
+  data: MeExportDto
+  status: 200
+}
+
+export type exportMyDataResponse401 = {
+  data: void
+  status: 401
+}
+
+export type exportMyDataResponse404 = {
+  data: void
+  status: 404
+}
+
+export type exportMyDataResponse429 = {
+  data: void
+  status: 429
+}
+
+export type exportMyDataResponseSuccess = (exportMyDataResponse200) & {
+  headers: Headers;
+};
+export type exportMyDataResponseError = (exportMyDataResponse401 | exportMyDataResponse404 | exportMyDataResponse429) & {
+  headers: Headers;
+};
+
+export type exportMyDataResponse = (exportMyDataResponseSuccess | exportMyDataResponseError)
+
+export const getExportMyDataUrl = () => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/me/export`
+}
+
+/**
+ * @summary Exporta todos os dados da própria cliente (inclui o CPF)
+ */
+export const exportMyData = async ( options?: RequestInit): Promise<exportMyDataResponse> => {
+
+  const res = await fetch(getExportMyDataUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: exportMyDataResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as exportMyDataResponse
+}
 
 
 export type getPublicSiteSettingsResponse200 = {

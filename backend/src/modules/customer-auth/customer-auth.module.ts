@@ -28,6 +28,14 @@ import { CognitoModule } from '@/shared/infra/cognito/cognito.module'
     CustomerAccountPurgeService
   ],
   // Os guards precisam de COGNITO_PORT e AppConfigService no módulo que os usa.
-  exports: [CustomerAuthGuard, CookieOriginGuard, CognitoModule, ConfigModule]
+  exports: [
+    CustomerAuthGuard,
+    CookieOriginGuard,
+    CognitoModule,
+    ConfigModule,
+    // perfil da cliente (2.5): limites compartilhados e limpeza de cookies
+    AuthRateLimiter,
+    AuthCookieService
+  ]
 })
 export class CustomerAuthModule {}

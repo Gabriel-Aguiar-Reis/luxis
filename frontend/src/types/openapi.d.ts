@@ -1211,6 +1211,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/v1/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Perfil da conta logada (não cria nada) */
+        get: operations["getMyProfile"];
+        put?: never;
+        post?: never;
+        /** Apaga a conta (Cognito) e remove/anonimiza o perfil */
+        delete: operations["deleteMyAccount"];
+        options?: never;
+        head?: never;
+        /**
+         * Cria ou atualiza o perfil (nome, telefone, CEP, CPF, consentimentos)
+         * @description Primeira chamada: nome, telefone e `acceptTerms: true` são obrigatórios. O CPF só é aceito enquanto a conta não tem um. Qualquer conflito de cadastro devolve o mesmo 409 genérico.
+         */
+        patch: operations["updateMyProfile"];
+        trace?: never;
+    };
+    "/public/v1/me/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Exporta todos os dados da própria cliente (inclui o CPF) */
+        get: operations["exportMyData"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -4335,6 +4374,92 @@ export interface components {
              * @example false
              */
             keepInSource: boolean;
+        };
+        MeProfileDto: {
+            /** @example maria@exemplo.com */
+            email: string;
+            /** @example Maria Silva */
+            name?: string;
+            /** @example 11987654321 */
+            phone?: string;
+            /** @example ***.***.***-25 */
+            cpfMask?: string;
+            /** @example 01310100 */
+            cep?: string;
+            /**
+             * @example ACTIVE
+             * @enum {string}
+             */
+            status: "LEGACY" | "PENDING_PROFILE" | "ACTIVE" | "DELETED";
+            marketingConsent?: boolean;
+            /** Format: date-time */
+            termsAcceptedAt?: string | null;
+            /** @description Já existe perfil (linha de cliente) para a conta */
+            hasProfile: boolean;
+        };
+        MeUpdateDto: {
+            /**
+             * @description Nome (obrigatório na primeira chamada)
+             * @example Maria Silva
+             */
+            name?: string;
+            /**
+             * @description Telefone (obrigatório na primeira chamada)
+             * @example 11987654321
+             */
+            phone?: string;
+            /**
+             * @description CEP (8 dígitos, com ou sem hífen)
+             * @example 01310-100
+             */
+            cep?: string;
+            /** @description CPF. Só é aceito enquanto a conta não tem CPF; mudar depois exige o suporte. */
+            cpf?: string;
+            /** @description Aceite dos termos e da política de privacidade (obrigatório na primeira chamada; não é desfeito aqui) */
+            acceptTerms?: boolean;
+            /** @description Consentimento de marketing (revogável a qualquer momento) */
+            marketingConsent?: boolean;
+        };
+        MeExportProfileDto: {
+            id: string;
+            email: string;
+            name: string;
+            phone: string;
+            /** @description CPF em claro: só aqui, só da própria cliente */
+            cpf?: Record<string, never>;
+            cpfMask?: string;
+            cep?: string;
+            /** @enum {string} */
+            status: "LEGACY" | "PENDING_PROFILE" | "ACTIVE" | "DELETED";
+        };
+        MeExportTermsDto: {
+            accepted: boolean;
+            /** Format: date-time */
+            acceptedAt?: string | null;
+        };
+        MeExportMarketingDto: {
+            granted: boolean;
+            /** Format: date-time */
+            updatedAt?: string | null;
+        };
+        MeExportConsentsDto: {
+            terms: components["schemas"]["MeExportTermsDto"];
+            marketing: components["schemas"]["MeExportMarketingDto"];
+        };
+        MeExportLocationDto: {
+            /** @description Latitude grosseira (≈ 1 km), derivada do CEP */
+            latitude: number;
+            /** @description Longitude grosseira (≈ 1 km), derivada do CEP */
+            longitude: number;
+        };
+        MeExportDto: {
+            /** Format: date-time */
+            exportedAt: string;
+            profile: components["schemas"]["MeExportProfileDto"];
+            consents: components["schemas"]["MeExportConsentsDto"];
+            approximateLocation?: components["schemas"]["MeExportLocationDto"];
+            /** @description Solicitações da cliente (preenchido quando existirem leads) */
+            leads: Record<string, never>[];
         };
         LoginDto: {
             /**
@@ -9109,6 +9234,158 @@ export interface operations {
             };
             /** @description Access denied */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMyProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeProfileDto"];
+                };
+            };
+            /** @description Sem sessão. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteMyAccount: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Use `bearer` em clientes sem cookie: o Origin não é exigido e nenhum cookie é limpo. */
+                "X-Luxis-Client"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Conta apagada (idempotente). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sem sessão. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Falha ao apagar no provedor de identidade: nada foi alterado, repita. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateMyProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeUpdateDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeProfileDto"];
+                };
+            };
+            /** @description Dados inválidos. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sem sessão. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Não foi possível concluir o cadastro (mensagem genérica). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Muitas tentativas de CPF. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    exportMyData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeExportDto"];
+                };
+            };
+            /** @description Sem sessão. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sem perfil. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No máximo 3 por hora. */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -4873,6 +4873,134 @@
         ]
       }
     },
+    "/public/v1/me": {
+      "get": {
+        "operationId": "getMyProfile",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeProfileDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão."
+          }
+        },
+        "summary": "Perfil da conta logada (não cria nada)",
+        "tags": [
+          "public"
+        ]
+      },
+      "patch": {
+        "description": "Primeira chamada: nome, telefone e `acceptTerms: true` são obrigatórios. O CPF só é aceito enquanto a conta não tem um. Qualquer conflito de cadastro devolve o mesmo 409 genérico.",
+        "operationId": "updateMyProfile",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeUpdateDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeProfileDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos."
+          },
+          "401": {
+            "description": "Sem sessão."
+          },
+          "409": {
+            "description": "Não foi possível concluir o cadastro (mensagem genérica)."
+          },
+          "429": {
+            "description": "Muitas tentativas de CPF."
+          }
+        },
+        "summary": "Cria ou atualiza o perfil (nome, telefone, CEP, CPF, consentimentos)",
+        "tags": [
+          "public"
+        ]
+      },
+      "delete": {
+        "operationId": "deleteMyAccount",
+        "parameters": [
+          {
+            "name": "X-Luxis-Client",
+            "in": "header",
+            "description": "Use `bearer` em clientes sem cookie: o Origin não é exigido e nenhum cookie é limpo.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Conta apagada (idempotente)."
+          },
+          "401": {
+            "description": "Sem sessão."
+          },
+          "502": {
+            "description": "Falha ao apagar no provedor de identidade: nada foi alterado, repita."
+          }
+        },
+        "summary": "Apaga a conta (Cognito) e remove/anonimiza o perfil",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/v1/me/export": {
+      "get": {
+        "operationId": "exportMyData",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeExportDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão."
+          },
+          "404": {
+            "description": "Sem perfil."
+          },
+          "429": {
+            "description": "No máximo 3 por hora."
+          }
+        },
+        "summary": "Exporta todos os dados da própria cliente (inclui o CPF)",
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/auth/login": {
       "post": {
         "operationId": "login",
@@ -12726,6 +12854,228 @@
         "required": [
           "fromResellerId",
           "toResellerId"
+        ]
+      },
+      "MeProfileDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "maria@exemplo.com"
+          },
+          "name": {
+            "type": "string",
+            "example": "Maria Silva"
+          },
+          "phone": {
+            "type": "string",
+            "example": "11987654321"
+          },
+          "cpfMask": {
+            "type": "string",
+            "example": "***.***.***-25"
+          },
+          "cep": {
+            "type": "string",
+            "example": "01310100"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "LEGACY",
+              "PENDING_PROFILE",
+              "ACTIVE",
+              "DELETED"
+            ],
+            "example": "ACTIVE"
+          },
+          "marketingConsent": {
+            "type": "boolean"
+          },
+          "termsAcceptedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "hasProfile": {
+            "type": "boolean",
+            "description": "Já existe perfil (linha de cliente) para a conta"
+          }
+        },
+        "required": [
+          "email",
+          "status",
+          "hasProfile"
+        ]
+      },
+      "MeUpdateDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Nome (obrigatório na primeira chamada)",
+            "example": "Maria Silva"
+          },
+          "phone": {
+            "type": "string",
+            "description": "Telefone (obrigatório na primeira chamada)",
+            "example": "11987654321"
+          },
+          "cep": {
+            "type": "string",
+            "description": "CEP (8 dígitos, com ou sem hífen)",
+            "example": "01310-100"
+          },
+          "cpf": {
+            "type": "string",
+            "description": "CPF. Só é aceito enquanto a conta não tem CPF; mudar depois exige o suporte."
+          },
+          "acceptTerms": {
+            "type": "boolean",
+            "description": "Aceite dos termos e da política de privacidade (obrigatório na primeira chamada; não é desfeito aqui)"
+          },
+          "marketingConsent": {
+            "type": "boolean",
+            "description": "Consentimento de marketing (revogável a qualquer momento)"
+          }
+        }
+      },
+      "MeExportProfileDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "cpf": {
+            "type": "object",
+            "description": "CPF em claro: só aqui, só da própria cliente"
+          },
+          "cpfMask": {
+            "type": "string"
+          },
+          "cep": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "LEGACY",
+              "PENDING_PROFILE",
+              "ACTIVE",
+              "DELETED"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name",
+          "phone",
+          "status"
+        ]
+      },
+      "MeExportTermsDto": {
+        "type": "object",
+        "properties": {
+          "accepted": {
+            "type": "boolean"
+          },
+          "acceptedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "accepted"
+        ]
+      },
+      "MeExportMarketingDto": {
+        "type": "object",
+        "properties": {
+          "granted": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        },
+        "required": [
+          "granted"
+        ]
+      },
+      "MeExportConsentsDto": {
+        "type": "object",
+        "properties": {
+          "terms": {
+            "$ref": "#/components/schemas/MeExportTermsDto"
+          },
+          "marketing": {
+            "$ref": "#/components/schemas/MeExportMarketingDto"
+          }
+        },
+        "required": [
+          "terms",
+          "marketing"
+        ]
+      },
+      "MeExportLocationDto": {
+        "type": "object",
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "description": "Latitude grosseira (≈ 1 km), derivada do CEP"
+          },
+          "longitude": {
+            "type": "number",
+            "description": "Longitude grosseira (≈ 1 km), derivada do CEP"
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude"
+        ]
+      },
+      "MeExportDto": {
+        "type": "object",
+        "properties": {
+          "exportedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "profile": {
+            "$ref": "#/components/schemas/MeExportProfileDto"
+          },
+          "consents": {
+            "$ref": "#/components/schemas/MeExportConsentsDto"
+          },
+          "approximateLocation": {
+            "$ref": "#/components/schemas/MeExportLocationDto"
+          },
+          "leads": {
+            "description": "Solicitações da cliente (preenchido quando existirem leads)",
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          }
+        },
+        "required": [
+          "exportedAt",
+          "profile",
+          "consents",
+          "leads"
         ]
       },
       "LoginDto": {
