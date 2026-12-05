@@ -1,5 +1,15 @@
 import { z } from 'zod'
 
+// 32 bytes em base64 (é o que o Terraform grava no SSM)
+const chave32Base64 = z
+  .string()
+  .refine(
+    (v) =>
+      /^[A-Za-z0-9+/]+={0,2}$/.test(v) &&
+      Buffer.from(v, 'base64').length === 32,
+    'esperado 32 bytes em base64'
+  )
+
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production', 'spec']),
   DATABASE_URL: z.string().url().optional(),
@@ -42,7 +52,36 @@ export const envSchema = z.object({
   EMAIL_FROM: z.string().optional(),
   EMAIL_PROVIDER: z.enum(['mailersend', 'ses', 'log']).optional(),
   SES_CONFIGURATION_SET: z.string().optional(),
-  AWS_REGION: z.string().optional()
+  AWS_REGION: z.string().optional(),
+  // SSL do banco em produção (ver postgres-connection.ts)
+  DB_SSL: z.enum(['true', 'false']).optional(),
+  DB_SSL_CA_PATH: z.string().optional(),
+  DB_SSL_REJECT_UNAUTHORIZED: z.enum(['true', 'false']).optional(),
+  // Variáveis injetadas pela infra (Terraform, módulo backend). Opcionais por ora:
+  // a Fase 2 as torna obrigatórias onde forem usadas.
+  COGNITO_USER_POOL_ID: z
+    .string()
+    .regex(/^[a-z]{2}-[a-z]+-\d_[A-Za-z0-9]+$/, 'formato <regiao>_<id>')
+    .optional(),
+  COGNITO_ISSUER: z
+    .string()
+    .regex(
+      /^https:\/\/cognito-idp\.[a-z0-9-]+\.amazonaws\.com\/[A-Za-z0-9_-]+$/,
+      'formato https://cognito-idp.<regiao>.amazonaws.com/<pool>'
+    )
+    .optional(),
+  COGNITO_BACKEND_CLIENT_ID: z.string().min(1).optional(),
+  COGNITO_BACKEND_CLIENT_SECRET: z.string().min(1).optional(),
+  // UUID, alias/<nome> ou ARN de chave/alias
+  CPF_KMS_KEY_ID: z
+    .string()
+    .regex(
+      /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|alias\/[\w/-]+|arn:aws[\w-]*:kms:[a-z0-9-]+:\d{12}:(key\/[0-9a-f-]{36}|alias\/[\w/-]+))$/,
+      'UUID, alias/<nome> ou ARN do KMS'
+    )
+    .optional(),
+  CPF_HASH_KEY: chave32Base64.optional(),
+  CPF_VAULT_KEY: chave32Base64.optional()
 })
 
 export type EnvVars = z.infer<typeof envSchema>

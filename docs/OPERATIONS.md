@@ -1,6 +1,8 @@
 # Operacao e deploy
 
-## Topologia
+> O backend esta migrando do Render para a AWS (ECS Fargate + RDS). Ate o corte, o Render segue valido (secoes abaixo); o `render.yaml` esta marcado como descontinuado. A operacao na AWS esta em [AWS (runbook)](#aws-runbook).
+
+## Topologia (Render, em descontinuacao)
 
 O ambiente publicado separa frontend e backend:
 
@@ -12,7 +14,7 @@ O ambiente publicado separa frontend e backend:
 
 O backend escuta em `0.0.0.0` e usa `PORT` fornecida pelo ambiente. O healthcheck do Render e `GET /health`.
 
-## Deploy do backend
+## Deploy do backend (Render, descontinuado)
 
 O `render.yaml` cria:
 
@@ -103,6 +105,138 @@ Texto pronto do pedido (portugues):
 Texto pronto do pedido (ingles):
 
 > Mail type: transactional. We send sign-up confirmation, password recovery and account notices for the Luxis platform (`<dominio>`). Estimated volume: low, under 1,000 emails per month. Bounce and complaint handling: we use a configuration set with the SES suppression list enabled, so addresses that bounce or complain stop receiving mail. Recipients are only users who signed up on the platform; we do not buy or import lists and we do not send marketing email.
+
+## AWS (runbook)
+
+Fonte dos nomes: `infra/` (Terraform). Regiao `us-east-2`, prefixo `luxis`. Ver `infra/README.md` para os perfis `free` e `standard`; **tudo abaixo que toca ECS, RDS, ALB e alarmes so existe no perfil `standard`** (que so se aplica com ordem explicita do Gabriel). No `free` existem apenas ECR, logs, SSM, Cognito e SES.
+
+Nomes reais usados nos comandos:
+
+| Recurso | Nome |
+| --- | --- |
+| Cluster / servico ECS | `luxis-cluster` / `luxis-backend` |
+| Familias de tarefa | `luxis-backend` (API) e `luxis-migrate` (migracao avulsa) |
+| ECR | `luxis-backend` |
+| Logs | `/luxis/backend` e `/luxis/migrations` |
+| RDS | instancia `luxis-db`, snapshot final `luxis-db-final`, subnet group `luxis-db`, parameter group `luxis-postgres16` |
+| SSM | `/luxis/prod/jwt-secret`, `/luxis/prod/cpf-hash-key`, `/luxis/prod/cpf-vault-key`, `/luxis/prod/cognito/backend-client-secret` |
+| KMS | `alias/luxis-cpf` |
+| SNS | `luxis-alerts` |
+
+Variaveis que a task definition injeta no backend (`infra/modules/backend/main.tf`): `NODE_ENV`, `PORT`, `CORS_ORIGINS`, `AWS_REGION`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `SES_CONFIGURATION_SET`, `COGNITO_USER_POOL_ID`, `COGNITO_ISSUER`, `COGNITO_BACKEND_CLIENT_ID`, `CPF_KMS_KEY_ID` (texto) e, como segredos, `DB_PASSWORD` (Secrets Manager, gerenciado pelo RDS), `JWT_SECRET`, `CPF_HASH_KEY`, `CPF_VAULT_KEY`, `COGNITO_BACKEND_CLIENT_SECRET` (SSM). `EMAIL_PROVIDER` e `EMAIL_FROM` **nao** sao injetados pela infra hoje: sem eles o backend nao envia e-mail (ver secao E-mail).
+
+### Conexao com o banco (SSL)
+
+Em producao o backend usa `DATABASE_URL` se existir (Render); senao monta a conexao por `DB_HOST`, `DB_PORT` (padrao 5432), `DB_NAME`, `DB_USER` e `DB_PASSWORD`. Se faltar alguma, o backend nao sobe e o erro lista quais (`backend/src/shared/config/postgres-connection.ts`). O SSL e sempre ligado (o RDS exige: `rds.force_ssl=1`). Validacao do certificado:
+
+- Com `DB_SSL_CA_PATH` (arquivo PEM do bundle do RDS) o certificado e validado (`rejectUnauthorized=true`).
+- `DB_SSL_REJECT_UNAUTHORIZED=true|false` sobrepoe o padrao.
+- **Decisao atual:** a imagem nao embute o bundle do RDS (exigiria baixar arquivo no build) e a task definition ainda nao passa `DB_SSL_CA_PATH`; portanto hoje a conexao e criptografada mas o certificado **nao** e validado (`rejectUnauthorized=false`, igual ao comportamento anterior). Para fechar: incluir o bundle global do RDS na imagem, definir `DB_SSL_CA_PATH` em `infra/modules/backend` e testar no primeiro apply.
+- `DB_SSL=false` desliga o SSL e existe so para teste local contra Postgres sem SSL. Nunca em producao.
+
+### Deploy
+
+Workflow `.github/workflows/deploy-backend.yml` (push em `main` que toca `backend/**`, ou `workflow_dispatch`). Ele **nasce desativado**: so roda com a variavel de repositorio `DEPLOY_ENABLED=true` (Settings, Secrets and variables, Actions, Variables). Variaveis de repositorio: `AWS_DEPLOY_ROLE_ARN` (output `github_actions_role_arn` de `infra/bootstrap`), `AWS_REGION`, e opcionais `ECR_REPOSITORY`, `ECS_CLUSTER`, `ECS_SERVICE`, `ECS_TASK_FAMILY`, `ECS_MIGRATE_FAMILY` (padroes na tabela acima). Nao ha chave de longa duracao: o acesso e por OIDC.
+
+Sequencia do workflow: build da imagem `linux/arm64` com tag igual ao SHA do commit, push no ECR, registro de uma revisao nova de cada familia (so a imagem muda), execucao da tarefa `luxis-migrate` (aborta o deploy se o codigo de saida nao for 0) e `update-service` seguido de espera por estabilidade. O servico tem circuit breaker com rollback automatico: se as tarefas novas nao ficarem saudaveis, o ECS volta sozinho a revisao anterior.
+
+Acompanhar:
+
+```bash
+aws ecs describe-services --cluster luxis-cluster --services luxis-backend \
+  --query 'services[0].deployments'
+aws logs tail /luxis/backend --follow
+aws logs tail /luxis/migrations --since 1h
+```
+
+### Rollback
+
+1. Listar as revisoes (a mais nova primeiro) e ver qual imagem cada uma usa:
+
+```bash
+aws ecs list-task-definitions --family-prefix luxis-backend --sort DESC --max-items 5
+aws ecs describe-task-definition --task-definition luxis-backend:<N-1> \
+  --query 'taskDefinition.containerDefinitions[0].image'
+```
+
+2. Voltar o servico para a revisao anterior (substitua `<N-1>`):
+
+```bash
+aws ecs update-service --cluster luxis-cluster --service luxis-backend \
+  --task-definition luxis-backend:<N-1>
+aws ecs wait services-stable --cluster luxis-cluster --services luxis-backend
+```
+
+3. Migracoes **nao** voltam sozinhas. Se a versao ruim aplicou uma migracao incompativel com a anterior, reverta uma migracao pela tarefa avulsa, depois do passo 2 e avaliando perda de dados:
+
+```bash
+REDE=$(aws ecs describe-services --cluster luxis-cluster --services luxis-backend \
+  --query 'services[0].networkConfiguration' --output json)
+aws ecs run-task --cluster luxis-cluster --launch-type FARGATE \
+  --task-definition luxis-migrate --network-configuration "$REDE" \
+  --overrides '{"containerOverrides":[{"name":"migrate","command":["npm","run","prod:migration:revert"]}]}'
+```
+
+`luxis-migrate` usa a imagem da revisao mais recente da familia; se ela for a ruim, registre antes uma revisao com a imagem boa, como o workflow faz. Prefira migracoes retrocompativeis (expandir, depois contrair) para nao precisar disto.
+
+### Restaurar o banco
+
+O RDS tem backup automatico (retencao de 7 dias, com restauracao para um instante via `restore-db-instance-to-point-in-time`) e, ao ser destruido, gera o snapshot final `luxis-db-final`. Ha protecao contra exclusao (`deletion_protection`, `prevent_destroy`).
+
+1. Escolher o ponto: snapshots (`aws rds describe-db-snapshots --db-instance-identifier luxis-db`) ou um instante. Para o snapshot final de uma instancia ja removida use `--db-snapshot-identifier luxis-db-final`.
+2. Restaurar numa instancia **nova** (nunca por cima da atual), reutilizando subnet group, parameter group e security group da original (SG em `aws rds describe-db-instances --db-instance-identifier luxis-db --query 'DBInstances[0].VpcSecurityGroups'`):
+
+```bash
+aws rds restore-db-instance-from-db-snapshot \
+  --db-instance-identifier luxis-db-restaurado \
+  --db-snapshot-identifier <snapshot> \
+  --db-instance-class db.t4g.micro \
+  --db-subnet-group-name luxis-db \
+  --db-parameter-group-name luxis-postgres16 \
+  --vpc-security-group-ids <sg-do-rds> \
+  --no-publicly-accessible --deletion-protection
+aws rds wait db-instance-available --db-instance-identifier luxis-db-restaurado
+```
+
+3. Apontar o servico: o backend le `DB_HOST` da task definition (variavel `db_host` do Terraform), entao ha duas saidas. (a) Registrar uma revisao das familias `luxis-backend` e `luxis-migrate` com o `DB_HOST` novo (`aws rds describe-db-instances --db-instance-identifier luxis-db-restaurado --query 'DBInstances[0].Endpoint.Address'`) e fazer `update-service`; funciona na hora, mas o Terraform acusara diferenca depois. (b) Trocar os nomes: renomear a original (`aws rds modify-db-instance --db-instance-identifier luxis-db --new-db-instance-identifier luxis-db-antigo --apply-immediately`) e restaurar com o identificador `luxis-db`, mantendo o endereco; depois alinhar o estado do Terraform (`terraform import`/`state rm`, de forma consciente). Em ambos, confirme o segredo da senha: a instancia restaurada pode vir sem a senha gerenciada pelo RDS (confira no console e habilite o gerenciamento se faltar), pois o `DB_PASSWORD` vem desse segredo.
+4. Conferir `GET /health` pelo ALB e os logs. Manter a instancia antiga ate validar; remova-a so depois, por decisao explicita.
+
+### Rotacionar segredos
+
+Os valores do SSM sao `SecureString` e tem `ignore_changes` no Terraform: o `terraform apply` nao os sobrescreve. O ECS injeta os segredos **ao iniciar a tarefa**, entao toda troca so vale apos `aws ecs update-service --cluster luxis-cluster --service luxis-backend --force-new-deployment`.
+
+- **JWT (`/luxis/prod/jwt-secret`).** Invalida todas as sessoes (todos precisam entrar de novo):
+
+```bash
+aws ssm put-parameter --name /luxis/prod/jwt-secret --type SecureString --overwrite \
+  --value "$(openssl rand -hex 32)"
+aws ecs update-service --cluster luxis-cluster --service luxis-backend --force-new-deployment
+```
+
+- **Senha do RDS.** E gerenciada pelo RDS no Secrets Manager (rotacao automatica periodica). Rotacao manual: `aws rds modify-db-instance --db-instance-identifier luxis-db --rotate-master-user-password --apply-immediately`, depois `--force-new-deployment` para as tarefas lerem a senha nova. Tarefas antigas continuam com a senha antiga em memoria: **reinicie o servico depois de qualquer rotacao** (manual ou automatica) para evitar falha de conexao.
+- **Chaves do CPF (`CPF_HASH_KEY`, `CPF_VAULT_KEY`).** **Nao troque o valor no SSM sem um plano de re-cifragem.** `CPF_VAULT_KEY` cifra o cofre: trocar sem re-cifrar torna ilegiveis os CPFs ja gravados. `CPF_HASH_KEY` gera o hash de busca: trocar invalida as buscas ate recalcular todos os hashes. A rotacao correta e ler tudo com a chave antiga, regravar com a nova e so entao trocar o parametro e reiniciar. Ainda nao existe rotina pronta para isso (o cofre de CPF e criado na Fase 2); documente-a la antes de rotacionar. A chave KMS `alias/luxis-cpf` tem rotacao automatica anual ligada, transparente para o aplicativo.
+- **Segredo do cliente Cognito (`/luxis/prod/cognito/backend-client-secret`).** Vem do Terraform; qualquer troca no Cognito exige atualizar este parametro e reiniciar o servico (procedimento exato a definir na Fase 2).
+
+### Custo
+
+- Perfil `free`: custo zero (limites do free tier; o `infra/scripts/free-guard.sh` bloqueia planos que criam recurso pago). Perfil `standard`: pago (RDS, Fargate, ALB, IPv4 publicos, logs) e **so com ordem explicita do Gabriel**; voltar ao `free` exige acao manual consciente (protecoes de exclusao, ver `infra/README.md`).
+- Ver o gasto: console AWS, Billing and Cost Management, Cost Explorer; ou `aws ce get-cost-and-usage --time-period Start=AAAA-MM-01,End=AAAA-MM-DD --granularity MONTHLY --metrics UnblendedCost --group-by Type=DIMENSION,Key=SERVICE`.
+- Budgets (pedido H10, `enable_budgets`): orcamentos mensais `luxis-mensal-20usd` e `luxis-mensal-90usd`, com aviso por e-mail (`alert_email`) em 50%, 80% e 100% do real e 100% do previsto. Sao so avisos: nenhuma acao automatica desliga recursos. Sem `enable_budgets=true` e sem `alert_email` nao ha aviso nenhum.
+- Se o aviso de custo chegar: abrir o Cost Explorer agrupado por servico e procurar o que subiu (suspeitos: Fargate com mais tarefas pelo autoscaling, ALB, logs, transferencia de dados; NAT nao existe). Se o gasto for inesperado, avisar o Gabriel antes de qualquer mudanca de perfil.
+
+### Se um alarme disparar
+
+Os alarmes publicam no SNS `luxis-alerts` (e-mail `alert_email`; confirme a assinatura no primeiro apply e valide o envio, ver a nota de SNS em `infra/README.md`). Para todos, comece por `aws logs tail /luxis/backend --since 30m` e `aws ecs describe-services --cluster luxis-cluster --services luxis-backend --query 'services[0].events[:10]'`. Nao ha acesso direto ao banco nem ECS Exec habilitado: diagnostique por metricas e logs.
+
+| Alarme | Dispara quando | O que fazer |
+| --- | --- | --- |
+| `luxis-alb-5xx` | mais de 10 erros 5xx de alvo em 5 min | ler os logs do backend; se coincide com deploy, fazer rollback; se for o banco, ver os alarmes do RDS |
+| `luxis-unhealthy-hosts` | alvo nao saudavel por 3 min | ver os logs de boot (variavel faltando, banco inacessivel); rollback se foi deploy |
+| `luxis-ecs-cpu-alta` | CPU media acima de 80% por 10 min | o autoscaling sobe ate 2 tarefas; se persistir, aumentar `cpu`/`memory` no modulo backend (Terraform) ou achar a rota pesada nos logs |
+| `luxis-rds-disco-baixo` | menos de 2 GB livres | aumentar o armazenamento (`aws rds modify-db-instance --db-instance-identifier luxis-db --allocated-storage <GB> --apply-immediately`; so aumenta) e refletir `allocated_storage` no Terraform; investigar o que cresce |
+| `luxis-rds-conexoes-altas` | acima de `db_connections_threshold` (padrao 60) por 10 min | ver se ha tarefas reiniciando em laco ou o servico escalou; reiniciar o servico; se persistir, rever o pool do backend ou subir a classe da instancia |
+
+Depois de resolvido, o alarme volta a OK sozinho (e avisa por e-mail).
 
 ## Troubleshooting
 
