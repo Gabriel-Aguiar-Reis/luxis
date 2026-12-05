@@ -3,6 +3,19 @@ import { Role } from '@/modules/user/domain/enums/user-role.enum'
 import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
 
 /**
+ * Listas de usuárias: a REVENDEDORA só enxerga a si mesma (nada de e-mail,
+ * telefone ou endereço das outras); ASSISTENTE e ADMIN veem todas (a
+ * assistente sem o endereço residencial, ver `redactUserLocation`).
+ */
+export function scopeUsersFor(
+  users: User[],
+  requester: Pick<UserPayload, 'id' | 'role'>
+): User[] {
+  if (requester.role !== Role.RESELLER) return users
+  return users.filter((u) => u.id === requester.id)
+}
+
+/**
  * Localização e opt-in da revendedora (lat, lng, leadsOptIn, lastLeadAt) só
  * aparecem para a administração e para o próprio usuário. Para os demais, as
  * chaves somem do JSON (valor `undefined`).
@@ -18,9 +31,14 @@ export function redactUserLocation(
   user: User,
   requester: Pick<UserPayload, 'id' | 'role'>
 ): User {
-  if (canSeeUserLocation(user, requester)) return user
+  const hideResidence =
+    requester.role === Role.ASSISTANT && requester.id !== user.id
+  if (canSeeUserLocation(user, requester) && !hideResidence) return user
   const copy = Object.create(Object.getPrototypeOf(user)) as User
   Object.assign(copy, user)
+  // A assistante não precisa do endereço residencial das revendedoras.
+  if (hideResidence) copy.residence = undefined as unknown as User['residence']
+  if (canSeeUserLocation(user, requester)) return copy
   copy.leadsOptIn = undefined
   copy.lat = undefined
   copy.lng = undefined
@@ -32,5 +50,7 @@ export function redactUsersLocation(
   users: User[],
   requester: Pick<UserPayload, 'id' | 'role'>
 ): User[] {
-  return users.map((u) => redactUserLocation(u, requester))
+  return scopeUsersFor(users, requester).map((u) =>
+    redactUserLocation(u, requester)
+  )
 }

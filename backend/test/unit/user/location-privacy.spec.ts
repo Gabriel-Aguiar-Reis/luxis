@@ -267,26 +267,48 @@ describe('privacidade da localização da revendedora', () => {
       return LOCATION_KEYS.filter((k) => keys.has(k))
     }
 
-    it('revendedora B listando usuários não vê lat/lng/opt-in da A (nem da B no GET :id alheio)', async () => {
+    it('revendedora B listando usuários vê só a si mesma (nada da A: nem e-mail, telefone ou localização)', async () => {
       const c = build()
-      expect(hasLocation(await c.getAll(asPayload(b)))).toEqual(
-        // só a própria B enxerga os dados dela
-        ['lat', 'lng', 'leadsOptIn', 'lastLeadAt']
-      )
       const listed = json(await c.getAll(asPayload(b)))
-      const aOut = listed.find((u: { id: string }) => u.id === a.id)
-      for (const k of LOCATION_KEYS) expect(aOut).not.toHaveProperty(k)
+      expect(listed.map((u: { id: string }) => u.id)).toEqual([b.id])
+      // a própria B enxerga os dados dela
+      expect(hasLocation(listed)).toEqual([
+        'lat',
+        'lng',
+        'leadsOptIn',
+        'lastLeadAt'
+      ])
+      expect(JSON.stringify(listed)).not.toContain(a.email.getValue())
 
       const pageOut = json(await c.getPage(asPayload(b), {} as never))
-      const aPage = pageOut.items.find((u: { id: string }) => u.id === a.id)
-      for (const k of LOCATION_KEYS) expect(aPage).not.toHaveProperty(k)
+      expect(pageOut.items.map((u: { id: string }) => u.id)).toEqual([b.id])
+      expect(pageOut.total).toBe(1)
+      expect(JSON.stringify(pageOut)).not.toContain(a.email.getValue())
 
       const pending = json(await c.getAllPending(asPayload(b)))
-      const aPending = pending.find((u: { id: string }) => u.id === a.id)
-      for (const k of LOCATION_KEYS) expect(aPending).not.toHaveProperty(k)
+      expect(pending.map((u: { id: string }) => u.id)).toEqual([b.id])
 
       const oneOut = json(await c.getOne(a.id, asPayload(b)))
       for (const k of LOCATION_KEYS) expect(oneOut).not.toHaveProperty(k)
+    })
+
+    it('assistente vê as usuárias sem residência, localização e opt-in; o admin vê tudo', async () => {
+      const c = build()
+      const assistant = makeUser(Role.ASSISTANT)
+      const listed = json(await c.getAll(assistant))
+      expect(listed).toHaveLength(2)
+      for (const u of listed) {
+        expect(u).not.toHaveProperty('residence')
+        for (const k of LOCATION_KEYS) expect(u).not.toHaveProperty(k)
+        // e-mail e telefone seguem visíveis (o painel os usa)
+        expect(u).toHaveProperty('email')
+      }
+      const page = json(await c.getPage(assistant, {} as never))
+      expect(page.items).toHaveLength(2)
+      for (const u of page.items) expect(u).not.toHaveProperty('residence')
+
+      const adminOut = json(await c.getAll(admin))
+      for (const u of adminOut) expect(u).toHaveProperty('residence')
     })
 
     it('o próprio usuário vê a localização e o opt-in dele', async () => {
