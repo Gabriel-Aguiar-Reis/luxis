@@ -39,8 +39,8 @@ export class UpdateCustomerUseCase {
       throw new NotFoundException('Customer not found in portfolio')
     }
 
-    const updatedCustomer = new Customer(
-      id,
+    // withContact preserva os dados de conta (e-mail, CPF protegido, etc.)
+    const updatedCustomer = existingCustomer.withContact(
       dto.name ? new Name(dto.name) : existingCustomer.name,
       dto.phone ? new PhoneNumber(dto.phone) : existingCustomer.phone
     )

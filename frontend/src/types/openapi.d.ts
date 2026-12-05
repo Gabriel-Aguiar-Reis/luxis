@@ -4008,6 +4008,22 @@ export interface components {
              * @example +5511999999999
              */
             phone: components["schemas"]["PhoneNumber"];
+            /**
+             * @description E-mail da conta (ausente em clientes antigas)
+             * @example maria@exemplo.com
+             */
+            email?: string;
+            /**
+             * @description CPF mascarado (só os 2 últimos dígitos)
+             * @example ***.***.***-25
+             */
+            cpfMask?: string;
+            /**
+             * @description Situação da cliente
+             * @example LEGACY
+             * @enum {string}
+             */
+            status?: "LEGACY" | "PENDING_PROFILE" | "ACTIVE" | "DELETED";
         };
         CustomerPageItemDto: {
             /**
@@ -4025,6 +4041,22 @@ export interface components {
              * @example +5511999999999
              */
             phone: components["schemas"]["PhoneNumber"];
+            /**
+             * @description E-mail da conta (ausente em clientes antigas)
+             * @example maria@exemplo.com
+             */
+            email?: string;
+            /**
+             * @description CPF mascarado (só os 2 últimos dígitos)
+             * @example ***.***.***-25
+             */
+            cpfMask?: string;
+            /**
+             * @description Situação da cliente
+             * @example LEGACY
+             * @enum {string}
+             */
+            status?: "LEGACY" | "PENDING_PROFILE" | "ACTIVE" | "DELETED";
             /** @description Compras válidas (vendas não canceladas). */
             purchaseCount: number;
             /** @example 1250.00 */

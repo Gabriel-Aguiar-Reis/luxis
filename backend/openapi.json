@@ -12036,6 +12036,27 @@
                 "$ref": "#/components/schemas/PhoneNumber"
               }
             ]
+          },
+          "email": {
+            "type": "string",
+            "description": "E-mail da conta (ausente em clientes antigas)",
+            "example": "maria@exemplo.com"
+          },
+          "cpfMask": {
+            "type": "string",
+            "description": "CPF mascarado (só os 2 últimos dígitos)",
+            "example": "***.***.***-25"
+          },
+          "status": {
+            "type": "string",
+            "description": "Situação da cliente",
+            "enum": [
+              "LEGACY",
+              "PENDING_PROFILE",
+              "ACTIVE",
+              "DELETED"
+            ],
+            "example": "LEGACY"
           }
         },
         "required": [
@@ -12069,6 +12090,27 @@
                 "$ref": "#/components/schemas/PhoneNumber"
               }
             ]
+          },
+          "email": {
+            "type": "string",
+            "description": "E-mail da conta (ausente em clientes antigas)",
+            "example": "maria@exemplo.com"
+          },
+          "cpfMask": {
+            "type": "string",
+            "description": "CPF mascarado (só os 2 últimos dígitos)",
+            "example": "***.***.***-25"
+          },
+          "status": {
+            "type": "string",
+            "description": "Situação da cliente",
+            "enum": [
+              "LEGACY",
+              "PENDING_PROFILE",
+              "ACTIVE",
+              "DELETED"
+            ],
+            "example": "LEGACY"
           },
           "purchaseCount": {
             "type": "number",

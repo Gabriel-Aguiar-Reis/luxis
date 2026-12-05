@@ -24,6 +24,10 @@ export interface CustomerRepository {
   findAll(): Promise<Customer[]>
   findAllByIds(ids: UUID[]): Promise<Customer[]>
   findById(id: UUID): Promise<Customer | null>
+  /** Consultas por identidade da conta (só leitura; `cpfHash` é o HMAC do CPF). */
+  findByCpfHash(cpfHash: string): Promise<Customer | null>
+  findByEmail(email: string): Promise<Customer | null>
+  findByCognitoSub(sub: string): Promise<Customer | null>
   update(customer: Customer): Promise<Customer>
   delete(id: UUID): Promise<void>
 }

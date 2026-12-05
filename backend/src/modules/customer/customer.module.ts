@@ -21,6 +21,13 @@ import { CaslAbilityFactory } from '@/shared/infra/auth/casl/casl-ability.factor
 import { CustomerCreatedHandler } from '@/modules/customer-portfolio/application/handlers/customer-created.handler'
 import { CustomerDeletedHandler } from '@/modules/customer-portfolio/application/handlers/customer-deleted.handler'
 import { CustomerTransferredHandler } from '@/modules/customer-portfolio/application/handlers/customer-transferred.handler'
+import { CustomerCpfService } from '@/modules/customer/application/services/customer-cpf.service'
+import { CpfHasher } from '@/shared/infra/crypto/cpf-hasher'
+import { CPF_VAULT } from '@/shared/infra/crypto/cpf-vault.port'
+import {
+  createCpfVault,
+  LazyCpfVault
+} from '@/shared/infra/crypto/cpf-vault.factory'
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -44,6 +51,28 @@ import { CustomerTransferredHandler } from '@/modules/customer-portfolio/applica
     CustomerCreatedHandler,
     CustomerDeletedHandler,
     CustomerTransferredHandler,
+    CustomerCpfService,
+    {
+      provide: 'CpfHasher',
+      useFactory: (config: AppConfigService) =>
+        new CpfHasher(config.getCpfHashKey()),
+      inject: [AppConfigService]
+    },
+    {
+      // resolve o adaptador só no uso (o arranque não depende do cofre)
+      provide: CPF_VAULT,
+      useFactory: (config: AppConfigService) =>
+        new LazyCpfVault(() =>
+          createCpfVault({
+            provider: config.getCpfVaultProvider(),
+            isProduction: config.isProduction(),
+            vaultKey: config.getCpfVaultKey(),
+            kmsKeyId: config.getCpfKmsKeyId(),
+            region: config.getAwsRegion()
+          })
+        ),
+      inject: [AppConfigService]
+    },
     { provide: 'CustomerRepository', useClass: CustomerTypeOrmRepository },
     {
       provide: 'CustomerPortfolioRepository',
