@@ -79,7 +79,7 @@ STATUS: IN_PROGRESS
 | 2.8 | Leads e roteamento | S+O | IN_PROGRESS (2026-12-05) | | |
 | 2.9 | Contas no site | S (+H) | PENDING | | |
 | 2.10 | Painéis internos (leads, configurações, clientes) | S + H | PENDING | | |
-| 2.11 | LGPD documentada (rascunho) | S/H | IN_PROGRESS (2026-12-05) | | **H4** |
+| 2.11 | LGPD documentada (rascunho) | S/H | DONE | merge (task/2.11-lgpd) | `docs/LGPD.md` (mapa de 17 dados, bases legais PROPOSTAS, direitos, retenção, operadores, incidentes, 13 lacunas, checklists); política/termos completos como RASCUNHO em `site/src/content/legal/` (faixa + `noindex`), `consent.ts` (`CONSENT_VERSION=2026-12-rascunho`; termos obrigatório, novidades opcional e desmarcado). **H4 abre com 11 `[A PREENCHER]`** (razão social, CNPJ, endereço, encarregado, e-mail do canal, prazo de resposta, prazo de guarda de vendas, base da transferência internacional, idade mínima, vigência, foro). **Lacunas técnicas expostas:** Pino não redige `cep`/`name`; versão do aceite não é gravada (só a data); consentimento de novidades sem uso real; residência de revendedora visível a outras em `GET /users`; CPF obrigatório pra ativar (decisão jurídica); `CUSTOMER_PURGE_ENABLED` não é injetado pelo Terraform; ViaCEP não é operador contratado. Rotina de purge de leads (2.8) ainda PENDENTE no texto. 118 testes do site ||
 | 2.12 | Segurança (revisor independente) e ponta a ponta | O + revisor | PENDING | | |
 | 2.13 | **Portão da Fase 2** + tag `fase-2-pronta` | O | PENDING | | |
 
