@@ -33,7 +33,7 @@ function regionOf(settings: CognitoSettings): string {
   return prefix && prefix !== 'local' ? prefix : settings.region
 }
 
-function require(value: string | undefined, name: string): string {
+function required(value: string | undefined, name: string): string {
   if (!value)
     throw new Error(`${name} é obrigatório para este COGNITO_PROVIDER`)
   return value
@@ -43,12 +43,12 @@ export function createCognitoPort(settings: CognitoSettings): CognitoPort {
   const provider = resolveCognitoProvider(settings)
   if (provider === 'fake') return new FakeCognitoAdapter()
 
-  const userPoolId = require(settings.userPoolId, 'COGNITO_USER_POOL_ID')
-  const clientId = require(settings.clientId, 'COGNITO_BACKEND_CLIENT_ID')
+  const userPoolId = required(settings.userPoolId, 'COGNITO_USER_POOL_ID')
+  const clientId = required(settings.clientId, 'COGNITO_BACKEND_CLIENT_ID')
   const region = regionOf(settings)
 
   if (provider === 'local') {
-    const endpoint = require(settings.endpoint, 'COGNITO_ENDPOINT').replace(
+    const endpoint = required(settings.endpoint, 'COGNITO_ENDPOINT').replace(
       /\/$/,
       ''
     )

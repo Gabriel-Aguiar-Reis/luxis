@@ -140,4 +140,20 @@ describe('FakeCognitoAdapter', () => {
       code: 'InvalidCredentials'
     })
   })
+
+  it('listUnconfirmedUsersOlderThan lista só não confirmadas mais velhas que N dias, com limite', async () => {
+    await cognito.signUp('velha@example.com', PASS)
+    await cognito.signUp('nova@example.com', PASS)
+    await cognito.signUp('confirmada@example.com', PASS)
+    await cognito.confirmSignUp('confirmada@example.com', '123456')
+    cognito.backdate('velha@example.com', 8)
+    cognito.backdate('confirmada@example.com', 30)
+    const old = await cognito.listUnconfirmedUsersOlderThan(7)
+    expect(old.map((u) => u.email)).toEqual(['velha@example.com'])
+    await cognito.signUp('velha2@example.com', PASS)
+    cognito.backdate('velha2@example.com', 9)
+    await expect(
+      cognito.listUnconfirmedUsersOlderThan(7, 1)
+    ).resolves.toHaveLength(1)
+  })
 })

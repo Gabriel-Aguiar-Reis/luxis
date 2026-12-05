@@ -281,4 +281,52 @@ describe('AwsCognitoAdapter', () => {
       expect(err.message).not.toContain('a@b.com')
     })
   })
+
+  describe('listUnconfirmedUsersOlderThan', () => {
+    const buildPool = (c: ReturnType<typeof fakeClient>) =>
+      new AwsCognitoAdapter({
+        client: c,
+        clientId: 'cid',
+        userPoolId: 'us-east-2_TEST',
+        verifier
+      })
+    const user = (name: string, status: string, daysAgo: number) => ({
+      Username: name,
+      UserStatus: status,
+      UserCreateDate: new Date(Date.now() - daysAgo * 86_400_000),
+      Attributes: [
+        { Name: 'sub', Value: `sub-${name}` },
+        { Name: 'email', Value: `${name}@x.com` }
+      ]
+    })
+
+    it('filtra por status e idade no cliente, pagina e respeita o limite', async () => {
+      const c = fakeClient()
+      c.respond((_n, input) =>
+        input.PaginationToken
+          ? {
+              Users: [
+                user('c', 'UNCONFIRMED', 20),
+                user('d', 'UNCONFIRMED', 30)
+              ]
+            }
+          : {
+              Users: [
+                user('a', 'UNCONFIRMED', 8),
+                user('b', 'CONFIRMED', 40),
+                user('n', 'UNCONFIRMED', 1)
+              ],
+              PaginationToken: 'p2'
+            }
+      )
+      const out = await buildPool(c).listUnconfirmedUsersOlderThan(7, 3)
+      expect(out.map((u) => u.sub)).toEqual(['sub-a', 'sub-c', 'sub-d'])
+      expect(c.calls[0].name).toBe('ListUsersCommand')
+      expect(c.calls[0].input.Filter).toBe(
+        'cognito:user_status = "UNCONFIRMED"'
+      )
+      const limited = await buildPool(c).listUnconfirmedUsersOlderThan(7, 2)
+      expect(limited).toHaveLength(2)
+    })
+  })
 })

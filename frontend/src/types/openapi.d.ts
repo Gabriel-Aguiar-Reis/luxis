@@ -2196,6 +2196,159 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/v1/auth/sign-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cadastra a cliente (envia o código por e-mail) */
+        post: operations["customerSignUp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/v1/auth/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirma o e-mail com o código; com a senha, abre a sessão */
+        post: operations["customerConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/v1/auth/resend-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reenvia o código de confirmação */
+        post: operations["customerResendCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/v1/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Entra com e-mail e senha */
+        post: operations["customerLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/v1/auth/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Renova a sessão com o refresh token */
+        post: operations["customerRefresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/v1/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sai: revoga o refresh token e limpa os cookies (idempotente) */
+        post: operations["customerLogout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/v1/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Envia o código para redefinir a senha */
+        post: operations["customerForgotPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/v1/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Redefine a senha com o código recebido por e-mail */
+        post: operations["customerResetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/v1/auth/session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Confere se há sessão de cliente válida */
+        get: operations["customerSession"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/": {
         parameters: {
             query?: never;
@@ -5067,6 +5220,62 @@ export interface components {
             total: number;
             page: number;
             limit: number;
+        };
+        CustomerSignUpDto: {
+            /** @example cliente@example.com */
+            email: string;
+            /** @description A senha deve ter de 10 a 128 caracteres, com letra minúscula, letra maiúscula e número. */
+            password: string;
+        };
+        CustomerAcceptedMessageDto: {
+            /** @example Se o e-mail puder ser usado, enviamos um código. */
+            message: string;
+        };
+        CustomerConfirmDto: {
+            /** @example cliente@example.com */
+            email: string;
+            /**
+             * @description Código de 6 dígitos enviado por e-mail
+             * @example 123456
+             */
+            code: string;
+            /** @description Se enviada, após confirmar a conta a sessão é aberta (cookies ou corpo, conforme o cliente). */
+            password?: string;
+        };
+        CustomerAuthSessionDto: {
+            /** @description Sessão aberta. `false` em confirm sem senha. */
+            authenticated: boolean;
+            /** @description Só com X-Luxis-Client: bearer (sem cookies). */
+            accessToken?: string;
+            /** @description Opaco; só com X-Luxis-Client: bearer. */
+            refreshToken?: string;
+            /** @description Validade do access token, em segundos. */
+            expiresIn?: number;
+        };
+        CustomerEmailDto: {
+            /** @example cliente@example.com */
+            email: string;
+        };
+        CustomerLoginDto: {
+            /** @example cliente@example.com */
+            email: string;
+            password: string;
+        };
+        CustomerRefreshDto: {
+            /** @description Refresh token opaco devolvido no login (somente com X-Luxis-Client: bearer; com cookies ele vem do cookie). */
+            refreshToken?: string;
+        };
+        CustomerResetPasswordDto: {
+            /** @example cliente@example.com */
+            email: string;
+            /** @example 123456 */
+            code: string;
+            /** @description A senha deve ter de 10 a 128 caracteres, com letra minúscula, letra maiúscula e número. */
+            newPassword: string;
+        };
+        CustomerSessionStatusDto: {
+            /** @example true */
+            authenticated: boolean;
         };
     };
     responses: never;
@@ -11092,6 +11301,306 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PublicCatalogCategoryDto"][];
                 };
+            };
+        };
+    };
+    customerSignUp: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerSignUpDto"];
+            };
+        };
+        responses: {
+            /** @description Sempre a mesma resposta, exista ou não a conta. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAcceptedMessageDto"];
+                };
+            };
+            /** @description Dados inválidos ou senha fora da política. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Muitas tentativas (Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    customerConfirm: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Use `bearer` em clientes sem cookie: os tokens vêm no corpo e o Origin não é exigido. */
+                "X-Luxis-Client"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerConfirmDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAuthSessionDto"];
+                };
+            };
+            /** @description Código inválido ou expirado. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Muitas tentativas (Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    customerResendCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerEmailDto"];
+            };
+        };
+        responses: {
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAcceptedMessageDto"];
+                };
+            };
+            /** @description Muitas tentativas (Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    customerLogin: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Use `bearer` em clientes sem cookie: os tokens vêm no corpo e o Origin não é exigido. */
+                "X-Luxis-Client"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerLoginDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAuthSessionDto"];
+                };
+            };
+            /** @description E-mail ou senha inválidos (genérico). */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Muitas tentativas (Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    customerRefresh: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Use `bearer` em clientes sem cookie: os tokens vêm no corpo e o Origin não é exigido. */
+                "X-Luxis-Client"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerRefreshDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAuthSessionDto"];
+                };
+            };
+            /** @description Sessão expirada. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    customerLogout: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description Use `bearer` em clientes sem cookie: os tokens vêm no corpo e o Origin não é exigido. */
+                "X-Luxis-Client"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerRefreshDto"];
+            };
+        };
+        responses: {
+            /** @description Sempre, com ou sem sessão. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    customerForgotPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerEmailDto"];
+            };
+        };
+        responses: {
+            /** @description Sempre a mesma resposta, exista ou não a conta. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAcceptedMessageDto"];
+                };
+            };
+            /** @description Muitas tentativas (Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    customerResetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerResetPasswordDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerAcceptedMessageDto"];
+                };
+            };
+            /** @description Código inválido/expirado ou senha fora da política. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Muitas tentativas (Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    customerSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerSessionStatusDto"];
+                };
+            };
+            /** @description Sem sessão. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -192,6 +192,44 @@ export class AwsCognitoAdapter implements CognitoPort {
     return this.userFrom(user.Attributes, user.UserStatus, user.Username)
   }
 
+  async listUnconfirmedUsersOlderThan(
+    days: number,
+    limit = 100
+  ): Promise<CognitoUser[]> {
+    const cutoff = Date.now() - days * 86_400_000
+    const found: CognitoUser[] = []
+    let token: string | undefined
+    // Teto de páginas: a rotina nunca fica presa num pool enorme.
+    for (let page = 0; page < 20 && found.length < limit; page++) {
+      const out = await this.call(
+        new ListUsersCommand({
+          UserPoolId: this.poolId(),
+          Filter: 'cognito:user_status = "UNCONFIRMED"',
+          Limit: 60,
+          PaginationToken: token
+        })
+      )
+      for (const u of out.Users ?? []) {
+        // Confere de novo no cliente: o cognito-local pode ignorar o filtro.
+        const created = u.UserCreateDate ? new Date(u.UserCreateDate) : null
+        if (
+          u.UserStatus === 'UNCONFIRMED' &&
+          created &&
+          created.getTime() < cutoff &&
+          found.length < limit
+        ) {
+          found.push({
+            ...this.userFrom(u.Attributes, u.UserStatus, u.Username),
+            createdAt: created
+          })
+        }
+      }
+      token = out.PaginationToken
+      if (!token) break
+    }
+    return found
+  }
+
   verifyAccessToken(jwt: string): Promise<VerifiedAccessToken> {
     return this.options.verifier.verify(jwt)
   }

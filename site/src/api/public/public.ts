@@ -6,6 +6,15 @@
  * OpenAPI spec version: 1.0
  */
 import type {
+  CustomerAcceptedMessageDto,
+  CustomerAuthSessionDto,
+  CustomerConfirmDto,
+  CustomerEmailDto,
+  CustomerLoginDto,
+  CustomerRefreshDto,
+  CustomerResetPasswordDto,
+  CustomerSessionStatusDto,
+  CustomerSignUpDto,
   ListPublicCatalogFeaturedParams,
   ListPublicCatalogParams,
   PublicCatalogCategoryDto,
@@ -243,6 +252,572 @@ export const listPublicCategories = async ( options?: RequestInit): Promise<list
 
   const data: listPublicCategoriesResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as listPublicCategoriesResponse
+}
+
+
+export type customerSignUpResponse202 = {
+  data: CustomerAcceptedMessageDto
+  status: 202
+}
+
+export type customerSignUpResponse400 = {
+  data: void
+  status: 400
+}
+
+export type customerSignUpResponse429 = {
+  data: void
+  status: 429
+}
+
+export type customerSignUpResponseSuccess = (customerSignUpResponse202) & {
+  headers: Headers;
+};
+export type customerSignUpResponseError = (customerSignUpResponse400 | customerSignUpResponse429) & {
+  headers: Headers;
+};
+
+export type customerSignUpResponse = (customerSignUpResponseSuccess | customerSignUpResponseError)
+
+export const getCustomerSignUpUrl = () => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/auth/sign-up`
+}
+
+/**
+ * @summary Cadastra a cliente (envia o código por e-mail)
+ */
+export const customerSignUp = async (customerSignUpDto: CustomerSignUpDto, options?: RequestInit): Promise<customerSignUpResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+const res = await fetch(getCustomerSignUpUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(customerSignUpDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: customerSignUpResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as customerSignUpResponse
+}
+
+
+export type customerConfirmResponse200 = {
+  data: CustomerAuthSessionDto
+  status: 200
+}
+
+export type customerConfirmResponse400 = {
+  data: void
+  status: 400
+}
+
+export type customerConfirmResponse429 = {
+  data: void
+  status: 429
+}
+
+export type customerConfirmResponseSuccess = (customerConfirmResponse200) & {
+  headers: Headers;
+};
+export type customerConfirmResponseError = (customerConfirmResponse400 | customerConfirmResponse429) & {
+  headers: Headers;
+};
+
+export type customerConfirmResponse = (customerConfirmResponseSuccess | customerConfirmResponseError)
+
+export const getCustomerConfirmUrl = () => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/auth/confirm`
+}
+
+/**
+ * @summary Confirma o e-mail com o código; com a senha, abre a sessão
+ */
+export const customerConfirm = async (customerConfirmDto: CustomerConfirmDto, options?: RequestInit): Promise<customerConfirmResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+const res = await fetch(getCustomerConfirmUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(customerConfirmDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: customerConfirmResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as customerConfirmResponse
+}
+
+
+export type customerResendCodeResponse202 = {
+  data: CustomerAcceptedMessageDto
+  status: 202
+}
+
+export type customerResendCodeResponse429 = {
+  data: void
+  status: 429
+}
+
+export type customerResendCodeResponseSuccess = (customerResendCodeResponse202) & {
+  headers: Headers;
+};
+export type customerResendCodeResponseError = (customerResendCodeResponse429) & {
+  headers: Headers;
+};
+
+export type customerResendCodeResponse = (customerResendCodeResponseSuccess | customerResendCodeResponseError)
+
+export const getCustomerResendCodeUrl = () => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/auth/resend-code`
+}
+
+/**
+ * @summary Reenvia o código de confirmação
+ */
+export const customerResendCode = async (customerEmailDto: CustomerEmailDto, options?: RequestInit): Promise<customerResendCodeResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+const res = await fetch(getCustomerResendCodeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(customerEmailDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: customerResendCodeResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as customerResendCodeResponse
+}
+
+
+export type customerLoginResponse200 = {
+  data: CustomerAuthSessionDto
+  status: 200
+}
+
+export type customerLoginResponse401 = {
+  data: void
+  status: 401
+}
+
+export type customerLoginResponse429 = {
+  data: void
+  status: 429
+}
+
+export type customerLoginResponseSuccess = (customerLoginResponse200) & {
+  headers: Headers;
+};
+export type customerLoginResponseError = (customerLoginResponse401 | customerLoginResponse429) & {
+  headers: Headers;
+};
+
+export type customerLoginResponse = (customerLoginResponseSuccess | customerLoginResponseError)
+
+export const getCustomerLoginUrl = () => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/auth/login`
+}
+
+/**
+ * @summary Entra com e-mail e senha
+ */
+export const customerLogin = async (customerLoginDto: CustomerLoginDto, options?: RequestInit): Promise<customerLoginResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+const res = await fetch(getCustomerLoginUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(customerLoginDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: customerLoginResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as customerLoginResponse
+}
+
+
+export type customerRefreshResponse200 = {
+  data: CustomerAuthSessionDto
+  status: 200
+}
+
+export type customerRefreshResponse401 = {
+  data: void
+  status: 401
+}
+
+export type customerRefreshResponseSuccess = (customerRefreshResponse200) & {
+  headers: Headers;
+};
+export type customerRefreshResponseError = (customerRefreshResponse401) & {
+  headers: Headers;
+};
+
+export type customerRefreshResponse = (customerRefreshResponseSuccess | customerRefreshResponseError)
+
+export const getCustomerRefreshUrl = () => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/auth/refresh`
+}
+
+/**
+ * @summary Renova a sessão com o refresh token
+ */
+export const customerRefresh = async (customerRefreshDto: CustomerRefreshDto, options?: RequestInit): Promise<customerRefreshResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+const res = await fetch(getCustomerRefreshUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(customerRefreshDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: customerRefreshResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as customerRefreshResponse
+}
+
+
+export type customerLogoutResponse204 = {
+  data: void
+  status: 204
+}
+
+export type customerLogoutResponseSuccess = (customerLogoutResponse204) & {
+  headers: Headers;
+};
+;
+
+export type customerLogoutResponse = (customerLogoutResponseSuccess)
+
+export const getCustomerLogoutUrl = () => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/auth/logout`
+}
+
+/**
+ * @summary Sai: revoga o refresh token e limpa os cookies (idempotente)
+ */
+export const customerLogout = async (customerRefreshDto: CustomerRefreshDto, options?: RequestInit): Promise<customerLogoutResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+const res = await fetch(getCustomerLogoutUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(customerRefreshDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: customerLogoutResponse['data'] = body ? JSON.parse(body) : undefined
+  return { data, status: res.status, headers: res.headers } as customerLogoutResponse
+}
+
+
+export type customerForgotPasswordResponse202 = {
+  data: CustomerAcceptedMessageDto
+  status: 202
+}
+
+export type customerForgotPasswordResponse429 = {
+  data: void
+  status: 429
+}
+
+export type customerForgotPasswordResponseSuccess = (customerForgotPasswordResponse202) & {
+  headers: Headers;
+};
+export type customerForgotPasswordResponseError = (customerForgotPasswordResponse429) & {
+  headers: Headers;
+};
+
+export type customerForgotPasswordResponse = (customerForgotPasswordResponseSuccess | customerForgotPasswordResponseError)
+
+export const getCustomerForgotPasswordUrl = () => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/auth/forgot-password`
+}
+
+/**
+ * @summary Envia o código para redefinir a senha
+ */
+export const customerForgotPassword = async (customerEmailDto: CustomerEmailDto, options?: RequestInit): Promise<customerForgotPasswordResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+const res = await fetch(getCustomerForgotPasswordUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(customerEmailDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: customerForgotPasswordResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as customerForgotPasswordResponse
+}
+
+
+export type customerResetPasswordResponse200 = {
+  data: CustomerAcceptedMessageDto
+  status: 200
+}
+
+export type customerResetPasswordResponse400 = {
+  data: void
+  status: 400
+}
+
+export type customerResetPasswordResponse429 = {
+  data: void
+  status: 429
+}
+
+export type customerResetPasswordResponseSuccess = (customerResetPasswordResponse200) & {
+  headers: Headers;
+};
+export type customerResetPasswordResponseError = (customerResetPasswordResponse400 | customerResetPasswordResponse429) & {
+  headers: Headers;
+};
+
+export type customerResetPasswordResponse = (customerResetPasswordResponseSuccess | customerResetPasswordResponseError)
+
+export const getCustomerResetPasswordUrl = () => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/auth/reset-password`
+}
+
+/**
+ * @summary Redefine a senha com o código recebido por e-mail
+ */
+export const customerResetPassword = async (customerResetPasswordDto: CustomerResetPasswordDto, options?: RequestInit): Promise<customerResetPasswordResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+const res = await fetch(getCustomerResetPasswordUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(customerResetPasswordDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: customerResetPasswordResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as customerResetPasswordResponse
+}
+
+
+export type customerSessionResponse200 = {
+  data: CustomerSessionStatusDto
+  status: 200
+}
+
+export type customerSessionResponse401 = {
+  data: void
+  status: 401
+}
+
+export type customerSessionResponseSuccess = (customerSessionResponse200) & {
+  headers: Headers;
+};
+export type customerSessionResponseError = (customerSessionResponse401) & {
+  headers: Headers;
+};
+
+export type customerSessionResponse = (customerSessionResponseSuccess | customerSessionResponseError)
+
+export const getCustomerSessionUrl = () => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/auth/session`
+}
+
+/**
+ * @summary Confere se há sessão de cliente válida
+ */
+export const customerSession = async ( options?: RequestInit): Promise<customerSessionResponse> => {
+
+  const res = await fetch(getCustomerSessionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: customerSessionResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as customerSessionResponse
 }
 
 

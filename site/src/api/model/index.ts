@@ -6,6 +6,15 @@
  * OpenAPI spec version: 1.0
  */
 
+export * from './customerAcceptedMessageDto';
+export * from './customerAuthSessionDto';
+export * from './customerConfirmDto';
+export * from './customerEmailDto';
+export * from './customerLoginDto';
+export * from './customerRefreshDto';
+export * from './customerResetPasswordDto';
+export * from './customerSessionStatusDto';
+export * from './customerSignUpDto';
 export * from './listPublicCatalogFeaturedParams';
 export * from './listPublicCatalogParams';
 export * from './publicCatalogCategoryDto';
