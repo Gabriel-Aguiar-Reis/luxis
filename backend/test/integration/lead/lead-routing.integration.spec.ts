@@ -8,7 +8,8 @@ import { LeadTypeOrmRepository } from '@/shared/infra/persistence/typeorm/lead/l
 /**
  * Roteamento de leads contra um Postgres REAL já migrado (Haversine em SQL,
  * caixa envolvente, travas, idempotência, retenção). Ative com:
- *   LUXIS_PG_TEST_DB=luxis_t28 [DB_HOST/DB_PORT/DB_USER/DB_PASSWORD] npm --prefix backend test -- lead-routing
+ *   LUXIS_PG_TEST_DB=luxis_t28 [DB_HOST/DB_PORT/DB_USER/DB_PASSWORD] npm --prefix backend test -- --maxWorkers=1 lead-routing
+ * (em série: o spec de customers da 2.3 apaga a tabela inteira de clientes)
  * Sem a variável, a suíte é ignorada (CI sem Postgres).
  */
 const dbName = process.env.LUXIS_PG_TEST_DB

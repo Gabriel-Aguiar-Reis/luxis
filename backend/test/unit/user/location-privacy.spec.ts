@@ -11,6 +11,8 @@ import { CatalogTypeOrmQueryRepository } from '@/modules/catalog/infrastructure/
 import { PublicCatalogController } from '@/modules/catalog/presentation/public-catalog.controller'
 import { PublicCategoriesController } from '@/modules/catalog/presentation/public-categories.controller'
 import { PublicSiteSettingsController } from '@/modules/site-settings/presentation/public-site-settings.controller'
+import { CreateLeadUseCase } from '@/modules/lead/application/use-cases/create-lead.use-case'
+import { PublicLeadController } from '@/modules/lead/presentation/public-lead.controller'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
 import { Role } from '@/modules/user/domain/enums/user-role.enum'
 import { UserController } from '@/modules/user/presentation/user.controller'
@@ -22,6 +24,7 @@ import {
   makeCatalogDataSource
 } from '../catalog/catalog-db'
 import { makeUser } from '../helpers/stock-fixtures'
+import { makeCustomer, makeLead, SETTINGS } from '../lead/lead-fixtures'
 import { makeDomainUser } from './user-fixtures'
 
 /** Chaves que nenhuma rota pública pode devolver (localização/endereço da revendedora). */
@@ -131,12 +134,36 @@ describe('privacidade da localização da revendedora', () => {
       return controller.get()
     }
 
+    /** Lead roteado para a revendedora da fixture: só code, waUrl e assignedTo saem. */
+    const leadResponse = async () => {
+      const controller = new PublicLeadController(
+        new CreateLeadUseCase(
+          { findByCognitoSub: async () => makeCustomer() } as never,
+          {
+            findBySlug: async () => ({ slug: 'brinco-um', name: 'Brinco' })
+          } as never,
+          { get: async () => SETTINGS } as never,
+          {
+            findModelIdBySlug: async () => 'model-1',
+            routeAndCreate: async () => ({
+              lead: makeLead({ distanceKm: 3.7 }),
+              reused: false,
+              resellerPhone: '11999999999'
+            })
+          } as never
+        ),
+        {} as never
+      )
+      return controller.create({ slug: 'brinco-um' }, { sub: 'sub-1' })
+    }
+
     const responses = async () => ({
       lista: await catalog.list({ page: 1, limit: 12 }),
       destaques: await catalog.featured({ limit: 8 }),
       detalhe: await catalog.getBySlug('brinco-um'),
       categorias: await categories.list(),
-      configuracoes: await siteSettings()
+      configuracoes: await siteSettings(),
+      lead: await leadResponse()
     })
 
     it('nenhuma chave de endereço/localização aparece, em nenhum nível', async () => {
@@ -170,6 +197,7 @@ describe('privacidade da localização da revendedora', () => {
         'customer-auth.controller.ts',
         'public-catalog.controller.ts',
         'public-categories.controller.ts',
+        'public-lead.controller.ts',
         'public-site-settings.controller.ts'
       ])
     })

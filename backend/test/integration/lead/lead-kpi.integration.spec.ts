@@ -4,7 +4,7 @@ import { LeadReadTypeormRepository } from '@/shared/infra/persistence/typeorm/kp
 
 /**
  * KPIs de leads contra um Postgres REAL já migrado. Ative com:
- *   LUXIS_PG_TEST_DB=luxis_t28 npm --prefix backend test -- lead-kpi
+ *   LUXIS_PG_TEST_DB=luxis_t28 npm --prefix backend test -- --maxWorkers=1 lead-kpi
  * Cada execução usa uma janela de 1 minuto num instante aleatório do passado
  * (dentro da retenção de 24 meses), para não misturar com outros dados.
  */
