@@ -251,3 +251,7 @@ Pagamento online, frete, nota fiscal, carrinho, cupons e newsletters (só o cons
 - Prazo de retenção dos leads (default 24 meses, a validar com a revisão jurídica).
 - Confirmação das donas sobre a clientela compartilhada (decisão do Gabriel registrada em D4).
 - Quando o Gabriel fizer o upgrade do plano e ativar o perfil `standard` (roteiro no plano, seção 6.1).
+
+
+## Estado de implementação (2026-12-05)
+Fases 0, 1 e 2 integradas na branch `feat/institucional-catalogo-aws` (tags `fase-0-pronta`, `fase-1-pronta`, `fase-2-pronta`). A decisão A7 vale com a exceção da exportação da própria cliente; o roteamento, a retenção e a carteira estão nos ADRs do `STATE.md`. Relatório e pendências: `../plans/2026-12-04-institucional-catalogo-aws.RELATORIO.md`.
