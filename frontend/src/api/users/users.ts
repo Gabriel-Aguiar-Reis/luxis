@@ -27,6 +27,9 @@ import type {
 import type {
   CreateUserDto,
   GetUsersPageParams,
+  LeadsOptInResponseDto,
+  UpdateLeadsOptInDto,
+  UpdateResellerLocationDto,
   UpdateUserDto,
   UpdateUserRoleDto,
   UpdateUserStatusDto,
@@ -450,7 +453,241 @@ export function useGetAllPendingUsers<TData = Awaited<ReturnType<typeof getAllPe
 
 
 
-export type getOneUserResponse200 = {
+export type updateMyLeadsOptInResponse200 = {
+  data: LeadsOptInResponseDto
+  status: 200
+}
+
+export type updateMyLeadsOptInResponse401 = {
+  data: void
+  status: 401
+}
+
+export type updateMyLeadsOptInResponse403 = {
+  data: void
+  status: 403
+}
+
+export type updateMyLeadsOptInResponseSuccess = (updateMyLeadsOptInResponse200) & {
+  headers: Headers;
+};
+export type updateMyLeadsOptInResponseError = (updateMyLeadsOptInResponse401 | updateMyLeadsOptInResponse403) & {
+  headers: Headers;
+};
+
+export type updateMyLeadsOptInResponse = (updateMyLeadsOptInResponseSuccess | updateMyLeadsOptInResponseError)
+
+export const getUpdateMyLeadsOptInUrl = () => {
+
+
+
+
+  return `/users/me/leads-opt-in`
+}
+
+/**
+ * Turning it on without coordinates is allowed, but the response carries hasLocation=false: a reseller without coordinates does not receive leads until the postal code is geocoded or an admin adjusts the location.
+ * @summary Turn on/off receiving customer contacts from the site (own user, RESELLER only)
+ */
+export const updateMyLeadsOptIn = async (updateLeadsOptInDto: UpdateLeadsOptInDto, options?: Parameters<typeof customInstance>[1]): Promise<updateMyLeadsOptInResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<updateMyLeadsOptInResponse>(getUpdateMyLeadsOptInUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateLeadsOptInDto)
+  }
+);}
+
+
+
+
+
+export const getUpdateMyLeadsOptInMutationKey = () => ['updateMyLeadsOptIn'] as const;
+
+export const getUpdateMyLeadsOptInMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyLeadsOptIn>>, TError,UpdateMyLeadsOptInMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateMyLeadsOptIn>>, TError,UpdateMyLeadsOptInMutationVariables, TContext> => {
+
+const mutationKey = getUpdateMyLeadsOptInMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateMyLeadsOptIn>>, UpdateMyLeadsOptInMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateMyLeadsOptIn(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateMyLeadsOptInMutationResult = NonNullable<Awaited<ReturnType<typeof updateMyLeadsOptIn>>>
+    export type UpdateMyLeadsOptInMutationBody = UpdateLeadsOptInDto
+    export type UpdateMyLeadsOptInMutationError = ErrorType<void>
+    export type UpdateMyLeadsOptInMutationVariables = {data: UpdateLeadsOptInDto}
+
+    /**
+ * @summary Turn on/off receiving customer contacts from the site (own user, RESELLER only)
+ */
+export const useUpdateMyLeadsOptIn = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateMyLeadsOptIn>>, TError,UpdateMyLeadsOptInMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateMyLeadsOptIn>>,
+        TError,
+        UpdateMyLeadsOptInMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateMyLeadsOptInMutationOptions(options), queryClient);
+    }
+    export type updateResellerLocationResponse200 = {
+  data: User
+  status: 200
+}
+
+export type updateResellerLocationResponse400 = {
+  data: void
+  status: 400
+}
+
+export type updateResellerLocationResponse401 = {
+  data: void
+  status: 401
+}
+
+export type updateResellerLocationResponse403 = {
+  data: void
+  status: 403
+}
+
+export type updateResellerLocationResponse404 = {
+  data: void
+  status: 404
+}
+
+export type updateResellerLocationResponseSuccess = (updateResellerLocationResponse200) & {
+  headers: Headers;
+};
+export type updateResellerLocationResponseError = (updateResellerLocationResponse400 | updateResellerLocationResponse401 | updateResellerLocationResponse403 | updateResellerLocationResponse404) & {
+  headers: Headers;
+};
+
+export type updateResellerLocationResponse = (updateResellerLocationResponseSuccess | updateResellerLocationResponseError)
+
+export const getUpdateResellerLocationUrl = (id: string,) => {
+
+
+
+
+  return `/users/${id}/location`
+}
+
+/**
+ * @summary Adjust a reseller location (admin only)
+ */
+export const updateResellerLocation = async (id: string,
+    updateResellerLocationDto: UpdateResellerLocationDto, options?: Parameters<typeof customInstance>[1]): Promise<updateResellerLocationResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<updateResellerLocationResponse>(getUpdateResellerLocationUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(updateResellerLocationDto)
+  }
+);}
+
+
+
+
+
+export const getUpdateResellerLocationMutationKey = () => ['updateResellerLocation'] as const;
+
+export const getUpdateResellerLocationMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateResellerLocation>>, TError,UpdateResellerLocationMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateResellerLocation>>, TError,UpdateResellerLocationMutationVariables, TContext> => {
+
+const mutationKey = getUpdateResellerLocationMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateResellerLocation>>, UpdateResellerLocationMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateResellerLocation(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateResellerLocationMutationResult = NonNullable<Awaited<ReturnType<typeof updateResellerLocation>>>
+    export type UpdateResellerLocationMutationBody = UpdateResellerLocationDto
+    export type UpdateResellerLocationMutationError = ErrorType<void>
+    export type UpdateResellerLocationMutationVariables = {id: string;data: UpdateResellerLocationDto}
+
+    /**
+ * @summary Adjust a reseller location (admin only)
+ */
+export const useUpdateResellerLocation = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateResellerLocation>>, TError,UpdateResellerLocationMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateResellerLocation>>,
+        TError,
+        UpdateResellerLocationMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateResellerLocationMutationOptions(options), queryClient);
+    }
+    export type getOneUserResponse200 = {
   data: User
   status: 200
 }

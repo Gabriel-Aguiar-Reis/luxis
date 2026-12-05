@@ -768,6 +768,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/me/leads-opt-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Turn on/off receiving customer contacts from the site (own user, RESELLER only)
+         * @description Turning it on without coordinates is allowed, but the response carries hasLocation=false: a reseller without coordinates does not receive leads until the postal code is geocoded or an admin adjusts the location.
+         */
+        patch: operations["updateMyLeadsOptIn"];
+        trace?: never;
+    };
+    "/users/{id}/location": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Adjust a reseller location (admin only) */
+        patch: operations["updateResellerLocation"];
+        trace?: never;
+    };
     "/users/{id}": {
         parameters: {
             query?: never;
@@ -3555,6 +3592,17 @@ export interface components {
              * @enum {string}
              */
             status: "ACTIVE" | "DISABLED" | "PENDING";
+            /** @description Reseller opted in to receive customer contacts from the site. Only the user and admins see it. */
+            leadsOptIn?: boolean;
+            /** @description Coarse latitude derived from the postal code (never public). Only the user and admins see it. */
+            lat?: number | null;
+            /** @description Coarse longitude derived from the postal code (never public). Only the user and admins see it. */
+            lng?: number | null;
+            /**
+             * Format: date-time
+             * @description When the reseller last received a lead (routing tiebreak)
+             */
+            lastLeadAt?: string | null;
         };
         UserPageResponseDto: {
             items: components["schemas"]["User"][];
@@ -3566,6 +3614,31 @@ export interface components {
             statusCounts: {
                 [key: string]: number;
             };
+        };
+        UpdateLeadsOptInDto: {
+            /**
+             * @description Receber contatos de clientes do site
+             * @example true
+             */
+            enabled: boolean;
+        };
+        LeadsOptInResponseDto: {
+            /** @description Estado atual do opt-in */
+            leadsOptIn: boolean;
+            /** @description Falso quando a revendedora não tem coordenadas: enquanto faltarem, ela não recebe contatos (a administração pode ajustar a localização). */
+            hasLocation: boolean;
+        };
+        UpdateResellerLocationDto: {
+            /**
+             * @description Latitude (Brasil: -34 a 6, até 5 casas decimais)
+             * @example -23.55
+             */
+            lat: number;
+            /**
+             * @description Longitude (Brasil: -74 a -28, até 5 casas decimais)
+             * @example -46.63
+             */
+            lng: number;
         };
         /**
          * @description Federative unit
@@ -7402,6 +7475,99 @@ export interface operations {
             };
             /** @description Access denied */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateMyLeadsOptIn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLeadsOptInDto"];
+            };
+        };
+        responses: {
+            /** @description Opt-in updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadsOptInResponseDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only resellers */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateResellerLocation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Reseller user ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateResellerLocationDto"];
+            };
+        };
+        responses: {
+            /** @description Location updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+            /** @description Invalid coordinates or not a reseller */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description User not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
