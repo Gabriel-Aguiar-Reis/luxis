@@ -269,10 +269,14 @@
       "submit": "Entrar",
       "submitting": "Entrando...",
       "forgot": "Esqueci a senha",
+      "noCode": "Não recebeu o código?",
+      "resending": "Enviando...",
+      "codeResent": "Se houver uma conta aguardando confirmação para este e-mail, enviamos um novo código. Para confirmar, use Criar conta com o mesmo e-mail e informe o código.",
       "noAccount": "Ainda não tem conta?",
       "create": "Criar conta",
       "errors": {
         "required": "Informe o e-mail e a senha.",
+        "emailForCode": "Informe o e-mail para reenviar o código.",
         "invalid": "E-mail ou senha incorretos.",
         "rate": "Muitas tentativas. Aguarde um pouco e tente de novo.",
         "network": "Sem conexão com o servidor. Verifique a internet e tente de novo."

@@ -16,6 +16,7 @@ vi.mock('next/navigation', () => ({
 
 const api = vi.hoisted(() => ({
   login: vi.fn(),
+  resendCode: vi.fn(),
   forgotPassword: vi.fn(),
   resetPassword: vi.fn()
 }))
@@ -88,6 +89,61 @@ describe('LoginForm', () => {
     const link = screen.getByRole('link', { name: 'Esqueci a senha' })
     expect(link.getAttribute('href')).toBe('/conta/recuperar')
     expect(link.className).toContain('min-h-11')
+  })
+})
+
+describe('LoginForm: "Não recebeu o código?"', () => {
+  const NEUTRAL = /Se houver uma conta aguardando confirmação/
+
+  it('reenvia o código pelo endpoint existente e mostra mensagem neutra', async () => {
+    renderIntl(<LoginForm />)
+    api.resendCode.mockResolvedValue(res(202))
+    type('E-mail', ' ana@exemplo.com ')
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Não recebeu o código?' })
+    )
+    expect((await screen.findByRole('status')).textContent).toMatch(NEUTRAL)
+    expect(api.resendCode).toHaveBeenCalledWith('ana@exemplo.com')
+  })
+
+  it('a mensagem é a mesma para qualquer resposta do servidor (conta existente ou não)', async () => {
+    renderIntl(<LoginForm />)
+    type('E-mail', 'ana@exemplo.com')
+    const button = screen.getByRole('button', { name: 'Não recebeu o código?' })
+    for (const status of [202, 400, 404]) {
+      api.resendCode.mockResolvedValue(res(status))
+      fireEvent.click(button)
+      await waitFor(() =>
+        expect(screen.getByRole('status').textContent).toMatch(NEUTRAL)
+      )
+    }
+  })
+
+  it('sem e-mail pede o e-mail e não chama o servidor', () => {
+    renderIntl(<LoginForm />)
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Não recebeu o código?' })
+    )
+    expect(screen.getByRole('alert').textContent).toBe(
+      'Informe o e-mail para reenviar o código.'
+    )
+    expect(api.resendCode).not.toHaveBeenCalled()
+  })
+
+  it('excesso de tentativas e falha de rede mostram o erro genérico de sempre', async () => {
+    renderIntl(<LoginForm />)
+    type('E-mail', 'ana@exemplo.com')
+    const button = screen.getByRole('button', { name: 'Não recebeu o código?' })
+    api.resendCode.mockResolvedValue(res(429))
+    fireEvent.click(button)
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Muitas tentativas. Aguarde um pouco e tente de novo.'
+    )
+    api.resendCode.mockResolvedValue(res(0, true))
+    fireEvent.click(button)
+    await waitFor(() =>
+      expect(screen.getByRole('alert').textContent).toMatch(/Sem conexão/)
+    )
   })
 })
 

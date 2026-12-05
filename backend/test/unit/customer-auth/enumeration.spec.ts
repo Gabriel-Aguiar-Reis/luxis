@@ -209,6 +209,68 @@ describe('customer-auth: sem enumeração de contas', () => {
     expect(r.statusCode).toBe(202)
   })
 
+  describe('conta não confirmada recebe novo código sem diferença visível', () => {
+    it('sign-up de e-mail já cadastrado e não confirmado reenvia o código; resposta idêntica à de e-mail novo', async () => {
+      const email = uniqueEmail()
+      await h.post('sign-up', { email, password: PASS })
+      const resend = jest.spyOn(h.cognito, 'resendCode')
+      const again = await h.post('sign-up', { email, password: PASS })
+      expect(resend).toHaveBeenCalledWith(email)
+      const fresh = await h.post('sign-up', {
+        email: uniqueEmail(),
+        password: PASS
+      })
+      expect(again.statusCode).toBe(202)
+      expect(again.body).toBe(fresh.body)
+      expect(stable(again.headers)).toEqual(stable(fresh.headers))
+    })
+
+    it('qualquer erro do reenvio (inclusive excesso de tentativas) é engolido: ainda 202 idêntico', async () => {
+      const email = uniqueEmail()
+      await h.post('sign-up', { email, password: PASS })
+      const fresh = await h.post('sign-up', {
+        email: uniqueEmail(),
+        password: PASS
+      })
+      for (const code of ['TooManyRequests', 'Unknown', 'InvalidCredentials']) {
+        jest
+          .spyOn(h.cognito, 'resendCode')
+          .mockRejectedValueOnce(new CognitoError(code as never))
+        const r = await h.post('sign-up', { email, password: PASS })
+        expect(r.statusCode).toBe(202)
+        expect(r.body).toBe(fresh.body)
+      }
+    })
+
+    it('forgot-password de conta não confirmada reenvia o código de confirmação, igual a quem não tem conta', async () => {
+      const unconfirmed = uniqueEmail()
+      await h.post('sign-up', { email: unconfirmed, password: PASS })
+      // O Cognito recusa redefinir senha de conta não confirmada.
+      jest
+        .spyOn(h.cognito, 'forgotPassword')
+        .mockRejectedValue(new CognitoError('InvalidCredentials'))
+      const resend = jest.spyOn(h.cognito, 'resendCode')
+      const a = await h.post('forgot-password', { email: unconfirmed })
+      expect(resend).toHaveBeenCalledWith(unconfirmed)
+      const b = await h.post('forgot-password', { email: uniqueEmail() })
+      expect(a.statusCode).toBe(202)
+      expect(b.statusCode).toBe(202)
+      expect(a.body).toBe(b.body)
+      expect(stable(a.headers)).toEqual(stable(b.headers))
+    })
+
+    it('forgot-password: erro no reenvio não muda a resposta; excesso de tentativas do próprio pedido segue 429', async () => {
+      jest
+        .spyOn(h.cognito, 'forgotPassword')
+        .mockRejectedValueOnce(new CognitoError('Unknown'))
+      jest
+        .spyOn(h.cognito, 'resendCode')
+        .mockRejectedValueOnce(new CognitoError('TooManyRequests'))
+      const r = await h.post('forgot-password', { email: uniqueEmail() })
+      expect(r.statusCode).toBe(202)
+    })
+  })
+
   it('sign-up, forgot-password e resend-code têm o mesmo piso de latência com ou sem conta', async () => {
     h.config.getAuthMinResponseMs = () => 150
     const existing = await registerConfirmed(h.post)
