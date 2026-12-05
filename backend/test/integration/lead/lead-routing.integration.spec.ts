@@ -533,6 +533,133 @@ d('roteamento de leads (Postgres real)', () => {
     })
   })
 
+  describe('filtros da 2.10b', () => {
+    const novaClienteNome = async (nome: string): Promise<UUID> => {
+      const id = randomUUID()
+      await ds.query(
+        `INSERT INTO customers (id, name, phone) VALUES ($1, $2, '11987654321')`,
+        [id, nome]
+      )
+      return id
+    }
+
+    it('pageForReseller: filtra por status no banco, com total coerente', async () => {
+      const modelo = await novoModelo()
+      const rev = await comEstoque(modelo)
+      const ids: string[] = []
+      for (let i = 0; i < 3; i++) {
+        const r = await repo.routeAndCreate(cmd(await novaCliente(), modelo))
+        ids.push(r.lead.id)
+      }
+      await ds.query(`UPDATE leads SET status = 'SOLD' WHERE id = $1`, [ids[0]])
+      const sold = await repo.pageForReseller(rev, 1, 10, LeadStatus.SOLD)
+      expect(sold.total).toBe(1)
+      expect(sold.items.map((i) => i.id)).toEqual([ids[0]])
+      const novos = await repo.pageForReseller(rev, 1, 10, LeadStatus.NEW)
+      expect(novos.total).toBe(2)
+      const todos = await repo.pageForReseller(rev, 1, 10)
+      expect(todos.total).toBe(3)
+      // paginação junto com o filtro (LIMIT/OFFSET depois do $2)
+      const p2 = await repo.pageForReseller(rev, 2, 1, LeadStatus.NEW)
+      expect(p2.items).toHaveLength(1)
+      expect(p2.total).toBe(2)
+    })
+
+    it('pageForAdmin: expõe assignedBy e distanceKm (número) e nulo na administração', async () => {
+      const modelo = await novoModelo()
+      const rev = await comEstoque(modelo)
+      const c1 = await novaCliente()
+      const { lead } = await repo.routeAndCreate(cmd(c1, modelo))
+      const page = await repo.pageForAdmin({
+        page: 1,
+        limit: 10,
+        resellerId: rev
+      })
+      const item = page.items.find((i) => i.id === lead.id)
+      expect(item?.assignedBy).toBe(LeadAssignedBy.NEAREST)
+      expect(typeof item?.distanceKm).toBe('number')
+      expect(item?.distanceKm).toBeGreaterThan(5)
+      expect(item?.distanceKm).toBeLessThan(6.5)
+
+      const semRev = await novoModelo()
+      const r2 = await repo.routeAndCreate(cmd(await novaCliente(), semRev))
+      const adm = await repo.pageForAdmin({ page: 1, limit: 100 })
+      const doAdmin = adm.items.find((i) => i.id === r2.lead.id)
+      expect(doAdmin?.assignedTo).toBe('ADMIN')
+      expect(doAdmin?.assignedBy).toBe(LeadAssignedBy.FALLBACK_ADMIN)
+      expect(doAdmin?.distanceKm).toBeNull()
+    })
+
+    it('pageForAdmin: busca por código, peça ou cliente (sem diferenciar maiúsculas)', async () => {
+      const modelo = await novoModelo()
+      await comEstoque(modelo)
+      const cli = await novaClienteNome('Zuleica Busca Única')
+      const { lead } = await repo.routeAndCreate(cmd(cli, modelo))
+      const base = { page: 1, limit: 50 }
+      const por = async (search: string) =>
+        (await repo.pageForAdmin({ ...base, search })).items.map((i) => i.id)
+      expect(await por('zuleica busca')).toContain(lead.id)
+      expect(await por(lead.code.toLowerCase())).toEqual([lead.id])
+      const peca = (
+        await ds.query(`SELECT name FROM product_models WHERE id = $1`, [
+          modelo
+        ])
+      )[0].name as string
+      expect(await por(peca.toUpperCase())).toContain(lead.id)
+      expect(await por('naoexisteesseTexto123')).toEqual([])
+      // total acompanha a busca
+      const r = await repo.pageForAdmin({ ...base, search: lead.code })
+      expect(r.total).toBe(1)
+    })
+
+    it('pageForAdmin: % e _ são literais; injeção vira texto', async () => {
+      const modelo = await novoModelo()
+      await comEstoque(modelo)
+      const a = await repo.routeAndCreate(
+        cmd(await novaClienteNome('Cinquenta 50% Off'), modelo)
+      )
+      const b = await repo.routeAndCreate(
+        cmd(await novaClienteNome('Cinquenta 50X Off'), modelo)
+      )
+      const base = { page: 1, limit: 50 }
+      const ids = async (search: string) =>
+        (await repo.pageForAdmin({ ...base, search })).items.map((i) => i.id)
+      const pct = await ids('50% Off')
+      expect(pct).toContain(a.lead.id)
+      expect(pct).not.toContain(b.lead.id)
+      // '%' sozinho NÃO casa tudo: só quem tem o caractere
+      const soPct = await ids('%')
+      expect(soPct).toContain(a.lead.id)
+      expect(soPct).not.toContain(b.lead.id)
+      const under = await ids('_')
+      expect(under).not.toContain(b.lead.id)
+      expect(await ids('\\')).toEqual([])
+      expect(await ids("'; DROP TABLE leads; --")).toEqual([])
+      expect(
+        (await repo.pageForAdmin({ ...base, limit: 1 })).total
+      ).toBeGreaterThan(0)
+    })
+
+    it('pageForAdmin: sort=status põe NEW antes dos demais; padrão é mais novos primeiro', async () => {
+      const modelo = await novoModelo()
+      const rev = await comEstoque(modelo)
+      const ids: string[] = []
+      for (let i = 0; i < 3; i++) {
+        const r = await repo.routeAndCreate(cmd(await novaCliente(), modelo))
+        ids.push(r.lead.id)
+        await new Promise((res) => setTimeout(res, 15))
+      }
+      // mais antigo vira SOLD, o do meio fica NEW, o mais novo LOST
+      await ds.query(`UPDATE leads SET status = 'SOLD' WHERE id = $1`, [ids[0]])
+      await ds.query(`UPDATE leads SET status = 'LOST' WHERE id = $1`, [ids[2]])
+      const base = { page: 1, limit: 10, resellerId: rev }
+      const padrao = await repo.pageForAdmin(base)
+      expect(padrao.items.map((i) => i.id)).toEqual([ids[2], ids[1], ids[0]])
+      const porStatus = await repo.pageForAdmin({ ...base, sort: 'status' })
+      expect(porStatus.items.map((i) => i.id)).toEqual([ids[1], ids[0], ids[2]])
+    })
+  })
+
   describe('retenção', () => {
     it('expira NEW com mais de 14 dias (só NEW) e apaga com mais de 24 meses', async () => {
       const modelo = await novoModelo()

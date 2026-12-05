@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0
  */
 import type { AdminLeadCustomerDto } from './adminLeadCustomerDto';
+import type { AdminLeadDtoAssignedBy } from './adminLeadDtoAssignedBy';
 import type { AdminLeadDtoAssignedTo } from './adminLeadDtoAssignedTo';
 import type { AdminLeadDtoStatus } from './adminLeadDtoStatus';
 
@@ -15,6 +16,13 @@ export interface AdminLeadDto {
   productName: string;
   status: AdminLeadDtoStatus;
   assignedTo: AdminLeadDtoAssignedTo;
+  /** Como o lead chegou ao destinatário (dado interno, só admin) */
+  assignedBy: AdminLeadDtoAssignedBy;
+  /**
+     * Distância aproximada em km até a revendedora (dado interno, só admin); null sem revendedora
+     * @nullable
+     */
+  distanceKm: number | null;
   /** @nullable */
   resellerId: string | null;
   /** @nullable */

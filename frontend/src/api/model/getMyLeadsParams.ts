@@ -5,6 +5,7 @@
  * System API for Luxis
  * OpenAPI spec version: 1.0
  */
+import type { GetMyLeadsStatus } from './getMyLeadsStatus';
 
 export type GetMyLeadsParams = {
 /**
@@ -16,4 +17,5 @@ page?: number;
  * @maximum 100
  */
 limit?: number;
+status?: GetMyLeadsStatus;
 };

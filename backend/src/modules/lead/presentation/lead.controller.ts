@@ -18,9 +18,9 @@ import {
 import {
   AdminLeadPageDto,
   AdminLeadPageQueryDto,
-  LeadPageQueryDto,
   LeadStatusResponseDto,
   ResellerLeadPageDto,
+  ResellerLeadPageQueryDto,
   UpdateLeadStatusDto
 } from '@/modules/lead/application/dtos/lead.dto'
 import { GetLeadPageUseCase } from '@/modules/lead/application/use-cases/get-lead-page.use-case'
@@ -48,7 +48,8 @@ export class LeadController {
   ) {}
 
   @ApiOperation({
-    summary: 'My leads (reseller): newest first, with the customer contact',
+    summary:
+      'My leads (reseller): newest first, optional status filter, with the customer contact',
     operationId: 'getMyLeads'
   })
   @ApiResponse({ status: 200, type: ResellerLeadPageDto })
@@ -59,13 +60,14 @@ export class LeadController {
   @Get('my')
   async my(
     @CurrentUser() user: UserPayload,
-    @Query() query: LeadPageQueryDto
+    @Query() query: ResellerLeadPageQueryDto
   ): Promise<ResellerLeadPageDto> {
     return this.getMyLeadsUseCase.execute(user, query)
   }
 
   @ApiOperation({
-    summary: 'All leads (admin), filter by status, reseller and period',
+    summary:
+      'All leads (admin), filter by status, reseller, period and text search',
     operationId: 'getLeadsPage'
   })
   @ApiResponse({ status: 200, type: AdminLeadPageDto })

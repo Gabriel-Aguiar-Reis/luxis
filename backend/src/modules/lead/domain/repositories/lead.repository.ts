@@ -1,6 +1,8 @@
 import { UUID } from 'crypto'
 import { Lead } from '@/modules/lead/domain/entities/lead.entity'
+import { LeadAssignedBy } from '@/modules/lead/domain/enums/lead-assigned-by.enum'
 import { LeadStatus } from '@/modules/lead/domain/enums/lead-status.enum'
+import { LeadSort } from '@/modules/lead/domain/services/lead-search'
 
 export interface RouteLeadCommand {
   customerId: UUID
@@ -38,6 +40,8 @@ export interface AdminLeadRow {
   productName: string
   status: LeadStatus
   assignedTo: 'RESELLER' | 'ADMIN'
+  assignedBy: LeadAssignedBy
+  distanceKm: number | null
   resellerId: string | null
   resellerName: string | null
   createdAt: Date
@@ -54,6 +58,9 @@ export interface AdminLeadFilter {
   resellerId?: UUID
   start?: Date
   end?: Date
+  /** Código do lead, nome da peça ou nome da cliente (ILIKE parametrizado). */
+  search?: string
+  sort?: LeadSort
   page: number
   limit: number
 }
@@ -84,7 +91,8 @@ export abstract class LeadRepository {
   abstract pageForReseller(
     resellerId: UUID,
     page: number,
-    limit: number
+    limit: number,
+    status?: LeadStatus
   ): Promise<{ items: ResellerLeadRow[]; total: number }>
   abstract pageForAdmin(
     filter: AdminLeadFilter

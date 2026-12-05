@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { Type } from 'class-transformer'
+import { Transform, Type } from 'class-transformer'
 import {
   IsDate,
   IsEnum,
@@ -13,7 +13,13 @@ import {
   MaxLength,
   Min
 } from 'class-validator'
+import { LeadAssignedBy } from '@/modules/lead/domain/enums/lead-assigned-by.enum'
 import { LeadStatus } from '@/modules/lead/domain/enums/lead-status.enum'
+import {
+  LEAD_SEARCH_MAX_LENGTH,
+  LEAD_SORTS,
+  LeadSort
+} from '@/modules/lead/domain/services/lead-search'
 
 /** Padrão do slug do catálogo (minúsculas, dígitos e hífens). */
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
@@ -80,7 +86,36 @@ export class LeadPageQueryDto {
   limit?: number
 }
 
+/** Página da revendedora: filtro opcional por status (aplicado no banco). */
+export class ResellerLeadPageQueryDto extends LeadPageQueryDto {
+  @ApiPropertyOptional({ enum: LeadStatus })
+  @IsOptional()
+  @IsEnum(LeadStatus)
+  status?: LeadStatus
+}
+
 export class AdminLeadPageQueryDto extends LeadPageQueryDto {
+  @ApiPropertyOptional({
+    description:
+      'Texto: código do lead, nome da peça ou nome da cliente (contém, sem diferenciar maiúsculas)',
+    maxLength: LEAD_SEARCH_MAX_LENGTH
+  })
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MaxLength(LEAD_SEARCH_MAX_LENGTH)
+  search?: string
+
+  @ApiPropertyOptional({
+    enum: LEAD_SORTS,
+    default: 'createdAt',
+    description:
+      'createdAt = mais novos primeiro; status = NEW antes dos demais'
+  })
+  @IsOptional()
+  @IsIn(LEAD_SORTS)
+  sort?: LeadSort
+
   @ApiPropertyOptional({ enum: LeadStatus })
   @IsOptional()
   @IsEnum(LeadStatus)
@@ -194,6 +229,21 @@ export class AdminLeadDto {
 
   @ApiProperty({ enum: ['RESELLER', 'ADMIN'] })
   assignedTo: 'RESELLER' | 'ADMIN'
+
+  @ApiProperty({
+    enum: LeadAssignedBy,
+    description: 'Como o lead chegou ao destinatário (dado interno, só admin)'
+  })
+  assignedBy: LeadAssignedBy
+
+  @ApiProperty({
+    type: 'number',
+    nullable: true,
+    example: 12.4,
+    description:
+      'Distância aproximada em km até a revendedora (dado interno, só admin); null sem revendedora'
+  })
+  distanceKm: number | null
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   resellerId: string | null

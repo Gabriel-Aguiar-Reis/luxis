@@ -2469,7 +2469,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** My leads (reseller): newest first, with the customer contact */
+        /** My leads (reseller): newest first, optional status filter, with the customer contact */
         get: operations["getMyLeads"];
         put?: never;
         post?: never;
@@ -2486,7 +2486,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** All leads (admin), filter by status, reseller and period */
+        /** All leads (admin), filter by status, reseller, period and text search */
         get: operations["getLeadsPage"];
         put?: never;
         post?: never;
@@ -5639,6 +5639,16 @@ export interface components {
             status: "NEW" | "CONTACTED" | "SOLD" | "LOST" | "EXPIRED";
             /** @enum {string} */
             assignedTo: "RESELLER" | "ADMIN";
+            /**
+             * @description Como o lead chegou ao destinatário (dado interno, só admin)
+             * @enum {string}
+             */
+            assignedBy: "NEAREST" | "ROUND_ROBIN" | "FALLBACK_ADMIN";
+            /**
+             * @description Distância aproximada em km até a revendedora (dado interno, só admin); null sem revendedora
+             * @example 12.4
+             */
+            distanceKm: number | null;
             /** Format: uuid */
             resellerId: string | null;
             resellerName: string | null;
@@ -12316,6 +12326,7 @@ export interface operations {
             query?: {
                 page?: number;
                 limit?: number;
+                status?: "NEW" | "CONTACTED" | "SOLD" | "LOST" | "EXPIRED";
             };
             header?: never;
             path?: never;
@@ -12352,6 +12363,10 @@ export interface operations {
             query?: {
                 page?: number;
                 limit?: number;
+                /** @description Texto: código do lead, nome da peça ou nome da cliente (contém, sem diferenciar maiúsculas) */
+                search?: string;
+                /** @description createdAt = mais novos primeiro; status = NEW antes dos demais */
+                sort?: "createdAt" | "status";
                 status?: "NEW" | "CONTACTED" | "SOLD" | "LOST" | "EXPIRED";
                 resellerId?: string;
                 start?: string;

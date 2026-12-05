@@ -5,6 +5,7 @@
  * System API for Luxis
  * OpenAPI spec version: 1.0
  */
+import type { GetLeadsPageSort } from './getLeadsPageSort';
 import type { GetLeadsPageStatus } from './getLeadsPageStatus';
 
 export type GetLeadsPageParams = {
@@ -17,6 +18,15 @@ page?: number;
  * @maximum 100
  */
 limit?: number;
+/**
+ * Texto: código do lead, nome da peça ou nome da cliente (contém, sem diferenciar maiúsculas)
+ * @maxLength 80
+ */
+search?: string;
+/**
+ * createdAt = mais novos primeiro; status = NEW antes dos demais
+ */
+sort?: GetLeadsPageSort;
 status?: GetLeadsPageStatus;
 resellerId?: string;
 start?: string;
