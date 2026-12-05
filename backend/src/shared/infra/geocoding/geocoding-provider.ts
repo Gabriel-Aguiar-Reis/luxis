@@ -9,6 +9,10 @@ export function resolveGeocodingProvider(
   explicit: GeocodingProviderName | undefined,
   nodeEnv: 'development' | 'test' | 'production' | 'spec'
 ): GeocodingProviderName {
+  // Coordenadas fixas só em dev/teste: em produção seria CEP -> ponto falso.
+  if (explicit === 'fixed' && nodeEnv === 'production') {
+    throw new Error('GEOCODING_PROVIDER=fixed não é permitido em produção')
+  }
   if (explicit) return explicit
   return nodeEnv === 'production' ? 'aws' : 'fixed'
 }
