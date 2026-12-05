@@ -3,6 +3,7 @@ import type { PublicCatalogItemDto } from '@/api/model'
 import { Button } from '@/components/ui/Button'
 import { Container, Section } from '@/components/ui/Container'
 import { Gallery } from '@/components/ui/Gallery'
+import { WantButton } from './WantButton'
 import { buildWhatsappUrl } from '../../app/_lib/whatsapp'
 import { formatPrice } from '../../app/_lib/price'
 import {
@@ -77,13 +78,15 @@ export function ProductView({
                 </p>
               </div>
             )}
-            <div className="flex flex-col gap-3 sm:flex-row">
+            <div className="flex flex-col gap-3">
+              <WantButton slug={item.slug} />
+              {/* Alternativa secundária: conversa direta com a administração. */}
               {whatsappUrl ? (
-                <Button href={whatsappUrl} size="lg">
-                  {t('buyWhatsapp')}
+                <Button href={whatsappUrl} variant="secondary">
+                  {t('talkDirect')}
                 </Button>
               ) : (
-                <Button href={instagramUrl} size="lg">
+                <Button href={instagramUrl} variant="secondary">
                   {t('buyInstagram')}
                 </Button>
               )}

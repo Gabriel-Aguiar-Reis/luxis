@@ -4,6 +4,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Cormorant_Garamond, Inter } from 'next/font/google'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
+import { SessionProvider } from '@/components/account/SessionProvider'
 import { Footer } from '@/components/layout/Footer'
 import { Header } from '@/components/layout/Header'
 import { brand } from '@/config/brand'
@@ -66,14 +67,16 @@ export default async function LocaleLayout({
           >
             {t('skipToContent')}
           </a>
-          <Header />
-          <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
-            {children}
-          </main>
-          <Footer
-            whatsappUrl={settings.whatsappUrl}
-            instagramUrl={settings.instagramUrl}
-          />
+          <SessionProvider>
+            <Header />
+            <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
+              {children}
+            </main>
+            <Footer
+              whatsappUrl={settings.whatsappUrl}
+              instagramUrl={settings.instagramUrl}
+            />
+          </SessionProvider>
         </NextIntlClientProvider>
       </body>
     </html>
