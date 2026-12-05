@@ -3,11 +3,11 @@ import createNextIntlPlugin from 'next-intl/plugin'
 
 // Hosts extras de imagem so para ambiente local (ex.: o seed usa placehold.co).
 // Em producao fica vazio: so o Cloudinary entra.
-// Em dev, placehold.co (usado pelo seed do backend) entra por padrao: sem isso o catalogo
-// quebra com "hostname not configured" ate alguem criar o .env.local.
+// Em dev, picsum.photos (fotos do seed do backend) e placehold.co entram por padrao: sem isso
+// o catalogo quebra com "hostname not configured" ate alguem criar o .env.local.
 const extraImageHosts = (
   process.env.IMAGE_EXTRA_HOSTS ??
-  (process.env.NODE_ENV !== 'production' ? 'placehold.co' : '')
+  (process.env.NODE_ENV !== 'production' ? 'picsum.photos,placehold.co' : '')
 )
   .split(',')
   .map((host) => host.trim())

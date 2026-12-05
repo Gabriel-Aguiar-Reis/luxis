@@ -45,7 +45,7 @@ describe('amostra de catálogo do seed (1.9)', () => {
       expect(i.images.length).toBeGreaterThanOrEqual(1)
       expect(i.images.length).toBeLessThanOrEqual(3)
       for (const img of i.images) {
-        expect(img.url).toMatch(/^https:\/\/placehold\.co\//)
+        expect(img.url).toMatch(/^https:\/\/picsum\.photos\/seed\//)
         expect(() => new ImageURL(img.url)).not.toThrow()
         expect(img.alt.length).toBeGreaterThan(0)
         expect(img.alt.length).toBeLessThanOrEqual(200)

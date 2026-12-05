@@ -14,7 +14,7 @@
  * do mesmo mecanismo do domínio (`generateUniqueSlug`/`Slug`).
  * `site_settings` não é tocado aqui (o `main.seed.ts` só garante a linha).
  *
- * As imagens são placeholders neutros e públicos (placehold.co): o backend
+ * As imagens são placeholders públicos e sem texto (fotos do picsum.photos): o backend
  * não serve os arquivos do site. As fotos reais da marca (H6) substituem.
  */
 import { DataSource } from 'typeorm'
@@ -51,9 +51,9 @@ export interface CatalogSampleItem {
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-/** Placeholder neutro e estável (PNG 800x800, cores da paleta, texto fixo). */
+/** Foto placeholder sem texto e estável (JPG 800x800 do picsum.photos; a mesma semente dá sempre a mesma foto). */
 export const placeholderUrl = (label: string): string =>
-  `https://placehold.co/800x800/cfe8e7/2b2118.png?text=${encodeURIComponent(label).replace(/%20/g, '+')}`
+  `https://picsum.photos/seed/${encodeURIComponent(label).replace(/%20/g, '-')}/800/800.jpg`
 
 const gallery = (name: string, count: number) =>
   Array.from({ length: count }, (_, i) => ({
