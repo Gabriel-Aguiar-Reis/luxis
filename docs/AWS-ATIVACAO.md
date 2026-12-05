@@ -200,11 +200,11 @@ Registre no `STATE.md` (data, plano, créditos restantes).
 
 ### 5.1 Custo esperado e portão de US$ 90
 
-Estimativa de memória da spec (seção 4.2, `docs/superpowers/specs/2026-12-04-institucional-catalogo-aws-design.md`): **≈ US$ 65–85 por mês (R$ 360–490)**, assim composta: ALB 25–30, Fargate 0,5 vCPU/1 GB com IPv4 público 16–20, RDS `db.t4g.micro` com 20 GB 14–16, Amplify (2 apps) 5–10, CloudWatch/Route 53/KMS/S3/SES/ECR 5–8.
+Validação da tarefa 0.13 (spec, seção 4.2; cálculo por preços de tabela, `infracost` sem chave): **com `frontend_hosting = "ecs"` (o padrão) ≈ US$ 88–92 por mês, na borda do teto de US$ 90; com `"amplify"` ≈ US$ 72–80.** Composição: ALB ≈ 29, backend Fargate 0,5 vCPU/1 GB com IPv4 ≈ 18, 2 front-ends Fargate 0,25 vCPU/0,5 GB ≈ 22 (só no modo ecs) ou Amplify 5–10, RDS `db.t4g.micro` com 20 GB ≈ 14, CloudWatch/Route 53/KMS/S3/SES/ECR 5–8.
 
 **Portão de custo da spec:** se o `infracost` passar de **US$ 90 por mês**, não ative o `standard` como está; a spec prevê a variante enxuta (uma instância EC2 `t4g.small` com Docker e Caddy, mais RDS, sem ALB, ≈ US$ 40–55, um único ponto de falha) e o registro da troca no `STATE.md`.
 
-Atenção ao modo de front-end: a tabela da spec conta o Amplify. Com `frontend_hosting = "ecs"` (o padrão, ver passo 8) o `infra/README.md` estima **US$ 15–25 por mês a mais** (um serviço Fargate por app). Rode o `infracost` com a combinação real de variáveis e compare com o teto de US$ 90:
+Atenção ao modo de front-end: a diferença entre `ecs` (padrão, ver passo 8) e `amplify` já está na estimativa acima (≈ US$ 15–25 por mês a mais no `ecs`). Rode o `infracost` com a combinação real de variáveis e compare com o teto de US$ 90:
 
 ```sh
 infracost auth login     # uma vez; se faltar chave, use a calculadora da AWS e registre no STATE.md
@@ -409,7 +409,7 @@ Trocar `deployment_profile` de volta a `free` faz o Terraform tentar **destruir*
 | 3.3 | Zona e delegação | `dig +short NS <dominio>` mostra os 4 name servers do Terraform | custo pequeno da zona | `terraform destroy -target` da zona **só com ordem do Gabriel** (passo 9) |
 | 3.4 | DKIM e SES de produção | `DkimAttributes.Status` = `SUCCESS`; `ProductionAccessEnabled` verdadeiro | sem custo | pedido não se retira |
 | 4 | Upgrade do plano | `get-account-plan-state` mostra plano pago | **custo por uso sem teto, irreversível** | não há retorno ao gratuito; apagar recursos |
-| 5 | Perfil `standard` | `terraform output deployment_profile` = `standard`; cluster ACTIVE; RDS `available`; SNS confirmado | **custo por hora (spec 4.2: ≈ US$ 65–85/mês; portão US$ 90)** | passo 9 (não é um `apply` simples) |
+| 5 | Perfil `standard` | `terraform output deployment_profile` = `standard`; cluster ACTIVE; RDS `available`; SNS confirmado | **custo por hora (spec 4.2 (0.13): ≈ US$ 88–92/mês com ecs, ≈ US$ 72–80 com amplify; portão US$ 90)** | passo 9 (não é um `apply` simples) |
 | 6 | Migração, serviço e `/health` | migração com código de saída 0; `/health` 200 | custo do 5 | rollback: `docs/OPERATIONS.md` (Rollback) |
 | 7 | CI | job verde; `deployments` com tag igual ao SHA | sem custo extra | `DEPLOY_ENABLED=false` |
 | 8 | Front-ends | `app.<dominio>` responde; serviços listados | **US$ 15–25/mês a mais no modo `ecs`** | `site_enabled = false` ou `frontend_hosting` de volta e `apply` (destrói só os serviços de front-end, sem `prevent_destroy`) |
@@ -421,7 +421,7 @@ Trocar `deployment_profile` de volta a `free` faz o Terraform tentar **destruir*
 
 - O texto original da seção 6.1 do plano cita `CPF_VAULT=local`/`kms`: **a variável não existe** no backend nem no Terraform (ver 5.4).
 - `infra/scripts/free-guard.sh` não permite `aws_budgets_*`: o passo 2 reprova na guarda mesmo sendo o esperado.
-- `docs/OPERATIONS.md` (tabela de variáveis injetadas e seção E-mail) ainda diz que `EMAIL_PROVIDER` e `EMAIL_FROM` não são injetados; o `infra/modules/backend/main.tf` já os injeta (`ses`/`log` conforme `domain_name`).
+- (Resolvida) `docs/OPERATIONS.md` dizia que `EMAIL_PROVIDER` e `EMAIL_FROM` não eram injetados; o `infra/modules/backend/main.tf` os injeta (`ses`/`log` conforme `domain_name`) e o OPERATIONS foi corrigido.
 - O módulo `auth` não usa o SES (`ses_from_identity_arn = ""`): Cognito segue no remetente padrão.
 - Não há `frontend/Dockerfile` nem `site/Dockerfile` e nenhum workflow de deploy de front-end.
 - `image_tag` fixo no Terraform pode reverter o serviço depois do CI (passo 7).

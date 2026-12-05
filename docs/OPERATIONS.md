@@ -123,7 +123,7 @@ Nomes reais usados nos comandos:
 | KMS | `alias/luxis-cpf` |
 | SNS | `luxis-alerts` |
 
-Variaveis que a task definition injeta no backend (`infra/modules/backend/main.tf`): `NODE_ENV`, `PORT`, `CORS_ORIGINS`, `AWS_REGION`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `SES_CONFIGURATION_SET`, `COGNITO_USER_POOL_ID`, `COGNITO_ISSUER`, `COGNITO_BACKEND_CLIENT_ID`, `CPF_KMS_KEY_ID` (texto) e, como segredos, `DB_PASSWORD` (Secrets Manager, gerenciado pelo RDS), `JWT_SECRET`, `CPF_HASH_KEY`, `CPF_VAULT_KEY`, `COGNITO_BACKEND_CLIENT_SECRET` (SSM). `EMAIL_PROVIDER` e `EMAIL_FROM` **nao** sao injetados pela infra hoje: sem eles o backend nao envia e-mail (ver secao E-mail).
+Variaveis que a task definition injeta no backend (`infra/modules/backend/main.tf`): `NODE_ENV`, `PORT`, `CORS_ORIGINS`, `AWS_REGION`, `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `SES_CONFIGURATION_SET`, `COGNITO_USER_POOL_ID`, `COGNITO_ISSUER`, `COGNITO_BACKEND_CLIENT_ID`, `CPF_KMS_KEY_ID` (texto) e, como segredos, `DB_PASSWORD` (Secrets Manager, gerenciado pelo RDS), `JWT_SECRET`, `CPF_HASH_KEY`, `CPF_VAULT_KEY`, `COGNITO_BACKEND_CLIENT_SECRET` (SSM). `EMAIL_PROVIDER` e `EMAIL_FROM` tambem sao injetados: `ses` e `nao-responda@<dominio>` quando ha `domain_name`; sem dominio, `log` (nada sai por e-mail) e um remetente invalido de proposito (ver secao E-mail).
 
 ### Conexao com o banco (SSL)
 
