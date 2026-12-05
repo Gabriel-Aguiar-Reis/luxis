@@ -31,7 +31,9 @@
     "catalog": "Catálogo",
     "about": "Sobre",
     "reseller": "Seja revendedora",
-    "contact": "Contato"
+    "contact": "Contato",
+    "login": "Entrar",
+    "account": "Minha conta"
   },
   "Header": {
     "homeLabel": "Ir para o início",
@@ -144,11 +146,207 @@
     "backToCatalog": "Voltar ao catálogo",
     "category": "Categoria",
     "available": "Disponível",
-    "buyWhatsapp": "Comprar pelo WhatsApp",
+    "talkDirect": "Falar direto com a loja",
     "buyInstagram": "Pedir pelo Instagram",
+    "want": {
+      "cta": "Quero esta peça",
+      "loading": "Enviando seu pedido...",
+      "sent": "Pedido enviado: código {code}",
+      "openWhatsapp": "Abrir o WhatsApp",
+      "openHint": "Toque para continuar a conversa. Guarde o código do pedido.",
+      "errors": {
+        "network": "Sem conexão com o servidor. Verifique a internet e tente de novo.",
+        "notFound": "Esta peça não está mais disponível.",
+        "rate": "Muitas tentativas. Aguarde um pouco e tente de novo.",
+        "generic": "Não foi possível enviar o pedido agora. Tente de novo em instantes."
+      }
+    },
     "descriptionTitle": "Sobre a peça",
     "errorTitle": "Não conseguimos carregar esta peça agora",
     "errorText": "Tente novamente em alguns instantes ou volte ao catálogo.",
     "noImage": "Sem foto"
+  },
+  "Account": {
+    "pages": {
+      "create": {
+        "metaTitle": "Criar conta",
+        "title": "Criar conta",
+        "lead": "Com a conta você pede peças pelo catálogo e acompanha seus pedidos."
+      },
+      "login": {
+        "metaTitle": "Entrar",
+        "title": "Entrar",
+        "lead": "Use o e-mail e a senha da sua conta."
+      },
+      "recover": {
+        "metaTitle": "Recuperar senha",
+        "title": "Recuperar senha",
+        "lead": "Enviamos um código por e-mail para você criar uma nova senha."
+      },
+      "area": {
+        "metaTitle": "Minha conta",
+        "title": "Minha conta",
+        "lead": "Seus dados, seus consentimentos e suas opções de privacidade."
+      }
+    },
+    "fields": {
+      "showPassword": "Mostrar",
+      "hidePassword": "Ocultar"
+    },
+    "policy": {
+      "title": "A senha precisa ter:",
+      "length": "de 10 a 128 caracteres",
+      "lower": "uma letra minúscula",
+      "upper": "uma letra maiúscula",
+      "number": "um número",
+      "met": " (atendido)",
+      "pending": " (falta)"
+    },
+    "signUp": {
+      "progressLabel": "Etapas do cadastro",
+      "progressStep": "Etapa {number}",
+      "steps": {
+        "credentials": "Acesso",
+        "code": "Código",
+        "profile": "Seus dados"
+      },
+      "titles": {
+        "credentials": "E-mail e senha",
+        "code": "Confirme seu e-mail",
+        "profile": "Complete seu cadastro"
+      },
+      "email": "E-mail",
+      "password": "Senha",
+      "continue": "Continuar",
+      "sending": "Enviando...",
+      "haveAccount": "Já tem conta?",
+      "login": "Entrar",
+      "codeSent": "Enviamos um código para o e-mail informado, se ele puder ser cadastrado.",
+      "codeResent": "Se o e-mail puder receber, enviamos um novo código.",
+      "code": "Código de 6 dígitos",
+      "codeHint": "Confira também a caixa de spam.",
+      "confirm": "Confirmar",
+      "confirming": "Confirmando...",
+      "resend": "Reenviar código",
+      "resendWait": "Reenviar em {seconds} s",
+      "changeEmail": "Corrigir o e-mail",
+      "errors": {
+        "email": "Informe um e-mail válido.",
+        "password": "A senha precisa ter de 10 a 128 caracteres, com letra minúscula, letra maiúscula e número.",
+        "codeFormat": "O código tem 6 números.",
+        "code": "Código inválido ou expirado. Confira o código ou peça um novo.",
+        "rate": "Muitas tentativas. Aguarde um pouco e tente de novo.",
+        "network": "Sem conexão com o servidor. Verifique a internet e tente de novo.",
+        "generic": "Não foi possível continuar agora. Tente de novo em instantes."
+      }
+    },
+    "profile": {
+      "name": "Nome completo",
+      "phone": "Telefone com DDD",
+      "phoneHint": "Usado só para o atendimento do seu pedido.",
+      "cep": "CEP",
+      "cepHint": "Para indicar a revendedora mais perto de você.",
+      "cpf": "CPF",
+      "cpfHint": "Guardado com proteção. Só aparece mascarado na sua conta.",
+      "consentTitle": "Termos e consentimentos",
+      "submit": "Concluir cadastro",
+      "saving": "Salvando...",
+      "errors": {
+        "name": "Informe o seu nome.",
+        "phone": "Informe o telefone com DDD, como (11) 98765-4321.",
+        "cep": "O CEP tem 8 números.",
+        "cpf": "Confira o CPF: os números não formam um CPF válido.",
+        "conflict": "Não foi possível concluir o cadastro. Verifique os dados ou fale com o suporte.",
+        "invalid": "Confira os dados informados e tente de novo.",
+        "rate": "Muitas tentativas. Aguarde um pouco e tente de novo.",
+        "network": "Sem conexão com o servidor. Verifique a internet e tente de novo.",
+        "generic": "Não foi possível salvar agora. Tente de novo em instantes."
+      }
+    },
+    "login": {
+      "email": "E-mail",
+      "password": "Senha",
+      "submit": "Entrar",
+      "submitting": "Entrando...",
+      "forgot": "Esqueci a senha",
+      "noAccount": "Ainda não tem conta?",
+      "create": "Criar conta",
+      "errors": {
+        "required": "Informe o e-mail e a senha.",
+        "invalid": "E-mail ou senha incorretos.",
+        "rate": "Muitas tentativas. Aguarde um pouco e tente de novo.",
+        "network": "Sem conexão com o servidor. Verifique a internet e tente de novo."
+      }
+    },
+    "recover": {
+      "email": "E-mail da conta",
+      "sendCode": "Enviar código",
+      "sending": "Enviando...",
+      "back": "Voltar para entrar",
+      "codeSent": "Enviamos um código para o e-mail informado, se ele tiver uma conta.",
+      "code": "Código de 6 dígitos",
+      "codeHint": "Confira também a caixa de spam.",
+      "newPassword": "Nova senha",
+      "save": "Salvar nova senha",
+      "saving": "Salvando...",
+      "changeEmail": "Usar outro e-mail",
+      "done": "Senha alterada. Entre com a nova senha.",
+      "toLogin": "Ir para entrar",
+      "errors": {
+        "email": "Informe um e-mail válido.",
+        "codeFormat": "O código tem 6 números.",
+        "password": "A senha precisa ter de 10 a 128 caracteres, com letra minúscula, letra maiúscula e número.",
+        "code": "Código inválido ou expirado. Confira o código ou peça um novo.",
+        "rate": "Muitas tentativas. Aguarde um pouco e tente de novo.",
+        "network": "Sem conexão com o servidor. Verifique a internet e tente de novo.",
+        "generic": "Não foi possível continuar agora. Tente de novo em instantes."
+      }
+    },
+    "area": {
+      "loading": "Carregando sua conta...",
+      "loadError": "Não conseguimos carregar sua conta agora. Tente de novo em instantes.",
+      "dataTitle": "Seus dados",
+      "email": "E-mail",
+      "name": "Nome",
+      "phone": "Telefone",
+      "cep": "CEP",
+      "cpf": "CPF",
+      "cpfLocked": "O CPF não pode ser alterado aqui. Para mudar, fale com o suporte.",
+      "edit": "Editar dados",
+      "save": "Salvar",
+      "saving": "Salvando...",
+      "cancel": "Cancelar",
+      "saved": "Dados atualizados.",
+      "consentTitle": "Consentimentos",
+      "termsAccepted": "Você aceitou os termos de uso e a política de privacidade.",
+      "termsAcceptedAt": "Você aceitou os termos de uso e a política de privacidade em {date}.",
+      "marketingOn": "Você recebe novidades e ofertas por e-mail.",
+      "marketingOff": "Você não recebe novidades e ofertas por e-mail.",
+      "marketingRevoke": "Parar de receber novidades",
+      "marketingGrant": "Quero receber novidades",
+      "marketingRevoked": "Pronto, você não receberá mais novidades.",
+      "marketingGranted": "Pronto, você passará a receber novidades.",
+      "exportTitle": "Exportar meus dados",
+      "exportText": "Baixe um arquivo com os dados que guardamos sobre você.",
+      "export": "Exportar meus dados",
+      "exporting": "Preparando...",
+      "exportDone": "Arquivo baixado.",
+      "exportError": "Não foi possível exportar agora. Tente de novo em instantes.",
+      "deleteTitle": "Excluir minha conta",
+      "deleteText": "A exclusão apaga o acesso e os seus dados pessoais. Não dá para desfazer.",
+      "deleteStart": "Excluir minha conta",
+      "deleteLabel": "Para confirmar, digite {word}",
+      "deleteConfirm": "Excluir definitivamente",
+      "deleting": "Excluindo...",
+      "deleteError": "Não foi possível excluir agora. Tente de novo em instantes.",
+      "logout": "Sair da conta",
+      "errors": {
+        "name": "Informe o seu nome.",
+        "phone": "Informe o telefone com DDD, como (11) 98765-4321.",
+        "cep": "O CEP tem 8 números.",
+        "rate": "Muitas tentativas. Aguarde um pouco e tente de novo.",
+        "save": "Não foi possível salvar agora. Tente de novo em instantes."
+      }
+    }
   }
 }

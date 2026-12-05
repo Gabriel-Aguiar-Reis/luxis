@@ -8,6 +8,7 @@ import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react'
 import { brand } from '@/config/brand'
 import { cn } from '../ui/cn'
 import { Container } from '../ui/Container'
+import { AccountNavLink } from './AccountNavLink'
 import { navItems } from './navItems'
 
 const FOCUSABLE = 'a[href], button:not([disabled])'
@@ -112,6 +113,9 @@ export function Header() {
                 </Link>
               </li>
             ))}
+            <li>
+              <AccountNavLink className={linkClasses(false)} />
+            </li>
           </ul>
         </nav>
 
@@ -176,6 +180,11 @@ export function Header() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <AccountNavLink
+                  className={cn(linkClasses(false), 'w-full text-lg')}
+                />
+              </li>
             </ul>
           </nav>
         </div>

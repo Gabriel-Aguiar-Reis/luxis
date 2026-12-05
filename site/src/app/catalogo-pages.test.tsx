@@ -30,7 +30,9 @@ const notFoundError = new Error('NEXT_NOT_FOUND')
 vi.mock('next/navigation', () => ({
   notFound: () => {
     throw notFoundError
-  }
+  },
+  // O CTA "Quero esta peça" (client) usa o roteador.
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() })
 }))
 
 const UUID = '3f2b8c1e-4a5d-4e6f-8a9b-0c1d2e3f4a5b'
@@ -179,7 +181,9 @@ describe('/catalogo/[slug]', () => {
     expect(screen.getByText('Banhado a ouro 18k.')).toBeTruthy()
     expect(screen.getByText('Disponível')).toBeTruthy()
 
-    const buy = screen.getByRole('link', { name: 'Comprar pelo WhatsApp' })
+    // CTA principal: pedido pela conta; WhatsApp direto vira alternativa.
+    expect(screen.getByRole('button', { name: 'Quero esta peça' })).toBeTruthy()
+    const buy = screen.getByRole('link', { name: 'Falar direto com a loja' })
     const href = buy.getAttribute('href') ?? ''
     expect(href.startsWith('https://wa.me/5511999998888?text=')).toBe(true)
     const text = decodeURIComponent(href.split('?text=')[1])
@@ -202,7 +206,7 @@ describe('/catalogo/[slug]', () => {
     )
     renderIntl(await ProductPage(props('colar-estrela')))
     expect(
-      screen.queryByRole('link', { name: 'Comprar pelo WhatsApp' })
+      screen.queryByRole('link', { name: 'Falar direto com a loja' })
     ).toBeNull()
     expect(
       screen.getByRole('link', { name: 'Pedir pelo Instagram' })
