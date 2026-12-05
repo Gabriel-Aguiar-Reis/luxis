@@ -168,7 +168,12 @@ data "aws_iam_policy_document" "github_actions" {
       "ecr:PutImage",
       "ecr:UploadLayerPart",
     ]
-    resources = ["arn:aws:ecr:${var.aws_region}:${data.aws_caller_identity.current.account_id}:repository/luxis-backend"]
+    # Backend e front-ends (perfil standard, modo ecs): os repositórios dos front-ends só existem depois
+    # desse apply, mas a permissão por nome já vale quando forem criados.
+    resources = [
+      for repo in ["luxis-backend", "luxis-admin", "luxis-site"] :
+      "arn:aws:ecr:${var.aws_region}:${data.aws_caller_identity.current.account_id}:repository/${repo}"
+    ]
   }
 
   # As ações de ECS não aceitam restrição por recurso de forma útil antes de existirem os serviços.

@@ -398,7 +398,7 @@ Decisão (R1): o repositório exige Node >= 26.8.2; o build do Amplify é docume
     --build-arg NEXT_PUBLIC_SITE_URL=https://$D --push .
   ```
 
-  Os repositórios `luxis-admin` e `luxis-site` só existem **depois** do `apply` (módulo `frontends`); como os serviços sobem na mesma `apply`, o primeiro `apply` deixa os serviços de front-end tentando puxar uma imagem inexistente até o push (o circuit breaker marca falha e o ECS repete). Alternativa: `apply -target=module.frontends[0].aws_ecr_repository.this` primeiro, empurrar as imagens e então o `apply` completo. As imagens foram construídas e executadas localmente (porta 3000, `healthy`, usuário não-root); **o deploy no ECS nunca foi verificado**. **Pendente:** nenhum workflow publica imagens de front-end (só o `deploy-backend.yml`).
+  Os repositórios `luxis-admin` e `luxis-site` só existem **depois** do `apply` (módulo `frontends`); como os serviços sobem na mesma `apply`, o primeiro `apply` deixa os serviços de front-end tentando puxar uma imagem inexistente até o push (o circuit breaker marca falha e o ECS repete). Alternativa: `apply -target=module.frontends[0].aws_ecr_repository.this` primeiro, empurrar as imagens e então o `apply` completo. As imagens foram construídas e executadas localmente (porta 3000, `healthy`, usuário não-root); **o deploy no ECS nunca foi verificado**. As imagens seguintes (tag = SHA) são publicadas pelo workflow `deploy-frontends.yml` (passo 7.1).
 - **`SITE_PROXY_SECRET`:** o Terraform cria `/luxis/prod/site-proxy-secret` (SSM SecureString, 48 caracteres aleatórios gerados pelo provedor `random`; o valor fica só no estado remoto cifrado e no SSM, nunca em arquivo) e o injeta como segredo no backend e no **site** (o painel não recebe). Sem ele o IP real da cliente não chega ao backend. **Rotação:** troque o valor no SSM e force novo deploy do backend e do site (o Terraform ignora mudanças no valor).
 - **`TRUST_PROXY_HOPS`:** backend (`backend_trust_proxy_hops`, padrão 1 = ALB) e site (`site_trust_proxy_hops`, padrão 1 = ALB). **Com CDN na frente do site, o do site passa a 2** (cada CDN soma um salto); o do backend só muda se houver CDN na frente da API. Nunca `true`.
 - **`CORS_ORIGINS`:** `https://app.<dominio>` e, com `site_enabled`, `https://<dominio>` e `https://www.<dominio>`, mais `extra_cors_origins`. Sem domínio vai uma origem `.invalid` (o backend em produção recusa subir com a lista vazia ou com `*`).
@@ -452,6 +452,37 @@ Trocar `deployment_profile` de volta a `free` faz o Terraform tentar **destruir*
 | 8 | Front-ends | `app.<dominio>` responde; serviços listados | **US$ 15–25/mês a mais no modo `ecs`** | `site_enabled = false` ou `frontend_hosting` de volta e `apply` (destrói só os serviços de front-end, sem `prevent_destroy`) |
 | 9 | Voltar ao `free` | perfil `free`; sem cluster, RDS ou ALB | exclui RDS e KMS (**irreversível**) | restaurar do snapshot (`docs/OPERATIONS.md`, Restaurar o banco) |
 
+### 7.1 CI dos front-ends (`DEPLOY_FRONTENDS_ENABLED`)
+
+O workflow `.github/workflows/deploy-frontends.yml` constrói e publica `luxis-admin` (`frontend/Dockerfile`) e `luxis-site` (`site/Dockerfile`) no ECR (linux/arm64, tag = SHA do commit, tags IMMUTABLE, cache de build no GitHub Actions), registra uma revisão nova da task definition com a imagem e atualiza o serviço ECS (`luxis-admin`, `luxis-site`; a família tem o mesmo nome do serviço), esperando `services-stable`. Uma matriz roda um job por app; o segundo deploy espera o primeiro (`concurrency`). Gatilhos: push na `main` em `frontend/**`, `site/**`, `package*.json`, `.npmrc` e no próprio workflow, mais `workflow_dispatch`. Como o do backend, **nasce desativado**: o job exige `vars.DEPLOY_FRONTENDS_ENABLED == 'true'`, então não falha em push enquanto só o perfil `free` existe. Usa o mesmo papel OIDC (só a `main`) e não usa `environment`.
+
+**Pré-requisito no bootstrap (código pronto, falta aplicar):** o bloco de push no ECR da política do papel `luxis-github-actions` (`infra/bootstrap/main.tf`) agora lista `luxis-backend`, `luxis-admin` e `luxis-site`. Como o bootstrap já está aplicado com a versão antiga, rode `terraform plan` e `apply` nele (muda só essa política IAM, sem custo) antes de ligar `DEPLOY_FRONTENDS_ENABLED`; sem isso o push falha com `AccessDenied`. As ações de ECS já valem para `*`.
+
+Variáveis de repositório (nenhum segredo; as `NEXT_PUBLIC_*` são públicas por natureza e entram por `--build-arg`):
+
+| Variável | Obrigatória | Valor |
+| --- | --- | --- |
+| `DEPLOY_FRONTENDS_ENABLED` | sim | `true` liga |
+| `AWS_DEPLOY_ROLE_ARN`, `AWS_REGION` | sim | as mesmas do passo 7 |
+| `NEXT_PUBLIC_API_URL` | sim | `https://api.<dominio>` (build-arg do painel; igual a `backend_url` do Terraform) |
+| `NEXT_PUBLIC_SITE_URL` | sim | `https://<dominio>` (build-arg do painel e do site) |
+| `DEPLOY_SITE_ENABLED` | não (padrão `true`) | `false` se `site_enabled = false` no Terraform: publica só o painel |
+| `ECS_CLUSTER` | não | padrão `luxis-cluster` |
+| `ECR_REPOSITORY_ADMIN`, `ECR_REPOSITORY_SITE` | não | padrões `luxis-admin`, `luxis-site` |
+| `ECS_SERVICE_ADMIN`, `ECS_SERVICE_SITE` | não | padrões `luxis-admin`, `luxis-site` |
+
+Ativar (só depois do `apply` do standard com `frontend_hosting = "ecs"` e das imagens `bootstrap` do passo 8, e do ajuste do bootstrap acima):
+
+```sh
+gh variable set NEXT_PUBLIC_API_URL --body "https://api.$D" --repo Gabriel-Aguiar-Reis/luxis
+gh variable set NEXT_PUBLIC_SITE_URL --body "https://$D" --repo Gabriel-Aguiar-Reis/luxis
+gh variable set DEPLOY_FRONTENDS_ENABLED --body "true" --repo Gabriel-Aguiar-Reis/luxis
+gh workflow run deploy-frontends.yml --repo Gabriel-Aguiar-Reis/luxis --ref main
+gh run watch --repo Gabriel-Aguiar-Reis/luxis
+```
+
+**Verificar:** os dois jobs verdes; `aws ecs describe-services --cluster luxis-cluster --services luxis-admin luxis-site --query 'services[].deployments'` mostra uma só implantação `PRIMARY` por serviço; `https://app.<dominio>` e `https://<dominio>` respondem. Reexecutar o mesmo commit não reconstrói a imagem (a tag do SHA já existe), só registra a revisão e atualiza o serviço. **Mesma armadilha de deriva do passo 7:** antes de um `terraform apply` depois do CI ligado, passe `-var image_tag=<SHA em produção>` (a variável vale para os três serviços; se backend e front-ends estiverem em SHAs diferentes, ajuste a imagem na leitura do plano). Alterar `NEXT_PUBLIC_*` exige novo build (disparar o workflow), não basta mudar a task definition.
+
 **Depois de 24 horas do passo 5** (o custo aparece no Billing com cerca de um dia de atraso): conferir o Billing e o Cost Explorer por serviço (`aws ce get-cost-and-usage --time-period Start=AAAA-MM-01,End=AAAA-MM-DD --granularity MONTHLY --metrics UnblendedCost --group-by Type=DIMENSION,Key=SERVICE`), confirmar que os alarmes chegam por e-mail e fazer a fumaça: `/health`, login do admin, cadastro de cliente, lead.
 
 ## Divergências e limites conhecidos (conferidos em 2026-12-05)
@@ -460,5 +491,5 @@ Trocar `deployment_profile` de volta a `free` faz o Terraform tentar **destruir*
 - `infra/scripts/free-guard.sh` não permite `aws_budgets_*`: o passo 2 reprova na guarda mesmo sendo o esperado.
 - (Resolvida) `docs/OPERATIONS.md` dizia que `EMAIL_PROVIDER` e `EMAIL_FROM` não eram injetados; o `infra/modules/backend/main.tf` os injeta (`ses`/`log` conforme `domain_name`) e o OPERATIONS foi corrigido.
 - O módulo `auth` não usa o SES (`ses_from_identity_arn = ""`): Cognito segue no remetente padrão.
-- Não há `frontend/Dockerfile` nem `site/Dockerfile` e nenhum workflow de deploy de front-end.
+- O `deploy-frontends.yml` nunca rodou (validado só por parsing de YAML; `actionlint` não estava instalado). O papel OIDC do bootstrap só tem permissão de push no ECR `luxis-backend`: veja o passo 7.1.
 - `image_tag` fixo no Terraform pode reverter o serviço depois do CI (passo 7).

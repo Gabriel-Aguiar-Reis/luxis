@@ -58,6 +58,7 @@ Teste dos perfis (sem AWS): `terraform -chdir=infra/envs/prod init -backend=fals
 - **Dockerfiles dos front-ends:** `frontend/Dockerfile` (painel) e `site/Dockerfile` (site): multi-stage, Next standalone (o `output: 'standalone'`
   é inserido por `sed` só no build da imagem, sem mexer no `next.config.ts`), usuário `node`, porta 3000, `HEALTHCHECK`. `NEXT_PUBLIC_*` entram por
   `--build-arg` (ver `docs/AWS-ATIVACAO.md`, passo 8). Construídos e executados localmente; deploy no ECS nunca verificado.
+  O CI é `.github/workflows/deploy-frontends.yml` (nasce desativado: `DEPLOY_FRONTENDS_ENABLED`; ver `docs/AWS-ATIVACAO.md`, passo 7.1).
 - **Sem HTTPS sem domínio:** sem `domain_name` não há certificado ACM; o ALB só tem o listener HTTP 80 (provisório).
 - **Migração:** tarefa avulsa `luxis-migrate` (`aws ecs run-task`), nunca no boot do contêiner.
 - **Banco no backend:** em produção o backend lê `DATABASE_URL`. A task definition passa `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` e
