@@ -63,6 +63,43 @@ export class CustomerPortfolioService implements ICustomerPortfolioService {
     await this.customerPortfolioRepository.save(portfolio)
   }
 
+  async addCustomerOnSale(resellerId: UUID, customerId: UUID): Promise<void> {
+    await this.ensureInPortfolio(resellerId, customerId, 'venda')
+  }
+
+  async addCustomerOnLeadHandled(
+    resellerId: UUID,
+    customerId: UUID
+  ): Promise<void> {
+    await this.ensureInPortfolio(resellerId, customerId, 'lead atendido')
+  }
+
+  async countPortfoliosWithCustomer(customerId: UUID): Promise<number> {
+    return this.customerPortfolioRepository.countByCustomerId(customerId)
+  }
+
+  /**
+   * Entrada automática na carteira (venda, lead atendido): cria a carteira se a
+   * revendedora ainda não tem e só grava quando a cliente ainda não está nela.
+   */
+  private async ensureInPortfolio(
+    resellerId: UUID,
+    customerId: UUID,
+    origem: string
+  ): Promise<void> {
+    const existing =
+      await this.customerPortfolioRepository.findByResellerId(resellerId)
+    if (existing?.hasCustomer(customerId)) return
+    const portfolio =
+      existing ?? new CustomerPortfolio(crypto.randomUUID(), resellerId)
+    portfolio.addCustomer(customerId)
+    await this.customerPortfolioRepository.save(portfolio)
+    this.logger.log(
+      `Cliente ${customerId} entrou na carteira de ${resellerId} (${origem})`,
+      'CustomerPortfolioService'
+    )
+  }
+
   async getPortfolio(
     resellerId: UUID,
     user: UserPayload
