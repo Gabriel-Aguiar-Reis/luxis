@@ -37,16 +37,23 @@ export class GlobalExceptionFilter implements ExceptionFilter {
           : exceptionResponse['message'] || exception.message
       error = exception.name
     } else if (exception instanceof Error) {
-      message = exception.message
-      error = exception.name
+      // Erro não-HTTP (banco, SDK, bug): em produção a mensagem real não sai
+      // na resposta (pode citar tabela, coluna, valor); ela vai só para o log.
+      if (!this.appConfigService.isProduction()) {
+        message = exception.message
+        error = exception.name
+      }
     }
+
+    // Só o caminho: a query string pode carregar dado pessoal (CEP, e-mail).
+    const path = String(request?.url ?? '').split('?')[0]
 
     const responseBody = {
       statusCode: status,
       message,
       error,
       timestamp: new Date().toISOString(),
-      path: request?.url
+      path
     }
 
     if (!this.appConfigService.isProduction()) {
@@ -54,7 +61,12 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         exception instanceof Error ? exception.stack : undefined
     }
 
-    const logMessage = `Error: ${message} - Path: ${request?.url} - Status: ${status}`
+    // O log leva a mensagem real mesmo quando a resposta a esconde.
+    const logged =
+      exception instanceof Error && !(exception instanceof HttpException)
+        ? exception.message
+        : message
+    const logMessage = `Error: ${logged} - Path: ${path} - Status: ${status}`
     if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
       this.logger.error(
         logMessage,

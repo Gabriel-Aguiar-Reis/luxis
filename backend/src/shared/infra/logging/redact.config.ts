@@ -12,7 +12,15 @@ const SENSITIVE_KEYS = [
   'token',
   'accessToken',
   'refreshToken',
-  'idToken'
+  'idToken',
+  // dado pessoal de cliente/revendedora (corpo, retorno e objetos logados)
+  'cep',
+  'name',
+  'surname',
+  'address',
+  'residence',
+  'lat',
+  'lng'
 ]
 
 // Caminho Pino para `key` sob `prefix` (chave com hífen exige colchetes).
