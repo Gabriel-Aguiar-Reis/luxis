@@ -21,6 +21,7 @@ interface FakeUser {
   email: string
   password: string
   confirmed: boolean
+  createdAt: Date
 }
 
 const b64u = (input: Buffer | string) =>
@@ -44,7 +45,8 @@ export class FakeCognitoAdapter implements CognitoPort {
       sub: `fake-sub-${this.counter}`,
       email,
       password,
-      confirmed: false
+      confirmed: false,
+      createdAt: new Date()
     }
     this.users.set(key, user)
     return { userSub: user.sub, confirmed: false }
@@ -130,6 +132,23 @@ export class FakeCognitoAdapter implements CognitoPort {
   async adminGetUserByEmail(email: string): Promise<CognitoUser | null> {
     const user = this.users.get(email.toLowerCase())
     return user ? this.toUser(user) : null
+  }
+
+  async listUnconfirmedUsersOlderThan(
+    days: number,
+    limit = 100
+  ): Promise<CognitoUser[]> {
+    const cutoff = Date.now() - days * 86_400_000
+    return [...this.users.values()]
+      .filter((u) => !u.confirmed && u.createdAt.getTime() < cutoff)
+      .slice(0, limit)
+      .map((u) => this.toUser(u))
+  }
+
+  /** Só para testes: envelhece a conta em `days` dias. */
+  backdate(email: string, days: number): void {
+    const user = this.users.get(email.toLowerCase())
+    if (user) user.createdAt = new Date(Date.now() - days * 86_400_000)
   }
 
   async verifyAccessToken(jwt: string): Promise<VerifiedAccessToken> {
@@ -222,6 +241,11 @@ export class FakeCognitoAdapter implements CognitoPort {
   }
 
   private toUser(user: FakeUser): CognitoUser {
-    return { sub: user.sub, email: user.email, confirmed: user.confirmed }
+    return {
+      sub: user.sub,
+      email: user.email,
+      confirmed: user.confirmed,
+      createdAt: user.createdAt
+    }
   }
 }

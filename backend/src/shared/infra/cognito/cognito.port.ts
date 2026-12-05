@@ -12,6 +12,8 @@ export interface CognitoUser {
   sub: string
   email?: string
   confirmed: boolean
+  /** Data de criação da conta (preenchida nas listagens). */
+  createdAt?: Date
 }
 
 export interface VerifiedAccessToken {
@@ -47,6 +49,14 @@ export interface CognitoPort {
   adminDeleteUser(sub: string): Promise<void>
   adminGetUserBySub(sub: string): Promise<CognitoUser | null>
   adminGetUserByEmail(email: string): Promise<CognitoUser | null>
+  /**
+   * Contas NÃO confirmadas criadas há mais de `days` dias (rotina de retenção).
+   * `limit` (padrão 100) limita o lote.
+   */
+  listUnconfirmedUsersOlderThan(
+    days: number,
+    limit?: number
+  ): Promise<CognitoUser[]>
   /** Valida o access token (assinatura, issuer, token_use, client_id, exp). */
   verifyAccessToken(jwt: string): Promise<VerifiedAccessToken>
 }
