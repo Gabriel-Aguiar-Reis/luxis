@@ -49,6 +49,9 @@ import { OwnershipTransferStatus } from '@/modules/ownership-transfer/domain/enu
 import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
 import { bulkFactor, seedBulk } from '@/shared/infra/database/seeds/bulk.seed'
 import { seedCatalog } from '@/shared/infra/database/seeds/catalog.seed'
+import { seedAccounts } from '@/shared/infra/database/seeds/accounts.seed'
+import { CpfHasher } from '@/shared/infra/crypto/cpf-hasher'
+import { createCpfVault } from '@/shared/infra/crypto/cpf-vault.factory'
 import { ProductModelRepository } from '@/modules/product-model/domain/repositories/product-model.repository'
 
 export const DEV_PASSWORD = 'Luxis@2026dev'
@@ -774,6 +777,23 @@ async function run(app: AppContext) {
     categoryIds
   })
 
+  // ---- 10. Contas de clientes e leads (CPF cifrado, termos, carteira N:N, roteamento) ----
+  const config = app.get(AppConfigService)
+  const accounts = await seedAccounts({
+    ds,
+    hasher: new CpfHasher(config.getCpfHashKey()),
+    vault: createCpfVault({
+      provider: config.getCpfVaultProvider(),
+      isProduction: config.isProduction(),
+      vaultKey: config.getCpfVaultKey(),
+      kmsKeyId: config.getCpfKmsKeyId(),
+      region: config.getAwsRegion()
+    })
+  })
+  console.log(
+    `  contas de clientes: ${accounts.accounts} · leads: ${accounts.leads} · revendedoras no roteamento: ${accounts.optIn}`
+  )
+
   await printSummary(ds)
 }
 
@@ -821,6 +841,14 @@ async function printSummary(ds: DataSource) {
     [
       'Usuárias',
       `SELECT role || '/' || status k, count(*) n FROM users GROUP BY 1 ORDER BY 1`
+    ],
+    [
+      'Clientes (por status)',
+      `SELECT status k, count(*) n FROM customers GROUP BY status ORDER BY 1`
+    ],
+    [
+      'Leads',
+      `SELECT status || '/' || assigned_by k, count(*) n FROM leads GROUP BY 1 ORDER BY 1`
     ],
     [
       'Cadastros',

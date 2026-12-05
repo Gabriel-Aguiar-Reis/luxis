@@ -133,6 +133,11 @@ services:
       DB_NAME: ${DB_NAME:-luxis}
       DB_SYNCHRONIZE: 'false'
       JWT_SECRET: dev-only-not-a-secret
+      # Cofre de CPF local (só desenvolvimento): chaves de 32 bytes em base64, valores de teste.
+      # Sem elas o cadastro de CPF da cliente e o seed das contas não funcionam.
+      CPF_VAULT_PROVIDER: local
+      CPF_HASH_KEY: bHV4aXMtZGV2LW9ubHktY3BmLWhhc2gta2V5LTAwMDE=
+      CPF_VAULT_KEY: bHV4aXMtZGV2LW9ubHktY3BmLXZhdWx0LWtleS0wMDE=
       JWT_EXPIRATION_TIME: 7d
       AUTH_COOKIE_NAME: luxis_auth_token
       CORS_ORIGINS: http://localhost:3001,http://${LUXIS_DEV_HOST:-localhost}:3001,http://localhost:3002,http://${LUXIS_DEV_HOST:-localhost}:3002
