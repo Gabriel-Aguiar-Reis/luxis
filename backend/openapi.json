@@ -8369,6 +8369,353 @@
         ]
       }
     },
+    "/public/v1/auth/sign-up": {
+      "post": {
+        "operationId": "customerSignUp",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerSignUpDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Sempre a mesma resposta, exista ou não a conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerAcceptedMessageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou senha fora da política."
+          },
+          "429": {
+            "description": "Muitas tentativas (Retry-After)."
+          }
+        },
+        "summary": "Cadastra a cliente (envia o código por e-mail)",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/v1/auth/confirm": {
+      "post": {
+        "operationId": "customerConfirm",
+        "parameters": [
+          {
+            "name": "X-Luxis-Client",
+            "in": "header",
+            "description": "Use `bearer` em clientes sem cookie: os tokens vêm no corpo e o Origin não é exigido.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerConfirmDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerAuthSessionDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Código inválido ou expirado."
+          },
+          "429": {
+            "description": "Muitas tentativas (Retry-After)."
+          }
+        },
+        "summary": "Confirma o e-mail com o código; com a senha, abre a sessão",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/v1/auth/resend-code": {
+      "post": {
+        "operationId": "customerResendCode",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerAcceptedMessageDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Muitas tentativas (Retry-After)."
+          }
+        },
+        "summary": "Reenvia o código de confirmação",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/v1/auth/login": {
+      "post": {
+        "operationId": "customerLogin",
+        "parameters": [
+          {
+            "name": "X-Luxis-Client",
+            "in": "header",
+            "description": "Use `bearer` em clientes sem cookie: os tokens vêm no corpo e o Origin não é exigido.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerLoginDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerAuthSessionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "E-mail ou senha inválidos (genérico)."
+          },
+          "429": {
+            "description": "Muitas tentativas (Retry-After)."
+          }
+        },
+        "summary": "Entra com e-mail e senha",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/v1/auth/refresh": {
+      "post": {
+        "operationId": "customerRefresh",
+        "parameters": [
+          {
+            "name": "X-Luxis-Client",
+            "in": "header",
+            "description": "Use `bearer` em clientes sem cookie: os tokens vêm no corpo e o Origin não é exigido.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerRefreshDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerAuthSessionDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sessão expirada."
+          }
+        },
+        "summary": "Renova a sessão com o refresh token",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/v1/auth/logout": {
+      "post": {
+        "operationId": "customerLogout",
+        "parameters": [
+          {
+            "name": "X-Luxis-Client",
+            "in": "header",
+            "description": "Use `bearer` em clientes sem cookie: os tokens vêm no corpo e o Origin não é exigido.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerRefreshDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Sempre, com ou sem sessão."
+          }
+        },
+        "summary": "Sai: revoga o refresh token e limpa os cookies (idempotente)",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/v1/auth/forgot-password": {
+      "post": {
+        "operationId": "customerForgotPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerEmailDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Sempre a mesma resposta, exista ou não a conta.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerAcceptedMessageDto"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Muitas tentativas (Retry-After)."
+          }
+        },
+        "summary": "Envia o código para redefinir a senha",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/v1/auth/reset-password": {
+      "post": {
+        "operationId": "customerResetPassword",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CustomerResetPasswordDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerAcceptedMessageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Código inválido/expirado ou senha fora da política."
+          },
+          "429": {
+            "description": "Muitas tentativas (Retry-After)."
+          }
+        },
+        "summary": "Redefine a senha com o código recebido por e-mail",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/v1/auth/session": {
+      "get": {
+        "operationId": "customerSession",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerSessionStatusDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão."
+          }
+        },
+        "summary": "Confere se há sessão de cliente válida",
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/": {
       "get": {
         "operationId": "App_root",
@@ -13645,6 +13992,163 @@
           "total",
           "page",
           "limit"
+        ]
+      },
+      "CustomerSignUpDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "cliente@example.com",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "description": "A senha deve ter de 10 a 128 caracteres, com letra minúscula, letra maiúscula e número.",
+            "minLength": 10,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "CustomerAcceptedMessageDto": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Se o e-mail puder ser usado, enviamos um código."
+          }
+        },
+        "required": [
+          "message"
+        ]
+      },
+      "CustomerConfirmDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "cliente@example.com",
+            "maxLength": 254
+          },
+          "code": {
+            "type": "string",
+            "description": "Código de 6 dígitos enviado por e-mail",
+            "example": "123456"
+          },
+          "password": {
+            "type": "string",
+            "description": "Se enviada, após confirmar a conta a sessão é aberta (cookies ou corpo, conforme o cliente).",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "email",
+          "code"
+        ]
+      },
+      "CustomerAuthSessionDto": {
+        "type": "object",
+        "properties": {
+          "authenticated": {
+            "type": "boolean",
+            "description": "Sessão aberta. `false` em confirm sem senha."
+          },
+          "accessToken": {
+            "type": "string",
+            "description": "Só com X-Luxis-Client: bearer (sem cookies)."
+          },
+          "refreshToken": {
+            "type": "string",
+            "description": "Opaco; só com X-Luxis-Client: bearer."
+          },
+          "expiresIn": {
+            "type": "number",
+            "description": "Validade do access token, em segundos."
+          }
+        },
+        "required": [
+          "authenticated"
+        ]
+      },
+      "CustomerEmailDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "cliente@example.com",
+            "maxLength": 254
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "CustomerLoginDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "cliente@example.com",
+            "maxLength": 254
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ]
+      },
+      "CustomerRefreshDto": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "description": "Refresh token opaco devolvido no login (somente com X-Luxis-Client: bearer; com cookies ele vem do cookie)."
+          }
+        }
+      },
+      "CustomerResetPasswordDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "cliente@example.com",
+            "maxLength": 254
+          },
+          "code": {
+            "type": "string",
+            "example": "123456"
+          },
+          "newPassword": {
+            "type": "string",
+            "description": "A senha deve ter de 10 a 128 caracteres, com letra minúscula, letra maiúscula e número.",
+            "minLength": 10,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "email",
+          "code",
+          "newPassword"
+        ]
+      },
+      "CustomerSessionStatusDto": {
+        "type": "object",
+        "properties": {
+          "authenticated": {
+            "type": "boolean",
+            "example": true
+          }
+        },
+        "required": [
+          "authenticated"
         ]
       }
     }

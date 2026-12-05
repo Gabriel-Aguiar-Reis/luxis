@@ -28,7 +28,7 @@ function PasswordPolicy() {
   }
 }
 
-export class EmailDto {
+export class CustomerEmailDto {
   @ApiProperty({ example: 'cliente@example.com', maxLength: 254 })
   @Transform(normalizeEmail)
   @IsEmail()
@@ -36,7 +36,7 @@ export class EmailDto {
   email!: string
 }
 
-export class SignUpDto extends EmailDto {
+export class CustomerSignUpDto extends CustomerEmailDto {
   @ApiProperty({
     description: PASSWORD_POLICY_MESSAGE,
     minLength: 10,
@@ -46,7 +46,7 @@ export class SignUpDto extends EmailDto {
   password!: string
 }
 
-export class ConfirmDto extends EmailDto {
+export class CustomerConfirmDto extends CustomerEmailDto {
   @ApiProperty({
     description: 'Código de 6 dígitos enviado por e-mail',
     example: '123456'
@@ -66,7 +66,7 @@ export class ConfirmDto extends EmailDto {
   password?: string
 }
 
-export class LoginDto extends EmailDto {
+export class CustomerLoginDto extends CustomerEmailDto {
   @ApiProperty({ maxLength: 128 })
   @IsString()
   @IsNotEmpty()
@@ -74,7 +74,7 @@ export class LoginDto extends EmailDto {
   password!: string
 }
 
-export class ResetPasswordDto extends EmailDto {
+export class CustomerResetPasswordDto extends CustomerEmailDto {
   @ApiProperty({ example: '123456' })
   @Matches(/^\d{6}$/, { message: 'O código deve ter 6 dígitos.' })
   code!: string
@@ -89,7 +89,7 @@ export class ResetPasswordDto extends EmailDto {
 }
 
 /** Só para clientes sem cookie (`X-Luxis-Client: bearer`). */
-export class RefreshDto {
+export class CustomerRefreshDto {
   @ApiPropertyOptional({
     description:
       'Refresh token opaco devolvido no login (somente com X-Luxis-Client: bearer; com cookies ele vem do cookie).'
@@ -100,12 +100,12 @@ export class RefreshDto {
   refreshToken?: string
 }
 
-export class AcceptedMessageDto {
+export class CustomerAcceptedMessageDto {
   @ApiProperty({ example: 'Se o e-mail puder ser usado, enviamos um código.' })
   message!: string
 }
 
-export class AuthSessionDto {
+export class CustomerAuthSessionDto {
   @ApiProperty({
     description: 'Sessão aberta. `false` em confirm sem senha.'
   })
@@ -127,7 +127,7 @@ export class AuthSessionDto {
   expiresIn?: number
 }
 
-export class SessionStatusDto {
+export class CustomerSessionStatusDto {
   @ApiProperty({ example: true })
   authenticated!: boolean
 }

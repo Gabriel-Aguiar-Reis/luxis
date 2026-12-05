@@ -18,15 +18,15 @@ import { ApiHeader, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { Throttle } from '@nestjs/throttler'
 import { FastifyReply, FastifyRequest } from 'fastify'
 import {
-  AcceptedMessageDto,
-  AuthSessionDto,
-  ConfirmDto,
-  EmailDto,
-  LoginDto,
-  RefreshDto,
-  ResetPasswordDto,
-  SessionStatusDto,
-  SignUpDto
+  CustomerAcceptedMessageDto,
+  CustomerAuthSessionDto,
+  CustomerConfirmDto,
+  CustomerEmailDto,
+  CustomerLoginDto,
+  CustomerRefreshDto,
+  CustomerResetPasswordDto,
+  CustomerSessionStatusDto,
+  CustomerSignUpDto
 } from '@/modules/customer-auth/application/dtos/customer-auth.dto'
 import {
   CustomerAuthService,
@@ -101,7 +101,7 @@ export class CustomerAuthController {
   @ApiResponse({
     status: 202,
     description: 'Sempre a mesma resposta, exista ou não a conta.',
-    type: AcceptedMessageDto
+    type: CustomerAcceptedMessageDto
   })
   @ApiResponse({
     status: 400,
@@ -115,7 +115,9 @@ export class CustomerAuthController {
   })
   @HttpCode(202)
   @Post('sign-up')
-  async signUp(@Body() dto: SignUpDto): Promise<AcceptedMessageDto> {
+  async signUp(
+    @Body() dto: CustomerSignUpDto
+  ): Promise<CustomerAcceptedMessageDto> {
     await this.auth.signUp(dto.email, dto.password)
     return { message: MSG_SIGN_UP }
   }
@@ -125,7 +127,7 @@ export class CustomerAuthController {
     operationId: 'customerConfirm'
   })
   @ApiHeader(CLIENT_HEADER)
-  @ApiResponse({ status: 200, type: AuthSessionDto })
+  @ApiResponse({ status: 200, type: CustomerAuthSessionDto })
   @ApiResponse({ status: 400, description: 'Código inválido ou expirado.' })
   @ApiResponse({ status: 429, description: 'Muitas tentativas (Retry-After).' })
   @Throttle(IP_15MIN(30))
@@ -139,10 +141,10 @@ export class CustomerAuthController {
   @HttpCode(200)
   @Post('confirm')
   async confirm(
-    @Body() dto: ConfirmDto,
+    @Body() dto: CustomerConfirmDto,
     @Req() req: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply
-  ): Promise<AuthSessionDto> {
+  ): Promise<CustomerAuthSessionDto> {
     const tokens = await this.auth.confirm(dto.email, dto.code, dto.password)
     if (!tokens) return { authenticated: false }
     return this.respond(req, reply, tokens)
@@ -152,7 +154,7 @@ export class CustomerAuthController {
     summary: 'Reenvia o código de confirmação',
     operationId: 'customerResendCode'
   })
-  @ApiResponse({ status: 202, type: AcceptedMessageDto })
+  @ApiResponse({ status: 202, type: CustomerAcceptedMessageDto })
   @ApiResponse({ status: 429, description: 'Muitas tentativas (Retry-After).' })
   @Throttle(IP_HOUR(20))
   @AuthRateLimit({
@@ -161,7 +163,9 @@ export class CustomerAuthController {
   })
   @HttpCode(202)
   @Post('resend-code')
-  async resendCode(@Body() dto: EmailDto): Promise<AcceptedMessageDto> {
+  async resendCode(
+    @Body() dto: CustomerEmailDto
+  ): Promise<CustomerAcceptedMessageDto> {
     await this.auth.resendCode(dto.email)
     return { message: MSG_RESEND }
   }
@@ -171,7 +175,7 @@ export class CustomerAuthController {
     operationId: 'customerLogin'
   })
   @ApiHeader(CLIENT_HEADER)
-  @ApiResponse({ status: 200, type: AuthSessionDto })
+  @ApiResponse({ status: 200, type: CustomerAuthSessionDto })
   @ApiResponse({
     status: 401,
     description: 'E-mail ou senha inválidos (genérico).'
@@ -188,10 +192,10 @@ export class CustomerAuthController {
   @HttpCode(200)
   @Post('login')
   async login(
-    @Body() dto: LoginDto,
+    @Body() dto: CustomerLoginDto,
     @Req() req: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply
-  ): Promise<AuthSessionDto> {
+  ): Promise<CustomerAuthSessionDto> {
     const tokens = await this.auth.login(dto.email, dto.password)
     return this.respond(req, reply, tokens)
   }
@@ -201,16 +205,16 @@ export class CustomerAuthController {
     operationId: 'customerRefresh'
   })
   @ApiHeader(CLIENT_HEADER)
-  @ApiResponse({ status: 200, type: AuthSessionDto })
+  @ApiResponse({ status: 200, type: CustomerAuthSessionDto })
   @ApiResponse({ status: 401, description: 'Sessão expirada.' })
   @Throttle(IP_15MIN(60))
   @HttpCode(200)
   @Post('refresh')
   async refresh(
-    @Body() dto: RefreshDto,
+    @Body() dto: CustomerRefreshDto,
     @Req() req: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply
-  ): Promise<AuthSessionDto> {
+  ): Promise<CustomerAuthSessionDto> {
     const bearer = isBearerClient(req)
     // Cookie por padrão; o corpo só vale para clientes sem cookie.
     const composite = bearer
@@ -237,7 +241,7 @@ export class CustomerAuthController {
   @HttpCode(204)
   @Post('logout')
   async logout(
-    @Body() dto: RefreshDto,
+    @Body() dto: CustomerRefreshDto,
     @Req() req: FastifyRequest,
     @Res({ passthrough: true }) reply: FastifyReply
   ): Promise<void> {
@@ -256,7 +260,7 @@ export class CustomerAuthController {
   @ApiResponse({
     status: 202,
     description: 'Sempre a mesma resposta, exista ou não a conta.',
-    type: AcceptedMessageDto
+    type: CustomerAcceptedMessageDto
   })
   @ApiResponse({ status: 429, description: 'Muitas tentativas (Retry-After).' })
   @Throttle(IP_HOUR(20))
@@ -266,7 +270,9 @@ export class CustomerAuthController {
   })
   @HttpCode(202)
   @Post('forgot-password')
-  async forgotPassword(@Body() dto: EmailDto): Promise<AcceptedMessageDto> {
+  async forgotPassword(
+    @Body() dto: CustomerEmailDto
+  ): Promise<CustomerAcceptedMessageDto> {
     await this.auth.forgotPassword(dto.email)
     return { message: MSG_FORGOT }
   }
@@ -275,7 +281,7 @@ export class CustomerAuthController {
     summary: 'Redefine a senha com o código recebido por e-mail',
     operationId: 'customerResetPassword'
   })
-  @ApiResponse({ status: 200, type: AcceptedMessageDto })
+  @ApiResponse({ status: 200, type: CustomerAcceptedMessageDto })
   @ApiResponse({
     status: 400,
     description: 'Código inválido/expirado ou senha fora da política.'
@@ -292,8 +298,8 @@ export class CustomerAuthController {
   @HttpCode(200)
   @Post('reset-password')
   async resetPassword(
-    @Body() dto: ResetPasswordDto
-  ): Promise<AcceptedMessageDto> {
+    @Body() dto: CustomerResetPasswordDto
+  ): Promise<CustomerAcceptedMessageDto> {
     await this.auth.resetPassword(dto.email, dto.code, dto.newPassword)
     return { message: MSG_RESET }
   }
@@ -302,13 +308,13 @@ export class CustomerAuthController {
     summary: 'Confere se há sessão de cliente válida',
     operationId: 'customerSession'
   })
-  @ApiResponse({ status: 200, type: SessionStatusDto })
+  @ApiResponse({ status: 200, type: CustomerSessionStatusDto })
   @ApiResponse({ status: 401, description: 'Sem sessão.' })
   @Throttle({ default: { limit: 120, ttl: MINUTE } })
   @UseGuards(CustomerAuthGuard)
   @HttpCode(200)
   @Get('session')
-  sessionStatus(): SessionStatusDto {
+  sessionStatus(): CustomerSessionStatusDto {
     return { authenticated: true }
   }
 
@@ -317,7 +323,7 @@ export class CustomerAuthController {
     req: FastifyRequest,
     reply: FastifyReply,
     tokens: SessionTokens
-  ): AuthSessionDto {
+  ): CustomerAuthSessionDto {
     if (isBearerClient(req)) return { authenticated: true, ...tokens }
     this.cookies.set(reply, tokens)
     return { authenticated: true }

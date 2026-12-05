@@ -6,21 +6,34 @@
  * OpenAPI spec version: 1.0
  */
 import {
+  useMutation,
   useQuery
 } from '@tanstack/react-query';
 import type {
   DataTag,
   DefinedInitialDataOptions,
   DefinedUseQueryResult,
+  MutationFunction,
   QueryClient,
   QueryFunction,
   QueryKey,
   UndefinedInitialDataOptions,
+  UseMutationOptions,
+  UseMutationResult,
   UseQueryOptions,
   UseQueryResult
 } from '@tanstack/react-query';
 
 import type {
+  CustomerAcceptedMessageDto,
+  CustomerAuthSessionDto,
+  CustomerConfirmDto,
+  CustomerEmailDto,
+  CustomerLoginDto,
+  CustomerRefreshDto,
+  CustomerResetPasswordDto,
+  CustomerSessionStatusDto,
+  CustomerSignUpDto,
   ListPublicCatalogFeaturedParams,
   ListPublicCatalogParams,
   PublicCatalogCategoryDto,
@@ -622,6 +635,986 @@ export function useListPublicCategories<TData = Awaited<ReturnType<typeof listPu
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getListPublicCategoriesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type customerSignUpResponse202 = {
+  data: CustomerAcceptedMessageDto
+  status: 202
+}
+
+export type customerSignUpResponse400 = {
+  data: void
+  status: 400
+}
+
+export type customerSignUpResponse429 = {
+  data: void
+  status: 429
+}
+
+export type customerSignUpResponseSuccess = (customerSignUpResponse202) & {
+  headers: Headers;
+};
+export type customerSignUpResponseError = (customerSignUpResponse400 | customerSignUpResponse429) & {
+  headers: Headers;
+};
+
+export type customerSignUpResponse = (customerSignUpResponseSuccess | customerSignUpResponseError)
+
+export const getCustomerSignUpUrl = () => {
+
+
+
+
+  return `/public/v1/auth/sign-up`
+}
+
+/**
+ * @summary Cadastra a cliente (envia o código por e-mail)
+ */
+export const customerSignUp = async (customerSignUpDto: CustomerSignUpDto, options?: Parameters<typeof customInstance>[1]): Promise<customerSignUpResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<customerSignUpResponse>(getCustomerSignUpUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(customerSignUpDto)
+  }
+);}
+
+
+
+
+
+export const getCustomerSignUpMutationKey = () => ['customerSignUp'] as const;
+
+export const getCustomerSignUpMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof customerSignUp>>, TError,CustomerSignUpMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof customerSignUp>>, TError,CustomerSignUpMutationVariables, TContext> => {
+
+const mutationKey = getCustomerSignUpMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof customerSignUp>>, CustomerSignUpMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  customerSignUp(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CustomerSignUpMutationResult = NonNullable<Awaited<ReturnType<typeof customerSignUp>>>
+    export type CustomerSignUpMutationBody = CustomerSignUpDto
+    export type CustomerSignUpMutationError = ErrorType<void>
+    export type CustomerSignUpMutationVariables = {data: CustomerSignUpDto}
+
+    /**
+ * @summary Cadastra a cliente (envia o código por e-mail)
+ */
+export const useCustomerSignUp = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof customerSignUp>>, TError,CustomerSignUpMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof customerSignUp>>,
+        TError,
+        CustomerSignUpMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCustomerSignUpMutationOptions(options), queryClient);
+    }
+    export type customerConfirmResponse200 = {
+  data: CustomerAuthSessionDto
+  status: 200
+}
+
+export type customerConfirmResponse400 = {
+  data: void
+  status: 400
+}
+
+export type customerConfirmResponse429 = {
+  data: void
+  status: 429
+}
+
+export type customerConfirmResponseSuccess = (customerConfirmResponse200) & {
+  headers: Headers;
+};
+export type customerConfirmResponseError = (customerConfirmResponse400 | customerConfirmResponse429) & {
+  headers: Headers;
+};
+
+export type customerConfirmResponse = (customerConfirmResponseSuccess | customerConfirmResponseError)
+
+export const getCustomerConfirmUrl = () => {
+
+
+
+
+  return `/public/v1/auth/confirm`
+}
+
+/**
+ * @summary Confirma o e-mail com o código; com a senha, abre a sessão
+ */
+export const customerConfirm = async (customerConfirmDto: CustomerConfirmDto, options?: Parameters<typeof customInstance>[1]): Promise<customerConfirmResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<customerConfirmResponse>(getCustomerConfirmUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(customerConfirmDto)
+  }
+);}
+
+
+
+
+
+export const getCustomerConfirmMutationKey = () => ['customerConfirm'] as const;
+
+export const getCustomerConfirmMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof customerConfirm>>, TError,CustomerConfirmMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof customerConfirm>>, TError,CustomerConfirmMutationVariables, TContext> => {
+
+const mutationKey = getCustomerConfirmMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof customerConfirm>>, CustomerConfirmMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  customerConfirm(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CustomerConfirmMutationResult = NonNullable<Awaited<ReturnType<typeof customerConfirm>>>
+    export type CustomerConfirmMutationBody = CustomerConfirmDto
+    export type CustomerConfirmMutationError = ErrorType<void>
+    export type CustomerConfirmMutationVariables = {data: CustomerConfirmDto}
+
+    /**
+ * @summary Confirma o e-mail com o código; com a senha, abre a sessão
+ */
+export const useCustomerConfirm = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof customerConfirm>>, TError,CustomerConfirmMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof customerConfirm>>,
+        TError,
+        CustomerConfirmMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCustomerConfirmMutationOptions(options), queryClient);
+    }
+    export type customerResendCodeResponse202 = {
+  data: CustomerAcceptedMessageDto
+  status: 202
+}
+
+export type customerResendCodeResponse429 = {
+  data: void
+  status: 429
+}
+
+export type customerResendCodeResponseSuccess = (customerResendCodeResponse202) & {
+  headers: Headers;
+};
+export type customerResendCodeResponseError = (customerResendCodeResponse429) & {
+  headers: Headers;
+};
+
+export type customerResendCodeResponse = (customerResendCodeResponseSuccess | customerResendCodeResponseError)
+
+export const getCustomerResendCodeUrl = () => {
+
+
+
+
+  return `/public/v1/auth/resend-code`
+}
+
+/**
+ * @summary Reenvia o código de confirmação
+ */
+export const customerResendCode = async (customerEmailDto: CustomerEmailDto, options?: Parameters<typeof customInstance>[1]): Promise<customerResendCodeResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<customerResendCodeResponse>(getCustomerResendCodeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(customerEmailDto)
+  }
+);}
+
+
+
+
+
+export const getCustomerResendCodeMutationKey = () => ['customerResendCode'] as const;
+
+export const getCustomerResendCodeMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof customerResendCode>>, TError,CustomerResendCodeMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof customerResendCode>>, TError,CustomerResendCodeMutationVariables, TContext> => {
+
+const mutationKey = getCustomerResendCodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof customerResendCode>>, CustomerResendCodeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  customerResendCode(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CustomerResendCodeMutationResult = NonNullable<Awaited<ReturnType<typeof customerResendCode>>>
+    export type CustomerResendCodeMutationBody = CustomerEmailDto
+    export type CustomerResendCodeMutationError = ErrorType<void>
+    export type CustomerResendCodeMutationVariables = {data: CustomerEmailDto}
+
+    /**
+ * @summary Reenvia o código de confirmação
+ */
+export const useCustomerResendCode = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof customerResendCode>>, TError,CustomerResendCodeMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof customerResendCode>>,
+        TError,
+        CustomerResendCodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCustomerResendCodeMutationOptions(options), queryClient);
+    }
+    export type customerLoginResponse200 = {
+  data: CustomerAuthSessionDto
+  status: 200
+}
+
+export type customerLoginResponse401 = {
+  data: void
+  status: 401
+}
+
+export type customerLoginResponse429 = {
+  data: void
+  status: 429
+}
+
+export type customerLoginResponseSuccess = (customerLoginResponse200) & {
+  headers: Headers;
+};
+export type customerLoginResponseError = (customerLoginResponse401 | customerLoginResponse429) & {
+  headers: Headers;
+};
+
+export type customerLoginResponse = (customerLoginResponseSuccess | customerLoginResponseError)
+
+export const getCustomerLoginUrl = () => {
+
+
+
+
+  return `/public/v1/auth/login`
+}
+
+/**
+ * @summary Entra com e-mail e senha
+ */
+export const customerLogin = async (customerLoginDto: CustomerLoginDto, options?: Parameters<typeof customInstance>[1]): Promise<customerLoginResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<customerLoginResponse>(getCustomerLoginUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(customerLoginDto)
+  }
+);}
+
+
+
+
+
+export const getCustomerLoginMutationKey = () => ['customerLogin'] as const;
+
+export const getCustomerLoginMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof customerLogin>>, TError,CustomerLoginMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof customerLogin>>, TError,CustomerLoginMutationVariables, TContext> => {
+
+const mutationKey = getCustomerLoginMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof customerLogin>>, CustomerLoginMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  customerLogin(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CustomerLoginMutationResult = NonNullable<Awaited<ReturnType<typeof customerLogin>>>
+    export type CustomerLoginMutationBody = CustomerLoginDto
+    export type CustomerLoginMutationError = ErrorType<void>
+    export type CustomerLoginMutationVariables = {data: CustomerLoginDto}
+
+    /**
+ * @summary Entra com e-mail e senha
+ */
+export const useCustomerLogin = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof customerLogin>>, TError,CustomerLoginMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof customerLogin>>,
+        TError,
+        CustomerLoginMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCustomerLoginMutationOptions(options), queryClient);
+    }
+    export type customerRefreshResponse200 = {
+  data: CustomerAuthSessionDto
+  status: 200
+}
+
+export type customerRefreshResponse401 = {
+  data: void
+  status: 401
+}
+
+export type customerRefreshResponseSuccess = (customerRefreshResponse200) & {
+  headers: Headers;
+};
+export type customerRefreshResponseError = (customerRefreshResponse401) & {
+  headers: Headers;
+};
+
+export type customerRefreshResponse = (customerRefreshResponseSuccess | customerRefreshResponseError)
+
+export const getCustomerRefreshUrl = () => {
+
+
+
+
+  return `/public/v1/auth/refresh`
+}
+
+/**
+ * @summary Renova a sessão com o refresh token
+ */
+export const customerRefresh = async (customerRefreshDto: CustomerRefreshDto, options?: Parameters<typeof customInstance>[1]): Promise<customerRefreshResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<customerRefreshResponse>(getCustomerRefreshUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(customerRefreshDto)
+  }
+);}
+
+
+
+
+
+export const getCustomerRefreshMutationKey = () => ['customerRefresh'] as const;
+
+export const getCustomerRefreshMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof customerRefresh>>, TError,CustomerRefreshMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof customerRefresh>>, TError,CustomerRefreshMutationVariables, TContext> => {
+
+const mutationKey = getCustomerRefreshMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof customerRefresh>>, CustomerRefreshMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  customerRefresh(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CustomerRefreshMutationResult = NonNullable<Awaited<ReturnType<typeof customerRefresh>>>
+    export type CustomerRefreshMutationBody = CustomerRefreshDto
+    export type CustomerRefreshMutationError = ErrorType<void>
+    export type CustomerRefreshMutationVariables = {data: CustomerRefreshDto}
+
+    /**
+ * @summary Renova a sessão com o refresh token
+ */
+export const useCustomerRefresh = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof customerRefresh>>, TError,CustomerRefreshMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof customerRefresh>>,
+        TError,
+        CustomerRefreshMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCustomerRefreshMutationOptions(options), queryClient);
+    }
+    export type customerLogoutResponse204 = {
+  data: void
+  status: 204
+}
+
+export type customerLogoutResponseSuccess = (customerLogoutResponse204) & {
+  headers: Headers;
+};
+;
+
+export type customerLogoutResponse = (customerLogoutResponseSuccess)
+
+export const getCustomerLogoutUrl = () => {
+
+
+
+
+  return `/public/v1/auth/logout`
+}
+
+/**
+ * @summary Sai: revoga o refresh token e limpa os cookies (idempotente)
+ */
+export const customerLogout = async (customerRefreshDto: CustomerRefreshDto, options?: Parameters<typeof customInstance>[1]): Promise<customerLogoutResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<customerLogoutResponse>(getCustomerLogoutUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(customerRefreshDto)
+  }
+);}
+
+
+
+
+
+export const getCustomerLogoutMutationKey = () => ['customerLogout'] as const;
+
+export const getCustomerLogoutMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof customerLogout>>, TError,CustomerLogoutMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof customerLogout>>, TError,CustomerLogoutMutationVariables, TContext> => {
+
+const mutationKey = getCustomerLogoutMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof customerLogout>>, CustomerLogoutMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  customerLogout(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CustomerLogoutMutationResult = NonNullable<Awaited<ReturnType<typeof customerLogout>>>
+    export type CustomerLogoutMutationBody = CustomerRefreshDto
+    export type CustomerLogoutMutationError = ErrorType<unknown>
+    export type CustomerLogoutMutationVariables = {data: CustomerRefreshDto}
+
+    /**
+ * @summary Sai: revoga o refresh token e limpa os cookies (idempotente)
+ */
+export const useCustomerLogout = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof customerLogout>>, TError,CustomerLogoutMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof customerLogout>>,
+        TError,
+        CustomerLogoutMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCustomerLogoutMutationOptions(options), queryClient);
+    }
+    export type customerForgotPasswordResponse202 = {
+  data: CustomerAcceptedMessageDto
+  status: 202
+}
+
+export type customerForgotPasswordResponse429 = {
+  data: void
+  status: 429
+}
+
+export type customerForgotPasswordResponseSuccess = (customerForgotPasswordResponse202) & {
+  headers: Headers;
+};
+export type customerForgotPasswordResponseError = (customerForgotPasswordResponse429) & {
+  headers: Headers;
+};
+
+export type customerForgotPasswordResponse = (customerForgotPasswordResponseSuccess | customerForgotPasswordResponseError)
+
+export const getCustomerForgotPasswordUrl = () => {
+
+
+
+
+  return `/public/v1/auth/forgot-password`
+}
+
+/**
+ * @summary Envia o código para redefinir a senha
+ */
+export const customerForgotPassword = async (customerEmailDto: CustomerEmailDto, options?: Parameters<typeof customInstance>[1]): Promise<customerForgotPasswordResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<customerForgotPasswordResponse>(getCustomerForgotPasswordUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(customerEmailDto)
+  }
+);}
+
+
+
+
+
+export const getCustomerForgotPasswordMutationKey = () => ['customerForgotPassword'] as const;
+
+export const getCustomerForgotPasswordMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof customerForgotPassword>>, TError,CustomerForgotPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof customerForgotPassword>>, TError,CustomerForgotPasswordMutationVariables, TContext> => {
+
+const mutationKey = getCustomerForgotPasswordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof customerForgotPassword>>, CustomerForgotPasswordMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  customerForgotPassword(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CustomerForgotPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof customerForgotPassword>>>
+    export type CustomerForgotPasswordMutationBody = CustomerEmailDto
+    export type CustomerForgotPasswordMutationError = ErrorType<void>
+    export type CustomerForgotPasswordMutationVariables = {data: CustomerEmailDto}
+
+    /**
+ * @summary Envia o código para redefinir a senha
+ */
+export const useCustomerForgotPassword = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof customerForgotPassword>>, TError,CustomerForgotPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof customerForgotPassword>>,
+        TError,
+        CustomerForgotPasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCustomerForgotPasswordMutationOptions(options), queryClient);
+    }
+    export type customerResetPasswordResponse200 = {
+  data: CustomerAcceptedMessageDto
+  status: 200
+}
+
+export type customerResetPasswordResponse400 = {
+  data: void
+  status: 400
+}
+
+export type customerResetPasswordResponse429 = {
+  data: void
+  status: 429
+}
+
+export type customerResetPasswordResponseSuccess = (customerResetPasswordResponse200) & {
+  headers: Headers;
+};
+export type customerResetPasswordResponseError = (customerResetPasswordResponse400 | customerResetPasswordResponse429) & {
+  headers: Headers;
+};
+
+export type customerResetPasswordResponse = (customerResetPasswordResponseSuccess | customerResetPasswordResponseError)
+
+export const getCustomerResetPasswordUrl = () => {
+
+
+
+
+  return `/public/v1/auth/reset-password`
+}
+
+/**
+ * @summary Redefine a senha com o código recebido por e-mail
+ */
+export const customerResetPassword = async (customerResetPasswordDto: CustomerResetPasswordDto, options?: Parameters<typeof customInstance>[1]): Promise<customerResetPasswordResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<customerResetPasswordResponse>(getCustomerResetPasswordUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(customerResetPasswordDto)
+  }
+);}
+
+
+
+
+
+export const getCustomerResetPasswordMutationKey = () => ['customerResetPassword'] as const;
+
+export const getCustomerResetPasswordMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof customerResetPassword>>, TError,CustomerResetPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof customerResetPassword>>, TError,CustomerResetPasswordMutationVariables, TContext> => {
+
+const mutationKey = getCustomerResetPasswordMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof customerResetPassword>>, CustomerResetPasswordMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  customerResetPassword(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CustomerResetPasswordMutationResult = NonNullable<Awaited<ReturnType<typeof customerResetPassword>>>
+    export type CustomerResetPasswordMutationBody = CustomerResetPasswordDto
+    export type CustomerResetPasswordMutationError = ErrorType<void>
+    export type CustomerResetPasswordMutationVariables = {data: CustomerResetPasswordDto}
+
+    /**
+ * @summary Redefine a senha com o código recebido por e-mail
+ */
+export const useCustomerResetPassword = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof customerResetPassword>>, TError,CustomerResetPasswordMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof customerResetPassword>>,
+        TError,
+        CustomerResetPasswordMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCustomerResetPasswordMutationOptions(options), queryClient);
+    }
+    export type customerSessionResponse200 = {
+  data: CustomerSessionStatusDto
+  status: 200
+}
+
+export type customerSessionResponse401 = {
+  data: void
+  status: 401
+}
+
+export type customerSessionResponseSuccess = (customerSessionResponse200) & {
+  headers: Headers;
+};
+export type customerSessionResponseError = (customerSessionResponse401) & {
+  headers: Headers;
+};
+
+export type customerSessionResponse = (customerSessionResponseSuccess | customerSessionResponseError)
+
+export const getCustomerSessionUrl = () => {
+
+
+
+
+  return `/public/v1/auth/session`
+}
+
+/**
+ * @summary Confere se há sessão de cliente válida
+ */
+export const customerSession = async ( options?: Parameters<typeof customInstance>[1]): Promise<customerSessionResponse> => {
+
+  return customInstance<customerSessionResponse>(getCustomerSessionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getCustomerSessionQueryKey = () => {
+    return [
+    `/public/v1/auth/session`
+    ] as const;
+    }
+
+
+export const getCustomerSessionQueryOptions = <TData = Awaited<ReturnType<typeof customerSession>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof customerSession>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getCustomerSessionQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof customerSession>>> = ({ signal }) => customerSession({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof customerSession>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type CustomerSessionQueryResult = NonNullable<Awaited<ReturnType<typeof customerSession>>>
+export type CustomerSessionQueryError = ErrorType<void>
+
+
+export function useCustomerSession<TData = Awaited<ReturnType<typeof customerSession>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof customerSession>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof customerSession>>,
+          TError,
+          Awaited<ReturnType<typeof customerSession>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCustomerSession<TData = Awaited<ReturnType<typeof customerSession>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof customerSession>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof customerSession>>,
+          TError,
+          Awaited<ReturnType<typeof customerSession>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useCustomerSession<TData = Awaited<ReturnType<typeof customerSession>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof customerSession>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Confere se há sessão de cliente válida
+ */
+
+export function useCustomerSession<TData = Awaited<ReturnType<typeof customerSession>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof customerSession>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getCustomerSessionQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
