@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { homeFeatured, type SitePreview } from '@/lib/catalog-preview'
 import { PieceGrid, type PreviewActions } from './piece-grid'
-import { DeviceFrame, type Device, SiteButton } from './site-chrome'
+import { DeviceFrame, type Device, SiteButton, TabHint } from './site-chrome'
 
 type FeaturedTabProps = {
   preview: SitePreview
@@ -24,32 +24,35 @@ export function FeaturedTab({ preview, device, actions }: FeaturedTabProps) {
   const candidates = preview.visible.filter((item) => !item.featured)
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold">{t('featured.title')}</h2>
-        <p className="text-muted-foreground text-sm">
-          {t('featured.intro', { limit: home.limit })}
-        </p>
-        <p className="text-sm font-medium" data-testid="featured-fits">
-          {t('featured.fits', {
-            shown: home.shown.length,
-            limit: home.limit
-          })}
-        </p>
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className="flex shrink-0 flex-col gap-1">
+        <h2 className="sr-only">{t('featured.title')}</h2>
+        <TabHint title={t('featured.intro', { limit: home.limit })}>
+          <span data-testid="featured-fits" className="font-medium">
+            {t('featured.fits', {
+              shown: home.shown.length,
+              limit: home.limit
+            })}
+          </span>
+          {' · '}
+          {t('featured.title')}
+        </TabHint>
+        {home.overflow > 0 && (
+          <p
+            role="status"
+            className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
+          >
+            <TriangleAlert
+              className="mt-0.5 size-3.5 shrink-0"
+              aria-hidden="true"
+            />
+            {t('featured.overflow', {
+              count: home.overflow,
+              limit: home.limit
+            })}
+          </p>
+        )}
       </div>
-
-      {home.overflow > 0 && (
-        <p
-          role="status"
-          className="flex items-start gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
-        >
-          <TriangleAlert
-            className="mt-0.5 size-4 shrink-0"
-            aria-hidden="true"
-          />
-          {t('featured.overflow', { count: home.overflow, limit: home.limit })}
-        </p>
-      )}
 
       <DeviceFrame device={device} label={t('featured.frameLabel')}>
         <div className="bg-site-secondary/30 px-4 py-8">
@@ -77,18 +80,17 @@ export function FeaturedTab({ preview, device, actions }: FeaturedTabProps) {
             </p>
           )}
         </div>
-      </DeviceFrame>
-
-      {overflowItems.length > 0 && (
-        <section
-          aria-label={t('featured.overflowTitle')}
-          className="flex flex-col gap-2"
-        >
-          <h3 className="text-sm font-medium">{t('featured.overflowTitle')}</h3>
-          <p className="text-muted-foreground text-xs">
-            {t('featured.overflowHint')}
-          </p>
-          <div className="max-w-3xl">
+        {overflowItems.length > 0 && (
+          <section
+            aria-label={t('featured.overflowTitle')}
+            className="flex flex-col gap-2 border-t border-dashed px-4 py-4"
+          >
+            <h3 className="text-sm font-medium">
+              {t('featured.overflowTitle')}
+            </h3>
+            <p className="text-site-muted text-xs">
+              {t('featured.overflowHint')}
+            </p>
             <PieceGrid
               items={overflowItems}
               orderList={allFeatured}
@@ -97,46 +99,47 @@ export function FeaturedTab({ preview, device, actions }: FeaturedTabProps) {
               label={t('featured.overflowTitle')}
               dimmed
             />
-          </div>
-        </section>
-      )}
+          </section>
+        )}
+      </DeviceFrame>
 
-      <div className="flex flex-col gap-2 border-t pt-4">
-        <label htmlFor="catalog-add-featured" className="text-sm font-medium">
+      <div className="bg-background flex shrink-0 items-center gap-2 border-t pt-2">
+        <label
+          htmlFor="catalog-add-featured"
+          className="sr-only text-sm font-medium sm:not-sr-only sm:shrink-0"
+        >
           {t('featured.addLabel')}
         </label>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <select
-            id="catalog-add-featured"
-            value={candidate}
-            onChange={(event) => setCandidate(event.target.value)}
-            disabled={candidates.length === 0}
-            className="border-input bg-background min-h-11 flex-1 rounded-md border px-3 text-sm sm:max-w-sm"
-          >
-            <option value="">
-              {candidates.length === 0
-                ? t('featured.addNone')
-                : t('featured.addPlaceholder')}
+        <select
+          id="catalog-add-featured"
+          value={candidate}
+          onChange={(event) => setCandidate(event.target.value)}
+          disabled={candidates.length === 0}
+          className="border-input bg-background min-h-11 min-w-0 flex-1 rounded-md border px-3 text-sm sm:max-w-sm md:min-h-9"
+        >
+          <option value="">
+            {candidates.length === 0
+              ? t('featured.addNone')
+              : t('featured.addPlaceholder')}
+          </option>
+          {candidates.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name}
             </option>
-            {candidates.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.name}
-              </option>
-            ))}
-          </select>
-          <Button
-            type="button"
-            className="min-h-11"
-            disabled={!candidate}
-            onClick={() => {
-              const item = candidates.find((c) => c.id === candidate)
-              if (item) actions.onToggleFeatured(item)
-              setCandidate('')
-            }}
-          >
-            {t('featured.addButton')}
-          </Button>
-        </div>
+          ))}
+        </select>
+        <Button
+          type="button"
+          className="min-h-11 shrink-0 md:min-h-9"
+          disabled={!candidate}
+          onClick={() => {
+            const item = candidates.find((c) => c.id === candidate)
+            if (item) actions.onToggleFeatured(item)
+            setCandidate('')
+          }}
+        >
+          {t('featured.addButton')}
+        </Button>
       </div>
     </div>
   )

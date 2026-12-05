@@ -75,31 +75,6 @@ vi.mock('@/hooks/use-products', () => ({
 vi.mock('@/components/layout/command-menu', () => ({
   useRegisterCommandRecords: vi.fn()
 }))
-vi.mock('@/components/kpi/kpi-strip', () => ({
-  KpiStrip: ({ children }: { children: React.ReactNode }) => (
-    <div data-testid="kpis">{children}</div>
-  ),
-  KpiStripBody: ({ children }: { children: React.ReactNode }) => (
-    <div>{children}</div>
-  )
-}))
-vi.mock('@/components/kpi/kpi', () => ({
-  KpiStat: ({
-    hint,
-    value,
-    sub
-  }: {
-    hint: string
-    value: string
-    sub?: string
-  }) => (
-    <div data-testid="kpi">
-      <span>{hint}</span>
-      <b>{value}</b>
-      <i>{sub}</i>
-    </div>
-  )
-}))
 vi.mock('@/components/models/catalog-dialog', () => ({
   CatalogDialog: ({
     model: selected,
@@ -222,17 +197,45 @@ beforeEach(() => {
 })
 
 describe('página Catálogo: previewer', () => {
-  it('cabeçalho e indicadores compactos (no site, fora do site, em destaque)', async () => {
+  it('sem bloco de título nem faixa de KPIs: os contadores ficam nos rótulos das abas', async () => {
     await renderPage()
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Catálogo' })
-    ).toBeTruthy()
-    const kpis = screen.getAllByTestId('kpi').map((el) => el.textContent)
-    expect(kpis).toEqual([
-      'No site7A cliente vê agora', // 5 destaques + 2 comuns
-      'Fora do site6Veja o motivo de cada uma',
-      'Em destaque54 de 4 lugares na página inicial'
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.queryByText(/Veja o site como a cliente vê/)).toBeNull()
+    const tabs = screen.getAllByRole('tab').map((el) => el.textContent)
+    expect(tabs).toEqual([
+      'Destaques (5)', // 5 destaques
+      'Catálogo (7)', // 5 destaques + 2 comuns no site
+      'Peça',
+      'Fora do site (6)',
+      'Lista'
     ])
+  })
+
+  it('layout: barra de abas fora da área rolável; o site rola dentro da moldura e o formulário de destaque fica no rodapé', async () => {
+    await renderPage()
+    const scroll = screen.getByTestId('device-scroll')
+    expect(scroll.className).toContain('overflow-y-auto')
+    // o cabeçalho do site e a barra de abas não estão dentro da área que rola
+    expect(scroll.contains(screen.getByText('Preciosas Semijoias'))).toBe(false)
+    expect(scroll.contains(screen.getByRole('tablist'))).toBe(false)
+    // o conteúdo do site (a faixa de destaques) rola por dentro
+    expect(scroll.contains(strip())).toBe(true)
+    // o seletor de "pôr em destaque" fica fora da área rolável (rodapé fixo)
+    const picker = screen.getByLabelText('Pôr outra peça em destaque')
+    expect(scroll.contains(picker)).toBe(false)
+    // o computador é escalado, não ganha rolagem horizontal
+    fireEvent.click(screen.getByRole('button', { name: 'Computador' }))
+    const frame = screen.getByRole('region', {
+      name: 'Prévia da página inicial do site'
+    })
+    expect(frame.getAttribute('data-device')).toBe('desktop')
+    expect(frame.getAttribute('data-width')).toBe('1024')
+  })
+
+  it('abas de lista rolam normalmente (sem moldura de aparelho)', async () => {
+    await renderPage()
+    openTab(/Fora do site/)
+    expect(screen.queryByTestId('device-scroll')).toBeNull()
   })
 
   it('bloqueia quem não é ADMIN', async () => {
@@ -471,7 +474,7 @@ describe('aba Catálogo', () => {
   it('páginas de 12, categoria e busca como no site', async () => {
     bulk()
     await renderPage()
-    openTab('Catálogo')
+    openTab(/^Catálogo \(/)
     const grid = () => screen.getByRole('list', { name: 'Peças do catálogo' })
     expect(within(grid()).getAllByRole('listitem')).toHaveLength(12)
     expect(screen.getByTestId('catalog-count').textContent).toBe('15 peças')
@@ -499,7 +502,7 @@ describe('aba Catálogo', () => {
 
   it('só categorias com peça visível viram filtro; ordem: destaque, depois a manual', async () => {
     await renderPage()
-    openTab('Catálogo')
+    openTab(/^Catálogo \(/)
     // "Antigos" (categoria inativa) não vira filtro
     expect(screen.queryByRole('button', { name: 'Antigos' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Anéis' })).toBeTruthy()
@@ -518,7 +521,7 @@ describe('aba Catálogo', () => {
 
   it('reordenar peças comuns grava o sortOrder do grupo (sem mexer nos destaques)', async () => {
     await renderPage()
-    openTab('Catálogo')
+    openTab(/^Catálogo \(/)
     fireEvent.click(
       screen.getByRole('button', { name: 'Mover Anel Comum para antes' })
     )
@@ -546,7 +549,7 @@ describe('aba Catálogo', () => {
 describe('aba Peça', () => {
   it('abre a peça como a cliente vê e o botão "Quero esta peça" é só ilustrativo', async () => {
     await renderPage()
-    openTab('Catálogo')
+    openTab(/^Catálogo \(/)
     fireEvent.click(
       screen.getByRole('button', { name: 'Ver Colar Comum como a cliente vê' })
     )
@@ -573,7 +576,7 @@ describe('aba Peça', () => {
 
   it('"Editar no catálogo" abre o diálogo do modelo', async () => {
     await renderPage()
-    openTab('Catálogo')
+    openTab(/^Catálogo \(/)
     fireEvent.click(
       screen.getByRole('button', { name: 'Ver Anel Comum como a cliente vê' })
     )

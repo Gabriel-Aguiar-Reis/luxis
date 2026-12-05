@@ -9,7 +9,7 @@ import {
 } from '@/lib/catalog-preview'
 import { cn } from '@/lib/utils'
 import { PieceGrid, type PreviewActions } from './piece-grid'
-import { DeviceFrame, type Device, SiteButton } from './site-chrome'
+import { DeviceFrame, type Device, SiteButton, TabHint } from './site-chrome'
 
 export type CatalogFilterState = {
   categoryId?: string
@@ -81,11 +81,11 @@ export function CatalogTab({
   }).items
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold">{t('catalog.title')}</h2>
-        <p className="text-muted-foreground text-sm">{t('catalog.intro')}</p>
-      </div>
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <h2 className="sr-only">{t('catalog.title')}</h2>
+      <TabHint title={`${t('catalog.intro')} ${t('catalog.hint')}`}>
+        {t('catalog.hint')}
+      </TabHint>
 
       <DeviceFrame device={device} label={t('catalog.frameLabel')}>
         <div className="px-4 py-6">
@@ -228,7 +228,6 @@ export function CatalogTab({
           </div>
         </div>
       </DeviceFrame>
-      <p className="text-muted-foreground text-xs">{t('catalog.hint')}</p>
     </div>
   )
 }
