@@ -114,6 +114,20 @@ flowchart LR
 
 > **Correção do que foi dito antes na conversa:** a estimativa de R$ 200–320/mês omitia o custo de rede. O valor correto desta topologia é o da tabela acima. O doc da proposta foi ajustado.
 
+**Validação da 0.13 (2026-12-05).** O `infracost` não está autenticado (sem chave), então o cálculo abaixo usa os preços de tabela de `us-east-2` conhecidos (730 h/mês, IPv4 público US$ 0,005/h, Fargate ARM US$ 0,03238/vCPU-h e US$ 0,00356/GB-h, RDS `db.t4g.micro` US$ 0,016/h, gp3 US$ 0,115/GB) e deve ser reconferido com `infracost` autenticado ou na calculadora da AWS antes de ativar:
+
+| Item | `frontend_hosting = "ecs"` (padrão) | `"amplify"` |
+|---|---|---|
+| ALB (hora + LCU leve + 2 IPv4) | ≈ 29 | ≈ 29 |
+| Backend Fargate 0,5 vCPU/1 GB + IPv4 | ≈ 18 | ≈ 18 |
+| 2 front-ends Fargate 0,25 vCPU/0,5 GB + IPv4 | ≈ 22 | — |
+| Amplify (2 apps, baixo tráfego) | — | ≈ 5–10 |
+| RDS `db.t4g.micro` + 20 GB gp3 | ≈ 14 | ≈ 14 |
+| CloudWatch, Route 53, KMS, S3, SES, ECR | ≈ 5–8 | ≈ 5–8 |
+| **Total** | **≈ 88–92 (na borda do teto de US$ 90)** | **≈ 72–80** |
+
+Leitura: com os front-ends em ECS (padrão, por causa do R1) o `standard` fica **no limite** do teto; com Amplify (se o Node 26 for confirmado) sobra folga. O perfil `free` custa ≈ US$ 0 (nada pago foi criado: conferido na conta, sem VPC, RDS, ECS, ALB ou NAT). Alternativas se o valor real passar de US$ 90: confirmar o Amplify (R1), reduzir os front-ends para 1 tarefa compartilhada, ou a variante enxuta abaixo.
+
 **Portão de custo:** se o `infracost` passar de **US$ 90/mês**, implementar a variante **enxuta** (uma instância EC2 `t4g.small` com Docker + Caddy para TLS, mais RDS; sem ALB): ≈ US$ 40–55/mês, um único ponto de falha, recuperável pelo Terraform e pelo backup do RDS. Registrar a troca no `STATE.md`.
 
 ### 4.3 Perfis de implantação: `free` (teste) e `standard` (produção)
