@@ -164,7 +164,10 @@ describe('privacidade da localização da revendedora', () => {
         .map((f) => f.split('/').pop())
         .sort()
       // Rota pública nova? Cubra-a em `responses()` e acrescente o nome aqui.
+      // customer-auth.controller.ts só trata sessão/tokens da cliente: nunca devolve dado de
+      // revendedora (endereço, coordenadas); seus testes de segurança ficam em test/unit/customer-auth.
       expect(publicControllers).toEqual([
+        'customer-auth.controller.ts',
         'public-catalog.controller.ts',
         'public-categories.controller.ts',
         'public-site-settings.controller.ts'
