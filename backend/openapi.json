@@ -4932,7 +4932,7 @@
             "description": "Não foi possível concluir o cadastro (mensagem genérica)."
           },
           "429": {
-            "description": "Muitas tentativas de CPF."
+            "description": "Muitas tentativas (CPF, falhas de CPF ou trocas de CEP no dia)."
           }
         },
         "summary": "Cria ou atualiza o perfil (nome, telefone, CEP, CPF, consentimentos)",
@@ -9134,6 +9134,9 @@
           },
           "409": {
             "description": "PROFILE_INCOMPLETE"
+          },
+          "429": {
+            "description": "Too many requests (daily limit)"
           }
         },
         "summary": "Request contact about a catalog item (creates the lead and routes it)",

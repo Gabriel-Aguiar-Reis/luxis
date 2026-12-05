@@ -16,6 +16,10 @@ import {
 import { CreateLeadUseCase } from '@/modules/lead/application/use-cases/create-lead.use-case'
 import { MarkLeadWaOpenedUseCase } from '@/modules/lead/application/use-cases/mark-lead-wa-opened.use-case'
 import { CookieOriginGuard } from '@/shared/infra/auth/customer/cookie-origin.guard'
+import {
+  CustomerDailyLimit,
+  CustomerDailyLimitGuard
+} from '@/shared/infra/auth/customer/customer-daily-limit.guard'
 import { CurrentCustomer } from '@/shared/infra/auth/customer/current-customer.decorator'
 import { CustomerAuthGuard } from '@/shared/infra/auth/customer/customer-auth.guard'
 import { CustomerPrincipal } from '@/shared/infra/auth/customer/customer-principal'
@@ -53,6 +57,9 @@ export class PublicLeadController {
     description: 'Item not published or unavailable'
   })
   @ApiResponse({ status: 409, description: 'PROFILE_INCOMPLETE' })
+  @ApiResponse({ status: 429, description: 'Too many requests (daily limit)' })
+  @UseGuards(CustomerDailyLimitGuard)
+  @CustomerDailyLimit('leads')
   @HttpCode(201)
   @Post()
   async create(

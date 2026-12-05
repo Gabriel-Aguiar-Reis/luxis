@@ -1092,10 +1092,15 @@ export type createPublicLeadResponse409 = {
   status: 409
 }
 
+export type createPublicLeadResponse429 = {
+  data: void
+  status: 429
+}
+
 export type createPublicLeadResponseSuccess = (createPublicLeadResponse201) & {
   headers: Headers;
 };
-export type createPublicLeadResponseError = (createPublicLeadResponse401 | createPublicLeadResponse403 | createPublicLeadResponse404 | createPublicLeadResponse409) & {
+export type createPublicLeadResponseError = (createPublicLeadResponse401 | createPublicLeadResponse403 | createPublicLeadResponse404 | createPublicLeadResponse409 | createPublicLeadResponse429) & {
   headers: Headers;
 };
 

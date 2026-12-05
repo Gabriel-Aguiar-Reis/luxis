@@ -11,7 +11,8 @@ import {
   Patch,
   UseGuards,
   HttpCode,
-  Query
+  Query,
+  ParseUUIDPipe
 } from '@nestjs/common'
 import { CreateCustomerDto } from '@/modules/customer/application/dtos/create-customer.dto'
 import { CreateCustomerUseCase } from '@/modules/customer/application/use-cases/create-customer.use-case'
@@ -79,7 +80,7 @@ export class CustomerController {
     @CurrentUser() user: UserPayload
   ): Promise<Customer> {
     this.logger.warn(
-      `Creating customer - Requested by user ${user.email}`,
+      `Creating customer - Requested by user ${user.id}`,
       'CustomerController'
     )
     return await this.createCustomerUseCase.execute(dto, user)
@@ -101,7 +102,7 @@ export class CustomerController {
   @Get()
   async getAll(@CurrentUser() user: UserPayload): Promise<Customer[]> {
     this.logger.log(
-      `Getting all customers - Requested by user ${user.email}`,
+      `Getting all customers - Requested by user ${user.id}`,
       'CustomerController'
     )
     return await this.getAllCustomersUseCase.execute(user)
@@ -128,7 +129,7 @@ export class CustomerController {
     @Query() query: CustomerPageQueryDto
   ): Promise<CustomerPageResponseDto> {
     this.logger.log(
-      `Getting customers page - Requested by user ${user.email}`,
+      `Getting customers page - Requested by user ${user.id}`,
       'CustomerController'
     )
     return await this.getCustomerPageUseCase.execute(query, user)
@@ -152,9 +153,12 @@ export class CustomerController {
   @CheckPolicies(new ReadCustomerPolicy())
   @HttpCode(200)
   @Get(':id')
-  async getOne(@Param('id') id: UUID, @CurrentUser() user: UserPayload) {
+  async getOne(
+    @Param('id', ParseUUIDPipe) id: UUID,
+    @CurrentUser() user: UserPayload
+  ) {
     this.logger.log(
-      `Getting customer ${id} - Requested by user ${user.email}`,
+      `Getting customer ${id} - Requested by user ${user.id}`,
       'CustomerController'
     )
     return await this.getOneCustomerUseCase.execute(id, user)
@@ -174,12 +178,12 @@ export class CustomerController {
   @HttpCode(200)
   @Patch(':id')
   async update(
-    @Param('id') id: UUID,
+    @Param('id', ParseUUIDPipe) id: UUID,
     @Body() dto: UpdateCustomerDto,
     @CurrentUser() user: UserPayload
   ): Promise<Customer> {
     this.logger.warn(
-      `Updating customer ${id} - Requested by user ${user.email}`,
+      `Updating customer ${id} - Requested by user ${user.id}`,
       'CustomerController'
     )
     return await this.updateCustomerUseCase.execute(id, dto, user)
@@ -195,12 +199,12 @@ export class CustomerController {
   @HttpCode(204)
   @Delete(':id/from/:fromResellerId')
   async delete(
-    @Param('id') id: UUID,
-    @Param('fromResellerId') fromResellerId: UUID,
+    @Param('id', ParseUUIDPipe) id: UUID,
+    @Param('fromResellerId', ParseUUIDPipe) fromResellerId: UUID,
     @CurrentUser() user: UserPayload
   ): Promise<void> {
     this.logger.warn(
-      `Deleting customer ${id} from reseller ${fromResellerId} - Requested by user ${user.email}`,
+      `Deleting customer ${id} from reseller ${fromResellerId} - Requested by user ${user.id}`,
       'CustomerController'
     )
     await this.deleteCustomerUseCase.execute(id, fromResellerId, user)
@@ -224,12 +228,12 @@ export class CustomerController {
   @HttpCode(204)
   @Post(':id/transfer')
   async transfer(
-    @Param('id') id: UUID,
+    @Param('id', ParseUUIDPipe) id: UUID,
     @Body() dto: TransferCustomerDto,
     @CurrentUser() user: UserPayload
   ): Promise<void> {
     this.logger.warn(
-      `Transferring customer ${id} to reseller ${dto.toResellerId} - Requested by user ${user.email}`,
+      `Transferring customer ${id} to reseller ${dto.toResellerId} - Requested by user ${user.id}`,
       'CustomerController'
     )
     await this.transferCustomerUseCase.execute(id, dto, user)
