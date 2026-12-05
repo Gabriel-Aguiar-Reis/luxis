@@ -114,6 +114,26 @@ describe('proxy /api/backend', () => {
     ])
   })
 
+  it('repassa Retry-After do 429 (o site precisa saber quando tentar de novo)', async () => {
+    fetchMock.mockResolvedValue(
+      new Response('{}', {
+        status: 429,
+        headers: { 'content-type': 'application/json', 'retry-after': '120' }
+      })
+    )
+
+    const res = await POST(
+      new NextRequest('http://site.test/api/backend/public/v1/auth/login', {
+        method: 'POST',
+        body: '{}'
+      }),
+      ctx('public', 'v1', 'auth', 'login')
+    )
+
+    expect(res.status).toBe(429)
+    expect(res.headers.get('retry-after')).toBe('120')
+  })
+
   it('devolve 502 quando o backend não responde', async () => {
     fetchMock.mockRejectedValue(new Error('ECONNREFUSED'))
 
