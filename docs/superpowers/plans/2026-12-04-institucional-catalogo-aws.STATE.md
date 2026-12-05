@@ -75,7 +75,7 @@ STATUS: IN_PROGRESS
 | 2.4 | Autenticação da cliente (BFF) | S+O | IN_PROGRESS (2026-12-05) | | |
 | 2.5 | Perfil e LGPD (`/me`, exportar, apagar) | S | PENDING | | |
 | 2.6 | Revendedora: opt-in e localização | S | IN_PROGRESS (2026-12-05) | | |
-| 2.7 | Carteira compartilhada | S+O | IN_PROGRESS (2026-12-05) | | |
+| 2.7 | Carteira compartilhada | S+O | DONE | merge (task/2.7-carteira) | Transferência com `keepInSource` (padrão false = comportamento antigo); visão por perfil (ADMIN: email+cpfMask; ASSISTANT: cpfMask; RESELLER: só nome/telefone/status; ninguém vê hash/cifra/CEP/coords); **corrigido vazamento de existência** (PATCH/DELETE checavam a cliente antes da carteira) e o `DELETE` (só remove da própria carteira; linha só some se LEGACY e sem outra carteira); `addCustomerOnSale`/`addCustomerOnLeadHandled` idempotentes; KPIs sem mudança (já usam DISTINCT e `reseller_id` das vendas). Integração em Postgres real passa (`docs/CARTEIRA.md`). **Decisão pendente:** a revendedora só vende para cliente já na carteira (403 caso contrário), então o gancho de venda hoje não adiciona nada; como a revendedora conhece uma cliente-do-site é a 2.8 (lead atendido). `sales.customer_id` sem FK (vendas órfãs ao apagar LEGACY) fica para depois ||
 | 2.8 | Leads e roteamento | S+O | PENDING | | |
 | 2.9 | Contas no site | S (+H) | PENDING | | |
 | 2.10 | Painéis internos (leads, configurações, clientes) | S + H | PENDING | | |
