@@ -238,6 +238,16 @@ Os alarmes publicam no SNS `luxis-alerts` (e-mail `alert_email`; confirme a assi
 
 Depois de resolvido, o alarme volta a OK sozinho (e avisa por e-mail).
 
+## Retencao de dados da cliente (LGPD)
+
+Contexto e prazos: `docs/LGPD.md` (rascunho, pendente de revisao juridica H4).
+
+- **Purge de contas nao confirmadas** (`CustomerAccountPurgeService`): apaga no Cognito contas nao confirmadas ha mais de 7 dias, ate 100 por execucao, uma execucao por dia (a primeira 1 min depois de o backend subir).
+- **Conferir que rodou:** `aws logs tail /luxis/backend --since 25h --filter-pattern "Remoção de contas não confirmadas"`. A linha esperada e `Remoção de contas não confirmadas: N removidas, M falhas`; so ha contagens, nunca e-mail. Se aparecer `Remoção de contas não confirmadas falhou` (aviso), a execucao falhou (Cognito indisponivel ou permissao); a proxima tentativa e em 24 h. Sem nenhuma linha em 25 h com o backend no ar, a rotina esta desligada ou o servico reiniciou antes do primeiro disparo.
+- **Ligar e desligar:** `CUSTOMER_PURGE_ENABLED=true|false`. Sem a variavel, a rotina fica **ligada so quando `NODE_ENV=production`**. A task definition (`infra/modules/backend/main.tf`) **nao injeta** essa variavel hoje, entao em producao ela esta ligada pelo padrao; para desligar e preciso acrescentar `CUSTOMER_PURGE_ENABLED=false` ao ambiente da tarefa (Terraform) e reiniciar o servico. Em dev local, `CUSTOMER_PURGE_ENABLED=true` no `.env` a liga.
+- **Leads (24 meses): PENDENTE.** A rotina pertence a tarefa 2.8, ainda nao integrada; ate la nada apaga leads antigos. Quando entrar, documentar aqui a linha de log e a variavel dela.
+- Backups do RDS guardam dados por ate 7 dias (um dado apagado ainda existe na copia ate la); logs do CloudWatch, 30 dias.
+
 ## Troubleshooting
 
 ### O frontend nao acessa a API

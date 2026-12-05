@@ -94,8 +94,8 @@
   },
   "Legal": {
     "draftBadge": "Rascunho",
-    "draftTitle": "Rascunho, sem validade jurídica",
-    "draftText": "Este texto é um rascunho e ainda não foi revisado por um(a) advogado(a). Ele será substituído pela versão oficial antes da divulgação do site.",
+    "draftTitle": "Rascunho — pendente de revisão por profissional habilitado (H4); não constitui aconselhamento jurídico",
+    "draftText": "Este texto ainda não foi revisado por advogado(a) e pode mudar. Os trechos entre colchetes, como [A PREENCHER: ...], são informações que a marca ainda vai fornecer. Ele será substituído pela versão oficial antes da divulgação do site.",
     "backHome": "Voltar ao início"
   },
   "Privacy": {

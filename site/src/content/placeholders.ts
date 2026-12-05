@@ -5,6 +5,9 @@
 //   - "lorem": preenchimento sem sentido, a substituir por conteudo real.
 // Rotulos de interface (botoes, titulos de secao) ficam em messages/pt-BR.json.
 
+import { privacySections } from './legal/privacy'
+import { termsSections } from './legal/terms'
+
 export const LOREM_SHORT =
   'Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore.'
 
@@ -12,7 +15,6 @@ export const LOREM_LONG =
   'Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.'
 
 type Paragraphs = readonly string[]
-type LegalSection = { readonly title: string; readonly body: Paragraphs }
 
 export const placeholders = {
   home: {
@@ -77,65 +79,10 @@ export const placeholders = {
       'Receba as peças e comece a vender.'
     ] as Paragraphs
   },
-  // Rascunho juridico (H4): texto generico, NAO revisado por advogado(a).
-  privacy: {
-    sections: [
-      {
-        title: 'Quais dados tratamos',
-        body: [
-          'Este site apresenta a marca e o catálogo e não possui cadastro nem formulário. Podemos registrar dados técnicos de acesso (como endereço IP e tipo de navegador) para segurança e funcionamento.',
-          LOREM_SHORT
-        ]
-      },
-      {
-        title: 'Contato por WhatsApp e Instagram',
-        body: [
-          'Ao falar com a gente pelo WhatsApp ou pelo Instagram, a conversa segue as políticas desses serviços. Usamos as informações que você enviar apenas para atendê-la.',
-          LOREM_SHORT
-        ]
-      },
-      {
-        title: 'Seus direitos',
-        body: [
-          'Você pode pedir informações, correção ou exclusão dos seus dados, nos termos da Lei Geral de Proteção de Dados (LGPD).',
-          LOREM_SHORT
-        ]
-      },
-      {
-        title: 'Controlador e contato',
-        body: [LOREM_SHORT]
-      }
-    ] as readonly LegalSection[]
-  },
-  terms: {
-    sections: [
-      {
-        title: 'Sobre este site',
-        body: [
-          'Este site apresenta as semijoias da marca. As fotos e os preços do catálogo são informativos e podem mudar sem aviso.',
-          LOREM_SHORT
-        ]
-      },
-      {
-        title: 'Compras e atendimento',
-        body: [
-          'A compra é combinada diretamente com a revendedora, pelo WhatsApp. O site não processa pagamentos.',
-          LOREM_SHORT
-        ]
-      },
-      {
-        title: 'Propriedade das imagens e textos',
-        body: [
-          'Fotos, textos e a marca pertencem a seus titulares. Não é permitido copiá-los sem autorização.',
-          LOREM_SHORT
-        ]
-      },
-      {
-        title: 'Alterações destes termos',
-        body: [LOREM_SHORT]
-      }
-    ] as readonly LegalSection[]
-  },
+  // Rascunho juridico (H4): texto completo em content/legal/*, NAO revisado por
+  // advogado(a) e com marcadores [A PREENCHER: ...] (content/legal/pending.ts).
+  privacy: { sections: privacySections },
+  terms: { sections: termsSections },
   // Descricoes (`alt`) das imagens provisorias (gradientes da paleta, sem foto de post: H6).
   images: {
     hero: 'Imagem ilustrativa em degradê turquesa e marfim, no lugar da foto de uma semijoia (provisória)',
