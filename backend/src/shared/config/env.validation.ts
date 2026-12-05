@@ -92,7 +92,9 @@ export const envSchema = z.object({
   // Nome do índice de lugares do Amazon Location (sem ele, o aws usa a tabela por UF)
   LOCATION_PLACE_INDEX: z.string().min(1).optional(),
   CPF_HASH_KEY: chave32Base64.optional(),
-  CPF_VAULT_KEY: chave32Base64.optional()
+  CPF_VAULT_KEY: chave32Base64.optional(),
+  // Adaptador do cofre de CPF; ausente = local fora de produção (em produção é erro no uso)
+  CPF_VAULT_PROVIDER: z.enum(['local', 'kms']).optional()
 })
 
 export type EnvVars = z.infer<typeof envSchema>

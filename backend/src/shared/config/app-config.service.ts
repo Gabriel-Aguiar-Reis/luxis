@@ -291,4 +291,8 @@ export class AppConfigService {
   getCpfVaultKey(): string | undefined {
     return this.config.get<string>('CPF_VAULT_KEY') || undefined
   }
+
+  getCpfVaultProvider(): string | undefined {
+    return this.config.get<string>('CPF_VAULT_PROVIDER') || undefined
+  }
 }
