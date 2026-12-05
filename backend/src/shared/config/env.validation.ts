@@ -17,6 +17,10 @@ export const envSchema = z.object({
   JWT_SECRET: z.string().min(1),
   JWT_EXPIRATION_TIME: z.string().optional(),
   AUTH_COOKIE_NAME: z.string().optional(),
+  // Rotina que apaga contas de cliente não confirmadas há > 7 dias (padrão: só em produção)
+  CUSTOMER_PURGE_ENABLED: z.enum(['true', 'false']).optional(),
+  // Piso do tempo de resposta das rotas anti-enumeração, em ms (padrão 400; 0 em teste)
+  AUTH_MIN_RESPONSE_MS: z.string().regex(/^\d+$/).optional(),
   LOG_RULES: z.string().optional(),
   LOG_LEVEL: z
     .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace'])

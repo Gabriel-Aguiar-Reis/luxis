@@ -50,6 +50,30 @@ export class AppConfigService {
     return this.config.get<string>('AUTH_COOKIE_NAME', 'luxis_auth_token')
   }
 
+  /** Cookies de sessão do cliente: `Secure` sempre, menos em development/test (http local). */
+  getCustomerCookieSecure(): boolean {
+    const env = this.getNodeEnv()
+    return env !== 'development' && env !== 'test'
+  }
+
+  /** Rotina de remoção de contas de cliente não confirmadas: padrão ligado só em produção. */
+  isCustomerPurgeEnabled(): boolean {
+    const raw = this.config.get<string>('CUSTOMER_PURGE_ENABLED')
+    if (raw === 'true') return true
+    if (raw === 'false') return false
+    return this.isProduction()
+  }
+
+  /**
+   * Piso (ms) do tempo de resposta de sign-up/forgot-password/resend-code,
+   * para não distinguir conta existente por latência. 0 nos testes.
+   */
+  getAuthMinResponseMs(): number {
+    const raw = this.config.get<string>('AUTH_MIN_RESPONSE_MS')
+    if (raw !== undefined && /^\d+$/.test(raw)) return Number(raw)
+    return this.isTest() ? 0 : 400
+  }
+
   getLogRules(): string | undefined {
     return this.config.get<string>('LOG_RULES')
   }

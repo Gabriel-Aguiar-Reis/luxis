@@ -45,6 +45,8 @@ import { InventoryCaslRule } from '@/shared/infra/auth/casl/rules/inventory.rule
 import { PasswordResetRequestCaslRule } from '@/shared/infra/auth/casl/rules/password-reset-request.rules'
 import { SiteSettingsModule } from '@/modules/site-settings/site-settings.module'
 import { SiteSettingsCaslRule } from '@/shared/infra/auth/casl/rules/site-settings.rules'
+import { CustomerAuthModule } from '@/modules/customer-auth/customer-auth.module'
+import { LOG_REDACT } from '@/shared/infra/logging/redact.config'
 import { CatalogModule } from '@/modules/catalog/catalog.module'
 import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.filter'
 
@@ -79,7 +81,9 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
                   translateTime: 'SYS:standard'
                 }
               },
-          level: config.getLogLevel()
+          level: config.getLogLevel(),
+          // Nunca logar CPF, e-mail, telefone, credenciais, cookies ou tokens
+          redact: LOG_REDACT
         }
       })
     }),
@@ -107,7 +111,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     forwardRef(() => AdminKpiModule),
     forwardRef(() => ResellerKpiModule),
     forwardRef(() => SiteSettingsModule),
-    CatalogModule
+    CatalogModule,
+    CustomerAuthModule
   ],
   controllers: [AppController],
   providers: [
