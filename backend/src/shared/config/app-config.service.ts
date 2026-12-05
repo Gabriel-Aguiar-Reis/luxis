@@ -260,6 +260,15 @@ export class AppConfigService {
     return this.config.get<string>('COGNITO_BACKEND_CLIENT_SECRET') || undefined
   }
 
+  // Geocodificação (opcionais)
+  getGeocodingProvider(): 'fixed' | 'aws' | undefined {
+    return this.config.get<'fixed' | 'aws'>('GEOCODING_PROVIDER') || undefined
+  }
+
+  getLocationPlaceIndex(): string | undefined {
+    return this.config.get<string>('LOCATION_PLACE_INDEX') || undefined
+  }
+
   // Cofre de CPF (opcionais por ora)
   getCpfKmsKeyId(): string | undefined {
     return this.config.get<string>('CPF_KMS_KEY_ID') || undefined
