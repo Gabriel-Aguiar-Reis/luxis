@@ -136,6 +136,8 @@ export class CustomerController {
 
   @ApiOperation({
     summary: 'Get a specific customer',
+    description:
+      'Revendedora só enxerga clientes da própria carteira: id de outra carteira responde 404, igual a id inexistente. `cpfMask` e `email` só aparecem para admin (assistente vê `cpfMask`); revendedora nunca os recebe.',
     operationId: 'getOneCustomer'
   })
   @ApiParam({ name: 'id', description: 'Customer ID' })
@@ -206,6 +208,8 @@ export class CustomerController {
 
   @ApiOperation({
     summary: 'Transfer a customer',
+    description:
+      'Só a revendedora dona da carteira de origem. Por padrão MOVE a cliente (sai da origem e entra no destino). Com `keepInSource: true` COPIA: a cliente permanece na origem e entra no destino (a carteira é N:N).',
     operationId: 'transferCustomer'
   })
   @ApiParam({ name: 'id', description: 'Customer ID' })

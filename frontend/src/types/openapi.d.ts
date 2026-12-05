@@ -1123,7 +1123,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get a specific customer */
+        /**
+         * Get a specific customer
+         * @description Revendedora só enxerga clientes da própria carteira: id de outra carteira responde 404, igual a id inexistente. `cpfMask` e `email` só aparecem para admin (assistente vê `cpfMask`); revendedora nunca os recebe.
+         */
         get: operations["getOneCustomer"];
         put?: never;
         post?: never;
@@ -1160,7 +1163,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Transfer a customer */
+        /**
+         * Transfer a customer
+         * @description Só a revendedora dona da carteira de origem. Por padrão MOVE a cliente (sai da origem e entra no destino). Com `keepInSource: true` COPIA: a cliente permanece na origem e entra no destino (a carteira é N:N).
+         */
         post: operations["transferCustomer"];
         delete?: never;
         options?: never;
@@ -4097,6 +4103,12 @@ export interface components {
              * @example 123e4567-e89b-12d3-a456-426614174000
              */
             toResellerId: string;
+            /**
+             * @description Quando true, a cliente é COPIADA para a carteira de destino e permanece na carteira de origem (a carteira é N:N). Quando false ou ausente, a cliente é MOVIDA: sai da origem e entra no destino.
+             * @default false
+             * @example false
+             */
+            keepInSource: boolean;
         };
         LoginDto: {
             /**

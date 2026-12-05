@@ -4582,6 +4582,7 @@
     },
     "/customers/{id}": {
       "get": {
+        "description": "Revendedora só enxerga clientes da própria carteira: id de outra carteira responde 404, igual a id inexistente. `cpfMask` e `email` só aparecem para admin (assistente vê `cpfMask`); revendedora nunca os recebe.",
         "operationId": "getOneCustomer",
         "parameters": [
           {
@@ -4724,6 +4725,7 @@
     },
     "/customers/{id}/transfer": {
       "post": {
+        "description": "Só a revendedora dona da carteira de origem. Por padrão MOVE a cliente (sai da origem e entra no destino). Com `keepInSource: true` COPIA: a cliente permanece na origem e entra no destino (a carteira é N:N).",
         "operationId": "transferCustomer",
         "parameters": [
           {
@@ -12190,6 +12192,12 @@
             "type": "string",
             "description": "The ID of the to reseller",
             "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "keepInSource": {
+            "type": "boolean",
+            "description": "Quando true, a cliente é COPIADA para a carteira de destino e permanece na carteira de origem (a carteira é N:N). Quando false ou ausente, a cliente é MOVIDA: sai da origem e entra no destino.",
+            "default": false,
+            "example": false
           }
         },
         "required": [

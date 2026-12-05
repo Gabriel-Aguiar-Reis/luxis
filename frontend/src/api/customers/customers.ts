@@ -465,6 +465,7 @@ export const getGetOneCustomerUrl = (id: string,) => {
 }
 
 /**
+ * Revendedora só enxerga clientes da própria carteira: id de outra carteira responde 404, igual a id inexistente. `cpfMask` e `email` só aparecem para admin (assistente vê `cpfMask`); revendedora nunca os recebe.
  * @summary Get a specific customer
  */
 export const getOneCustomer = async (id: string, options?: Parameters<typeof customInstance>[1]): Promise<getOneCustomerResponse> => {
@@ -800,6 +801,7 @@ export const getTransferCustomerUrl = (id: string,) => {
 }
 
 /**
+ * Só a revendedora dona da carteira de origem. Por padrão MOVE a cliente (sai da origem e entra no destino). Com `keepInSource: true` COPIA: a cliente permanece na origem e entra no destino (a carteira é N:N).
  * @summary Transfer a customer
  */
 export const transferCustomer = async (id: string,
