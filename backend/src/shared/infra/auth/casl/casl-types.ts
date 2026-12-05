@@ -2,6 +2,7 @@ import { Batch } from '@/modules/batch/domain/entities/batch.entity'
 import { Category } from '@/modules/category/domain/entities/category.entity'
 import { Customer } from '@/modules/customer/domain/entities/customer.entity'
 import { Inventory } from '@/modules/inventory/domain/entities/inventory.entity'
+import { Lead } from '@/modules/lead/domain/entities/lead.entity'
 import { OwnershipTransfer } from '@/modules/ownership-transfer/domain/entities/ownership-transfer.entity'
 import { PasswordResetRequest } from '@/modules/auth/domain/entities/password-reset-request.entity'
 import { Product } from '@/modules/product/domain/entities/product.entity'
@@ -20,6 +21,7 @@ export type Subjects =
   | InferSubjects<typeof Category>
   | InferSubjects<typeof Customer>
   | InferSubjects<typeof Inventory>
+  | InferSubjects<typeof Lead>
   | InferSubjects<typeof OwnershipTransfer>
   | InferSubjects<typeof PasswordResetRequest>
   | InferSubjects<typeof Product>

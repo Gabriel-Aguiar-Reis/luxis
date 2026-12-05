@@ -19,6 +19,8 @@ export const envSchema = z.object({
   AUTH_COOKIE_NAME: z.string().optional(),
   // Rotina que apaga contas de cliente não confirmadas há > 7 dias (padrão: só em produção)
   CUSTOMER_PURGE_ENABLED: z.enum(['true', 'false']).optional(),
+  // Rotina que expira leads NEW (> 14 dias) e apaga leads com > 24 meses (padrão: só em produção)
+  LEAD_RETENTION_ENABLED: z.enum(['true', 'false']).optional(),
   // Piso do tempo de resposta das rotas anti-enumeração, em ms (padrão 400; 0 em teste)
   AUTH_MIN_RESPONSE_MS: z.string().regex(/^\d+$/).optional(),
   LOG_RULES: z.string().optional(),

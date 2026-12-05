@@ -1996,6 +1996,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/kpi/admin/leads/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Lead KPI Summary
+         * @description Conversão (SOLD / recebidos), tempo médio até o primeiro contato e % que caiu na administração. Período opcional (start/end) sobre a data de criação do lead.
+         */
+        get: operations["getLeadKpiSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/kpi/admin/leads/by-reseller": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Leads By Reseller */
+        get: operations["getLeadsByReseller"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/kpi/my-space/sales/monthly": {
         parameters: {
             query?: never;
@@ -2386,6 +2423,97 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/public/v1/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request contact about a catalog item (creates the lead and routes it)
+         * @description Idempotente por cliente + peça em 10 minutos. Exige perfil completo (409 PROFILE_INCOMPLETE).
+         */
+        post: operations["createPublicLead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/v1/leads/{code}/wa-opened": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Mark that the customer opened WhatsApp for this lead */
+        patch: operations["markPublicLeadWaOpened"];
+        trace?: never;
+    };
+    "/leads/my": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My leads (reseller): newest first, with the customer contact */
+        get: operations["getMyLeads"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leads/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All leads (admin), filter by status, reseller and period */
+        get: operations["getLeadsPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leads/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change a lead status (owner reseller or admin)
+         * @description NEW → CONTACTED → SOLD | LOST. Lead de outra revendedora responde 404, igual a inexistente. CONTACTED/SOLD coloca a cliente na carteira da revendedora.
+         */
+        patch: operations["updateLeadStatus"];
         trace?: never;
     };
     "/": {
@@ -5111,6 +5239,46 @@ export interface components {
              */
             totalValue: string;
         };
+        LeadKpiSummaryDto: {
+            /** @description Leads criados no período. */
+            totalLeads: number;
+            /** @description Leads com status SOLD. */
+            soldLeads: number;
+            /**
+             * @description Leads SOLD / leads recebidos, em % (0 se não houve leads).
+             * @example 12.5
+             */
+            conversionPercent: number;
+            /**
+             * @description Tempo médio, em segundos, entre a criação do lead e a primeira mudança para CONTACTED (nulo se nenhum foi contatado).
+             * @example 5400
+             */
+            avgFirstContactSeconds: number | null;
+            /** @description Leads atendidos pela administração (sem revendedora). */
+            adminLeads: number;
+            /**
+             * @description Parcela dos leads que caiu na administração, em %.
+             * @example 20
+             */
+            adminPercent: number;
+        };
+        LeadsByResellerDto: {
+            /** Format: uuid */
+            resellerId: string;
+            /** @example Maria Silva */
+            resellerName: string;
+            /** @description Leads recebidos no período. */
+            receivedLeads: number;
+            /** @description Leads SOLD. */
+            soldLeads: number;
+            /**
+             * @description SOLD / recebidos, em %.
+             * @example 12.5
+             */
+            conversionPercent: number;
+            /** @description Tempo médio até o primeiro contato, em segundos. */
+            avgFirstContactSeconds: number | null;
+        };
         MonthlySalesDto: {
             /**
              * @description Month number (1-12)
@@ -5401,6 +5569,105 @@ export interface components {
         CustomerSessionStatusDto: {
             /** @example true */
             authenticated: boolean;
+        };
+        CreateLeadDto: {
+            /**
+             * @description Slug da peça no catálogo público
+             * @example brinco-ouro-perola
+             */
+            slug: string;
+        };
+        PublicLeadDto: {
+            /**
+             * @description Código curto do pedido (consta na mensagem do WhatsApp)
+             * @example K7M2QX
+             */
+            code: string;
+            /**
+             * @description Link do WhatsApp (wa.me) com a mensagem pronta
+             * @example https://wa.me/5511987654321?text=Ol%C3%A1...
+             */
+            waUrl: string;
+            /**
+             * @description Quem atenderá: uma revendedora ou a administração
+             * @enum {string}
+             */
+            assignedTo: "RESELLER" | "ADMIN";
+        };
+        LeadCustomerContactDto: {
+            /** @example Maria Souza */
+            name: string;
+            /** @example 11987654321 */
+            phone: string | null;
+        };
+        ResellerLeadDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example K7M2QX */
+            code: string;
+            /** @example Brinco Ouro Pérola */
+            productName: string;
+            /** @enum {string} */
+            status: "NEW" | "CONTACTED" | "SOLD" | "LOST" | "EXPIRED";
+            /** Format: date-time */
+            createdAt: string;
+            customer: components["schemas"]["LeadCustomerContactDto"];
+        };
+        ResellerLeadPageDto: {
+            items: components["schemas"]["ResellerLeadDto"][];
+            total: number;
+            page: number;
+            limit: number;
+        };
+        AdminLeadCustomerDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example Maria Souza */
+            name: string;
+            email: string | null;
+            /** @example ***.***.***-25 */
+            cpfMask: string | null;
+        };
+        AdminLeadDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example K7M2QX */
+            code: string;
+            /** @example Brinco Ouro Pérola */
+            productName: string;
+            /** @enum {string} */
+            status: "NEW" | "CONTACTED" | "SOLD" | "LOST" | "EXPIRED";
+            /** @enum {string} */
+            assignedTo: "RESELLER" | "ADMIN";
+            /** Format: uuid */
+            resellerId: string | null;
+            resellerName: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            contactedAt: string | null;
+            /** Format: date-time */
+            waOpenedAt: string | null;
+            customer: components["schemas"]["AdminLeadCustomerDto"];
+        };
+        AdminLeadPageDto: {
+            items: components["schemas"]["AdminLeadDto"][];
+            total: number;
+            page: number;
+            limit: number;
+        };
+        UpdateLeadStatusDto: {
+            /**
+             * @description Novo status: NEW → CONTACTED → SOLD ou LOST
+             * @enum {string}
+             */
+            status: "CONTACTED" | "SOLD" | "LOST";
+        };
+        LeadStatusResponseDto: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "NEW" | "CONTACTED" | "SOLD" | "LOST" | "EXPIRED";
         };
     };
     responses: never;
@@ -11091,6 +11358,84 @@ export interface operations {
             };
         };
     };
+    getLeadKpiSummary: {
+        parameters: {
+            query?: {
+                start?: string;
+                end?: string;
+                limit?: number;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Lead KPI summary returned successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadKpiSummaryDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getLeadsByReseller: {
+        parameters: {
+            query?: {
+                start?: string;
+                end?: string;
+                limit?: number;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Leads by reseller returned successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadsByResellerDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     ResellerSaleKpi_getMonthlySales: {
         parameters: {
             query?: never;
@@ -11874,6 +12219,220 @@ export interface operations {
             };
             /** @description Sem sessão. */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createPublicLead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLeadDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicLeadDto"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Origin not allowed */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Item not published or unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PROFILE_INCOMPLETE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    markPublicLeadWaOpened: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked (first time only) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Lead not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMyLeads: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResellerLeadPageDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getLeadsPage: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                status?: "NEW" | "CONTACTED" | "SOLD" | "LOST" | "EXPIRED";
+                resellerId?: string;
+                start?: string;
+                end?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLeadPageDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateLeadStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateLeadStatusDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadStatusResponseDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Lead not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid status transition */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

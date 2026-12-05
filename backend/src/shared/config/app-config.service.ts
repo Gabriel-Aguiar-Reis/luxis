@@ -64,6 +64,14 @@ export class AppConfigService {
     return this.isProduction()
   }
 
+  /** Rotina de retenção de leads (expirar e apagar): padrão ligado só em produção. */
+  isLeadRetentionEnabled(): boolean {
+    const raw = this.config.get<string>('LEAD_RETENTION_ENABLED')
+    if (raw === 'true') return true
+    if (raw === 'false') return false
+    return this.isProduction()
+  }
+
   /**
    * Piso (ms) do tempo de resposta de sign-up/forgot-password/resend-code,
    * para não distinguir conta existente por latência. 0 nos testes.

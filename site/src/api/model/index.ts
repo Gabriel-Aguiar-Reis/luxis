@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0
  */
 
+export * from './createLeadDto';
 export * from './customerAcceptedMessageDto';
 export * from './customerAuthSessionDto';
 export * from './customerConfirmDto';
@@ -33,4 +34,6 @@ export * from './publicCatalogCategoryDto';
 export * from './publicCatalogImageDto';
 export * from './publicCatalogItemDto';
 export * from './publicCatalogPageDto';
+export * from './publicLeadDto';
+export * from './publicLeadDtoAssignedTo';
 export * from './publicSiteSettingsDto';

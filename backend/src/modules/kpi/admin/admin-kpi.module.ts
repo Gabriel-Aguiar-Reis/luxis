@@ -49,6 +49,10 @@ import { GetTotalOwnershipTransfersGivenByResellerIdKpiUseCase } from '@/modules
 import { OwnershipTransferTypeOrmEntity } from '@/shared/infra/persistence/typeorm/ownership-transfer/ownership-transfer.typeorm.entity'
 import { ReturnTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return.typeorm.entity'
 import { GetSalesAggregatedByDayUseCase } from '@/modules/kpi/admin/application/use-cases/sale/get-sales-aggregated-by-day-kpi.use-case'
+import { AdminLeadKpiController } from '@/modules/kpi/admin/presentation/lead-kpi.controller'
+import { GetLeadKpiSummaryUseCase } from '@/modules/kpi/admin/application/use-cases/lead/get-lead-kpi-summary-kpi.use-case'
+import { GetLeadsByResellerUseCase } from '@/modules/kpi/admin/application/use-cases/lead/get-leads-by-reseller-kpi.use-case'
+import { LeadReadTypeormRepository } from '@/shared/infra/persistence/typeorm/kpi/admin/lead-read.typeorm.repository'
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -64,7 +68,8 @@ import { GetSalesAggregatedByDayUseCase } from '@/modules/kpi/admin/application/
     AdminProductKpiController,
     AdminSaleKpiController,
     AdminReturnKpiController,
-    AdminOwnershipTransferKpiController
+    AdminOwnershipTransferKpiController,
+    AdminLeadKpiController
   ],
   providers: [
     CustomLogger,
@@ -101,12 +106,15 @@ import { GetSalesAggregatedByDayUseCase } from '@/modules/kpi/admin/application/
     GetTotalOwnershipTransfersReceivedByResellerIdKpiUseCase,
     GetOwnershipTransfersGivenByResellerIdKpiUseCase,
     GetTotalOwnershipTransfersGivenByResellerIdKpiUseCase,
+    GetLeadKpiSummaryUseCase,
+    GetLeadsByResellerUseCase,
     { provide: 'CaslAbilityFactory', useClass: CaslAbilityFactory },
     {
       provide: 'ProductReadRepository',
       useClass: ProductReadTypeormRepository
     },
     { provide: 'SaleReadRepository', useClass: SaleReadTypeormRepository },
+    { provide: 'LeadReadRepository', useClass: LeadReadTypeormRepository },
     { provide: 'ReturnReadRepository', useClass: ReturnReadTypeormRepository },
     {
       provide: 'OwnershipTransferReadRepository',
