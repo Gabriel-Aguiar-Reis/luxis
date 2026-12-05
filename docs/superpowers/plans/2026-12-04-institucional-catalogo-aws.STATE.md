@@ -70,7 +70,7 @@ STATUS: IN_PROGRESS
 |---|---|---|---|---|---|
 | 2.0 | Revisão de desenho e ADRs | O | DONE | ADRs no STATE | Cinco ADRs (Cognito, CPF, roteamento, retenção/exclusão, carteira) e achados do código: `Customer` só tem nome/telefone, `User.residence` é string única, exclusão de conta deve anonimizar por causa de `sales.customer_id`, prefixos de migração reservados ||
 | 2.1 | Cognito: porta, adaptadores e `cognito-local` | S | IN_PROGRESS (2026-12-05) | | |
-| 2.2 | Geocodificação: porta e adaptadores | S | IN_PROGRESS (2026-12-05) | | |
+| 2.2 | Geocodificação: porta e adaptadores | S | DONE | merge (task/2.2-geocoding) | `GeocodingPort` (`fixed` determinístico por faixa de CEP com deslocamento por hash; `aws` = ViaCEP + Amazon Location `SearchPlaceIndexForText`, fallback capital da UF), coordenadas sempre a 2 casas, cache TTL, `haversineKm`/`boundingBox`; 406 testes backend. Padrão do provedor: `fixed` em dev/test, `aws` em produção (não cai em `fixed` calado). **Pendência de infra:** o Terraform não cria o índice do Amazon Location (só a variável `place_index_arn` e a permissão); criar o recurso e passar `LOCATION_PLACE_INDEX` antes do `standard` ||
 | 2.3 | Modelo de cliente e cofre de CPF | S+O | IN_PROGRESS (2026-12-05) | | |
 | 2.4 | Autenticação da cliente (BFF) | S+O | PENDING | | |
 | 2.5 | Perfil e LGPD (`/me`, exportar, apagar) | S | PENDING | | |
