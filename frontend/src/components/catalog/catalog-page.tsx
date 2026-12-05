@@ -193,7 +193,7 @@ export function CatalogPage() {
             className="min-h-0 flex-1 gap-3 overflow-y-auto p-3 md:p-4"
           >
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-              <div className="-mx-1 overflow-x-auto px-1">
+              <div className="-mx-1 overflow-x-auto overflow-y-hidden px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <TabsList aria-label={t('tabsLabel')} className="w-max">
                   {(
                     [
