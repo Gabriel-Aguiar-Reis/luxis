@@ -1,3 +1,4 @@
+import { DataSource } from 'typeorm'
 import { GetCustomerPageUseCase } from '@/modules/customer/application/use-cases/get-customer-page.use-case'
 import { CustomerController } from '@/modules/customer/presentation/customer.controller'
 import { CreateCustomerUseCase } from '@/modules/customer/application/use-cases/create-customer.use-case'
@@ -31,7 +32,11 @@ import {
 import { CustomerAuthModule } from '@/modules/customer-auth/customer-auth.module'
 import { GeocodingModule } from '@/shared/infra/geocoding/geocoding.module'
 import { CustomerProfileController } from '@/modules/customer/presentation/customer-profile.controller'
-import { CustomerProfileService } from '@/modules/customer/application/services/customer-profile.service'
+import {
+  CUSTOMER_EXPORT_CONTRIBUTORS,
+  CustomerProfileService
+} from '@/modules/customer/application/services/customer-profile.service'
+import { createLeadExportContributor } from '@/modules/customer/application/services/lead-export.contributor'
 import { CustomerProfileLimits } from '@/modules/customer/application/services/customer-profile-limits'
 @Module({
   imports: [
@@ -61,6 +66,14 @@ import { CustomerProfileLimits } from '@/modules/customer/application/services/c
     CustomerCpfService,
     CustomerProfileService,
     CustomerProfileLimits,
+    {
+      // leads da própria cliente entram na exportação LGPD (GET /me/export)
+      provide: CUSTOMER_EXPORT_CONTRIBUTORS,
+      useFactory: (dataSource: DataSource) => [
+        createLeadExportContributor(dataSource)
+      ],
+      inject: [DataSource]
+    },
     {
       provide: 'CpfHasher',
       useFactory: (config: AppConfigService) =>

@@ -248,8 +248,8 @@ export class CustomerProfileService {
           updatedAt: customer.marketingConsentAt?.toISOString() ?? null
         }
       },
-      // Pedidos da cliente (leads): a tabela chega na 2.8, que entra aqui por
-      // um ExportContributor com `key: 'leads'` e substitui esta lista vazia.
+      // Pedidos da cliente (leads): preenchidos pelo ExportContributor `leads`
+      // (lead-export.contributor.ts); vazio se o contribuidor não estiver ligado.
       leads: []
     }
     if (customer.lat !== undefined && customer.lng !== undefined) {
