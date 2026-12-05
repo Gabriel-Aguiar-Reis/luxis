@@ -21,6 +21,13 @@ export abstract class UserRepository {
   abstract update(user: User): Promise<User>
   abstract updateRole(id: UUID, role: Role, status?: UserStatus): Promise<User>
   abstract updateStatus(id: UUID, status: UserStatus): Promise<User>
+  /** Grava só as coordenadas (grosseiras); nulas = sem localização. */
+  abstract updateLocation(
+    id: UUID,
+    lat: number | null,
+    lng: number | null
+  ): Promise<User>
+  abstract updateLeadsOptIn(id: UUID, enabled: boolean): Promise<User>
   abstract delete(id: UUID): Promise<void>
   abstract disable(id: UUID): Promise<User>
   abstract findManyByIds(ids: UUID[]): Promise<User[]>
