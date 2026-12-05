@@ -61,7 +61,10 @@ export const envSchema = z.object({
   // a Fase 2 as torna obrigatórias onde forem usadas.
   COGNITO_USER_POOL_ID: z
     .string()
-    .regex(/^[a-z]{2}-[a-z]+-\d_[A-Za-z0-9]+$/, 'formato <regiao>_<id>')
+    .regex(
+      /^(?:[a-z]{2}-[a-z]+-\d|local)_[A-Za-z0-9]+$/,
+      'formato <regiao>_<id> (ou local_<id> no cognito-local)'
+    )
     .optional(),
   COGNITO_ISSUER: z
     .string()
@@ -72,6 +75,10 @@ export const envSchema = z.object({
     .optional(),
   COGNITO_BACKEND_CLIENT_ID: z.string().min(1).optional(),
   COGNITO_BACKEND_CLIENT_SECRET: z.string().min(1).optional(),
+  // aws | fake | local; sem valor: fake se não houver COGNITO_USER_POOL_ID, senão aws
+  COGNITO_PROVIDER: z.enum(['aws', 'fake', 'local']).optional(),
+  // Só para COGNITO_PROVIDER=local (ex.: cognito-local em http://localhost:9229)
+  COGNITO_ENDPOINT: z.string().url().optional(),
   // UUID, alias/<nome> ou ARN de chave/alias
   CPF_KMS_KEY_ID: z
     .string()

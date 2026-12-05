@@ -5,6 +5,7 @@ build
 .env
 .env.local
 .env.development
+.cognito/
 .env.production
 .env.test
 yarn.lock
