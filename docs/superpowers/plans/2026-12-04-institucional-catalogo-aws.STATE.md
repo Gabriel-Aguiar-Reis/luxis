@@ -69,9 +69,9 @@ STATUS: IN_PROGRESS
 | ID | Tarefa | Tier | Status | Branch / commit | Notas |
 |---|---|---|---|---|---|
 | 2.0 | Revisão de desenho e ADRs | O | DONE | ADRs no STATE | Cinco ADRs (Cognito, CPF, roteamento, retenção/exclusão, carteira) e achados do código: `Customer` só tem nome/telefone, `User.residence` é string única, exclusão de conta deve anonimizar por causa de `sales.customer_id`, prefixos de migração reservados ||
-| 2.1 | Cognito: porta, adaptadores e `cognito-local` | S | PENDING | | |
-| 2.2 | Geocodificação: porta e adaptadores | S | PENDING | | |
-| 2.3 | Modelo de cliente e cofre de CPF | S+O | PENDING | | |
+| 2.1 | Cognito: porta, adaptadores e `cognito-local` | S | IN_PROGRESS (2026-12-05) | | |
+| 2.2 | Geocodificação: porta e adaptadores | S | IN_PROGRESS (2026-12-05) | | |
+| 2.3 | Modelo de cliente e cofre de CPF | S+O | IN_PROGRESS (2026-12-05) | | |
 | 2.4 | Autenticação da cliente (BFF) | S+O | PENDING | | |
 | 2.5 | Perfil e LGPD (`/me`, exportar, apagar) | S | PENDING | | |
 | 2.6 | Revendedora: opt-in e localização | S | PENDING | | |
@@ -154,3 +154,4 @@ STATUS: IN_PROGRESS
 | 2026-12-04 20:16 | Volta 2 do `plan-runner` achou outra sessão interativa (`git-luxis-5d`) orquestrando o mesmo plano; para não ter dois orquestradores, parou a 1.5 duplicada e entregou a **1.2 pronta, não integrada**, em `task/1.2-design-system` (b8a4960; relatório `dev/.plan-runner/briefs/t12-design-report.md`). Detalhes em `dev/.plan-runner/COORDENACAO.md`. **Volta seguinte do supervisor: se houver sessão interativa ativa no plano (ListAgents), não orquestrar em paralelo** | Revisar e integrar a 1.2 |
 | 2026-12-04 20:17 | **ORQUESTRADOR ATIVO: sessão interativa `git-luxis-5d`.** Integrou 1.0, 1.1, 1.4, 1.5, 1.6 e INFRA-B; está revisando a 1.2. **Volta do supervisor: NÃO despachar agentes nem editar o STATE; só encerre.** Próximos: 1.2 (merge), 0.10, 1.3, 1.7 | Revisar e integrar a 1.2 |
 | 2026-12-04 | **Fase 1 concluída e marcada** (`fase-1-pronta`); Fase 0 segue com 0.11–0.14 e o portão pendentes; Fase 2 não iniciada | Ordem do plano: a Fase 1 não dependia do restante da 0 | Próximos: 0.11, 0.12 (H1 resolvido), 0.13, 0.14, depois Fase 2 |
+| 2026-12-05 | 0.11 e 0.12 concluídas (perfil `free` aplicado na AWS), 0.13 (custo na borda de US$ 90 com ECS), 2.0 (ADRs); 0.14, 2.1, 2.2 e 2.3 em andamento | Aguardar os agentes, integrar, seguir a onda B (2.4, 2.6, 2.7) |
