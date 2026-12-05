@@ -15,6 +15,45 @@ const ALLOWED_PREFIX = 'public/v1/'
 
 type RouteParams = { params: Promise<{ path: string[] }> }
 
+// Prefixo público do proxy: o navegador enxerga o backend por aqui.
+const PROXY_PREFIX = '/api/backend'
+
+// Conta, perfil e pedidos são por pessoa: nunca entram em cache (navegador,
+// CDN ou o cache de dados do Next).
+const NO_STORE_PREFIXES = ['public/v1/auth', 'public/v1/me', 'public/v1/leads']
+
+function isNoStore(path: string[]) {
+  const joined = path.join('/')
+  return NO_STORE_PREFIXES.some(
+    (prefix) => joined === prefix || joined.startsWith(`${prefix}/`)
+  )
+}
+
+function withNoStore<T extends Response>(response: T, path: string[]): T {
+  if (isNoStore(path)) response.headers.set('cache-control', 'no-store')
+  return response
+}
+
+// O backend emite `Path=/public/v1/auth` (cookie de refresh); no navegador o
+// caminho real passa pelo proxy. `Path=/` fica como está. `Domain` sai: o
+// cookie vale só para o host do site. HttpOnly, Secure, SameSite e Max-Age
+// seguem como o backend mandou.
+// (Sem `export`: um route handler do Next só pode exportar métodos HTTP.)
+function rewriteSetCookie(cookie: string): string {
+  return cookie
+    .split(';')
+    .map((part) => part.trim())
+    .filter((part) => !/^domain\s*=/i.test(part))
+    .map((part) => {
+      const match = /^path\s*=\s*(.*)$/i.exec(part)
+      if (match?.[1].startsWith('/public/')) {
+        return `Path=${PROXY_PREFIX}${match[1]}`
+      }
+      return part
+    })
+    .join('; ')
+}
+
 function notFound() {
   return NextResponse.json({ message: 'Não encontrado.' }, { status: 404 })
 }
@@ -62,6 +101,13 @@ async function proxy(request: NextRequest, { params }: RouteParams) {
     headers.cookie = cookie
   }
 
+  // Origin real do navegador (o backend confere POST/PATCH/DELETE por cookie
+  // contra CORS_ORIGINS). Nunca é inventado: sem Origem na requisição, não vai.
+  const origin = request.headers.get('origin')
+  if (origin) {
+    headers.origin = origin
+  }
+
   let backendResponse: Response
   try {
     backendResponse = await fetch(target.toString(), {
@@ -73,13 +119,16 @@ async function proxy(request: NextRequest, { params }: RouteParams) {
     })
   } catch (error) {
     const timedOut = error instanceof Error && error.name === 'TimeoutError'
-    return NextResponse.json(
-      {
-        message: timedOut
-          ? 'O servidor demorou para responder. Tente de novo.'
-          : 'Não foi possível falar com o servidor. Tente de novo.'
-      },
-      { status: timedOut ? 504 : 502 }
+    return withNoStore(
+      NextResponse.json(
+        {
+          message: timedOut
+            ? 'O servidor demorou para responder. Tente de novo.'
+            : 'Não foi possível falar com o servidor. Tente de novo.'
+        },
+        { status: timedOut ? 504 : 502 }
+      ),
+      path
     )
   }
 
@@ -91,20 +140,28 @@ async function proxy(request: NextRequest, { params }: RouteParams) {
   }
 
   for (const cookieValue of backendResponse.headers.getSetCookie()) {
-    responseHeaders.append('set-cookie', cookieValue)
+    responseHeaders.append('set-cookie', rewriteSetCookie(cookieValue))
   }
 
+  // Só content-type e set-cookie atravessam: cabeçalhos hop-by-hop
+  // (connection, keep-alive, transfer-encoding...) nunca são repassados.
   if (backendResponse.status === 204 || backendResponse.status === 304) {
-    return new NextResponse(null, {
+    return withNoStore(
+      new NextResponse(null, {
+        status: backendResponse.status,
+        headers: responseHeaders
+      }),
+      path
+    )
+  }
+
+  return withNoStore(
+    new NextResponse(await backendResponse.arrayBuffer(), {
       status: backendResponse.status,
       headers: responseHeaders
-    })
-  }
-
-  return new NextResponse(await backendResponse.arrayBuffer(), {
-    status: backendResponse.status,
-    headers: responseHeaders
-  })
+    }),
+    path
+  )
 }
 
 export async function GET(request: NextRequest, context: RouteParams) {
