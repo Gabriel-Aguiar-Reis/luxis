@@ -68,15 +68,35 @@ function prefersReducedMotion() {
   return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 }
 
-/** Rola o contêiner do alvo até ele ficar livre do cabeçalho e do sheet. */
+/** Folga entre o alvo e a borda do contêiner rolável que o corta. */
+const CONTAINER_PADDING = 8
+
+/**
+ * Rola o contêiner do alvo até ele ficar livre do cabeçalho e do sheet e
+ * também inteiro dentro do próprio contêiner (ex.: lista da sidebar, cortada
+ * pelo rodapé mesmo com o alvo dentro da janela).
+ */
 function reveal(el: Element, rect: Rect, bottomInset: number) {
-  const delta = scrollDeltaToReveal(rect, viewportSize(), {
+  const parent = scrollParent(el)
+  let delta = scrollDeltaToReveal(rect, viewportSize(), {
     topInset: 64,
     bottomInset
   })
+  if (parent) {
+    const box = parent.getBoundingClientRect()
+    const overBottom = rect.top + rect.height - (box.bottom - CONTAINER_PADDING)
+    const overTop = rect.top - (box.top + CONTAINER_PADDING)
+    if (delta === 0) {
+      if (overBottom > 0) delta = overBottom
+      else if (overTop < 0) delta = overTop
+    } else if (delta > 0) {
+      delta = Math.max(delta, overBottom)
+    } else {
+      delta = Math.min(delta, overTop)
+    }
+  }
   if (delta === 0) return
   const behavior: ScrollBehavior = prefersReducedMotion() ? 'auto' : 'smooth'
-  const parent = scrollParent(el)
   if (parent) parent.scrollBy({ top: delta, behavior })
   else window.scrollBy({ top: delta, behavior })
 }

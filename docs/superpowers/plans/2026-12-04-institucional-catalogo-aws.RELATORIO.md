@@ -24,15 +24,20 @@ Navegador real com formulários (foco, contraste, pop-up do WhatsApp); Cognito, 
 - **Site:** `middleware` migrado para `src/proxy.ts` (Next 16); fotos placeholder do seed sem texto (`picsum.photos`, liberado por padrão em dev no `next.config.ts`); sem a dica de login o site não consulta `/auth/session` (some o 401 anônimo do console).
 - **Dev:** o volume `node_modules` do container pode ficar incompleto se um `npm ci` for interrompido (Docker travado). Reparo: `docker compose stop backend`, `docker compose run --rm deps`, `docker compose --profile app up -d --wait backend`. `agentRules: false` e `experimental.agentUpgrade: false` nos dois `next.config.ts` (o Next recriava `AGENTS.md`).
 
-## PARA A PRÓXIMA SESSÃO (o usuário vai abrir uma sessão nova para seguir daqui)
-Ler primeiro este arquivo, o `STATE.md` e a memória `luxis-plano-institucional-catalogo-aws`. O plano está `DONE`; o que segue é acabamento e produção, nesta ordem sugerida:
-1. **Verificar no navegador o que só tem teste automatizado:** previewer do Catálogo (aba Peça, arrastar e soltar com o mouse, combobox abrindo para cima sobre o rodapé fixo, janela larga e 390 px), cartão do tour com 12 passos, abas fixas, formulários do site (foco, contraste, pop-up do WhatsApp).
-2. **Tour e Ajuda:** o tour não cobre Leads, Clientes nem Configurações do site; a Ajuda não explica o status "Expirado" dos leads (14 dias sem andamento).
-3. ~~**Dev:** `site/` no `docker-compose.yml`, `dev:up`/`dev:urls`/`dev:logs` e script `dev:repair`.~~ Feito: `npm run dev:up` sobe admin (3001), site (3002) e o resto.
-4. **Infra (Terraform):** `SITE_PROXY_SECRET` (criar no SSM e injetar no backend e no site; `TRUST_PROXY_HOPS` ≥ 2 se houver CDN na frente do site); `CORS_ORIGINS` com a origem do site; `CUSTOMER_PURGE_ENABLED`/`LEAD_RETENTION_ENABLED`; índice do Amazon Location e `LOCATION_PLACE_INDEX`; política da chave `alias/luxis-cpf` aceitar `EncryptionContext`; Dockerfiles e deploy do admin e do site (modo `ecs`).
-5. **Segurança/dados:** B6 (id da cliente no contexto de cifra do CPF; `docs/LGPD.md` lacuna 15); versão do consentimento gravada; FK em `sales.customer_id`; telefone anonimizado `00000000000`; assistente ainda vê e-mail/telefone das usuárias; 7 moderate do `exceljs`.
-6. **Pequenos:** declarar `orval` em `site/package.json`; fixar versão do checkov; ordenar leads por status no admin (só existe no backend); UF do cadastro como combobox (opcional); site só em pt-BR.
-7. **Reconferir antes do H11:** custo do `standard` (US$ 88–92; `infracost` sem chave).
-8. **Nunca verificado de verdade:** Cognito, KMS e Amazon Location reais; `cognito-local` em container; ALB com `X-Forwarded-For` real.
+## Sessão de 2026-12-05 (acabamento): o que foi feito
+Itens 1 a 7 da lista anterior, em 4 commits na branch (sem push).
+- **Navegador (item 1):** conferidos no Chrome o cartão do tour com 15 passos (cabe), as abas e o rodapé fixos do Catálogo, o combobox (abre para cima sobre o rodapé e filtra) e o cadastro da cliente no site (foco por teclado visível, sem erro no console). Achado e corrigido: no passo Leads do tour o item do menu ficava cortado pelo rodapé da sidebar; `use-tour-target.ts` agora rola o contêiner até o alvo ficar inteiro.
+- **Tour e Ajuda (2):** passos Leads, Clientes e Configurações do site; Ajuda explica Expirado (regra real: só lead Novo com mais de 14 dias; Contatado não expira; apagado com 24 meses).
+- **Dev (3):** site no `docker-compose.yml`, `npm run dev:up` sobe tudo, `dev:repair`.
+- **Terraform (4, 6, 7):** `SITE_PROXY_SECRET` (SSM), CORS com o site, flags de purge/retenção, índice do Amazon Location, política KMS exigindo `purpose` no contexto, Dockerfiles do admin e do site e deploy `ecs` no `standard`, checkov 3.4.14. Custo do `standard` reconferido: US$ 86,5 a 96/mês (premissas em `docs/AWS-ATIVACAO.md` 5.1). Nada aplicado.
+- **Segurança e dados (5, 6):** B6 (contexto de cifra com `customer_id`, `v2:`/`v2k:`, `npm run cpf:reencrypt`), versão do consentimento, FK `sales.customer_id`, telefone anonimizado único, assistente sem e-mail/telefone das usuárias, `exceljs` sem avisos (overrides), leads ordenáveis por status, `orval` no `site/package.json`.
+
+## PARA A PRÓXIMA SESSÃO
+Resta:
+1. **Navegador, ainda não verificado:** arrastar e soltar com o mouse no previewer, aba Peça, janela larga e 390 px do previewer, pop-up do WhatsApp, contraste dos formulários, passos Clientes e Configurações do site do tour.
+2. **Ordem do KMS:** rodar `prod:cpf:reencrypt` em produção e só então acrescentar `customer_id` em `cpf_kms_required_context_keys`.
+3. **CI das imagens:** nenhum workflow publica as imagens do admin e do site (só `deploy-backend.yml`).
+4. **Nunca verificado de verdade:** Cognito, KMS e Amazon Location reais; ALB com `X-Forwarded-For` real; cobertura de CEP do Esri no Brasil (alternativa `Here`).
+5. **Pequenos:** UF do cadastro como combobox (opcional); site só em pt-BR; `phone` anulável (opção futura); telefone da assistente se o suporte precisar (`user-location-privacy.ts`).
 
 **Com o usuário (não fazer sem ele):** push e PR em rascunho, merge em `main` (H8), domínio (H2), SES produção (H3), textos legais (H4, 11 `[A PREENCHER]`), WhatsApp real (H5), fotos da marca (H6), ações AWS H9–H11 (orçamentos, upgrade, `standard`), `docker builder prune -f` (H12), MFA do raiz (risco aceito).
