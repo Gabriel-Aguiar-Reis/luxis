@@ -260,6 +260,16 @@ export class AppConfigService {
     return this.config.get<string>('COGNITO_BACKEND_CLIENT_SECRET') || undefined
   }
 
+  getCognitoProvider(): 'aws' | 'fake' | 'local' | undefined {
+    return (
+      this.config.get<'aws' | 'fake' | 'local'>('COGNITO_PROVIDER') || undefined
+    )
+  }
+
+  getCognitoEndpoint(): string | undefined {
+    return this.config.get<string>('COGNITO_ENDPOINT') || undefined
+  }
+
   // Cofre de CPF (opcionais por ora)
   getCpfKmsKeyId(): string | undefined {
     return this.config.get<string>('CPF_KMS_KEY_ID') || undefined
