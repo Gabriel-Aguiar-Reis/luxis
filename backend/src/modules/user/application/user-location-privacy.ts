@@ -5,7 +5,8 @@ import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interfa
 /**
  * Listas de usuárias: a REVENDEDORA só enxerga a si mesma (nada de e-mail,
  * telefone ou endereço das outras); ASSISTENTE e ADMIN veem todas (a
- * assistente sem endereço residencial, e-mail e telefone das outras, ver
+ * assistente sem endereço residencial e e-mail das outras, mas com o telefone
+ * (o suporte pode ligar para a revendedora), ver
  * `redactUserLocation`).
  */
 export function scopeUsersFor(
@@ -34,17 +35,15 @@ export function redactUserLocation(
 ): User {
   const hideResidence =
     requester.role === Role.ASSISTANT && requester.id !== user.id
-  // A assistente não aprova cadastros (só lê): não precisa do contato das outras.
-  const hideContact = hideResidence
+  // A assistente não aprova cadastros (só lê): não precisa do e-mail das outras.
+  // O telefone fica visível: é por ele que o suporte liga para a revendedora.
+  const hideEmail = hideResidence
   if (canSeeUserLocation(user, requester) && !hideResidence) return user
   const copy = Object.create(Object.getPrototypeOf(user)) as User
   Object.assign(copy, user)
   // A assistante não precisa do endereço residencial das revendedoras.
   if (hideResidence) copy.residence = undefined as unknown as User['residence']
-  if (hideContact) {
-    copy.email = undefined as unknown as User['email']
-    copy.phone = undefined as unknown as User['phone']
-  }
+  if (hideEmail) copy.email = undefined as unknown as User['email']
   if (canSeeUserLocation(user, requester)) return copy
   copy.leadsOptIn = undefined
   copy.lat = undefined

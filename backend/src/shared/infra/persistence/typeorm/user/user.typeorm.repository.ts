@@ -38,21 +38,17 @@ export class UserTypeOrmRepository implements UserRepository {
 
   async findPage(
     query: UserPageQueryDto,
-    options: { contactHidden?: boolean } = {}
+    options: { emailHidden?: boolean } = {}
   ): Promise<UserPage> {
-    const hidden = options.contactHidden === true
+    const hidden = options.emailHidden === true
     const base = () =>
       this.applyFilters(this.repository.createQueryBuilder('u'), query, hidden)
     return runPage({
       base,
       alias: 'u',
-      // Sem acesso ao contato, ordenar por e-mail/telefone vazaria a ordem deles.
+      // Sem acesso ao e-mail, ordenar por ele vazaria a ordem dos endereços.
       sortColumns: hidden
-        ? {
-            ...SORT_COLUMNS,
-            email: SORT_COLUMNS.fullName,
-            phone: SORT_COLUMNS.fullName
-          }
+        ? { ...SORT_COLUMNS, email: SORT_COLUMNS.fullName }
         : SORT_COLUMNS,
       defaultSort: ['fullName', 'ASC'],
       query,
@@ -63,14 +59,14 @@ export class UserTypeOrmRepository implements UserRepository {
   private applyFilters(
     qb: SelectQueryBuilder<UserTypeOrmEntity>,
     query: UserPageQueryDto,
-    contactHidden = false
+    emailHidden = false
   ) {
     const search = query.search?.trim()
-    // Quem não vê e-mail/telefone também não os usa como filtro (acertar o filtro revelaria o dado).
+    // Quem não vê o e-mail também não o usa como filtro (acertar o filtro revelaria o dado).
     if (search)
       qb.andWhere(
-        contactHidden
-          ? "CONCAT(u.name, ' ', u.surname) ILIKE :term"
+        emailHidden
+          ? "(CONCAT(u.name, ' ', u.surname) ILIKE :term OR u.phone ILIKE :term)"
           : "(CONCAT(u.name, ' ', u.surname) ILIKE :term OR u.email ILIKE :term OR u.phone ILIKE :term)",
         { term: likeTerm(search) }
       )

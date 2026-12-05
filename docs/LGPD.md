@@ -104,7 +104,7 @@ Esqueleto para a administração e o jurídico completarem. Nada aqui foi testad
 4. **Vendas sem chave estrangeira.** `sales.customer_id` não tem FK para `customers`, então o banco não impede apagar uma cliente com venda: a proteção está só no código (`hasSales` e carteira decidem anonimizar em vez de apagar). Qualquer outro caminho de exclusão ignora isso.
 5. **Versão do aceite não é gravada.** O backend guarda só a data (`terms_accepted_at`, `marketing_consent_at`). `CONSENT_VERSION` existe no site mas não chega ao banco: não há como provar qual texto a cliente viu. Exige coluna e campo novo em `PATCH /me`.
 6. **Consentimento de novidades sem uso.** O dado é guardado e revogável, mas **não existe envio de novidades** nem lista de supressão própria. O texto de consentimento o declara como opcional e já sairá certo quando o envio existir. O pedido de saída do sandbox do SES declara que não há marketing.
-7. **Listas de usuárias (mitigado).** `GET /users`, `/users/page`, `/users/pending` e `GET /users/:id`: a REVENDEDORA lista só a si mesma; a ASSISTENTE vê as demais **sem `residence`, e-mail e telefone** (ela só lê usuárias, não aprova cadastros, então não precisa do contato; a busca e a ordenação da página dela também ignoram e-mail e telefone, para não servirem de oráculo); o próprio registro dela segue completo; o ADMIN vê tudo. **Decisão a confirmar:** se o suporte precisar ligar para a revendedora, devolver só o telefone à assistente (hoje omitido).
+7. **Listas de usuárias (mitigado).** `GET /users`, `/users/page`, `/users/pending` e `GET /users/:id`: a REVENDEDORA lista só a si mesma; a ASSISTENTE vê as demais **sem `residence` e sem e-mail, mas com o telefone** (decisão de 2026-12-05: o suporte precisa ligar para a revendedora; ela só lê usuárias e não aprova cadastros, então não precisa do e-mail). A busca da página dela pode usar nome e telefone, mas ignora o e-mail, e a ordenação por e-mail cai na ordem por nome, para não servirem de oráculo; o próprio registro dela segue completo; o ADMIN vê tudo.
 8. **CPF obrigatório para ativar o perfil** (`ACTIVE` exige CEP, CPF e aceite). O H4 deve avaliar se a finalidade justifica coleta obrigatória (minimização, art. 6º III).
 9. **Sem expiração por inatividade** de conta confirmada, e sem rotina de leads (2.8) até a integração.
 10. **Limites de taxa por processo.** Cada tarefa ECS tem o próprio contador; vários processos multiplicam o limite efetivo.
@@ -142,5 +142,5 @@ Esqueleto para a administração e o jurídico completarem. Nada aqui foi testad
 
 - [ ] 2.8: purge de leads (24 meses) e `leads` na exportação; texto da política depende dela.
 - [ ] 2.9: usar `consent.ts`; botões de ver/corrigir, exportar, desmarcar novidades e excluir.
-- [x] Redact de `cep` e `name`; FK em `sales.customer_id`; coluna da versão do aceite; `residence`, e-mail e telefone em `GET /users` para a assistente.
+- [x] Redact de `cep` e `name`; FK em `sales.customer_id`; coluna da versão do aceite; `residence` e e-mail em `GET /users` para a assistente (o telefone ela vê, por decisão).
 - [ ] `phone` anulável (opcional; o marcador por linha resolve o essencial).

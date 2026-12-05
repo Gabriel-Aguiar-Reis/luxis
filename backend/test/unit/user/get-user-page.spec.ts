@@ -23,11 +23,11 @@ describe('GetUserPageUseCase', () => {
       statusCounts: { ACTIVE: 1 }
     })
     expect(repo.findPage).toHaveBeenCalledWith(query, {
-      contactHidden: false
+      emailHidden: false
     })
   })
 
-  it('assistente: busca e ordem ignoram e-mail e telefone (contactHidden)', async () => {
+  it('assistente: busca e ordem ignoram o e-mail (emailHidden)', async () => {
     const repo = {
       findPage: jest
         .fn()
@@ -36,10 +36,10 @@ describe('GetUserPageUseCase', () => {
     const useCase = new GetUserPageUseCase(repo as never)
     const query = { search: 'maria@' } as UserPageQueryDto
     await useCase.execute(query, { id: 'a' as never, role: Role.ASSISTANT })
-    expect(repo.findPage).toHaveBeenCalledWith(query, { contactHidden: true })
+    expect(repo.findPage).toHaveBeenCalledWith(query, { emailHidden: true })
     await useCase.execute(query, { id: 'b' as never, role: Role.ADMIN })
     expect(repo.findPage).toHaveBeenLastCalledWith(query, {
-      contactHidden: false
+      emailHidden: false
     })
   })
 })

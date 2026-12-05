@@ -301,9 +301,9 @@ describe('privacidade da localização da revendedora', () => {
       for (const u of listed) {
         expect(u).not.toHaveProperty('residence')
         for (const k of LOCATION_KEYS) expect(u).not.toHaveProperty(k)
-        // a assistente (só leitura, não aprova cadastros) não vê o contato
+        // a assistente (só leitura, não aprova cadastros) não vê o e-mail, mas vê o telefone
         expect(u).not.toHaveProperty('email')
-        expect(u).not.toHaveProperty('phone')
+        expect(u).toHaveProperty('phone')
       }
       const texto = JSON.stringify(listed)
       for (const alvo of [a, b]) {
@@ -321,14 +321,14 @@ describe('privacidade da localização da revendedora', () => {
       }
     })
 
-    it('assistente vê o próprio e-mail e telefone (só o das outras some)', () => {
+    it('assistente vê o próprio e-mail e telefone (das outras só o e-mail some)', () => {
       const assistant = makeDomainUser(Role.ASSISTANT)
       const self = { id: assistant.id, role: Role.ASSISTANT }
       expect(redactUserLocation(assistant, self).email).toBeDefined()
       expect(redactUserLocation(assistant, self).phone).toBeDefined()
       const outra = redactUserLocation(a, self)
       expect(outra.email).toBeUndefined()
-      expect(outra.phone).toBeUndefined()
+      expect(outra.phone).toBeDefined()
       // a entidade original não é alterada
       expect(a.email).toBeDefined()
     })

@@ -43,6 +43,6 @@ Resta, e só com a AWS real ou com você:
 1. **Ordem do KMS:** rodar `prod:cpf:reencrypt` em produção e só então acrescentar `customer_id` em `cpf_kms_required_context_keys` (seção 12 do `AWS-ATIVACAO.md`).
 2. **Aplicar o bootstrap** (política do papel OIDC) antes de ligar `DEPLOY_FRONTENDS_ENABLED`.
 3. **Nunca verificado de verdade:** Cognito, KMS e Amazon Location reais; ALB com `X-Forwarded-For` real; cobertura de CEP do Esri no Brasil (alternativa `Here`). Roteiro pronto.
-4. **Decisões abertas:** site só em pt-BR (hoje o site tem rota `[locale]`; definir se fica só pt-BR); `phone` anulável (mexe em todo consumidor do telefone); telefone da assistente se o suporte precisar (`user-location-privacy.ts`).
+4. **Decisões tomadas em 2026-12-05:** o site fica só em pt-BR (sem tradução); a assistente passa a ver o telefone das usuárias (continua sem e-mail e sem endereço residencial); `phone` anulável fica para depois (hoje a anonimização usa um marcador por cliente e funciona).
 
 **Com o usuário (não fazer sem ele):** push e PR em rascunho, merge em `main` (H8), domínio (H2), SES produção (H3), textos legais (H4, 11 `[A PREENCHER]`), WhatsApp real (H5), fotos da marca (H6), ações AWS H9–H11 (orçamentos, upgrade, `standard`), `docker builder prune -f` (H12), MFA do raiz (risco aceito).
