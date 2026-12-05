@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   skipProxyUrlNormalize: false,
   skipTrailingSlashRedirect: true,
   reactStrictMode: true,
+  experimental: { agentUpgrade: false },
   // Acesso pelo celular na mesma rede em dev (ex.: LUXIS_DEV_HOST=192.168.0.10)
   allowedDevOrigins: process.env.LUXIS_DEV_HOST
     ? [process.env.LUXIS_DEV_HOST]

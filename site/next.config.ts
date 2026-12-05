@@ -15,6 +15,9 @@ const extraImageHosts = (
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  experimental: { agentUpgrade: false },
+  // Não gerar AGENTS.md (o next dev recriava o arquivo a cada subida)
+  agentRules: false,
   poweredByHeader: false,
   images: {
     remotePatterns: [
