@@ -13,6 +13,19 @@ import { CreateUserDto } from '@/modules/user/application/dtos/create-user.dto'
 import { UpdateUserRoleDto } from '@/modules/user/application/dtos/update-user-role.dto'
 import { UpdateUserDto } from '@/modules/user/application/dtos/update-user.dto'
 import { UserProductDto } from '@/modules/user/application/dtos/user-product.dto'
+import {
+  redactUserLocation,
+  redactUsersLocation
+} from '@/modules/user/application/user-location-privacy'
+import { UpdateResellerLocationUseCase } from '@/modules/user/application/use-cases/update-reseller-location.use-case'
+import { UpdateLeadsOptInUseCase } from '@/modules/user/application/use-cases/update-leads-opt-in.use-case'
+import { UpdateResellerLocationDto } from '@/modules/user/application/dtos/update-reseller-location.dto'
+import {
+  LeadsOptInResponseDto,
+  UpdateLeadsOptInDto
+} from '@/modules/user/application/dtos/update-leads-opt-in.dto'
+import { UpdateLeadsOptInPolicy } from '@/shared/infra/auth/policies/user/update-leads-opt-in.policy'
+import { UpdateResellerLocationPolicy } from '@/shared/infra/auth/policies/user/update-reseller-location.policy'
 import { CheckPolicies } from '@/shared/infra/auth/decorators/check-policies.decorator'
 import { CurrentUser } from '@/shared/infra/auth/decorators/current-user.decorator'
 import { Public } from '@/shared/infra/auth/decorators/public.decorator'
@@ -66,6 +79,8 @@ export class UserController {
     private readonly updateUserStatusUseCase: UpdateUserStatusUseCase,
     private readonly getUserProductsUseCase: GetUserProductsUseCase,
     private readonly getAllPendingUsersUseCase: GetAllPendingUserUseCase,
+    private readonly updateResellerLocationUseCase: UpdateResellerLocationUseCase,
+    private readonly updateLeadsOptInUseCase: UpdateLeadsOptInUseCase,
     private readonly logger: CustomLogger
   ) {}
 
@@ -85,7 +100,10 @@ export class UserController {
       `Getting all users - Requested by user ${user.email}`,
       'UserController'
     )
-    return await this.getAllUsersUseCase.execute(user)
+    return redactUsersLocation(
+      await this.getAllUsersUseCase.execute(user),
+      user
+    )
   }
 
   @ApiOperation({
@@ -112,7 +130,8 @@ export class UserController {
       `Getting users page - Requested by user ${user.email}`,
       'UserController'
     )
-    return await this.getUserPageUseCase.execute(query)
+    const page = await this.getUserPageUseCase.execute(query)
+    return { ...page, items: redactUsersLocation(page.items, user) }
   }
 
   @ApiOperation({
@@ -134,7 +153,72 @@ export class UserController {
       `Getting all pending users - Requested by user ${user.email}`,
       'UserController'
     )
-    return await this.getAllPendingUsersUseCase.execute(user)
+    return redactUsersLocation(
+      await this.getAllPendingUsersUseCase.execute(user),
+      user
+    )
+  }
+
+  @ApiOperation({
+    summary:
+      'Turn on/off receiving customer contacts from the site (own user, RESELLER only)',
+    description:
+      'Turning it on without coordinates is allowed, but the response carries hasLocation=false: a reseller without coordinates does not receive leads until the postal code is geocoded or an admin adjusts the location.',
+    operationId: 'updateMyLeadsOptIn'
+  })
+  @ApiBody({ type: UpdateLeadsOptInDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Opt-in updated',
+    type: LeadsOptInResponseDto
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Only resellers' })
+  @CheckPolicies(new UpdateLeadsOptInPolicy())
+  @HttpCode(200)
+  @Patch('me/leads-opt-in')
+  async updateMyLeadsOptIn(
+    @Body() dto: UpdateLeadsOptInDto,
+    @CurrentUser() user: UserPayload
+  ): Promise<LeadsOptInResponseDto> {
+    this.logger.log(
+      `Leads opt-in set to ${dto.enabled} - Requested by user ${user.email}`,
+      'UserController'
+    )
+    return await this.updateLeadsOptInUseCase.execute(dto, user)
+  }
+
+  @ApiOperation({
+    summary: 'Adjust a reseller location (admin only)',
+    operationId: 'updateResellerLocation'
+  })
+  @ApiParam({ name: 'id', description: 'Reseller user ID' })
+  @ApiBody({ type: UpdateResellerLocationDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Location updated',
+    type: User
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid coordinates or not a reseller'
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  @CheckPolicies(new UpdateResellerLocationPolicy())
+  @HttpCode(200)
+  @Patch(':id/location')
+  async updateResellerLocation(
+    @Param('id') id: UUID,
+    @Body() dto: UpdateResellerLocationDto,
+    @CurrentUser() user: UserPayload
+  ) {
+    this.logger.warn(
+      `Adjusting location of user ${id} - Requested by user ${user.email}`,
+      'UserController'
+    )
+    return await this.updateResellerLocationUseCase.execute(id, dto, user)
   }
 
   @ApiOperation({ summary: 'Get a specific user', operationId: 'getOneUser' })
@@ -155,7 +239,10 @@ export class UserController {
       `Getting user ${id} - Requested by user ${user.email}`,
       'UserController'
     )
-    return await this.getOneUserUseCase.execute(id, user)
+    return redactUserLocation(
+      await this.getOneUserUseCase.execute(id, user),
+      user
+    )
   }
 
   @ApiOperation({ summary: 'Create a new user', operationId: 'createUser' })
@@ -197,7 +284,10 @@ export class UserController {
       `Updating user ${id} - Requested by user ${user.email}`,
       'UserController'
     )
-    return await this.updateUserUseCase.execute(id, dto, user)
+    return redactUserLocation(
+      await this.updateUserUseCase.execute(id, dto, user),
+      user
+    )
   }
 
   @ApiOperation({
@@ -225,7 +315,10 @@ export class UserController {
       `Updating user ${id} role to ${dto.role} - Requested by user ${user.email}`,
       'UserController'
     )
-    return await this.updateUserRoleUseCase.execute(id, dto, user)
+    return redactUserLocation(
+      await this.updateUserRoleUseCase.execute(id, dto, user),
+      user
+    )
   }
 
   @ApiOperation({ summary: 'Delete a user', operationId: 'deleteUser' })
@@ -263,7 +356,10 @@ export class UserController {
       `Disabling user ${id} - Requested by user ${user.email}`,
       'UserController'
     )
-    return await this.disableUserUseCase.execute(id, user)
+    return redactUserLocation(
+      await this.disableUserUseCase.execute(id, user),
+      user
+    )
   }
 
   @ApiOperation({
@@ -292,7 +388,10 @@ export class UserController {
       `Updating user ${id} status to ${dto.status} - Requested by user ${user.email}`,
       'UserController'
     )
-    return await this.updateUserStatusUseCase.execute(id, dto, user)
+    return redactUserLocation(
+      await this.updateUserStatusUseCase.execute(id, dto, user),
+      user
+    )
   }
 
   @ApiOperation({
