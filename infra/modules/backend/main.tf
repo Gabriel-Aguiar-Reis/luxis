@@ -7,8 +7,7 @@ locals {
   https = var.domain_name != ""
   image = "${var.ecr_repository_url}:${var.image_tag}"
 
-  # Variáveis NÃO sensíveis. Em produção o backend lê DATABASE_URL; até a tarefa 0.11 aceitar DB_HOST/DB_USER/DB_PASSWORD
-  # o orquestrador ajusta o backend (ver README de infra).
+  # Variáveis NÃO sensíveis. O backend em produção aceita DATABASE_URL ou DB_HOST/DB_USER/DB_PASSWORD (tarefa 0.11).
   environment = [
     { name = "NODE_ENV", value = "production" },
     { name = "PORT", value = tostring(var.app_port) },
@@ -19,6 +18,9 @@ locals {
     { name = "DB_NAME", value = var.db_name },
     { name = "DB_USER", value = var.db_username },
     { name = "SES_CONFIGURATION_SET", value = var.ses_configuration_set_name },
+    # Sem domínio não há identidade SES verificada: o adaptador "log" evita falhar no envio (nada sai por e-mail).
+    { name = "EMAIL_PROVIDER", value = local.https ? "ses" : "log" },
+    { name = "EMAIL_FROM", value = local.https ? "nao-responda@${var.domain_name}" : "nao-responda@example.invalid" },
     { name = "COGNITO_USER_POOL_ID", value = var.cognito_user_pool_id },
     { name = "COGNITO_ISSUER", value = var.cognito_issuer },
     { name = "COGNITO_BACKEND_CLIENT_ID", value = var.cognito_backend_client_id },
