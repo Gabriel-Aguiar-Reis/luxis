@@ -57,7 +57,10 @@ const SITE_PAGES = [
   '/seja-revendedora',
   '/politica-de-privacidade',
   '/termos',
-  '/catalogo'
+  '/catalogo',
+  '/conta/entrar',
+  '/conta/criar',
+  '/conta/recuperar'
 ]
 
 const SCENARIOS = [
@@ -92,6 +95,10 @@ const SCENARIOS = [
       '/pt/home/suppliers',
       '/pt/home/returns',
       '/pt/home/transfers',
+      '/pt/home/catalog',
+      '/pt/home/leads',
+      '/pt/home/customers',
+      '/pt/home/site-settings',
       '/pt/home/help'
     ]
   }
@@ -143,7 +150,10 @@ async function audit(page, { minTarget = 40, site = false } = {}) {
         // inputs nativos escondidos (Radix) não são alvo de toque
         .filter((el) => el.getAttribute('aria-hidden') !== 'true')
         .filter((el) => {
-          const h = el.getBoundingClientRect().height
+          // Controle dentro de <label>: tocar em qualquer ponto do rótulo o aciona,
+          // então vale a altura do rótulo (ex.: interruptor "Controles de edição").
+          const area = el.closest('label') ?? el
+          const h = area.getBoundingClientRect().height
           // checkbox/radio têm área de toque expandida por ::after (+24px)
           const role = el.getAttribute('role')
           return role === 'checkbox' || role === 'radio'

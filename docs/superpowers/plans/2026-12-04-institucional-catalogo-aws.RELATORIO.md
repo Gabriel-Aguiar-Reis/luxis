@@ -32,12 +32,17 @@ Itens 1 a 7 da lista anterior, em 4 commits na branch (sem push).
 - **Terraform (4, 6, 7):** `SITE_PROXY_SECRET` (SSM), CORS com o site, flags de purge/retenção, índice do Amazon Location, política KMS exigindo `purpose` no contexto, Dockerfiles do admin e do site e deploy `ecs` no `standard`, checkov 3.4.14. Custo do `standard` reconferido: US$ 86,5 a 96/mês (premissas em `docs/AWS-ATIVACAO.md` 5.1). Nada aplicado.
 - **Segurança e dados (5, 6):** B6 (contexto de cifra com `customer_id`, `v2:`/`v2k:`, `npm run cpf:reencrypt`), versão do consentimento, FK `sales.customer_id`, telefone anonimizado único, assistente sem e-mail/telefone das usuárias, `exceljs` sem avisos (overrides), leads ordenáveis por status, `orval` no `site/package.json`.
 
+## Segunda passada (2026-12-05): os 5 passos restantes
+- **Navegador:** conferidos no Chrome o previewer em janela larga (Computador), a aba Peça, arrastar e soltar de verdade (ordem muda e volta, aviso "Ordem atualizada."), os passos Clientes e Configurações do site do tour (alvos inteiros dentro da sidebar), o fluxo anônimo de "Quero esta peça" (vai para o login com `next` da peça) e o contraste de Entrar, Criar conta e página da peça (sem falhas). `dev:mobile-check` (390 px) agora cobre o previewer, Leads, Clientes, Configurações do site e `/conta/*`, sem problemas (o auditor passou a medir controles dentro de `<label>` pela altura do rótulo). O pop-up do WhatsApp não existe por desenho: o sucesso mostra o link "Abrir o WhatsApp", tocado pela cliente.
+- **CI das imagens:** `.github/workflows/deploy-frontends.yml` (desativado por `DEPLOY_FRONTENDS_ENABLED`); o papel OIDC do bootstrap agora aceita os ECRs `luxis-admin` e `luxis-site` (código pronto, falta `apply` no bootstrap).
+- **UF:** o campo do cadastro de revendedora (admin) virou combobox com busca por sigla ou nome, com testes. O site não tem campo UF.
+- **Roteiro com a AWS real:** `docs/AWS-ATIVACAO.md` seção 12 (Cognito, KMS, ordem do `cpf:reencrypt`, Amazon Location, ALB, deploy).
+
 ## PARA A PRÓXIMA SESSÃO
-Resta:
-1. **Navegador, ainda não verificado:** arrastar e soltar com o mouse no previewer, aba Peça, janela larga e 390 px do previewer, pop-up do WhatsApp, contraste dos formulários, passos Clientes e Configurações do site do tour.
-2. **Ordem do KMS:** rodar `prod:cpf:reencrypt` em produção e só então acrescentar `customer_id` em `cpf_kms_required_context_keys`.
-3. **CI das imagens:** nenhum workflow publica as imagens do admin e do site (só `deploy-backend.yml`).
-4. **Nunca verificado de verdade:** Cognito, KMS e Amazon Location reais; ALB com `X-Forwarded-For` real; cobertura de CEP do Esri no Brasil (alternativa `Here`).
-5. **Pequenos:** UF do cadastro como combobox (opcional); site só em pt-BR; `phone` anulável (opção futura); telefone da assistente se o suporte precisar (`user-location-privacy.ts`).
+Resta, e só com a AWS real ou com você:
+1. **Ordem do KMS:** rodar `prod:cpf:reencrypt` em produção e só então acrescentar `customer_id` em `cpf_kms_required_context_keys` (seção 12 do `AWS-ATIVACAO.md`).
+2. **Aplicar o bootstrap** (política do papel OIDC) antes de ligar `DEPLOY_FRONTENDS_ENABLED`.
+3. **Nunca verificado de verdade:** Cognito, KMS e Amazon Location reais; ALB com `X-Forwarded-For` real; cobertura de CEP do Esri no Brasil (alternativa `Here`). Roteiro pronto.
+4. **Decisões abertas:** site só em pt-BR (hoje o site tem rota `[locale]`; definir se fica só pt-BR); `phone` anulável (mexe em todo consumidor do telefone); telefone da assistente se o suporte precisar (`user-location-privacy.ts`).
 
 **Com o usuário (não fazer sem ele):** push e PR em rascunho, merge em `main` (H8), domínio (H2), SES produção (H3), textos legais (H4, 11 `[A PREENCHER]`), WhatsApp real (H5), fotos da marca (H6), ações AWS H9–H11 (orçamentos, upgrade, `standard`), `docker builder prune -f` (H12), MFA do raiz (risco aceito).

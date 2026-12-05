@@ -493,3 +493,14 @@ gh run watch --repo Gabriel-Aguiar-Reis/luxis
 - O módulo `auth` não usa o SES (`ses_from_identity_arn = ""`): Cognito segue no remetente padrão.
 - O `deploy-frontends.yml` nunca rodou (validado só por parsing de YAML; `actionlint` não estava instalado). O papel OIDC do bootstrap só tem permissão de push no ECR `luxis-backend`: veja o passo 7.1.
 - `image_tag` fixo no Terraform pode reverter o serviço depois do CI (passo 7).
+
+## 12. Roteiro de verificação com a AWS real (depois do `apply`)
+
+Nada abaixo foi executado até hoje: os testes automáticos usam simulados (`cognito-local`, cofre local, tabela de capitais). Rode na ordem e anote o resultado.
+
+1. **Cognito real.** Cadastre uma cliente de teste pelo site, confirme o código recebido por e-mail (SES) e entre. Confira que os cookies saem `httpOnly` e `Secure`, que `POST /public/v1/me/...` com origem fora do `CORS_ORIGINS` é recusado e que `PATCH /me` grava `terms_version`.
+2. **KMS real (CPF).** Grave um CPF pelo `PATCH /me` e confira no banco o prefixo `v2k:`. Exporte os dados (`GET /me/export`) e veja o CPF voltar. Prove a política: `aws kms decrypt` sem `EncryptionContext` deve dar `AccessDeniedException`.
+3. **Ordem do KMS (passo 2 do plano).** Só depois de a etapa anterior passar: numa tarefa avulsa do ECS, `npm run prod:cpf:reencrypt` até a segunda execução devolver 0; então acrescente `customer_id` em `cpf_kms_required_context_keys` e aplique. Detalhes na lacuna 15 de `docs/LGPD.md`.
+4. **Amazon Location.** Cadastre uma revendedora com CEP de cidade pequena e de capital de cada região. Confira latitude e longitude gravadas e o roteamento do lead. Se o provedor Esri errar CEPs no Brasil, troque `place_index_data_source` para `Here` e repita.
+5. **ALB e IP do cliente.** Com `SITE_PROXY_SECRET` e `site_trust_proxy_hops` corretos, faça 6 logins errados seguidos a partir de uma rede e depois de outra: o limite por IP deve contar cada rede à parte (e não bloquear as duas juntas).
+6. **Imagens e deploy.** Aplique o bootstrap (política do papel OIDC), ligue `DEPLOY_FRONTENDS_ENABLED` e rode o workflow `deploy-frontends` à mão; confira os dois serviços estáveis no ECS.
