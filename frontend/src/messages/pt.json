@@ -3699,7 +3699,7 @@
     "emptyTitle": "Nenhum contato ainda.",
     "empty": "Ative o recebimento em Configurações > Contatos do site.",
     "goToSettings": "Abrir configurações",
-    "emptyFilter": "Nenhum contato com esse status nesta página.",
+    "emptyFilter": "Nenhum contato com esse status.",
     "errorTitle": "Não foi possível carregar seus contatos",
     "errorDescription": "Verifique a conexão e tente de novo.",
     "pagination": "Paginação",
@@ -3725,11 +3725,17 @@
       "RESELLER": "Revendedora",
       "ADMIN": "Administração"
     },
+    "assignedBy": {
+      "NEAREST": "Mais próxima",
+      "ROUND_ROBIN": "Rodízio",
+      "FALLBACK_ADMIN": "Administração por falta de revendedora"
+    },
+    "distance": "Distância",
     "status": "Status",
     "request": "Pedido",
     "contactedAt": "Contatado em",
     "waOpenedAt": "WhatsApp aberto em",
-    "search": "Use os filtros para refinar",
+    "search": "Buscar por código, peça ou cliente",
     "empty": "Nenhum lead encontrado com esses filtros.",
     "exportFileName": "leads",
     "period": {

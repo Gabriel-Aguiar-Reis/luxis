@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { MessageCircle, Phone, Inbox } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
@@ -151,10 +151,8 @@ export function MyLeadsView({
   const t = useTranslations('MyLeads')
   const tStatuses = useTranslations('Leads.statuses')
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const visible = useMemo(
-    () => (filter === 'ALL' ? leads : leads.filter((l) => l.status === filter)),
-    [leads, filter]
-  )
+  // O filtro de status já foi aplicado no servidor: `leads` é a página filtrada.
+  const visible = leads
 
   if (isError) {
     return (
@@ -174,7 +172,7 @@ export function MyLeadsView({
       </div>
     )
   }
-  if (total === 0) {
+  if (total === 0 && filter === 'ALL') {
     return (
       <div className="p-3 md:p-4">
         <EmptyState
@@ -264,7 +262,8 @@ export function MyLeadsPage() {
   const [filter, setFilter] = useState<FilterId>('ALL')
   const { data, isLoading, isError, refetch } = useMyLeads({
     page,
-    limit: PAGE_SIZE
+    limit: PAGE_SIZE,
+    ...(filter === 'ALL' ? {} : { status: filter })
   })
   const update = useUpdateLeadStatus(queryClient)
 
@@ -276,7 +275,10 @@ export function MyLeadsPage() {
       isLoading={isLoading}
       isError={isError}
       filter={filter}
-      onFilterChange={setFilter}
+      onFilterChange={(next) => {
+        setFilter(next)
+        setPage(1)
+      }}
       onPageChange={setPage}
       onRetry={() => void refetch()}
       onChangeStatus={update.mutate}

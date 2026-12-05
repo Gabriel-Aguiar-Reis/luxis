@@ -3,7 +3,7 @@
 import { useCallback, useMemo } from 'react'
 import { CheckCheck, Inbox, PhoneCall, XCircle } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import type { AdminLeadDto } from '@/api/model'
 import {
   type DataTableAction,
@@ -25,6 +25,7 @@ import { useLeadsPage, useUpdateLeadStatus } from '@/hooks/use-leads'
 import { useServerPage } from '@/hooks/use-server-page'
 import { useResellerFilter } from '@/hooks/use-users'
 import {
+  formatDistanceKm,
   LEAD_STATUSES,
   type LeadAction,
   leadStatusClass,
@@ -53,6 +54,7 @@ export function AdminLeadsTable() {
   const tStatuses = useTranslations('Leads.statuses')
   const tActions = useTranslations('MyLeads.actions')
   const f = useFormatters()
+  const locale = useLocale()
   const queryClient = useQueryClient()
   const update = useUpdateLeadStatus(queryClient)
   const { options: resellerOptions, onSearch: onResellerSearch } =
@@ -156,17 +158,34 @@ export function AdminLeadsTable() {
             <span className="truncate">{resellerLabel(row.original)}</span>
           )
         }),
-        helper.accessor('assignedTo', {
+        helper.accessor('assignedBy', {
           enableSorting: false,
           header: t('assignment'),
-          size: 150,
+          size: 230,
           meta: {
             label: t('assignment'),
-            format: (v) => t(`assignedTo.${v as AdminLeadRow['assignedTo']}`)
+            format: (v) => t(`assignedBy.${v as AdminLeadRow['assignedBy']}`)
           },
           cell: ({ getValue }) => (
-            <span className="text-muted-foreground">
-              {t(`assignedTo.${getValue()}`)}
+            <span className="text-muted-foreground truncate">
+              {t(`assignedBy.${getValue()}`)}
+            </span>
+          )
+        }),
+        helper.accessor('distanceKm', {
+          enableSorting: false,
+          header: t('distance'),
+          size: 110,
+          meta: {
+            label: t('distance'),
+            export: {
+              value: (row: AdminLeadRow) =>
+                formatDistanceKm(row.distanceKm, locale)
+            }
+          },
+          cell: ({ row }) => (
+            <span className="text-muted-foreground tabular">
+              {formatDistanceKm(row.original.distanceKm, locale)}
             </span>
           )
         }),
@@ -190,7 +209,7 @@ export function AdminLeadsTable() {
           cell: ({ getValue }) => <LeadStatusChip status={getValue()} />
         })
       ]),
-    [t, tStatuses, f, resellerOptions, onResellerSearch, resellerLabel]
+    [t, tStatuses, f, locale, resellerOptions, onResellerSearch, resellerLabel]
   )
 
   const rowActions = (row: AdminLeadRow): DataTableAction[] =>
@@ -275,7 +294,11 @@ export function AdminLeadsTable() {
               <DetailField label={t('reseller')} value={resellerLabel(row)} />
               <DetailField
                 label={t('assignment')}
-                value={t(`assignedTo.${row.assignedTo}`)}
+                value={t(`assignedBy.${row.assignedBy}`)}
+              />
+              <DetailField
+                label={t('distance')}
+                value={formatDistanceKm(row.distanceKm, locale)}
               />
               <DetailField
                 label={t('contactedAt')}

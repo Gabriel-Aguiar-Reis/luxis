@@ -3694,7 +3694,7 @@
     "emptyTitle": "No contacts yet.",
     "empty": "Turn on contact reception in Settings > Website contacts.",
     "goToSettings": "Open settings",
-    "emptyFilter": "No contact with this status on this page.",
+    "emptyFilter": "No contact with this status.",
     "errorTitle": "Could not load your contacts",
     "errorDescription": "Check your connection and try again.",
     "pagination": "Pagination",
@@ -3720,11 +3720,17 @@
       "RESELLER": "Reseller",
       "ADMIN": "Administration"
     },
+    "assignedBy": {
+      "NEAREST": "Nearest",
+      "ROUND_ROBIN": "Round robin",
+      "FALLBACK_ADMIN": "Administration (no reseller available)"
+    },
+    "distance": "Distance",
     "status": "Status",
     "request": "Request",
     "contactedAt": "Contacted at",
     "waOpenedAt": "WhatsApp opened at",
-    "search": "Use the filters to narrow down",
+    "search": "Search by code, piece or customer",
     "empty": "No leads found with these filters.",
     "exportFileName": "leads",
     "period": {

@@ -1,0 +1,143 @@
+import { render, screen } from '@testing-library/react'
+import { useEffect } from 'react'
+import { describe, expect, it, vi } from 'vitest'
+import type { AdminLeadDto } from '@/api/model'
+import { AdminLeadsTable } from './admin-leads-table'
+
+let locale = 'pt'
+vi.mock('next-intl', () => ({
+  useLocale: () => locale,
+  useTranslations: () => (key: string) => key
+}))
+vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({}) }))
+
+const lead = (over: Partial<AdminLeadDto> = {}): AdminLeadDto => ({
+  id: 'l1',
+  code: 'K7M2QX',
+  productName: 'Brinco Lua',
+  status: 'NEW',
+  assignedTo: 'RESELLER',
+  assignedBy: 'NEAREST',
+  distanceKm: 12.4,
+  resellerId: 'r1',
+  resellerName: 'Rev Teste',
+  createdAt: '2026-12-05T10:00:00Z',
+  contactedAt: null,
+  waOpenedAt: null,
+  customer: {
+    id: 'c1',
+    name: 'Maria Teste',
+    email: 'maria@example.com',
+    cpfMask: '***.***.***-25'
+  },
+  ...over
+})
+
+let items: AdminLeadDto[] = []
+let params: unknown[] = []
+vi.mock('@/hooks/use-leads', () => ({
+  useLeadsPage: (p: unknown) => {
+    params.push(p)
+    return {
+      data: { items, total: items.length },
+      isLoading: false,
+      isFetching: false
+    }
+  },
+  useUpdateLeadStatus: () => ({ mutate: vi.fn() })
+}))
+vi.mock('@/hooks/use-users', () => ({
+  useResellerFilter: () => ({ options: [], onSearch: vi.fn() })
+}))
+
+// DataTable simplificada: renderiza as células das colunas e expõe a busca/modo servidor.
+vi.mock('@/components/data-table/data-table', () => ({
+  DataTable: (props: {
+    data: AdminLeadDto[]
+    columns: {
+      accessorKey: string
+      cell?: (ctx: unknown) => React.ReactNode
+    }[]
+    searchPlaceholder?: string
+    server?: { onQueryChange: (q: unknown) => void }
+  }) => {
+    // a tabela real só avisa o servidor depois de montar (uma vez)
+    useEffect(() => {
+      props.server?.onQueryChange({
+        pageIndex: 0,
+        pageSize: 50,
+        sorting: [],
+        columnFilters: [],
+        globalFilter: ' brinco '
+      })
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+    return (
+      <div>
+        <input placeholder={props.searchPlaceholder} />
+        {props.data.map((row) => (
+          <div key={row.id} data-testid="row">
+            {props.columns.map((col) => (
+              <span key={col.accessorKey} data-col={col.accessorKey}>
+                {col.cell?.({
+                  getValue: () => (row as never)[col.accessorKey],
+                  row: { original: row }
+                })}
+              </span>
+            ))}
+          </div>
+        ))}
+      </div>
+    )
+  }
+}))
+
+describe('AdminLeadsTable', () => {
+  it('mostra a atribuição legível e a distância com vírgula', () => {
+    locale = 'pt'
+    items = [lead()]
+    const { container } = render(<AdminLeadsTable />)
+    expect(
+      container.querySelector('[data-col="assignedBy"]')?.textContent
+    ).toBe('assignedBy.NEAREST')
+    expect(
+      container.querySelector('[data-col="distanceKm"]')?.textContent
+    ).toBe('12,4 km')
+  })
+
+  it('sem revendedora: distância vira traço e a atribuição é a de falta', () => {
+    items = [
+      lead({
+        assignedTo: 'ADMIN',
+        assignedBy: 'FALLBACK_ADMIN',
+        distanceKm: null,
+        resellerId: null,
+        resellerName: null
+      })
+    ]
+    const { container } = render(<AdminLeadsTable />)
+    expect(
+      container.querySelector('[data-col="assignedBy"]')?.textContent
+    ).toBe('assignedBy.FALLBACK_ADMIN')
+    expect(
+      container.querySelector('[data-col="distanceKm"]')?.textContent
+    ).toBe('—')
+  })
+
+  it('placeholder da busca é o texto de busca (sem texto provisório)', () => {
+    items = []
+    render(<AdminLeadsTable />)
+    expect(screen.getByPlaceholderText('search')).toBeTruthy()
+  })
+
+  it('a busca da tabela vai ao servidor como `search`', () => {
+    items = []
+    params = []
+    render(<AdminLeadsTable />)
+    expect(params.at(-1)).toMatchObject({
+      page: 1,
+      limit: 50,
+      search: 'brinco'
+    })
+  })
+})

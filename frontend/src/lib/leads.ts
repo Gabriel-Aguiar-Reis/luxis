@@ -69,17 +69,21 @@ type Range = { from?: string; to?: string } | undefined
 
 /**
  * Estado da tabela do admin → parâmetros de `GET /leads/page`. O endpoint só
- * filtra por um status, uma revendedora e o período (sem busca nem ordenação).
+ * filtra por um status, uma revendedora, o período e a busca por texto.
  */
 export function toLeadsPageParams(query: {
   pageIndex: number
   pageSize: number
   columnFilters: { id: string; value: unknown }[]
+  globalFilter?: string
 }): GetLeadsPageParams {
   const params: GetLeadsPageParams = {
     page: query.pageIndex + 1,
     limit: query.pageSize
   }
+  // Busca no banco: código, peça ou cliente (o backend limita a 80 caracteres).
+  const search = query.globalFilter?.trim()
+  if (search) params.search = search.slice(0, 80)
   const first = (id: string) => {
     const value = query.columnFilters.find((entry) => entry.id === id)?.value
     return Array.isArray(value) ? value.map(String).find(Boolean) : undefined
@@ -113,4 +117,16 @@ export function formatDuration(seconds: number | null | undefined): string {
   const days = Math.floor(hours / 24)
   const restHours = hours % 24
   return restHours ? `${days} d ${restHours} h` : `${days} d`
+}
+
+/** "12,4 km" (uma casa, na língua da tela) ou "—" sem distância. */
+export function formatDistanceKm(
+  km: number | null | undefined,
+  locale: string
+): string {
+  if (km === null || km === undefined || !Number.isFinite(km)) return '—'
+  const n = new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 1
+  }).format(km)
+  return `${n} km`
 }
