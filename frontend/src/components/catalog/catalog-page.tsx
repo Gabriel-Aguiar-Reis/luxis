@@ -192,7 +192,7 @@ export function CatalogPage() {
             onValueChange={(value) => setTab(value as TabId)}
             className="min-h-0 flex-1 gap-3 overflow-y-auto p-3 md:p-4"
           >
-            <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="bg-background sticky top-0 z-20 -mx-3 -mt-3 flex flex-col gap-3 border-b px-3 py-3 md:-mx-4 md:-mt-4 md:flex-row md:items-center md:justify-between md:px-4">
               <div className="-mx-1 overflow-x-auto overflow-y-hidden px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 <TabsList aria-label={t('tabsLabel')} className="w-max">
                   {(
