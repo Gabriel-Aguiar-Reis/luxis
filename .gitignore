@@ -36,3 +36,6 @@ crash.log
 infra/**/plan.json
 infra/envs/prod/backend.hcl
 site/tsconfig.tsbuildinfo
+
+# Artefato do tsc incremental (gerado pelo typecheck)
+frontend/tsconfig.tsbuildinfo
