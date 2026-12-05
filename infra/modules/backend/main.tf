@@ -8,7 +8,7 @@ locals {
   image = "${var.ecr_repository_url}:${var.image_tag}"
 
   # Variáveis NÃO sensíveis. O backend em produção aceita DATABASE_URL ou DB_HOST/DB_USER/DB_PASSWORD (tarefa 0.11).
-  environment = [
+  environment = concat([
     { name = "NODE_ENV", value = "production" },
     { name = "PORT", value = tostring(var.app_port) },
     { name = "CORS_ORIGINS", value = var.cors_origins },
@@ -27,9 +27,15 @@ locals {
     { name = "CPF_KMS_KEY_ID", value = aws_kms_alias.cpf.name },
     # Cofre de CPF no KMS (o backend em produção recusa subir sem provedor explícito).
     { name = "CPF_VAULT_PROVIDER", value = "kms" },
-    # Um salto de proxy confiável (o ALB): o IP do cliente vem do último X-Forwarded-For.
-    { name = "TRUST_PROXY_HOPS", value = "1" },
-  ]
+    # Saltos de proxy confiáveis à frente do backend (padrão 1 = só o ALB): o IP do cliente vem do
+    # n-ésimo X-Forwarded-For contado do fim. Aumente só se houver um CDN na frente do backend.
+    { name = "TRUST_PROXY_HOPS", value = tostring(var.trust_proxy_hops) },
+    # Rotinas de LGPD (padrão do backend: ligadas em produção; aqui explícito e controlável).
+    { name = "CUSTOMER_PURGE_ENABLED", value = tostring(var.customer_purge_enabled) },
+    { name = "LEAD_RETENTION_ENABLED", value = tostring(var.lead_retention_enabled) },
+    # Geocodificação por CEP: ViaCEP + Amazon Location (sem índice, o backend cai na tabela por UF).
+    { name = "GEOCODING_PROVIDER", value = "aws" },
+  ], var.place_index_name != "" ? [{ name = "LOCATION_PLACE_INDEX", value = var.place_index_name }] : [])
 
   # Segredos injetados pelo ECS (papel de execução lê SSM e Secrets Manager).
   secrets = [
@@ -38,10 +44,13 @@ locals {
     { name = "CPF_HASH_KEY", valueFrom = var.cpf_hash_key_parameter_arn },
     { name = "CPF_VAULT_KEY", valueFrom = var.cpf_vault_key_parameter_arn },
     { name = "COGNITO_BACKEND_CLIENT_SECRET", valueFrom = var.cognito_backend_client_secret_parameter_arn },
+    # Segredo compartilhado com o servidor do site (o backend só confia no x-luxis-client-ip com ele).
+    { name = "SITE_PROXY_SECRET", valueFrom = aws_ssm_parameter.site_proxy_secret.arn },
   ]
 
   ssm_parameter_arns = [
     aws_ssm_parameter.jwt_secret.arn,
+    aws_ssm_parameter.site_proxy_secret.arn,
     var.cpf_hash_key_parameter_arn,
     var.cpf_vault_key_parameter_arn,
     var.cognito_backend_client_secret_parameter_arn,
@@ -49,10 +58,50 @@ locals {
 }
 
 # ------------------------------------------------------------ chave KMS do CPF (só standard)
+locals {
+  # Política da chave: (1) a conta mantém o controle por IAM (sem isto a chave fica sem dono); (2) NEGA
+  # cifrar, decifrar e gerar chave de dados para qualquer um sem a chave de contexto de cifra exigida
+  # (kms:EncryptionContextKeys), sem fixar o VALOR (o backend inclui o id da cliente, que varia). Uma
+  # negação por chave: ForAllValues:StringNotEquals dispara quando NENHUMA chave do contexto da
+  # requisição é igual à exigida (inclusive contexto vazio). Não cobre ReEncrypt (ninguém o recebe).
+  cpf_kms_policy = {
+    Version = "2012-10-17"
+    Statement = concat(
+      [
+        {
+          Sid       = "ContaGerenciaPorIAM"
+          Effect    = "Allow"
+          Principal = { AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root" }
+          Action    = "kms:*"
+          Resource  = "*"
+        },
+      ],
+      [
+        for k in var.cpf_kms_required_context_keys : {
+          Sid       = "ExigirContexto${replace(title(replace(k, "_", " ")), " ", "")}"
+          Effect    = "Deny"
+          Principal = { AWS = "*" }
+          Action = [
+            "kms:Encrypt",
+            "kms:Decrypt",
+            "kms:GenerateDataKey",
+            "kms:GenerateDataKeyWithoutPlaintext",
+          ]
+          Resource = "*"
+          Condition = {
+            "ForAllValues:StringNotEquals" = { "kms:EncryptionContextKeys" = [k] }
+          }
+        }
+      ],
+    )
+  }
+}
+
 resource "aws_kms_key" "cpf" {
   description             = "Cifra do CPF (cofre) do Luxis"
   enable_key_rotation     = true
   deletion_window_in_days = 30
+  policy                  = jsonencode(local.cpf_kms_policy)
 
   lifecycle {
     prevent_destroy = true
@@ -76,6 +125,26 @@ resource "aws_ssm_parameter" "jwt_secret" {
   type  = "SecureString"
   tier  = "Standard"
   value = random_password.jwt_secret.result
+
+  lifecycle {
+    ignore_changes = [value]
+  }
+}
+
+# ------------------------------------------------------------ SITE_PROXY_SECRET (SSM; o valor nunca vai a arquivo)
+# Gerado uma vez pelo Terraform (fica só no estado remoto, cifrado) e injetado no backend e no site.
+# Rotação: troque o valor no SSM (ignore_changes mantém o Terraform fora) e force novo deploy dos dois.
+resource "random_password" "site_proxy_secret" {
+  length  = 48
+  special = false
+}
+
+resource "aws_ssm_parameter" "site_proxy_secret" {
+  #checkov:skip=CKV_AWS_337:usa a chave gerenciada alias/aws/ssm (gratuita), sem CMK propria
+  name  = "/${var.name_prefix}/prod/site-proxy-secret"
+  type  = "SecureString"
+  tier  = "Standard"
+  value = random_password.site_proxy_secret.result
 
   lifecycle {
     ignore_changes = [value]
@@ -171,7 +240,7 @@ data "aws_iam_policy_document" "task" {
 
   statement {
     sid       = "CifrarCPF"
-    actions   = ["kms:Encrypt", "kms:Decrypt", "kms:GenerateDataKey", "kms:DescribeKey"]
+    actions   = ["kms:Decrypt", "kms:GenerateDataKey", "kms:DescribeKey"]
     resources = [aws_kms_key.cpf.arn]
   }
 

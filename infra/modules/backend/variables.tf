@@ -192,3 +192,43 @@ variable "place_index_arn" {
   type        = string
   default     = ""
 }
+
+variable "trust_proxy_hops" {
+  description = "Saltos de proxy confiáveis à frente do backend (TRUST_PROXY_HOPS). 1 = só o ALB; aumente apenas se um CDN for colocado na frente do backend (nunca \"true\")."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.trust_proxy_hops >= 1 && floor(var.trust_proxy_hops) == var.trust_proxy_hops
+    error_message = "trust_proxy_hops deve ser um inteiro >= 1."
+  }
+}
+
+variable "customer_purge_enabled" {
+  description = "CUSTOMER_PURGE_ENABLED: rotina que remove contas de cliente não confirmadas há mais de 7 dias."
+  type        = bool
+  default     = true
+}
+
+variable "lead_retention_enabled" {
+  description = "LEAD_RETENTION_ENABLED: rotina de retenção de leads (expira e apaga após o prazo da política)."
+  type        = bool
+  default     = true
+}
+
+variable "place_index_name" {
+  description = "Nome do índice do Amazon Location (LOCATION_PLACE_INDEX). Vazio omite a variável (o backend usa a tabela por UF)."
+  type        = string
+  default     = ""
+}
+
+variable "cpf_kms_required_context_keys" {
+  description = "Chaves do EncryptionContext que a política da chave KMS do CPF exige (sem fixar valores). O backend usa \"purpose\" em toda cifra e decifra; \"customer_id\" só nas cifras novas (dados antigos decifram só com \"purpose\"), por isso não entra por padrão."
+  type        = list(string)
+  default     = ["purpose"]
+
+  validation {
+    condition     = length(var.cpf_kms_required_context_keys) > 0
+    error_message = "Informe ao menos uma chave de contexto (lista vazia desligaria a exigência)."
+  }
+}

@@ -20,6 +20,8 @@ locals {
         name     = "${var.name_prefix}-admin"
         hosts    = local.has_domain ? ["app.${var.domain_name}"] : []
         priority = 10
+        env      = []
+        secrets  = []
       }
     },
     var.site_enabled ? {
@@ -28,9 +30,22 @@ locals {
         name     = "${var.name_prefix}-site"
         hosts    = local.has_domain ? [var.domain_name, "www.${var.domain_name}"] : []
         priority = 20
+        env = [
+          # Saltos de proxy confiáveis à frente do site (o IP do cliente é o n-ésimo do fim do X-Forwarded-For):
+          # 1 = só o ALB; 2 (ou mais) se houver um CDN na frente do site.
+          { name = "TRUST_PROXY_HOPS", value = tostring(var.site_trust_proxy_hops) },
+          { name = "NEXT_PUBLIC_SITE_URL", value = local.has_domain ? "https://${var.domain_name}" : "" },
+        ]
+        # Mesmo segredo do backend: habilita o x-luxis-client-ip (limites de taxa por IP real).
+        secrets = var.site_proxy_secret_enabled ? [
+          { name = "SITE_PROXY_SECRET", valueFrom = var.site_proxy_secret_parameter_arn },
+        ] : []
       }
     } : {}
   )
+
+  # ARNs dos segredos usados por algum app ECS (para o papel de execução).
+  secret_arns = distinct(flatten([for a in values(local.ecs_apps) : [for sec in a.secrets : sec.valueFrom]]))
 
   amplify_apps = local.amplify ? local.apps : {}
   ecs_apps     = local.ecs ? local.apps : {}
@@ -125,6 +140,38 @@ resource "aws_ecr_repository" "this" {
   }
 }
 
+resource "aws_ecr_lifecycle_policy" "this" {
+  for_each = local.ecs_apps
+
+  repository = aws_ecr_repository.this[each.key].name
+
+  policy = jsonencode({
+    rules = [
+      {
+        rulePriority = 1
+        description  = "Expira imagens sem tag após 7 dias"
+        selection = {
+          tagStatus   = "untagged"
+          countType   = "sinceImagePushed"
+          countUnit   = "days"
+          countNumber = 7
+        }
+        action = { type = "expire" }
+      },
+      {
+        rulePriority = 2
+        description  = "Mantém as 10 últimas imagens"
+        selection = {
+          tagStatus   = "any"
+          countType   = "imageCountMoreThan"
+          countNumber = 10
+        }
+        action = { type = "expire" }
+      },
+    ]
+  })
+}
+
 resource "aws_cloudwatch_log_group" "this" {
   #checkov:skip=CKV_AWS_158:sem KMS proprio (custo)
   #checkov:skip=CKV_AWS_338:retencao de 30 dias por custo (nao 1 ano)
@@ -157,6 +204,16 @@ data "aws_iam_policy_document" "execution" {
     sid       = "TokenDoECR"
     actions   = ["ecr:GetAuthorizationToken"]
     resources = ["*"]
+  }
+
+  # Só os parâmetros de segredo realmente injetados nas tarefas (hoje: SITE_PROXY_SECRET no site).
+  dynamic "statement" {
+    for_each = length(flatten([for a in values(local.ecs_apps) : a.secrets])) > 0 ? [1] : []
+    content {
+      sid       = "LerSegredosSSM"
+      actions   = ["ssm:GetParameters", "ssm:GetParameter"]
+      resources = local.secret_arns
+    }
   }
 
   statement {
@@ -201,13 +258,15 @@ resource "aws_ecs_task_definition" "this" {
       essential              = true
       readonlyRootFilesystem = false
       portMappings           = [{ containerPort = var.app_port, protocol = "tcp" }]
-      environment = [
+      # NEXT_PUBLIC_* são embutidas no bundle em tempo de build (ver os Dockerfiles); aqui valem só para o servidor.
+      environment = concat([
         { name = "NODE_ENV", value = "production" },
         { name = "PORT", value = tostring(var.app_port) },
         { name = "HOSTNAME", value = "0.0.0.0" },
         { name = "BACKEND_URL", value = var.backend_url },
         { name = "NEXT_PUBLIC_API_URL", value = var.backend_url },
-      ]
+      ], each.value.env)
+      secrets = each.value.secrets
       logConfiguration = {
         logDriver = "awslogs"
         options = {

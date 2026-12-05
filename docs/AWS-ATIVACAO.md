@@ -200,14 +200,31 @@ Registre no `STATE.md` (data, plano, créditos restantes).
 
 ### 5.1 Custo esperado e portão de US$ 90
 
-Validação da tarefa 0.13 (spec, seção 4.2; cálculo por preços de tabela, `infracost` sem chave): **com `frontend_hosting = "ecs"` (o padrão) ≈ US$ 88–92 por mês, na borda do teto de US$ 90; com `"amplify"` ≈ US$ 72–80.** Composição: ALB ≈ 29, backend Fargate 0,5 vCPU/1 GB com IPv4 ≈ 18, 2 front-ends Fargate 0,25 vCPU/0,5 GB ≈ 22 (só no modo ecs) ou Amplify 5–10, RDS `db.t4g.micro` com 20 GB ≈ 14, CloudWatch/Route 53/KMS/S3/SES/ECR 5–8.
+**Reconferido em 2026-12-05 (preços de tabela da API pública de preços da AWS, us-east-2, 730 h/mês; `infracost` segue sem chave).** O que o Terraform cria hoje, no mínimo (1 tarefa do backend, 1 do painel e 1 do site, ou seja, `frontend_hosting = "ecs"` com `site_enabled = true`):
+
+| Item | Cálculo | US$/mês |
+|---|---|---|
+| ALB (hora) | 0,0225 × 730 | 16,43 |
+| ALB (LCU) | 0,008 × 730 × 1 LCU (premissa, tráfego baixo) | 5,84 |
+| IPv4 público (5: 2 do ALB + 3 tarefas) | 0,005 × 730 × 5 | 18,25 |
+| Fargate ARM backend 0,5 vCPU / 1 GB | (0,5 × 0,03238 + 1 × 0,00356) × 730 | 14,42 |
+| Fargate ARM 2 front-ends 0,25 vCPU / 0,5 GB | 2 × 7,21 | 14,42 |
+| RDS `db.t4g.micro` Postgres Single-AZ | 0,016 × 730 | 11,68 |
+| RDS gp3 20 GB (backup até 20 GB é grátis) | 20 × 0,115 | 2,30 |
+| KMS (1 chave) + Secrets Manager (1 segredo) | 1,00 + 0,40 | 1,40 |
+| Alarmes (5) + logs (~1 GB) + Route 53 (1 zona) + ECR (~3 GB) | 0,50 + 0,50 + 0,50 + 0,30 | 1,80 |
+| **Total mínimo** | | **≈ 86,5** |
+
+Com folga para o que varia (transferência de saída acima da franquia, mais logs, buscas no Amazon Location a US$ 4,00 por mil endereços com `intended_use = "Storage"`, LCU acima de 1): **≈ US$ 87–96 por mês com `ecs`**, ou seja, **na borda do teto de US$ 90 e podendo passar dele**. Se o autoscaling subir a 2ª tarefa do backend o tempo todo, soma-se **≈ US$ 18** (Fargate 14,42 + IPv4 3,65). Sem NAT (o NAT sozinho custaria 0,045 × 730 ≈ US$ 33 mais tráfego; não existe no desenho). Com `"amplify"` o piso é ≈ US$ 65 (sem os 2 front-ends Fargate e seus 2 IPv4) **mais** o custo do Amplify (build 0,01/min, hospedagem 0,15/GB servido, SSR 0,30/milhão de requisições e 0,20/GB-hora de computação; consumo não estimado), mas o modo `amplify` continua sem suporte a Node 26 confirmado (R1).
+
+**Premissas e o que NÃO deu para confirmar:** (1) preços de ALB, Fargate ARM, IPv4 público, RDS, gp3, backup, KMS, Secrets Manager, CloudWatch, ECR, Amplify e Amazon Location vieram dos arquivos de preço oficiais; **não confirmei** o preço da zona do Route 53 (US$ 0,50, de memória), nem franquias de transferência de saída, KMS e SNS/SES; (2) o consumo real de LCU, logs, transferência e buscas de CEP é premissa, não medição; (3) a conta está no plano `FREE` com US$ 100 de crédito até 2027-06-04: ~US$ 90 por mês consomem o crédito em pouco mais de um mês; (4) para cair abaixo de US$ 90 sem a variante EC2: `site_enabled = false` (tira 1 Fargate e 1 IPv4, ≈ US$ 10,9, total ≈ US$ 75,7) ou `enable_place_index = false` (tira só o gasto por busca).
 
 **Portão de custo da spec:** se o `infracost` passar de **US$ 90 por mês**, não ative o `standard` como está; a spec prevê a variante enxuta (uma instância EC2 `t4g.small` com Docker e Caddy, mais RDS, sem ALB, ≈ US$ 40–55, um único ponto de falha) e o registro da troca no `STATE.md`.
 
-Atenção ao modo de front-end: a diferença entre `ecs` (padrão, ver passo 8) e `amplify` já está na estimativa acima (≈ US$ 15–25 por mês a mais no `ecs`). Rode o `infracost` com a combinação real de variáveis e compare com o teto de US$ 90:
+Atenção ao modo de front-end: a diferença entre `ecs` (padrão, ver passo 8) e `amplify` já está na estimativa acima (≈ US$ 21–22 a mais no `ecs`: 2 Fargate + 2 IPv4, menos o Amplify). Rode o `infracost` com a combinação real de variáveis e compare com o teto de US$ 90:
 
 ```sh
-infracost auth login     # uma vez; se faltar chave, use a calculadora da AWS e registre no STATE.md
+infracost auth login     # uma vez; se faltar chave, use a tabela acima / a calculadora da AWS e registre no STATE.md
 infracost breakdown --path infra/envs/prod \
   --terraform-var deployment_profile=standard --terraform-var domain_name=<dominio.com.br> \
   --terraform-var frontend_hosting=ecs --terraform-var site_enabled=false
@@ -237,9 +254,16 @@ enable_budgets      = true
 alert_email         = "<seu e-mail>"
 domain_name         = "<dominio.com.br>"     # vazio = ALB só em HTTP e e-mail em modo log
 ses_test_recipients = ["<seu e-mail>"]
-site_enabled        = false                  # o site institucional ainda não tem imagem (passo 8)
+site_enabled        = false                  # só ligue com a imagem luxis-site publicada (passo 8)
 frontend_hosting    = "ecs"                  # ou "amplify" (passo 8)
 image_tag           = "bootstrap"
+# Opcionais (valores abaixo são os padrões; ver infra/README.md, "Variáveis do standard"):
+# enable_place_index       = true     # índice do Amazon Location (LOCATION_PLACE_INDEX); false = tabela de capitais por UF
+# customer_purge_enabled   = true     # CUSTOMER_PURGE_ENABLED
+# lead_retention_enabled   = true     # LEAD_RETENTION_ENABLED
+# extra_cors_origins       = []       # além de app.<dominio> e (com site_enabled) <dominio> e www.<dominio>
+# site_trust_proxy_hops    = 1        # 2 se houver CDN (CloudFront etc.) na frente do site
+# backend_trust_proxy_hops = 1        # só aumente com CDN na frente do backend
 # enable_flow_logs  = false (padrão; ligar custa ingestão de logs)
 # github_access_token: NUNCA aqui; só por TF_VAR_github_access_token (passo 8)
 ```
@@ -252,7 +276,7 @@ terraform plan -out=tfplan
 terraform show tfplan | less      # ler TUDO
 ```
 
-**Esperado no plano (só `create`, nenhum `destroy`/`replace` de recurso do `free`):** `module.network[0]` (VPC `10.20.0.0/16`, 2 subnets públicas e 2 privadas, IGW, SGs `alb`/`app`/`db`, sem NAT), `module.database[0]` (RDS `luxis-db`, Postgres 16, `db.t4g.micro`, 20 GB gp3, segredo da senha no Secrets Manager), `module.backend[0]` (cluster `luxis-cluster`, serviço `luxis-backend`, famílias `luxis-backend` e `luxis-migrate`, ALB, KMS `alias/luxis-cpf`, parâmetro `/luxis/prod/jwt-secret`, autoscaling), `module.frontends[0]`, `module.dns[0]` (com `domain_name`) e `module.monitoring[0]` (SNS `luxis-alerts` e 5 alarmes: `luxis-alb-5xx`, `luxis-unhealthy-hosts`, `luxis-ecs-cpu-alta`, `luxis-rds-disco-baixo`, `luxis-rds-conexoes-altas`).
+**Esperado no plano (só `create`, nenhum `destroy`/`replace` de recurso do `free`):** `module.network[0]` (VPC `10.20.0.0/16`, 2 subnets públicas e 2 privadas, IGW, SGs `alb`/`app`/`db`, sem NAT), `module.database[0]` (RDS `luxis-db`, Postgres 16, `db.t4g.micro`, 20 GB gp3, segredo da senha no Secrets Manager), `module.backend[0]` (cluster `luxis-cluster`, serviço `luxis-backend`, famílias `luxis-backend` e `luxis-migrate`, ALB, KMS `alias/luxis-cpf`, parâmetros `/luxis/prod/jwt-secret` e `/luxis/prod/site-proxy-secret`, autoscaling), `module.location[0]` (índice `luxis-places` do Amazon Location, sem taxa fixa), `module.frontends[0]`, `module.dns[0]` (com `domain_name`) e `module.monitoring[0]` (SNS `luxis-alerts` e 5 alarmes: `luxis-alb-5xx`, `luxis-unhealthy-hosts`, `luxis-ecs-cpu-alta`, `luxis-rds-disco-baixo`, `luxis-rds-conexoes-altas`).
 
 **Chaves `prevent_destroy` (o plano deve ser lido com isto em mente):**
 
@@ -358,13 +382,26 @@ gh run watch --repo Gabriel-Aguiar-Reis/luxis
 
 ## 8. Front-ends: modo `ecs` ou `amplify` (risco R1)
 
-Decisão (R1): o repositório exige Node >= 26.8.2; o build do Amplify é documentado com Node 24 e **não há confirmação de Node 26 nem de que o "novo Amplify" seja gerenciável por `aws_amplify_app`**. Por isso o padrão é `frontend_hosting = "ecs"` (um serviço Fargate por app no cluster do backend, regras por host no ALB). Custo extra do modo `ecs`: US$ 15–25 por mês (`infra/README.md`).
+Decisão (R1): o repositório exige Node >= 26.8.2; o build do Amplify é documentado com Node 24 e **não há confirmação de Node 26 nem de que o "novo Amplify" seja gerenciável por `aws_amplify_app`**. Por isso o padrão é `frontend_hosting = "ecs"` (um serviço Fargate por app no cluster do backend, regras por host no ALB). Custo extra do modo `ecs`: ≈ US$ 21–22 por mês (2 Fargate + 2 IPv4, ver 5.1).
 
 **Modo `ecs`** (padrão; exige `domain_name`, porque as regras por host precisam dele: sem domínio os serviços de front-end não são criados):
 
 - `module.frontends` cria os ECR `luxis-admin` (host `app.<dominio>`) e, com `site_enabled = true`, `luxis-site` (host apex e `www`), grupos de log e serviços Fargate.
-- **Divergência:** neste ponto da branch **não existe `frontend/Dockerfile`** (nem `site/Dockerfile`) e **nenhum workflow publica imagens de front-end**: só há o `deploy-backend.yml`. Antes de ativar o modo `ecs` é preciso escrever os Dockerfiles e o procedimento de publicação (imagem `bootstrap` por app, tag IMMUTABLE como no backend). Sem imagem os serviços de front-end ficam em loop de falha de pull.
-- `site_enabled`: só ligue quando o `site/` tiver imagem pronta (hoje `site/` ainda não tem Dockerfile).
+- **Imagens:** `frontend/Dockerfile` (painel) e `site/Dockerfile` (site) existem (Next standalone, multi-stage, usuário `node`, contexto = raiz do monorepo, arm64 para o Fargate). `NEXT_PUBLIC_*` são embutidas no build, então vão como `--build-arg` (a variável da tarefa não as muda no navegador):
+
+  ```sh
+  D=<dominio.com.br>; ECR_ADMIN=$(terraform -chdir=infra/envs/prod output -json frontend_ecr_repository_urls | jq -r .admin)
+  docker buildx build --platform linux/arm64 -f frontend/Dockerfile -t "$ECR_ADMIN:bootstrap" \
+    --build-arg NEXT_PUBLIC_API_URL=https://api.$D --build-arg NEXT_PUBLIC_SITE_URL=https://$D --push .
+  # site (com site_enabled = true):
+  docker buildx build --platform linux/arm64 -f site/Dockerfile -t "$ECR_SITE:bootstrap" \
+    --build-arg NEXT_PUBLIC_SITE_URL=https://$D --push .
+  ```
+
+  Os repositórios `luxis-admin` e `luxis-site` só existem **depois** do `apply` (módulo `frontends`); como os serviços sobem na mesma `apply`, o primeiro `apply` deixa os serviços de front-end tentando puxar uma imagem inexistente até o push (o circuit breaker marca falha e o ECS repete). Alternativa: `apply -target=module.frontends[0].aws_ecr_repository.this` primeiro, empurrar as imagens e então o `apply` completo. As imagens foram construídas e executadas localmente (porta 3000, `healthy`, usuário não-root); **o deploy no ECS nunca foi verificado**. **Pendente:** nenhum workflow publica imagens de front-end (só o `deploy-backend.yml`).
+- **`SITE_PROXY_SECRET`:** o Terraform cria `/luxis/prod/site-proxy-secret` (SSM SecureString, 48 caracteres aleatórios gerados pelo provedor `random`; o valor fica só no estado remoto cifrado e no SSM, nunca em arquivo) e o injeta como segredo no backend e no **site** (o painel não recebe). Sem ele o IP real da cliente não chega ao backend. **Rotação:** troque o valor no SSM e force novo deploy do backend e do site (o Terraform ignora mudanças no valor).
+- **`TRUST_PROXY_HOPS`:** backend (`backend_trust_proxy_hops`, padrão 1 = ALB) e site (`site_trust_proxy_hops`, padrão 1 = ALB). **Com CDN na frente do site, o do site passa a 2** (cada CDN soma um salto); o do backend só muda se houver CDN na frente da API. Nunca `true`.
+- **`CORS_ORIGINS`:** `https://app.<dominio>` e, com `site_enabled`, `https://<dominio>` e `https://www.<dominio>`, mais `extra_cors_origins`. Sem domínio vai uma origem `.invalid` (o backend em produção recusa subir com a lista vazia ou com `*`).
 
 **Modo `amplify`** (só depois de confirmar suporte a Node 26 e a gestão pelo Terraform):
 
@@ -409,7 +446,7 @@ Trocar `deployment_profile` de volta a `free` faz o Terraform tentar **destruir*
 | 3.3 | Zona e delegação | `dig +short NS <dominio>` mostra os 4 name servers do Terraform | custo pequeno da zona | `terraform destroy -target` da zona **só com ordem do Gabriel** (passo 9) |
 | 3.4 | DKIM e SES de produção | `DkimAttributes.Status` = `SUCCESS`; `ProductionAccessEnabled` verdadeiro | sem custo | pedido não se retira |
 | 4 | Upgrade do plano | `get-account-plan-state` mostra plano pago | **custo por uso sem teto, irreversível** | não há retorno ao gratuito; apagar recursos |
-| 5 | Perfil `standard` | `terraform output deployment_profile` = `standard`; cluster ACTIVE; RDS `available`; SNS confirmado | **custo por hora (spec 4.2 (0.13): ≈ US$ 88–92/mês com ecs, ≈ US$ 72–80 com amplify; portão US$ 90)** | passo 9 (não é um `apply` simples) |
+| 5 | Perfil `standard` | `terraform output deployment_profile` = `standard`; cluster ACTIVE; RDS `available`; SNS confirmado | **custo por hora (spec 4.2 (0.13): ≈ US$ 87–96/mês com ecs (mínimo ≈ 86,5), piso ≈ 65 + Amplify com amplify; portão US$ 90)** | passo 9 (não é um `apply` simples) |
 | 6 | Migração, serviço e `/health` | migração com código de saída 0; `/health` 200 | custo do 5 | rollback: `docs/OPERATIONS.md` (Rollback) |
 | 7 | CI | job verde; `deployments` com tag igual ao SHA | sem custo extra | `DEPLOY_ENABLED=false` |
 | 8 | Front-ends | `app.<dominio>` responde; serviços listados | **US$ 15–25/mês a mais no modo `ecs`** | `site_enabled = false` ou `frontend_hosting` de volta e `apply` (destrói só os serviços de front-end, sem `prevent_destroy`) |

@@ -2,9 +2,18 @@ locals {
   is_standard = var.deployment_profile == "standard"
   has_domain  = var.domain_name != ""
 
-  # Origens do CORS e URL pública do backend (sem domínio, usa o DNS do ALB em HTTP).
-  cors_origins = local.has_domain ? "https://app.${var.domain_name},https://${var.domain_name},https://www.${var.domain_name}" : ""
-  backend_url  = local.is_standard ? (local.has_domain ? "https://api.${var.domain_name}" : "http://${module.backend[0].alb_dns_name}") : ""
+  # Origens do CORS: painel (app.<dominio>), site (apex e www, só com site_enabled) e extras explícitas.
+  # O backend em produção recusa subir com CORS_ORIGINS vazio e com "*": sem nenhuma origem real (sem domínio),
+  # vai uma origem .invalid que não casa com navegador nenhum (o /health e o smoke por curl não usam CORS).
+  cors_origin_list = concat(
+    local.has_domain ? ["https://app.${var.domain_name}"] : [],
+    local.has_domain && var.site_enabled ? ["https://${var.domain_name}", "https://www.${var.domain_name}"] : [],
+    var.extra_cors_origins,
+  )
+  cors_origins = length(local.cors_origin_list) > 0 ? join(",", local.cors_origin_list) : "https://sem-dominio.invalid"
+
+  # URL pública do backend (sem domínio, usa o DNS do ALB em HTTP).
+  backend_url = local.is_standard ? (local.has_domain ? "https://api.${var.domain_name}" : "http://${module.backend[0].alb_dns_name}") : ""
 }
 
 # ------------------------------------------------------------ sempre (perfil free)
@@ -37,6 +46,15 @@ module "network" {
   enable_flow_logs = var.enable_flow_logs
 }
 
+# Índice do Amazon Location (só standard; sem taxa fixa, cobra por requisição).
+module "location" {
+  source = "../../modules/location"
+  count  = local.is_standard && var.enable_place_index ? 1 : 0
+
+  data_source  = var.place_index_data_source
+  intended_use = var.place_index_intended_use
+}
+
 # prevent_destroy no banco: voltar ao free (count 1 -> 0) falha de propósito; ver README.
 module "database" {
   source = "../../modules/database"
@@ -65,6 +83,12 @@ module "backend" {
   domain_name     = var.domain_name
   certificate_arn = local.has_domain ? module.dns[0].certificate_arn : ""
   cors_origins    = local.cors_origins
+
+  trust_proxy_hops       = var.backend_trust_proxy_hops
+  customer_purge_enabled = var.customer_purge_enabled
+  lead_retention_enabled = var.lead_retention_enabled
+  place_index_name       = local.is_standard && var.enable_place_index ? module.location[0].index_name : ""
+  place_index_arn        = local.is_standard && var.enable_place_index ? module.location[0].index_arn : ""
 
   db_host       = module.database[0].endpoint
   db_port       = module.database[0].port
@@ -102,6 +126,10 @@ module "frontends" {
   app_security_group_id = module.network[0].app_security_group_id
   app_port              = var.app_port
   image_tag             = var.image_tag
+
+  site_proxy_secret_enabled       = true
+  site_proxy_secret_parameter_arn = module.backend[0].site_proxy_secret_parameter_arn
+  site_trust_proxy_hops           = var.site_trust_proxy_hops
 }
 
 module "dns" {

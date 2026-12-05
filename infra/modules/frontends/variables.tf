@@ -119,3 +119,26 @@ variable "memory" {
   type        = number
   default     = 512
 }
+
+variable "site_proxy_secret_enabled" {
+  description = "Injeta SITE_PROXY_SECRET (SSM) no site (modo ecs). Booleano separado do ARN porque o ARN só é conhecido após o apply. false: o site sobe sem o segredo (recurso desligado; os limites por IP valem para o site inteiro)."
+  type        = bool
+  default     = false
+}
+
+variable "site_proxy_secret_parameter_arn" {
+  description = "ARN do parâmetro SSM SITE_PROXY_SECRET (módulo backend). Obrigatório quando site_proxy_secret_enabled = true."
+  type        = string
+  default     = ""
+}
+
+variable "site_trust_proxy_hops" {
+  description = "TRUST_PROXY_HOPS do site: saltos de proxy confiáveis à frente dele. 1 = só o ALB; 2 ou mais se houver CDN (CloudFront etc.) na frente do site."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.site_trust_proxy_hops >= 1 && floor(var.site_trust_proxy_hops) == var.site_trust_proxy_hops
+    error_message = "site_trust_proxy_hops deve ser um inteiro >= 1."
+  }
+}

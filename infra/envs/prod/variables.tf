@@ -92,3 +92,66 @@ variable "enable_flow_logs" {
   type        = bool
   default     = false
 }
+
+variable "backend_trust_proxy_hops" {
+  description = "TRUST_PROXY_HOPS do backend: saltos de proxy confiáveis à frente dele. 1 = só o ALB (o site fala com a API pelo ALB); aumente só se um CDN for posto na frente do backend. Nunca use \"true\" no backend."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.backend_trust_proxy_hops >= 1 && floor(var.backend_trust_proxy_hops) == var.backend_trust_proxy_hops
+    error_message = "backend_trust_proxy_hops deve ser um inteiro >= 1."
+  }
+}
+
+variable "site_trust_proxy_hops" {
+  description = "TRUST_PROXY_HOPS do site (modo ecs): saltos de proxy confiáveis à frente dele. 1 = só o ALB; 2 ou mais se houver CDN (CloudFront etc.) na frente do site (cada CDN soma um salto)."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.site_trust_proxy_hops >= 1 && floor(var.site_trust_proxy_hops) == var.site_trust_proxy_hops
+    error_message = "site_trust_proxy_hops deve ser um inteiro >= 1."
+  }
+}
+
+variable "extra_cors_origins" {
+  description = "Origens extras no CORS_ORIGINS do backend (além de app.<dominio> e, com site_enabled, <dominio> e www.<dominio>). Ex.: o domínio de um CDN ou de homologação. \"*\" é proibido (a API usa credenciais)."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = !contains(var.extra_cors_origins, "*")
+    error_message = "extra_cors_origins não pode conter \"*\"."
+  }
+}
+
+variable "customer_purge_enabled" {
+  description = "CUSTOMER_PURGE_ENABLED no backend: rotina que remove contas de cliente não confirmadas há mais de 7 dias."
+  type        = bool
+  default     = true
+}
+
+variable "lead_retention_enabled" {
+  description = "LEAD_RETENTION_ENABLED no backend: rotina de retenção de leads (expira e apaga após o prazo da política)."
+  type        = bool
+  default     = true
+}
+
+variable "enable_place_index" {
+  description = "Cria o índice do Amazon Location e injeta LOCATION_PLACE_INDEX (só standard). false: o backend geocodifica pela tabela de capitais por UF (grosseiro)."
+  type        = bool
+  default     = true
+}
+
+variable "place_index_data_source" {
+  description = "Provedor de dados do índice do Amazon Location: \"Esri\" ou \"Here\"."
+  type        = string
+  default     = "Esri"
+}
+
+variable "place_index_intended_use" {
+  description = "\"Storage\" (US$ 4,00/mil buscas; permite gravar as coordenadas, que o backend grava) ou \"SingleUse\" (US$ 0,50/mil; não permite gravar)."
+  type        = string
+  default     = "Storage"
+}

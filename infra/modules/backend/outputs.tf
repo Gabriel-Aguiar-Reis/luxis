@@ -77,3 +77,13 @@ output "environment_variables" {
   description = "Variáveis NÃO sensíveis injetadas no backend (nome => valor); os segredos vão por SSM/Secrets Manager e não aparecem aqui."
   value       = { for e in local.environment : e.name => e.value }
 }
+
+output "site_proxy_secret_parameter_arn" {
+  description = "ARN do parâmetro SSM SITE_PROXY_SECRET (o servidor do site o injeta como segredo)."
+  value       = aws_ssm_parameter.site_proxy_secret.arn
+}
+
+output "cpf_kms_key_policy" {
+  description = "Política (JSON) da chave KMS do CPF: conta por IAM + negação sem as chaves de EncryptionContext exigidas."
+  value       = aws_kms_key.cpf.policy
+}

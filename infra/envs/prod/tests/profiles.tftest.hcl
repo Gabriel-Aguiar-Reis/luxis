@@ -50,6 +50,11 @@ run "free_sem_recursos_pagos" {
     condition     = length(module.frontends) == 0 && length(module.dns) == 0 && length(module.monitoring) == 0
     error_message = "free não pode planejar frontends, dns nem monitoring (sem budgets)"
   }
+
+  assert {
+    condition     = length(module.location) == 0
+    error_message = "free não pode planejar o índice do Amazon Location"
+  }
 }
 
 # ------------------------------------------------------------ free + budgets: só o orçamento
@@ -124,6 +129,26 @@ run "standard_sem_dominio" {
   }
 
   assert {
+    condition     = module.backend[0].environment_variables["CUSTOMER_PURGE_ENABLED"] == "true" && module.backend[0].environment_variables["LEAD_RETENTION_ENABLED"] == "true"
+    error_message = "as rotinas de purga e retenção ficam ligadas por padrão"
+  }
+
+  assert {
+    condition     = module.backend[0].environment_variables["LOCATION_PLACE_INDEX"] == "luxis-places" && length(module.location) == 1
+    error_message = "o standard cria o índice do Amazon Location e injeta LOCATION_PLACE_INDEX"
+  }
+
+  assert {
+    condition     = module.backend[0].environment_variables["CORS_ORIGINS"] == "https://sem-dominio.invalid"
+    error_message = "sem domínio e sem origens extras, CORS_ORIGINS usa a origem .invalid (nunca vazio nem *)"
+  }
+
+  assert {
+    condition     = length(module.frontends[0].app_secret_names) == 0
+    error_message = "sem domínio o modo ecs não cria serviços de front-end"
+  }
+
+  assert {
     condition     = length(module.monitoring[0].budget_names) == 2
     error_message = "budgets ligados no standard"
   }
@@ -170,4 +195,135 @@ run "standard_com_dominio_amplify" {
     condition     = length(module.frontends[0].ecr_repository_urls) == 0 && length(module.frontends[0].amplify_app_ids) == 2
     error_message = "modo amplify cria 2 apps e nenhum ECR/serviço de front-end"
   }
+}
+
+# ------------------------------------------------------------ CORS, SITE_PROXY_SECRET, KMS e Location (com domínio)
+run "standard_dominio_site_proxy_cors_kms" {
+  command = plan
+
+  variables {
+    deployment_profile = "standard"
+    domain_name        = "exemplo.test"
+    site_enabled       = true
+    frontend_hosting   = "ecs"
+  }
+
+  assert {
+    condition     = module.backend[0].environment_variables["CORS_ORIGINS"] == "https://app.exemplo.test,https://exemplo.test,https://www.exemplo.test"
+    error_message = "CORS_ORIGINS tem o painel (app.), o apex e o www do site"
+  }
+
+  assert {
+    condition     = module.frontends[0].app_secret_names["site"] == ["SITE_PROXY_SECRET"] && length(module.frontends[0].app_secret_names["admin"]) == 0
+    error_message = "só o site recebe SITE_PROXY_SECRET (o painel não)"
+  }
+
+  assert {
+    condition     = module.frontends[0].app_environment_names["site"]["TRUST_PROXY_HOPS"] == "1"
+    error_message = "o site usa TRUST_PROXY_HOPS=1 (só o ALB) por padrão"
+  }
+
+  assert {
+    condition     = module.frontends[0].app_environment_names["site"]["NEXT_PUBLIC_SITE_URL"] == "https://exemplo.test"
+    error_message = "o site recebe a URL pública"
+  }
+
+  assert {
+    condition     = can(regex("/luxis/prod/site-proxy-secret$", output.site_proxy_secret_parameter_name))
+    error_message = "o parâmetro SSM do segredo do proxy do site se chama /luxis/prod/site-proxy-secret"
+  }
+
+  # KMS do CPF: nega Encrypt/Decrypt/GenerateDataKey sem a chave de contexto "purpose" (valor livre).
+  assert {
+    condition = (
+      jsondecode(module.backend[0].cpf_kms_key_policy).Statement[1].Effect == "Deny" &&
+      jsondecode(module.backend[0].cpf_kms_key_policy).Statement[1].Condition["ForAllValues:StringNotEquals"]["kms:EncryptionContextKeys"] == ["purpose"] &&
+      contains(jsondecode(module.backend[0].cpf_kms_key_policy).Statement[1].Action, "kms:Decrypt") &&
+      contains(jsondecode(module.backend[0].cpf_kms_key_policy).Statement[1].Action, "kms:GenerateDataKey")
+    )
+    error_message = "a política da chave do CPF precisa negar sem a chave de EncryptionContext exigida"
+  }
+
+  assert {
+    condition     = !strcontains(module.backend[0].cpf_kms_key_policy, "kms:EncryptionContext:")
+    error_message = "a política não pode fixar o VALOR do contexto (o id da cliente varia)"
+  }
+
+  assert {
+    condition     = jsondecode(module.backend[0].cpf_kms_key_policy).Statement[0].Effect == "Allow" && jsondecode(module.backend[0].cpf_kms_key_policy).Statement[0].Action == "kms:*"
+    error_message = "a conta deve manter o controle por IAM na política da chave"
+  }
+}
+
+run "standard_cdn_sem_site_sem_location" {
+  command = plan
+
+  variables {
+    deployment_profile       = "standard"
+    domain_name              = "exemplo.test"
+    site_enabled             = false
+    site_trust_proxy_hops    = 2
+    extra_cors_origins       = ["https://cdn.exemplo.test"]
+    customer_purge_enabled   = false
+    lead_retention_enabled   = false
+    enable_place_index       = false
+    backend_trust_proxy_hops = 2
+  }
+
+  assert {
+    condition     = module.backend[0].environment_variables["CORS_ORIGINS"] == "https://app.exemplo.test,https://cdn.exemplo.test"
+    error_message = "sem site_enabled só o painel e as origens extras entram no CORS"
+  }
+
+  assert {
+    condition     = module.backend[0].environment_variables["CUSTOMER_PURGE_ENABLED"] == "false" && module.backend[0].environment_variables["LEAD_RETENTION_ENABLED"] == "false"
+    error_message = "purga e retenção desligáveis por variável"
+  }
+
+  assert {
+    condition     = !contains(keys(module.backend[0].environment_variables), "LOCATION_PLACE_INDEX") && length(module.location) == 0
+    error_message = "enable_place_index=false não cria o índice nem injeta a variável"
+  }
+
+  assert {
+    condition     = module.backend[0].environment_variables["TRUST_PROXY_HOPS"] == "2"
+    error_message = "backend_trust_proxy_hops vai para TRUST_PROXY_HOPS do backend"
+  }
+}
+
+run "standard_site_atras_de_cdn" {
+  command = plan
+
+  variables {
+    deployment_profile    = "standard"
+    domain_name           = "exemplo.test"
+    site_enabled          = true
+    site_trust_proxy_hops = 2
+  }
+
+  assert {
+    condition     = module.frontends[0].app_environment_names["site"]["TRUST_PROXY_HOPS"] == "2"
+    error_message = "com CDN na frente do site, TRUST_PROXY_HOPS do site deve ser 2"
+  }
+}
+
+run "trust_proxy_hops_invalido" {
+  command = plan
+
+  variables {
+    deployment_profile    = "standard"
+    site_trust_proxy_hops = 0
+  }
+
+  expect_failures = [var.site_trust_proxy_hops]
+}
+
+run "cors_proibe_curinga" {
+  command = plan
+
+  variables {
+    extra_cors_origins = ["*"]
+  }
+
+  expect_failures = [var.extra_cors_origins]
 }

@@ -47,3 +47,18 @@ output "ses_send_policy_arn" {
   description = "ARN da política luxis-ses-send."
   value       = module.email.send_policy_arn
 }
+
+output "place_index_name" {
+  description = "Nome do índice do Amazon Location (vazio no free ou com enable_place_index = false)."
+  value       = local.is_standard && var.enable_place_index ? module.location[0].index_name : ""
+}
+
+output "frontend_ecr_repository_urls" {
+  description = "Repositórios ECR dos front-ends no modo ecs (luxis-admin, luxis-site); vazio no free ou sem domínio."
+  value       = local.is_standard ? module.frontends[0].ecr_repository_urls : {}
+}
+
+output "site_proxy_secret_parameter_name" {
+  description = "Nome do parâmetro SSM do SITE_PROXY_SECRET (só o nome; o valor nunca sai do SSM). Vazio no free."
+  value       = local.is_standard ? "/luxis/prod/site-proxy-secret" : ""
+}

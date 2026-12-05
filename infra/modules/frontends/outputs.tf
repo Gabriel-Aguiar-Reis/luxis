@@ -22,3 +22,13 @@ output "ecs_service_names" {
   description = "Serviços ECS dos front-ends (modo ecs)."
   value       = { for k, s in aws_ecs_service.this : k => s.name }
 }
+
+output "app_secret_names" {
+  description = "Nomes dos segredos (SSM) injetados em cada app do modo ecs (só os nomes; os valores nunca aparecem)."
+  value       = { for k, a in local.ecs_apps : k => [for sec in a.secrets : sec.name] }
+}
+
+output "app_environment_names" {
+  description = "Nomes das variáveis de ambiente extras por app do modo ecs (além das comuns)."
+  value       = { for k, a in local.ecs_apps : k => { for e in a.env : e.name => e.value } }
+}
