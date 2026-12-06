@@ -42,6 +42,16 @@ import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interfa
 
 const MIN_KEEP_REASON = 5
 
+/** Resultado das regras na confirmação: parcelas por peça e totais independentes. */
+interface RuleAllocation {
+  /** Desconto por peça de cada item (índice = ordem das peças escolhidas). */
+  shares: Map<string, number[]>
+  /** Desconto confirmado de cada linha de `order_applied_rules` (centavos, por id da linha). */
+  ruleDiscounts: Map<string, number>
+  /** Desconto total que fica, vindo do motor (ou do gravado, em KEEP_ORDER). */
+  discountCents: number
+}
+
 @Injectable()
 export class ConfirmOrderUseCase {
   private readonly logger = new Logger(ConfirmOrderUseCase.name)
@@ -289,7 +299,7 @@ export class ConfirmOrderUseCase {
       }
 
       // descontos das regras de carrinho, já rateados por peça de cada item
-      const unitShares = await this.allocateRules({
+      const allocation = await this.allocateRules({
         order,
         retiredByItem,
         priceByItem,
@@ -298,15 +308,23 @@ export class ConfirmOrderUseCase {
         consumedRules
       })
 
+      const unitShares = allocation.shares
       const appliedPrices = new Map<UUID, string>()
-      let expectedCents = 0
+      // soma das peças como serão vendidas (preço × unidades − parcelas)
       let soldCents = 0
+      // referência independente: preço × unidades vendidas, sem passar pelo rateio
+      let grossCents = 0
+      const confirmedItems: { itemId: string; discount: string }[] = []
       for (const item of order.items) {
         const units = item.quantity - (retiredByItem.get(item.id) ?? 0)
         const price = priceByItem.get(item.id) as string
         const unitCents = toCents(price)
         const shares = unitShares.get(item.id) ?? []
-        expectedCents += unitCents * units - shares.reduce((x, c) => x + c, 0)
+        grossCents += unitCents * units
+        confirmedItems.push({
+          itemId: item.id,
+          discount: (shares.reduce((x, c) => x + c, 0) / 100).toFixed(2)
+        })
         ;(piecesByItem.get(item.id) ?? []).forEach((productId, k) => {
           const share = shares[k] ?? 0
           if (share > unitCents) {
@@ -321,13 +339,33 @@ export class ConfirmOrderUseCase {
           )
         })
       }
-      // conferência final: a soma das peças vendidas é exatamente o total
-      // recalculado, senão nada é vendido
+      // conferência final: a soma das peças vendidas bate com o total vindo do
+      // motor (ou do desconto gravado, na manutenção do preço), por um caminho
+      // que não passa pelo rateio; senão nada é vendido
+      const expectedCents = grossCents - allocation.discountCents
       if (soldCents !== expectedCents) {
         throw new Error(
           `Rateio inconsistente no pedido ${id}: peças somam ${soldCents} centavos, total recalculado ${expectedCents}`
         )
       }
+      // desfecho confirmado gravado ANTES da venda (o detalhe e as listas
+      // passam a mostrar o desconto da venda); a compensação zera de novo
+      await this.orders.saveConfirmedOutcome(
+        id,
+        confirmedItems,
+        order.appliedRules.flatMap((r) =>
+          r.id
+            ? [
+                {
+                  id: r.id,
+                  discount: (
+                    (allocation.ruleDiscounts.get(r.id) ?? 0) / 100
+                  ).toFixed(2)
+                }
+              ]
+            : []
+        )
+      )
 
       const saleDto = Object.assign(new CreateSaleDto(), {
         productIds: allPieces as UUID[],
@@ -379,10 +417,13 @@ export class ConfirmOrderUseCase {
     promotedByItem: Map<string, boolean>
     keep: boolean
     consumedRules: Set<UUID>
-  }): Promise<Map<string, number[]>> {
+  }): Promise<RuleAllocation> {
     const { order, retiredByItem, consumedRules } = input
     const shares = new Map<string, number[]>()
-    if (order.appliedRules.length === 0) return shares
+    const ruleDiscounts = new Map<string, number>()
+    if (order.appliedRules.length === 0) {
+      return { shares, ruleDiscounts, discountCents: 0 }
+    }
     const unitsOf = (i: Order['items'][number]): number =>
       i.quantity - (retiredByItem.get(i.id) ?? 0)
     const rules = await this.cartRules.findByIds(
@@ -409,16 +450,33 @@ export class ConfirmOrderUseCase {
           consumedRules.add(rule.id)
         }
       }
+      // desconto do pedido que fica = gravado − parcelas das peças retiradas
+      // (conta pelas parcelas que saem, não pelas que ficam)
+      let storedCents = 0
+      let retiredShareCents = 0
       for (const item of order.items) {
         const cents = toCents(item.discount)
+        storedCents += cents
         if (cents > 0) {
-          shares.set(
-            item.id,
-            splitAcrossUnits(cents, item.quantity).slice(0, unitsOf(item))
-          )
+          const split = splitAcrossUnits(cents, item.quantity)
+          shares.set(item.id, split.slice(0, unitsOf(item)))
+          retiredShareCents += split
+            .slice(unitsOf(item))
+            .reduce((x, c) => x + c, 0)
         }
       }
-      return shares
+      const keptCents = storedCents - retiredShareCents
+      for (const stored of order.appliedRules) {
+        if (!stored.id) continue
+        const total = toCents(stored.discount)
+        ruleDiscounts.set(
+          stored.id,
+          storedCents === 0
+            ? total
+            : Math.round((total * keptCents) / storedCents)
+        )
+      }
+      return { shares, ruleDiscounts, discountCents: keptCents }
     }
 
     const categories = await this.orders.findModelCategories([
@@ -471,7 +529,16 @@ export class ConfirmOrderUseCase {
       const cents = outcome.discountByItem.get(item.id) ?? 0
       if (cents > 0) shares.set(item.id, splitAcrossUnits(cents, unitsOf(item)))
     }
-    return shares
+    for (const stored of order.appliedRules) {
+      if (!stored.id) continue
+      const hit = outcome.applied.find((a) => a.rule.id === stored.ruleId)
+      ruleDiscounts.set(stored.id, hit?.discountCents ?? 0)
+    }
+    return {
+      shares,
+      ruleDiscounts,
+      discountCents: outcome.totalDiscountCents
+    }
   }
 
   /** Devolve o uso das regras consumidas; falha é logada e engolida. */

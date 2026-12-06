@@ -190,6 +190,15 @@ export abstract class OrderRepository {
     previous: OrderStatus,
     retiredBefore: { itemId: string; quantity: number }[]
   ): Promise<boolean>
+  /**
+   * Grava o desfecho confirmado (`confirmed_discount` por item e por regra
+   * aplicada), antes da venda. `revertConfirmation` zera de novo.
+   */
+  abstract saveConfirmedOutcome(
+    id: string,
+    items: { itemId: string; discount: string }[],
+    rules: { id: string; discount: string }[]
+  ): Promise<void>
   /** Marca `wa_opened_at` uma vez; false se o pedido não é da cliente. */
   abstract markWaOpened(
     code: string,

@@ -3,6 +3,7 @@ import { Logger } from '@nestjs/common'
 import { ConfirmOrderDto } from '@/modules/order/application/dtos/order.dto'
 import { ConfirmOrderUseCase } from '@/modules/order/application/use-cases/confirm-order.use-case'
 import { PreviewOrderConfirmationUseCase } from '@/modules/order/application/use-cases/preview-order-confirmation.use-case'
+import * as allocate from '@/modules/cart-rule/domain/services/allocate-discount'
 import { CartRuleKind } from '@/modules/cart-rule/domain/cart-rule.types'
 import type { ActiveCartRule } from '@/modules/cart-rule/domain/repositories/cart-rule.repository'
 import { OrderAppliedRule } from '@/modules/order/domain/entities/order-applied-rule.entity'
@@ -19,6 +20,13 @@ import {
   percentOff
 } from './order-cart-rules.helpers'
 import { makeOrder } from './order-fixtures'
+
+jest.mock('@/modules/cart-rule/domain/services/allocate-discount', () => {
+  const actual = jest.requireActual(
+    '@/modules/cart-rule/domain/services/allocate-discount'
+  )
+  return { ...actual, splitAcrossUnits: jest.fn(actual.splitAcrossUnits) }
+})
 
 const id = () => randomUUID() as UUID
 const cents = (m: Map<UUID, string>): number =>
@@ -100,7 +108,7 @@ describe('ConfirmOrderUseCase com regras de carrinho', () => {
       status: OrderStatus.CONTACTED,
       items,
       appliedRules: opts.rules.map(
-        (r) => new OrderAppliedRule(r.code, r.name, '1.00', r.id)
+        (r) => new OrderAppliedRule(r.code, r.name, '1.00', r.id, `row-${r.id}`)
       )
     })
     let status = base.status
@@ -132,7 +140,8 @@ describe('ConfirmOrderUseCase com regras de carrinho', () => {
       revertConfirmation: jest.fn().mockImplementation(async (_i, prev) => {
         status = prev
         return true
-      })
+      }),
+      saveConfirmedOutcome: jest.fn().mockResolvedValue(undefined)
     }
     const pricing = {
       currentPrices: jest.fn().mockResolvedValue(
@@ -371,6 +380,137 @@ describe('ConfirmOrderUseCase com regras de carrinho', () => {
     expect(t.createSale.execute).not.toHaveBeenCalled()
     expect(t.cartRules.releaseAtomic).toHaveBeenCalled()
     expect(t.orders.revertConfirmation).toHaveBeenCalled()
+  })
+
+  it('conferência real: rateio que não fecha com o total do motor não cria venda, reverte e devolve o uso', async () => {
+    const coupon = activeRule(CartRuleKind.ORDER_DISCOUNT, amountOff('10.00'), {
+      code: 'CUPOM',
+      maxUses: 1
+    })
+    const t = build({ rules: [coupon], withB: false })
+    // rateio defeituoso: parcelas somam 3,00 em vez de 10,00
+    ;(allocate.splitAcrossUnits as jest.Mock).mockReturnValueOnce([
+      100, 100, 100
+    ])
+    await expect(
+      t.useCase.execute(admin, 'x', dto(3, {}, false))
+    ).rejects.toThrow(/Rateio inconsistente/)
+    expect(t.createSale.execute).not.toHaveBeenCalled()
+    expect(t.orders.saveConfirmedOutcome).not.toHaveBeenCalled()
+    expect(t.orders.revertConfirmation).toHaveBeenCalledTimes(1)
+    expect(t.cartRules.releaseAtomic).toHaveBeenCalledWith(
+      coupon.id,
+      expect.any(String)
+    )
+  })
+
+  it('KEEP_ORDER: conferência contra o gravado menos as parcelas retiradas, e o confirmado sai antes da venda', async () => {
+    const coupon = activeRule(CartRuleKind.ORDER_DISCOUNT, amountOff('10.01'), {
+      code: 'CUPOM',
+      maxUses: 1
+    })
+    const t = build({ rules: [coupon], itemDiscount: ['10.01', '0.00'] })
+    await t.useCase.execute(
+      admin,
+      'x',
+      dto(2, {
+        priceMode: 'KEEP_ORDER',
+        keepPriceReason: 'combinado agora',
+        retired: [{ itemId: itemA, quantity: 1 }]
+      })
+    )
+    // 10,01 em 3 peças = 3,34 + 3,34 + 3,33; sai a última: ficam 6,68
+    expect(cents(t.sold())).toBe(20000 + 5001 - 668)
+    const [, items, rules] = t.orders.saveConfirmedOutcome.mock.calls[0]
+    expect(items).toEqual([
+      { itemId: itemA, discount: '6.68' },
+      { itemId: itemB, discount: '0.00' }
+    ])
+    expect(rules).toHaveLength(1)
+    expect(rules[0].id).toBe(`row-${coupon.id}`)
+    // a regra gravada vale 1,00 no fixture: proporcional ao que fica (6,68 de 10,01)
+    expect(rules[0].discount).toBe('0.67')
+    expect(
+      t.orders.saveConfirmedOutcome.mock.invocationCallOrder[0]
+    ).toBeLessThan(t.createSale.execute.mock.invocationCallOrder[0])
+  })
+
+  it('grava o desconto confirmado por item e por regra (a perdida fica em zero)', async () => {
+    const kept = activeRule(CartRuleKind.ORDER_DISCOUNT, amountOff('10.00'), {
+      name: 'Fica'
+    })
+    const lost = activeRule(CartRuleKind.ORDER_DISCOUNT, amountOff('5.00'), {
+      name: 'Perde',
+      code: 'P',
+      maxUses: 1
+    })
+    const t = build({
+      rules: [kept, lost],
+      consume: (rid) => rid !== lost.id,
+      withB: false
+    })
+    await t.useCase.execute(admin, 'x', dto(3, {}, false))
+    const [, items, rules] = t.orders.saveConfirmedOutcome.mock.calls[0]
+    expect(items).toEqual([{ itemId: itemA, discount: '10.00' }])
+    expect(
+      Object.fromEntries(
+        rules.map((r: { id: string; discount: string }) => [r.id, r.discount])
+      )
+    ).toEqual({ [`row-${kept.id}`]: '10.00', [`row-${lost.id}`]: '0.00' })
+  })
+
+  it('regra A consumida e B recusada: A fica (sem devolução), B perde, contadores coerentes', async () => {
+    const a = activeRule(CartRuleKind.ORDER_DISCOUNT, amountOff('10.00'), {
+      priority: 1,
+      maxUses: 9
+    })
+    const b = activeRule(CartRuleKind.ORDER_DISCOUNT, amountOff('20.00'), {
+      priority: 2,
+      code: 'B',
+      maxUses: 1
+    })
+    const t = build({
+      rules: [a, b],
+      consume: (rid) => rid !== b.id,
+      withB: false
+    })
+    await t.useCase.execute(admin, 'x', dto(3, {}, false))
+    expect(cents(t.sold())).toBe(30000 - 1000)
+    // A consumida uma vez, B tentada e recusada (sem resgate), nada devolvido
+    const consumedIds = t.cartRules.consumeAtomic.mock.calls.map((c) => c[0])
+    expect(consumedIds.filter((x) => x === a.id)).toHaveLength(1)
+    expect(consumedIds.filter((x) => x === b.id)).toHaveLength(1)
+    expect(t.cartRules.releaseAtomic).not.toHaveBeenCalled()
+  })
+
+  it('consume de B lançando erro: só A (já consumida) é devolvida', async () => {
+    const a = activeRule(CartRuleKind.ORDER_DISCOUNT, amountOff('10.00'), {
+      priority: 1,
+      maxUses: 9
+    })
+    const b = activeRule(CartRuleKind.ORDER_DISCOUNT, amountOff('20.00'), {
+      priority: 2,
+      code: 'B',
+      maxUses: 1
+    })
+    const t = build({
+      rules: [a, b],
+      consume: (rid) => {
+        if (rid === b.id) throw new Error('banco caiu')
+        return true
+      },
+      withB: false
+    })
+    await expect(
+      t.useCase.execute(admin, 'x', dto(3, {}, false))
+    ).rejects.toThrow('banco caiu')
+    expect(t.createSale.execute).not.toHaveBeenCalled()
+    expect(t.orders.revertConfirmation).toHaveBeenCalledTimes(1)
+    expect(t.cartRules.releaseAtomic).toHaveBeenCalledTimes(1)
+    expect(t.cartRules.releaseAtomic).toHaveBeenCalledWith(
+      a.id,
+      expect.any(String)
+    )
   })
 
   it('pedido legado, sem regras: não toca no repositório de regras e os preços são os de sempre', async () => {

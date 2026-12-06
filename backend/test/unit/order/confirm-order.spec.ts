@@ -102,7 +102,8 @@ describe('ConfirmOrderUseCase', () => {
       revertConfirmation: jest.fn().mockImplementation(async (_id, prev) => {
         status = prev
         return true
-      })
+      }),
+      saveConfirmedOutcome: jest.fn().mockResolvedValue(undefined)
     }
     const pricing = {
       currentPrices: jest.fn().mockResolvedValue(

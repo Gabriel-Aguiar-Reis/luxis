@@ -34,6 +34,7 @@ d('confirmação com regras de carrinho (Postgres real)', () => {
   let drop: () => Promise<void>
   let useCase: ConfirmOrderUseCase
   let preview: PreviewOrderConfirmationUseCase
+  let orderRepo: OrderTypeOrmRepository
   const adminId = randomUUID() as UUID
   const customerId = randomUUID() as UUID
   const batchId = randomUUID() as UUID
@@ -204,6 +205,7 @@ d('confirmação com regras de carrinho (Postgres real)', () => {
       new CreateSaleStrategyFactory(null as never, admins)
     )
     const orders = new OrderTypeOrmRepository(ds)
+    orderRepo = orders
     const pricing = {
       currentPrices: async () => new Map([[modelId, '100.00']])
     } as never
@@ -463,6 +465,79 @@ d('confirmação com regras de carrinho (Postgres real)', () => {
       await ds.query(`SELECT id FROM sales WHERE order_id = $1`, [orderId])
     ).toHaveLength(1)
     expect(await rule1(r)).toEqual({ uses_consumed: 1, reds: 1 })
+  })
+
+  it('desfecho confirmado gravado: parcial com regra perdida mostra o desconto da venda no detalhe e na lista', async () => {
+    const r = await rule({ code: 'MIN3B', maxUses: 5, minItems: 3 })
+    const { orderId, itemId } = await order([r], 3)
+    await useCase.execute(
+      admin,
+      orderId,
+      dto(itemId, await pieces(2), { retired: [{ itemId, quantity: 1 }] })
+    )
+    const detail = await orderRepo.findDetail(orderId)
+    // a regra caiu: o item da venda não tem desconto, a regra ficou em zero
+    expect(detail?.order.items[0].discount).toBe('10.01')
+    expect(detail?.order.items[0].confirmedDiscount).toBe('0.00')
+    expect(detail?.order.appliedRules[0].confirmedDiscount).toBe('0.00')
+    const page = await orderRepo.pageForAdmin({
+      status: 'CONFIRMED' as never,
+      search: orderId.slice(0, 6).toUpperCase(),
+      page: 1,
+      limit: 5
+    })
+    // 2 peças vendidas × 100,00, sem o desconto de 10,01 do pedido
+    expect(page.items.find((x) => x.id === orderId)?.total).toBe('200.00')
+  })
+
+  it('desfecho confirmado de venda com desconto: grava item e regra e a falha da venda zera de novo', async () => {
+    const r = await rule({ code: 'GRAVA', maxUses: 1 })
+    const { orderId, itemId } = await order([r], 2)
+    const sold = await piece()
+    await ds.query(`UPDATE products SET status = 'SOLD' WHERE id = $1`, [sold])
+    await expect(
+      useCase.execute(admin, orderId, dto(itemId, [sold, await piece()]))
+    ).rejects.toBeInstanceOf(ConflictException)
+    const cols = async () => ({
+      item: (
+        await ds.query(
+          `SELECT confirmed_discount FROM order_items WHERE id = $1`,
+          [itemId]
+        )
+      )[0].confirmed_discount,
+      rule: (
+        await ds.query(
+          `SELECT confirmed_discount FROM order_applied_rules WHERE order_id = $1`,
+          [orderId]
+        )
+      )[0].confirmed_discount
+    })
+    expect(await cols()).toEqual({ item: null, rule: null })
+    await useCase.execute(admin, orderId, dto(itemId, await pieces(2)))
+    expect(await cols()).toEqual({ item: '10.01', rule: '10.01' })
+  })
+
+  it('concorrência real: limite por cliente 1 e dois pedidos da mesma cliente; um desconto só, contador e resgates coerentes', async () => {
+    const r = await rule({ code: 'PORCLIENTE', perCustomer: 1 })
+    const a = await order([r], 1)
+    const b = await order([r], 1)
+    const [pa, pb] = await pieces(2)
+    const results = await Promise.all([
+      useCase.execute(admin, a.orderId, dto(a.itemId, [pa])),
+      useCase.execute(admin, b.orderId, dto(b.itemId, [pb]))
+    ])
+    const totals = (
+      await Promise.all(results.map((x) => appliedCents(x.saleId)))
+    )
+      .map((c) => sum(c))
+      .sort()
+    expect(totals).toEqual([10000 - 1001, 10000].sort())
+    expect(await rule1(r)).toEqual({ uses_consumed: 1, reds: 1 })
+    const [red] = await ds.query(
+      `SELECT customer_id FROM cart_rule_redemptions WHERE rule_id = $1`,
+      [r]
+    )
+    expect(red.customer_id).toBe(customerId)
   })
 
   it('pedido legado (sem regras gravadas) segue exatamente como antes', async () => {

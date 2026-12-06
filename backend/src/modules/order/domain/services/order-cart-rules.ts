@@ -157,7 +157,11 @@ export async function evaluateOrderRules(input: {
         ? { applied: [], totalDiscountCents: 0 }
         : evaluateCart(engineLines, active.map(forOrder), {
             now: new Date(),
-            // extensão: a primeira compra foi avaliada no pedido e continua valendo
+            // PROPOSITAL: `isFirstPurchase: true` é forçado na confirmação.
+            // A condição "primeira compra" foi avaliada ao criar o pedido; a
+            // confirmação estende esse resultado (a cliente não perde o
+            // desconto porque outro pedido dela foi confirmado antes) e só
+            // reavalia mínimos, faixas, X leve Y, combo e limites.
             isFirstPurchase: true,
             customerId: input.customerId,
             couponCode: coupon,
