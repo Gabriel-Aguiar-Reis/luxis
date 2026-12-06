@@ -1,17 +1,20 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import Link from 'next/link'
+import { useCartDrawers } from './CartDrawers'
 import { useCart } from './CartProvider'
 
 // Ícone do carrinho no cabeçalho, com a quantidade de peças (some quando 0).
+// Abre a gaveta do carrinho; a página /carrinho segue como link direto.
 export function CartLink({ className }: { className?: string }) {
   const t = useTranslations('Nav')
   const { count } = useCart()
+  const { openCart } = useCartDrawers()
 
   return (
-    <Link
-      href="/carrinho"
+    <button
+      type="button"
+      onClick={openCart}
       aria-label={count > 0 ? t('cartCount', { count }) : t('cart')}
       className={className}
     >
@@ -36,6 +39,6 @@ export function CartLink({ className }: { className?: string }) {
           {count}
         </span>
       )}
-    </Link>
+    </button>
   )
 }

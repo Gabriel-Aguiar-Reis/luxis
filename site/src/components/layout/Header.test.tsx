@@ -92,8 +92,7 @@ describe('Header', () => {
   it('mostra o carrinho com a contagem no nome acessível (e sem número vazio)', async () => {
     window.localStorage.clear()
     const { unmount } = renderIntl(<Header />)
-    for (const link of screen.getAllByRole('link', { name: 'Carrinho' })) {
-      expect(link.getAttribute('href')).toBe('/carrinho')
+    for (const link of screen.getAllByRole('button', { name: 'Carrinho' })) {
       expect(link.textContent).not.toMatch(/\d/)
     }
     unmount()
@@ -108,7 +107,8 @@ describe('Header', () => {
       </CartProvider>
     )
     expect(
-      (await screen.findAllByRole('link', { name: 'Carrinho, 2 peças' })).length
+      (await screen.findAllByRole('button', { name: 'Carrinho, 2 peças' }))
+        .length
     ).toBeGreaterThan(0)
     window.localStorage.clear()
   })
