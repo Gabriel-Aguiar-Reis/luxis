@@ -54,7 +54,8 @@ export const evaluateOrderDiscount: RuleEvaluator = ({
   let discount: number
   if (p.discountKind === 'PERCENT') {
     // centésimos de ponto percentual: "33.33" -> 3333; arredonda para baixo
-    discount = Math.floor((base * toCents(value)) / 10000)
+    const scaled = base * toCents(value)
+    discount = (scaled - (scaled % 10000)) / 10000
     if (p.maxDiscount != null)
       discount = Math.min(discount, toCents(p.maxDiscount))
   } else {

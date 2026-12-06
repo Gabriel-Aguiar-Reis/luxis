@@ -9,6 +9,8 @@ import {
   type RuleResult
 } from '@/modules/cart-rule/domain/cart-rule.types'
 import { toCents } from '@/modules/cart-rule/domain/services/money'
+import { evaluateBundle } from '@/modules/cart-rule/domain/services/bundle'
+import { evaluateBuyXGetY } from '@/modules/cart-rule/domain/services/buy-x-get-y'
 import { evaluateOrderDiscount } from '@/modules/cart-rule/domain/services/order-discount'
 import type {
   Evaluation,
@@ -17,11 +19,12 @@ import type {
 } from '@/modules/cart-rule/domain/services/rule-evaluator'
 
 /**
- * Ponto de extensão: um avaliador por `kind`. A Task 3 registra BUY_X_GET_Y e
- * BUNDLE aqui; tipo sem avaliador devolve "sem resultado" (não quebra).
+ * Ponto de extensão: um avaliador por `kind`. Tipo sem avaliador devolve "sem resultado" (não quebra).
  */
 const EVALUATORS: Partial<Record<CartRuleKind, RuleEvaluator>> = {
-  [CartRuleKind.ORDER_DISCOUNT]: evaluateOrderDiscount
+  [CartRuleKind.ORDER_DISCOUNT]: evaluateOrderDiscount,
+  [CartRuleKind.BUY_X_GET_Y]: evaluateBuyXGetY,
+  [CartRuleKind.BUNDLE]: evaluateBundle
 }
 
 const NONE: Evaluation = { result: null, hints: [] }

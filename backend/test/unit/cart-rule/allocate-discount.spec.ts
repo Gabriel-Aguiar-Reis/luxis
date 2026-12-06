@@ -54,7 +54,7 @@ describe('allocateDiscount', () => {
     let seed = 20261206
     const rnd = (n: number) => {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
-      return seed % n
+      return (seed >>> 8) % n
     }
     for (let i = 0; i < 5000; i++) {
       const n = 1 + rnd(8)
@@ -72,6 +72,14 @@ describe('allocateDiscount', () => {
         expect(c).toBeLessThanOrEqual(totals[k])
       })
       expect(allocateDiscount(totals, discount)).toEqual(r)
+      // proporcionalidade: cada parte fica a no máximo `n` centavos da proporção exata
+      const target = Math.min(discount, total)
+      if (total > 0)
+        r.forEach((c, k) =>
+          expect(
+            Math.abs(c - (totals[k] * target) / total)
+          ).toBeLessThanOrEqual(n)
+        )
     }
   })
 })

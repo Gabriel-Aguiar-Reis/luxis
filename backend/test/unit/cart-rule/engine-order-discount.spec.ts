@@ -271,6 +271,16 @@ describe('evaluateCart - desconto de pedido', () => {
     expect(run(l, [startsNow]).applied).toHaveLength(1)
   })
 
+  it('fronteira da janela: endsAt == now encerrou; endsAt = now + 1ms vale', () => {
+    const l = [line({ index: 0 })]
+    const atNow = rule(pct('10.00'), { endsAt: now })
+    expect(run(l, [atNow]).applied).toEqual([])
+    const justAfter = rule(pct('10.00'), {
+      endsAt: new Date(now.getTime() + 1)
+    })
+    expect(run(l, [justAfter]).applied).toHaveLength(1)
+  })
+
   it('regra esgotada não aplica (automática: sem hint)', () => {
     const r = run(
       [line({ index: 0 })],
@@ -505,9 +515,17 @@ describe('evaluateCart - desconto de pedido', () => {
     })
   })
 
-  it('BUY_X_GET_Y e BUNDLE ainda não resolvem e não quebram', () => {
-    const bx = rule(pct('0.00'), { kind: CartRuleKind.BUY_X_GET_Y })
-    const bd = rule(pct('0.00'), { kind: CartRuleKind.BUNDLE })
+  it('BUY_X_GET_Y e BUNDLE sem unidades suficientes não atrapalham a regra de pedido', () => {
+    const bx = rule({ buy: 2, get: 1, percentOff: '100.00' } as never, {
+      kind: CartRuleKind.BUY_X_GET_Y
+    })
+    const bd = rule(
+      {
+        items: [{ productModelId: id('x'), quantity: 1 }],
+        bundlePrice: '1.00'
+      } as never,
+      { kind: CartRuleKind.BUNDLE }
+    )
     const r = run([line({ index: 0 })], [bx, bd, rule(pct('10.00'))])
     expect(r.applied).toHaveLength(1)
     expect(r.totalDiscountCents).toBe(1000)
