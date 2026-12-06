@@ -30,6 +30,7 @@ import {
 import { Skeleton } from '@/components/ui/skeleton'
 import { cloudinaryThumb } from '@/lib/cloudinary'
 import { useFormatters } from '@/lib/use-formatters'
+import { priceRangeLabel } from '@/components/models/model-prices'
 import { cn } from '@/lib/utils'
 import { normalizeSearch } from './form-combobox'
 import { FormInput } from './form-input'
@@ -108,6 +109,18 @@ export function groupProductsByModel(
     })
   }
   return [...groups.values()].sort((a, b) => a.title.localeCompare(b.title))
+}
+
+/** Menor e maior preço das peças do grupo (null se nenhuma tem preço). */
+export function groupPriceRange(
+  items: PickerGroup['items']
+): { min: number; max: number } | null {
+  const prices = items
+    .map((i) => i.price)
+    .filter((p): p is number => p !== undefined)
+  return prices.length
+    ? { min: Math.min(...prices), max: Math.max(...prices) }
+    : null
 }
 
 export function findPickerItems(groups: PickerGroup[], ids: string[]) {
@@ -567,10 +580,7 @@ function PickerBody({
               const total = group.items.length
               const multi = total > 1
               const stepper = multi && !single
-              const prices = group.items
-                .map((i) => i.price)
-                .filter((p): p is number => p !== undefined)
-              const minPrice = prices.length ? Math.min(...prices) : undefined
+              const range = groupPriceRange(group.items)
               const addNext = () => {
                 const next = group.items.find((i) => !selected.has(i.id))
                 if (next) onChange([...value, next.id])
@@ -639,9 +649,9 @@ function PickerBody({
                           {group.subtitle ? `${group.subtitle} · ` : ''}
                           {t('available', { count: total })}
                         </p>
-                        {showPrices && minPrice !== undefined && (
+                        {showPrices && range && (
                           <p className="tabular mt-1 text-sm font-semibold">
-                            {currency(minPrice)}
+                            {priceRangeLabel(range, currency)}
                           </p>
                         )}
                       </div>
