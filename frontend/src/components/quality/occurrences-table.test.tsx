@@ -1,10 +1,36 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
-import { describe, expect, it } from 'vitest'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { OccurrencesTable } from '@/components/quality/occurrences-table'
 import en from '@/messages/en.json'
 import pt from '@/messages/pt.json'
 import type { QualityOccurrenceDto } from '@/api/model'
+
+// O DataTable real é renderizado; só o que depende do Next/navegador é simulado.
+vi.mock('@/components/layout/command-menu', () => ({
+  useRegisterCommandRecords: () => undefined,
+  OPEN_RECORD_EVENT: 'luxis:open-record'
+}))
+
+beforeAll(() => {
+  window.matchMedia = ((query: string) => ({
+    matches: true,
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {}
+  })) as unknown as typeof window.matchMedia
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  )
+})
 
 const base = {
   productId: 'p',
@@ -56,13 +82,26 @@ const rows = [
   }
 ] as QualityOccurrenceDto[]
 
-function renderTable(showCosts: boolean, locale: 'pt' | 'en' = 'pt') {
+function renderTable(
+  showCosts: boolean,
+  locale: 'pt' | 'en' = 'pt',
+  handlers: {
+    onCancel?: (occ: QualityOccurrenceDto) => void
+    onDiscard?: (occ: QualityOccurrenceDto) => void
+  } = {}
+) {
   return render(
     <NextIntlClientProvider
       locale={locale}
       messages={locale === 'pt' ? pt : en}
     >
-      <OccurrencesTable occurrences={rows} showCosts={showCosts} />
+      <TooltipProvider>
+        <OccurrencesTable
+          occurrences={rows}
+          showCosts={showCosts}
+          {...handlers}
+        />
+      </TooltipProvider>
     </NextIntlClientProvider>
   )
 }
@@ -71,8 +110,16 @@ const rowOf = (serial: string) =>
   screen.getByText(serial).closest('tr') as HTMLElement
 
 describe('OccurrencesTable', () => {
+  beforeEach(() => {
+    // O DataTable guarda a linha aberta na URL (?id=): limpa entre os testes.
+    window.history.replaceState({}, '', '/')
+  })
+
   it('mostra os dias e o selo Atrasada só acima de 30 dias (pendentes)', () => {
     renderTable(true)
+    // A aba padrão mostra só as abertas; as encerradas ficam em "Todas".
+    expect(screen.queryByText('S-OLD')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /Todas/ }))
     expect(within(rowOf('S-31')).getByText('31 dias')).toBeTruthy()
     expect(within(rowOf('S-31')).getByText('Atrasada')).toBeTruthy()
     expect(within(rowOf('S-30')).getByText('30 dias')).toBeTruthy()
@@ -88,6 +135,30 @@ describe('OccurrencesTable', () => {
     renderTable(true)
     expect(screen.getByRole('columnheader', { name: /Custo/ })).toBeTruthy()
     cleanupAndRender()
+  })
+
+  it('painel da peça ainda não enviada oferece devolver ao estoque e descartar', () => {
+    const onCancel = vi.fn()
+    const onDiscard = vi.fn()
+    renderTable(true, 'pt', { onCancel, onDiscard })
+    fireEvent.click(rowOf('S-NEW'))
+    fireEvent.click(screen.getByRole('button', { name: /Devolver ao estoque/ }))
+    expect(onCancel).toHaveBeenCalledWith(expect.objectContaining({ id: '4' }))
+    fireEvent.click(
+      screen.getByRole('button', { name: /Descartar como perda/ })
+    )
+    expect(onDiscard).toHaveBeenCalledWith(expect.objectContaining({ id: '4' }))
+  })
+
+  it('peça já enviada ao fornecedor não oferece essas ações', () => {
+    renderTable(true, 'pt', { onCancel: vi.fn(), onDiscard: vi.fn() })
+    fireEvent.click(rowOf('S-31'))
+    expect(
+      screen.queryByRole('button', { name: /Devolver ao estoque/ })
+    ).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: /Descartar como perda/ })
+    ).toBeNull()
   })
 
   it('traduz o selo em inglês', () => {

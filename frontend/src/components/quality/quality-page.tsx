@@ -4,15 +4,17 @@ import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Plus, ShieldOff } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import type { OccurrenceStatus, QualityOccurrenceDto } from '@/api/model'
+import type {
+  QualityOccurrenceDto,
+  SupplierDispatchDto,
+  SupplierQualityDto
+} from '@/api/model'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
-import { ListSkeleton } from '@/components/ui/list-skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { HeaderActions } from '@/components/layout/page-shell'
 import { DispatchCreateDialog } from '@/components/quality/dispatch-dialog'
-import { DispatchDetailDialog } from '@/components/quality/dispatch-detail-dialog'
 import { DispatchesTable } from '@/components/quality/dispatches-table'
 import { OccurrencesTable } from '@/components/quality/occurrences-table'
 import { QualityConfirmDialog } from '@/components/quality/confirm-dialog'
@@ -29,13 +31,7 @@ import {
 import { useGetSuppliers } from '@/hooks/use-suppliers'
 import { can } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
-
-const FILTERS: (OccurrenceStatus | 'ALL')[] = [
-  'OPEN',
-  'CLOSED',
-  'CANCELLED',
-  'ALL'
-]
+import { OPEN_RECORD_EVENT } from '@/components/layout/command-menu'
 
 /**
  * Tela de Qualidade (ADMIN e ASSISTANT). Quem não tem acesso vê um aviso e
@@ -62,29 +58,49 @@ export function QualityPage() {
   return <QualityContent />
 }
 
+const PANE = 'flex min-h-0 flex-1 flex-col'
+const EMPTY_OCCURRENCES: QualityOccurrenceDto[] = []
+const EMPTY_DISPATCHES: SupplierDispatchDto[] = []
+const EMPTY_SUPPLIERS: SupplierQualityDto[] = []
+
 function QualityContent() {
   const t = useTranslations('QualityPage')
   const tOcc = useTranslations('QualityOccurrences')
+  const tDispatch = useTranslations('QualityDispatch')
+  const tSuppliers = useTranslations('QualitySuppliers')
   const queryClient = useQueryClient()
   const role = useAuthStore((state) => state.user?.role)
   const canManage = can(role, 'create', 'quality')
   const showCosts = can(role, 'read', 'quality')
 
   const [tab, setTab] = useState('occurrences')
-  const [filter, setFilter] = useState<OccurrenceStatus | 'ALL'>('OPEN')
   const [creating, setCreating] = useState(false)
-  const [viewingDispatch, setViewingDispatch] = useState<string | null>(null)
+  // Remessa recém-criada: abre o painel dela assim que a aba Remessas listar a linha.
+  const [openDispatchId, setOpenDispatchId] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<{
     kind: 'cancel' | 'discard'
     occurrence: QualityOccurrenceDto
   } | null>(null)
 
-  const occurrences = useQualityOccurrences(
-    filter === 'ALL' ? {} : { status: filter }
-  )
+  // As três listas vêm inteiras (sem paginação no servidor): busca, filtros e
+  // abas por situação rodam no DataTable, no cliente.
+  const occurrences = useQualityOccurrences({})
   const dispatches = useSupplierDispatches({})
   const summary = useSupplierQuality()
   const { data: suppliers } = useGetSuppliers()
+
+  useEffect(() => {
+    if (
+      tab === 'dispatches' &&
+      openDispatchId &&
+      dispatches.data?.some((dispatch) => dispatch.id === openDispatchId)
+    ) {
+      window.dispatchEvent(
+        new CustomEvent(OPEN_RECORD_EVENT, { detail: { id: openDispatchId } })
+      )
+      setOpenDispatchId(null)
+    }
+  }, [tab, openDispatchId, dispatches.data])
 
   const createDispatch = useCreateDispatch(queryClient)
   const addOccurrences = useAddOccurrences(queryClient)
@@ -99,21 +115,21 @@ function QualityContent() {
     setConfirming(null)
   }
 
-  const panel = (
-    query: { isLoading: boolean; isError: boolean; refetch: () => unknown },
+  /** Erro de carga no lugar da tabela; carregando/vazio ficam por conta do DataTable. */
+  const list = (
+    query: { isError: boolean; refetch: () => unknown },
     content: React.ReactNode
-  ) => {
-    if (query.isLoading) return <ListSkeleton />
-    if (query.isError) {
-      return (
+  ) =>
+    query.isError ? (
+      <div className="p-4">
         <ErrorState
           description={t('loadError')}
           onRetry={() => query.refetch()}
         />
-      )
-    }
-    return content
-  }
+      </div>
+    ) : (
+      content
+    )
 
   return (
     <>
@@ -126,73 +142,91 @@ function QualityContent() {
         )}
       </HeaderActions>
 
-      <Tabs value={tab} onValueChange={setTab} className="space-y-4">
-        <TabsList>
-          <TabsTrigger value="occurrences">{t('tabs.occurrences')}</TabsTrigger>
-          <TabsTrigger value="dispatches">{t('tabs.dispatches')}</TabsTrigger>
-          <TabsTrigger value="suppliers">{t('tabs.suppliers')}</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="occurrences" className="space-y-3">
-          <p className="text-muted-foreground text-sm">
-            {t('occurrencesHint')}
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {FILTERS.map((item) => (
-              <Button
-                key={item}
-                size="sm"
-                variant={filter === item ? 'secondary' : 'outline'}
-                aria-pressed={filter === item}
-                onClick={() => setFilter(item)}
-              >
-                {item === 'ALL' ? tOcc('filterAll') : tOcc(`statuses.${item}`)}
-              </Button>
-            ))}
+      <div className="flex min-h-0 flex-1 flex-col">
+        <Tabs
+          value={tab}
+          onValueChange={setTab}
+          className="min-h-0 flex-1 gap-0"
+        >
+          {/* Barra fixa: nunca rola; no celular ela mesma rola na horizontal. */}
+          <div className="bg-background scrollbar-none flex shrink-0 items-center gap-3 overflow-x-auto overflow-y-hidden border-b px-3 py-2 [scrollbar-width:none] md:px-4 [&::-webkit-scrollbar]:hidden">
+            <TabsList aria-label={t('title')} className="w-max shrink-0">
+              <TabsTrigger value="occurrences" className="px-3">
+                {t('tabs.occurrences')}
+              </TabsTrigger>
+              <TabsTrigger value="dispatches" className="px-3">
+                {t('tabs.dispatches')}
+              </TabsTrigger>
+              <TabsTrigger value="suppliers" className="px-3">
+                {t('tabs.suppliers')}
+              </TabsTrigger>
+            </TabsList>
           </div>
-          {panel(
-            occurrences,
-            <OccurrencesTable
-              occurrences={occurrences.data ?? []}
-              showCosts={showCosts}
-              onCancel={
-                canManage
-                  ? (occurrence) =>
-                      setConfirming({ kind: 'cancel', occurrence })
-                  : undefined
-              }
-              onDiscard={
-                canManage
-                  ? (occurrence) =>
-                      setConfirming({ kind: 'discard', occurrence })
-                  : undefined
-              }
-            />
-          )}
-        </TabsContent>
 
-        <TabsContent value="dispatches" className="space-y-3">
-          <p className="text-muted-foreground text-sm">{t('dispatchesHint')}</p>
-          {panel(
-            dispatches,
-            <DispatchesTable
-              dispatches={dispatches.data ?? []}
-              onOpen={(dispatch) => setViewingDispatch(dispatch.id)}
-            />
-          )}
-        </TabsContent>
+          <TabsContent value="occurrences" className={PANE}>
+            {list(
+              occurrences,
+              <OccurrencesTable
+                occurrences={occurrences.data ?? EMPTY_OCCURRENCES}
+                showCosts={showCosts}
+                isLoading={occurrences.isLoading}
+                emptyState={
+                  <EmptyState
+                    title={tOcc('empty')}
+                    description={tOcc('emptyHint')}
+                  />
+                }
+                onCancel={
+                  canManage
+                    ? (occurrence) =>
+                        setConfirming({ kind: 'cancel', occurrence })
+                    : undefined
+                }
+                onDiscard={
+                  canManage
+                    ? (occurrence) =>
+                        setConfirming({ kind: 'discard', occurrence })
+                    : undefined
+                }
+              />
+            )}
+          </TabsContent>
 
-        <TabsContent value="suppliers" className="space-y-3">
-          <p className="text-muted-foreground text-sm">{t('suppliersHint')}</p>
-          {panel(
-            summary,
-            <SupplierSummary
-              suppliers={summary.data ?? []}
-              showCosts={showCosts}
-            />
-          )}
-        </TabsContent>
-      </Tabs>
+          <TabsContent value="dispatches" className={PANE}>
+            {list(
+              dispatches,
+              <DispatchesTable
+                dispatches={dispatches.data ?? EMPTY_DISPATCHES}
+                showCosts={showCosts}
+                isLoading={dispatches.isLoading}
+                emptyState={
+                  <EmptyState
+                    title={tDispatch('empty')}
+                    description={tDispatch('emptyHint')}
+                  />
+                }
+              />
+            )}
+          </TabsContent>
+
+          <TabsContent value="suppliers" className={PANE}>
+            {list(
+              summary,
+              <SupplierSummary
+                suppliers={summary.data ?? EMPTY_SUPPLIERS}
+                showCosts={showCosts}
+                isLoading={summary.isLoading}
+                emptyState={
+                  <EmptyState
+                    title={tSuppliers('empty')}
+                    description={tSuppliers('emptyHint')}
+                  />
+                }
+              />
+            )}
+          </TabsContent>
+        </Tabs>
+      </div>
 
       <DispatchCreateDialog
         isOpen={creating}
@@ -212,18 +246,12 @@ function QualityContent() {
                 data: { occurrenceIds }
               })
               setTab('dispatches')
-              setViewingDispatch(id)
+              setOpenDispatchId(id)
             }
           } catch {
             // O aviso de erro já saiu no toast do hook.
           }
         }}
-      />
-
-      <DispatchDetailDialog
-        dispatchId={viewingDispatch}
-        showCosts={showCosts}
-        onClose={() => setViewingDispatch(null)}
       />
 
       <QualityConfirmDialog

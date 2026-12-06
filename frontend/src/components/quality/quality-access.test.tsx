@@ -23,6 +23,10 @@ vi.mock('@/hooks/use-quality', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
   ...hooks
 }))
+vi.mock('@/components/layout/command-menu', () => ({
+  useRegisterCommandRecords: () => undefined,
+  OPEN_RECORD_EVENT: 'luxis:open-record'
+}))
 vi.mock('@/components/layout/page-shell', () => ({
   HeaderActions: ({ children }: { children: React.ReactNode }) => (
     <>{children}</>

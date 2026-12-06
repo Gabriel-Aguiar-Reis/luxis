@@ -2173,7 +2173,18 @@
     "discardDescription": "The full loss is recorded without a supplier dispatch and the piece leaves stock. This cannot be undone.",
     "back": "Back",
     "confirm": "Confirm",
-    "reasonNote": "Details: {note}"
+    "reasonNote": "Details: {note}",
+    "views": {
+      "OPEN": "Open",
+      "CLOSED": "Closed",
+      "CANCELLED": "Cancelled"
+    },
+    "overline": "Occurrence",
+    "search": "Search piece, model or supplier",
+    "exportFileName": "quality-occurrences",
+    "records": "Quality occurrences",
+    "closedAt": "Closed on",
+    "detailsSection": "Details"
   },
   "QualityOpen": {
     "title": "Report a problem on the piece",
@@ -2261,7 +2272,20 @@
     "closeConfirmTitle": "Close the dispatch?",
     "back": "Back",
     "confirm": "Confirm",
-    "emptyItems": "No pieces in this dispatch."
+    "emptyItems": "No pieces in this dispatch.",
+    "overline": "Dispatch",
+    "search": "Search supplier",
+    "exportFileName": "supplier-dispatches",
+    "records": "Supplier dispatches",
+    "viewAll": "All",
+    "piecesSection": "Pieces",
+    "piecesAside": "Outcome",
+    "stampDescriptions": {
+      "OPEN": "Being assembled",
+      "SENT": "At the supplier",
+      "CLOSED": "Dispatch closed",
+      "CANCELLED": "Pieces are reserved again"
+    }
   },
   "QualitySuppliers": {
     "supplier": "Supplier",
@@ -2277,7 +2301,13 @@
     "days": "{count, plural, one {# day} other {# days}}",
     "noAverage": "—",
     "empty": "No suppliers with occurrences.",
-    "emptyHint": "When a piece has a problem, its supplier shows up here."
+    "emptyHint": "When a piece has a problem, its supplier shows up here.",
+    "overline": "Supplier",
+    "search": "Search supplier",
+    "exportFileName": "supplier-quality",
+    "records": "Quality by supplier",
+    "outcomesSection": "Outcomes",
+    "resultsSection": "Summary"
   },
   "AdminSidebar": {
     "quality": "Quality",

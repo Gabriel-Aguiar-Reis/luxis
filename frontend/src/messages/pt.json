@@ -2173,7 +2173,18 @@
     "discardDescription": "A perda integral é registrada sem remessa ao fornecedor e a peça sai do estoque. Não dá para desfazer.",
     "back": "Voltar",
     "confirm": "Confirmar",
-    "reasonNote": "Detalhe: {note}"
+    "reasonNote": "Detalhe: {note}",
+    "views": {
+      "OPEN": "Abertas",
+      "CLOSED": "Encerradas",
+      "CANCELLED": "Canceladas"
+    },
+    "overline": "Ocorrência",
+    "search": "Buscar peça, modelo ou fornecedor",
+    "exportFileName": "ocorrencias-qualidade",
+    "records": "Ocorrências de qualidade",
+    "closedAt": "Encerrada em",
+    "detailsSection": "Detalhes"
   },
   "QualityOpen": {
     "title": "Registrar problema na peça",
@@ -2261,7 +2272,20 @@
     "closeConfirmTitle": "Encerrar a remessa?",
     "back": "Voltar",
     "confirm": "Confirmar",
-    "emptyItems": "Nenhuma peça nesta remessa."
+    "emptyItems": "Nenhuma peça nesta remessa.",
+    "overline": "Remessa",
+    "search": "Buscar fornecedor",
+    "exportFileName": "remessas-fornecedor",
+    "records": "Remessas ao fornecedor",
+    "viewAll": "Todas",
+    "piecesSection": "Peças",
+    "piecesAside": "Desfecho",
+    "stampDescriptions": {
+      "OPEN": "Montando a remessa",
+      "SENT": "Com o fornecedor",
+      "CLOSED": "Remessa encerrada",
+      "CANCELLED": "Peças voltaram a ficar reservadas"
+    }
   },
   "QualitySuppliers": {
     "supplier": "Fornecedor",
@@ -2277,7 +2301,13 @@
     "days": "{count, plural, one {# dia} other {# dias}}",
     "noAverage": "—",
     "empty": "Nenhum fornecedor com ocorrências.",
-    "emptyHint": "Quando uma peça tiver problema, o fornecedor aparece aqui."
+    "emptyHint": "Quando uma peça tiver problema, o fornecedor aparece aqui.",
+    "overline": "Fornecedor",
+    "search": "Buscar fornecedor",
+    "exportFileName": "qualidade-fornecedores",
+    "records": "Qualidade por fornecedor",
+    "outcomesSection": "Desfechos",
+    "resultsSection": "Resumo"
   },
   "AdminSidebar": {
     "quality": "Qualidade",

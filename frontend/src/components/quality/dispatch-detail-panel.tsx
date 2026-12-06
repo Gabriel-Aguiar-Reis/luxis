@@ -2,22 +2,32 @@
 
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { ListPlus, PackageCheck, Send, XCircle } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import type { QualityOccurrenceDto } from '@/api/model'
+import type { QualityOccurrenceDto, SupplierDispatchDto } from '@/api/model'
+import type {
+  DataTableAction,
+  DetailContext
+} from '@/components/data-table/data-table'
+import {
+  DetailActions,
+  DetailBody,
+  DetailDivider,
+  DetailFooter,
+  DetailHeader,
+  DetailList,
+  DetailPanel,
+  DetailSection,
+  DetailStamp,
+  DetailStats
+} from '@/components/data-table/detail-panel'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle
-} from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { OccurrencePicker } from '@/components/quality/occurrence-picker'
 import { QualityConfirmDialog } from '@/components/quality/confirm-dialog'
 import { ResolveItemDialog } from '@/components/quality/resolve-item-dialog'
+import { dispatchStatusStyles } from '@/components/quality/quality-styles'
 import {
   useAddOccurrences,
   useBusyOccurrenceIds,
@@ -34,21 +44,24 @@ import { formatDaysAtSupplier, isOverdue, pieceTotalCost } from '@/lib/quality'
 
 type Confirm = 'send' | 'close' | 'cancel' | null
 
-/** Remessa aberta: monta, envia, confere peça a peça, encerra ou cancela. */
-export function DispatchDetailDialog({
-  dispatchId,
+/**
+ * Painel de detalhe da remessa: monta, envia, confere peça a peça, encerra ou
+ * cancela. Vive dentro do DataTable da aba Remessas (no lugar do antigo diálogo).
+ */
+export function DispatchDetailPanel({
+  dispatch: row,
   showCosts,
-  onClose
+  context
 }: {
-  dispatchId: string | null
+  dispatch: SupplierDispatchDto
   showCosts: boolean
-  onClose: () => void
+  context: DetailContext
 }) {
   const t = useTranslations('QualityDispatch')
   const tOcc = useTranslations('QualityOccurrences')
   const f = useFormatters()
   const queryClient = useQueryClient()
-  const { data: dispatch, isLoading } = useSupplierDispatch(dispatchId)
+  const { data: detail, isLoading } = useSupplierDispatch(row.id)
   const [confirm, setConfirm] = useState<Confirm>(null)
   const [resolving, setResolving] = useState<QualityOccurrenceDto | null>(null)
   const [adding, setAdding] = useState(false)
@@ -61,9 +74,11 @@ export function DispatchDetailDialog({
   const add = useAddOccurrences(queryClient)
   const resolve = useResolveItem(queryClient)
 
-  const isOpenDispatch = dispatch?.status === 'OPEN'
-  const isSent = dispatch?.status === 'SENT'
-  const supplierId = dispatch?.supplierId ?? ''
+  // O detalhe traz os itens; enquanto carrega, vale o resumo da linha.
+  const dispatch = detail ?? row
+  const isOpenDispatch = dispatch.status === 'OPEN'
+  const isSent = dispatch.status === 'SENT'
+  const supplierId = dispatch.supplierId
   const { data: openOccurrences } = useQualityOccurrences(
     { status: 'OPEN', supplierId },
     adding && !!supplierId
@@ -74,12 +89,12 @@ export function DispatchDetailDialog({
   )
 
   const runConfirmed = () => {
-    if (!dispatch || !confirm) return
+    if (!confirm) return
     const id = dispatch.id
     if (confirm === 'send') send.mutate({ id })
     if (confirm === 'close') closeDispatch.mutate({ id })
     if (confirm === 'cancel') {
-      cancel.mutate({ id }, { onSuccess: () => onClose() })
+      cancel.mutate({ id }, { onSuccess: () => context.close() })
     }
     setConfirm(null)
   }
@@ -90,50 +105,105 @@ export function DispatchDetailDialog({
     cancel: [t('cancelConfirmTitle'), t('cancelConfirmDescription')]
   } as const
 
-  return (
-    <>
-      <Dialog open={!!dispatchId} onOpenChange={(open) => !open && onClose()}>
-        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>
-              {t('detailTitle', { supplier: dispatch?.supplierName ?? '…' })}
-            </DialogTitle>
-            <DialogDescription>
-              {dispatch
-                ? t('detailDescription', {
-                    returned: dispatch.returnedCount,
-                    items: dispatch.itemCount,
-                    pending: dispatch.pendingCount
-                  })
-                : ''}
-            </DialogDescription>
-          </DialogHeader>
+  const actions: DataTableAction[] = [
+    ...(isOpenDispatch
+      ? [
+          {
+            id: 'send',
+            label: t('send'),
+            icon: Send,
+            primary: true,
+            disabled: dispatch.itemCount === 0,
+            onSelect: () => setConfirm('send')
+          },
+          {
+            id: 'add',
+            label: t('addPieces'),
+            icon: ListPlus,
+            onSelect: () => setAdding((value) => !value)
+          },
+          {
+            id: 'cancel',
+            label: t('cancelDispatch'),
+            icon: XCircle,
+            destructive: true,
+            onSelect: () => setConfirm('cancel')
+          }
+        ]
+      : []),
+    ...(isSent
+      ? [
+          {
+            id: 'close',
+            label: t('close'),
+            icon: PackageCheck,
+            primary: true,
+            onSelect: () => setConfirm('close')
+          }
+        ]
+      : [])
+  ]
 
-          {isLoading || !dispatch ? (
-            <Skeleton className="h-32 w-full" />
-          ) : dispatch.items.length === 0 ? (
-            <p className="text-muted-foreground py-4 text-center text-sm">
+  return (
+    <DetailPanel>
+      <DetailHeader
+        overline={t('overline')}
+        title={dispatch.supplierName}
+        subtitle={f.dateTime(dispatch.createdAt)}
+        onClose={context.close}
+        onNext={context.next}
+        onPrevious={context.previous}
+      />
+      <DetailStats
+        items={[
+          {
+            label: t('columns.status'),
+            value: t(`statuses.${dispatch.status}`)
+          },
+          { label: t('columns.items'), value: f.number(dispatch.itemCount) },
+          {
+            label: t('columns.returned'),
+            value: f.number(dispatch.returnedCount)
+          },
+          {
+            label: t('columns.pending'),
+            value: f.number(dispatch.pendingCount)
+          }
+        ]}
+      />
+      <DetailDivider />
+      <DetailBody>
+        <DetailSection
+          title={t('piecesSection')}
+          aside={<span>{t('piecesAside')}</span>}
+        >
+          {isLoading || !detail ? (
+            <Skeleton className="h-24 w-full" />
+          ) : detail.items.length === 0 ? (
+            <p className="text-muted-foreground py-6 text-center text-sm">
               {t('emptyItems')}
             </p>
           ) : (
-            <ul className="divide-y rounded-md border">
-              {dispatch.items.map((item) => {
+            <DetailList>
+              {detail.items.map((item) => {
                 const occ = item.occurrence
                 const days = formatDaysAtSupplier(occ.daysAtSupplier)
                 const done = occ.status !== 'OPEN'
                 return (
                   <li
                     key={item.id}
-                    className="flex flex-wrap items-center gap-3 px-3 py-2"
+                    className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="font-medium tabular">
-                        {occ.serialNumber}
+                      <div className="truncate text-sm font-medium">
+                        <span className="font-mono text-xs">
+                          {occ.serialNumber}
+                        </span>
                         <span className="text-muted-foreground ml-2 text-xs font-normal">
                           {occ.modelName}
                         </span>
                       </div>
-                      <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 text-xs">
+                      <div className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs">
                         <span>{tOcc(`reasons.${occ.reason}`)}</span>
                         {item.sentAt && (
                           <span>
@@ -156,7 +226,7 @@ export function DispatchDetailDialog({
                     </div>
                     {done ? (
                       <div className="text-right text-xs">
-                        <div>
+                        <div className="font-medium">
                           {occ.outcome ? tOcc(`outcomes.${occ.outcome}`) : ''}
                         </div>
                         {showCosts && (
@@ -191,78 +261,46 @@ export function DispatchDetailDialog({
                   </li>
                 )
               })}
-            </ul>
+            </DetailList>
           )}
+        </DetailSection>
 
-          {adding && isOpenDispatch && (
-            <div className="space-y-2">
-              <OccurrencePicker
-                occurrences={addable}
-                selected={toAdd}
-                onChange={setToAdd}
-              />
-              <Button
-                size="sm"
-                disabled={toAdd.length === 0 || add.isPending}
-                onClick={() => {
-                  add.mutate(
-                    { id: dispatch.id, data: { occurrenceIds: toAdd } },
-                    {
-                      onSuccess: () => {
-                        setToAdd([])
-                        setAdding(false)
-                      }
+        {adding && isOpenDispatch && (
+          <DetailSection title={t('addPieces')} className="space-y-2">
+            <OccurrencePicker
+              occurrences={addable}
+              selected={toAdd}
+              onChange={setToAdd}
+            />
+            <Button
+              size="sm"
+              disabled={toAdd.length === 0 || add.isPending}
+              onClick={() => {
+                add.mutate(
+                  { id: dispatch.id, data: { occurrenceIds: toAdd } },
+                  {
+                    onSuccess: () => {
+                      setToAdd([])
+                      setAdding(false)
                     }
-                  )
-                }}
-              >
-                {t('addSubmit')}
-              </Button>
-            </div>
-          )}
-
-          {dispatch && (isOpenDispatch || isSent) && (
-            <DialogFooter className="gap-2 sm:justify-between">
-              {isOpenDispatch ? (
-                <Button
-                  type="button"
-                  variant="ghost"
-                  onClick={() => setConfirm('cancel')}
-                >
-                  {t('cancelDispatch')}
-                </Button>
-              ) : (
-                <span />
-              )}
-              <div className="flex flex-col gap-2 sm:flex-row">
-                {isOpenDispatch && (
-                  <>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setAdding((value) => !value)}
-                    >
-                      {t('addPieces')}
-                    </Button>
-                    <Button
-                      type="button"
-                      disabled={dispatch.itemCount === 0}
-                      onClick={() => setConfirm('send')}
-                    >
-                      {t('send')}
-                    </Button>
-                  </>
-                )}
-                {isSent && (
-                  <Button type="button" onClick={() => setConfirm('close')}>
-                    {t('close')}
-                  </Button>
-                )}
-              </div>
-            </DialogFooter>
-          )}
-        </DialogContent>
-      </Dialog>
+                  }
+                )
+              }}
+            >
+              {t('addSubmit')}
+            </Button>
+          </DetailSection>
+        )}
+      </DetailBody>
+      <DetailDivider />
+      <DetailFooter>
+        <DetailStamp
+          tone={dispatchStatusStyles[dispatch.status]?.tone}
+          label={t(`statuses.${dispatch.status}`)}
+          description={t(`stampDescriptions.${dispatch.status}`)}
+        />
+        <DetailActions actions={actions} />
+      </DetailFooter>
 
       <ResolveItemDialog
         isOpen={!!resolving}
@@ -270,7 +308,7 @@ export function DispatchDetailDialog({
         busy={resolve.isPending}
         onClose={() => setResolving(null)}
         onSubmit={(occurrenceId, dto) => {
-          const item = dispatch?.items.find(
+          const item = detail?.items.find(
             (entry) => entry.occurrence.id === occurrenceId
           )
           if (item) resolve.mutate({ id: item.id, data: dto })
@@ -287,6 +325,6 @@ export function DispatchDetailDialog({
         onConfirm={runConfirmed}
         onCancel={() => setConfirm(null)}
       />
-    </>
+    </DetailPanel>
   )
 }
