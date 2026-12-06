@@ -18,6 +18,9 @@ import { CreateBatchUseCase } from '@/modules/batch/application/use-cases/create
 import { GetBatchQtyByMonthUseCase } from '@/modules/batch/application/use-cases/get-batch-qty-by-month.use-case'
 import { CategoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/category/category.typeorm.entity'
 import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product/product.typeorm.entity'
+import { QualityOccurrenceTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/quality-occurrence.typeorm.entity'
+import { SupplierDispatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/supplier-dispatch.typeorm.entity'
+import { SupplierDispatchItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/supplier-dispatch-item.typeorm.entity'
 import { ProductModelMergeTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-merge.typeorm.entity'
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
 import { SupplierTypeOrmEntity } from '@/shared/infra/persistence/typeorm/supplier/supplier.typeorm.entity'
@@ -86,6 +89,9 @@ import { ReturnConfirmedHandler } from '@/modules/inventory/application/handlers
       ProductTypeOrmEntity,
       ProductModelTypeOrmEntity,
       ProductModelMergeTypeOrmEntity,
+      QualityOccurrenceTypeOrmEntity,
+      SupplierDispatchTypeOrmEntity,
+      SupplierDispatchItemTypeOrmEntity,
       BatchTypeOrmEntity,
       SupplierTypeOrmEntity,
       CustomerTypeOrmEntity,

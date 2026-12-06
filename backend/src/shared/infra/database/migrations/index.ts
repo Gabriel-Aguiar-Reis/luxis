@@ -15,6 +15,7 @@ import { AddResellerLeadFields1789080300000 } from './1789080300000-AddResellerL
 import { AddCustomerTermsVersion1789080500000 } from './1789080500000-AddCustomerTermsVersion'
 import { AddSalesCustomerForeignKey1789080600000 } from './1789080600000-AddSalesCustomerForeignKey'
 import { MergeDuplicateProductModels1789080800000 } from './1789080800000-MergeDuplicateProductModels'
+import { CreateQualityOccurrences1789080900000 } from './1789080900000-CreateQualityOccurrences'
 import { DistinctAnonymizedCustomerPhone1789080700000 } from './1789080700000-DistinctAnonymizedCustomerPhone'
 import { CreateLeads1789080400000 } from './1789080400000-CreateLeads'
 
@@ -37,5 +38,6 @@ export const migrations = [
   AddCustomerTermsVersion1789080500000,
   AddSalesCustomerForeignKey1789080600000,
   DistinctAnonymizedCustomerPhone1789080700000,
-  MergeDuplicateProductModels1789080800000
+  MergeDuplicateProductModels1789080800000,
+  CreateQualityOccurrences1789080900000
 ]

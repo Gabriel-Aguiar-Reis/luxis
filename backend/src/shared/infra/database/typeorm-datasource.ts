@@ -9,6 +9,9 @@ import { SaleTypeOrmEntity } from '@/shared/infra/persistence/typeorm/sale/sale.
 import { SaleProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/sale/sale-product.typeorm.entity'
 import { BatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/batch/batch.typeorm.entity'
 import { CategoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/category/category.typeorm.entity'
+import { QualityOccurrenceTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/quality-occurrence.typeorm.entity'
+import { SupplierDispatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/supplier-dispatch.typeorm.entity'
+import { SupplierDispatchItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/supplier-dispatch-item.typeorm.entity'
 import { ProductModelMergeTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-merge.typeorm.entity'
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
 import { ProductModelImageTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-image.typeorm.entity'
@@ -54,7 +57,10 @@ const commonConfig = {
     PasswordResetRequestTypeOrmEntity,
     CustomerTypeOrmEntity,
     CustomerPortfolioTypeOrmEntity,
-    CustomerPortfolioCustomerTypeOrmEntity
+    CustomerPortfolioCustomerTypeOrmEntity,
+    QualityOccurrenceTypeOrmEntity,
+    SupplierDispatchTypeOrmEntity,
+    SupplierDispatchItemTypeOrmEntity
   ],
   migrations,
   synchronize: false
