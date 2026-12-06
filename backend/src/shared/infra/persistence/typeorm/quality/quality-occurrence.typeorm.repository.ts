@@ -106,7 +106,12 @@ export class QualityOccurrenceTypeOrmRepository
       })
     } catch (error) {
       if (isOpenProductViolation(error)) {
-        throw new ConflictException('A peça já tem uma ocorrência aberta')
+        // Corrida que o índice único pegou antes da consulta de bloqueios:
+        // mesmo erro estruturado, para o lote (item fora do combinado) listar a peça em `skipped`.
+        throw blockedOccurrenceError(
+          'ALREADY_OPEN',
+          openBlockerMessage('ALREADY_OPEN', ProductStatus.QUARANTINE)
+        )
       }
       throw error
     }
