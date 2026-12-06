@@ -9468,6 +9468,122 @@
         ]
       }
     },
+    "/orders/{id}": {
+      "get": {
+        "description": "Itens com preço e conferência. Pedido de outra revendedora responde 404, igual a inexistente. `nearby` só vem nos itens MISSING (outras revendedoras do raio da cliente, com nome e peças).",
+        "operationId": "getOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid id"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Pedido not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Order detail (owner reseller or admin)",
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
+    "/orders/{id}/items/{itemId}/availability": {
+      "patch": {
+        "description": "Muda só `availability` do item (UNKNOWN, HAVE ou MISSING) e devolve o detalhe atualizado. Pedido de outra revendedora ou item que não é do pedido respondem 404.",
+        "operationId": "setOrderItemAvailability",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetOrderItemAvailabilityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid availability or id"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Pedido or item not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark whether the reseller has an order item (owner or admin)",
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
     "/quality/occurrences": {
       "post": {
         "operationId": "openQualityOccurrence",
@@ -16500,7 +16616,22 @@
           },
           "productName": {
             "type": "string",
-            "example": "Brinco Ouro Pérola"
+            "example": "Brinco Ouro Pérola",
+            "description": "Nomes dos itens, separados por vírgula"
+          },
+          "itemCount": {
+            "type": "integer",
+            "example": 2,
+            "description": "Itens distintos do pedido"
+          },
+          "itemsSummary": {
+            "type": "string",
+            "example": "2x Brinco, 1x Anel"
+          },
+          "total": {
+            "type": "string",
+            "example": "45.50",
+            "description": "Soma de quantidade × preço unitário, com 2 casas"
           },
           "status": {
             "type": "string",
@@ -16524,6 +16655,9 @@
           "id",
           "code",
           "productName",
+          "itemCount",
+          "itemsSummary",
+          "total",
           "status",
           "createdAt",
           "customer"
@@ -16596,7 +16730,22 @@
           },
           "productName": {
             "type": "string",
-            "example": "Brinco Ouro Pérola"
+            "example": "Brinco Ouro Pérola",
+            "description": "Nomes dos itens, separados por vírgula"
+          },
+          "itemCount": {
+            "type": "integer",
+            "example": 2,
+            "description": "Itens distintos do pedido"
+          },
+          "itemsSummary": {
+            "type": "string",
+            "example": "2x Brinco, 1x Anel"
+          },
+          "total": {
+            "type": "string",
+            "example": "45.50",
+            "description": "Soma de quantidade × preço unitário, com 2 casas"
           },
           "status": {
             "type": "string",
@@ -16661,6 +16810,9 @@
           "id",
           "code",
           "productName",
+          "itemCount",
+          "itemsSummary",
+          "total",
           "status",
           "assignedTo",
           "assignedBy",
@@ -16737,6 +16889,184 @@
         "required": [
           "id",
           "status"
+        ]
+      },
+      "OrderDetailCustomerDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Maria Souza"
+          },
+          "phone": {
+            "type": "string",
+            "nullable": true,
+            "example": "11987654321"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "phone"
+        ]
+      },
+      "OrderNearbyHolderDto": {
+        "type": "object",
+        "properties": {
+          "resellerName": {
+            "type": "string",
+            "example": "Ana Souza"
+          },
+          "units": {
+            "type": "integer",
+            "example": 3
+          }
+        },
+        "required": [
+          "resellerName",
+          "units"
+        ]
+      },
+      "OrderDetailItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productModelId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "example": "Brinco Ouro Pérola"
+          },
+          "quantity": {
+            "type": "integer",
+            "example": 2
+          },
+          "unitPrice": {
+            "type": "string",
+            "example": "10.00"
+          },
+          "lineTotal": {
+            "type": "string",
+            "example": "20.00"
+          },
+          "availability": {
+            "type": "string",
+            "enum": [
+              "UNKNOWN",
+              "HAVE",
+              "MISSING"
+            ]
+          },
+          "retiredQuantity": {
+            "type": "integer",
+            "example": 0
+          },
+          "nearby": {
+            "description": "Só em item MISSING: outras revendedoras do raio da cliente com a peça; [] nos demais",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderNearbyHolderDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "productModelId",
+          "name",
+          "quantity",
+          "unitPrice",
+          "lineTotal",
+          "availability",
+          "retiredQuantity",
+          "nearby"
+        ]
+      },
+      "OrderDetailDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string",
+            "example": "K7M2QX"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "NEW",
+              "CONTACTED",
+              "CONFIRMED",
+              "LOST",
+              "EXPIRED"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "migrated": {
+            "type": "boolean",
+            "description": "Pedido trazido da migração do modelo antigo"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/OrderDetailCustomerDto"
+          },
+          "assignedTo": {
+            "type": "string",
+            "enum": [
+              "RESELLER",
+              "ADMIN"
+            ]
+          },
+          "total": {
+            "type": "string",
+            "example": "45.50"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderDetailItemDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "status",
+          "createdAt",
+          "migrated",
+          "customer",
+          "assignedTo",
+          "total",
+          "items"
+        ]
+      },
+      "SetOrderItemAvailabilityDto": {
+        "type": "object",
+        "properties": {
+          "availability": {
+            "type": "string",
+            "enum": [
+              "UNKNOWN",
+              "HAVE",
+              "MISSING"
+            ],
+            "description": "Conferência da peça: UNKNOWN (não conferida), HAVE ou MISSING"
+          }
+        },
+        "required": [
+          "availability"
         ]
       },
       "QualityReason": {

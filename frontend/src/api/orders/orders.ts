@@ -28,8 +28,10 @@ import type {
   AdminOrderPageDto,
   GetMyOrdersParams,
   GetOrdersPageParams,
+  OrderDetailDto,
   OrderStatusResponseDto,
   ResellerOrderPageDto,
+  SetOrderItemAvailabilityDto,
   UpdateOrderStatusDto
 } from '../model';
 
@@ -440,4 +442,264 @@ export const useUpdateOrderStatus = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getUpdateOrderStatusMutationOptions(options), queryClient);
+    }
+    export type getOrderResponse200 = {
+  data: OrderDetailDto
+  status: 200
+}
+
+export type getOrderResponse400 = {
+  data: void
+  status: 400
+}
+
+export type getOrderResponse401 = {
+  data: void
+  status: 401
+}
+
+export type getOrderResponse403 = {
+  data: void
+  status: 403
+}
+
+export type getOrderResponse404 = {
+  data: void
+  status: 404
+}
+
+export type getOrderResponseSuccess = (getOrderResponse200) & {
+  headers: Headers;
+};
+export type getOrderResponseError = (getOrderResponse400 | getOrderResponse401 | getOrderResponse403 | getOrderResponse404) & {
+  headers: Headers;
+};
+
+export type getOrderResponse = (getOrderResponseSuccess | getOrderResponseError)
+
+export const getGetOrderUrl = (id: string,) => {
+
+
+
+
+  return `/orders/${id}`
+}
+
+/**
+ * Itens com preço e conferência. Pedido de outra revendedora responde 404, igual a inexistente. `nearby` só vem nos itens MISSING (outras revendedoras do raio da cliente, com nome e peças).
+ * @summary Order detail (owner reseller or admin)
+ */
+export const getOrder = async (id: string, options?: Parameters<typeof customInstance>[1]): Promise<getOrderResponse> => {
+
+  return customInstance<getOrderResponse>(getGetOrderUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrderQueryKey = (id: string,) => {
+    return [
+    `/orders/${id}`
+    ] as const;
+    }
+
+
+export const getGetOrderQueryOptions = <TData = Awaited<ReturnType<typeof getOrder>>, TError = ErrorType<void>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOrderQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrder>>> = ({ signal }) => getOrder(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrderQueryResult = NonNullable<Awaited<ReturnType<typeof getOrder>>>
+export type GetOrderQueryError = ErrorType<void>
+
+
+export function useGetOrder<TData = Awaited<ReturnType<typeof getOrder>>, TError = ErrorType<void>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrder>>,
+          TError,
+          Awaited<ReturnType<typeof getOrder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrder<TData = Awaited<ReturnType<typeof getOrder>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrder>>,
+          TError,
+          Awaited<ReturnType<typeof getOrder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrder<TData = Awaited<ReturnType<typeof getOrder>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Order detail (owner reseller or admin)
+ */
+
+export function useGetOrder<TData = Awaited<ReturnType<typeof getOrder>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetOrderQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type setOrderItemAvailabilityResponse200 = {
+  data: OrderDetailDto
+  status: 200
+}
+
+export type setOrderItemAvailabilityResponse400 = {
+  data: void
+  status: 400
+}
+
+export type setOrderItemAvailabilityResponse401 = {
+  data: void
+  status: 401
+}
+
+export type setOrderItemAvailabilityResponse403 = {
+  data: void
+  status: 403
+}
+
+export type setOrderItemAvailabilityResponse404 = {
+  data: void
+  status: 404
+}
+
+export type setOrderItemAvailabilityResponseSuccess = (setOrderItemAvailabilityResponse200) & {
+  headers: Headers;
+};
+export type setOrderItemAvailabilityResponseError = (setOrderItemAvailabilityResponse400 | setOrderItemAvailabilityResponse401 | setOrderItemAvailabilityResponse403 | setOrderItemAvailabilityResponse404) & {
+  headers: Headers;
+};
+
+export type setOrderItemAvailabilityResponse = (setOrderItemAvailabilityResponseSuccess | setOrderItemAvailabilityResponseError)
+
+export const getSetOrderItemAvailabilityUrl = (id: string,
+    itemId: string,) => {
+
+
+
+
+  return `/orders/${id}/items/${itemId}/availability`
+}
+
+/**
+ * Muda só `availability` do item (UNKNOWN, HAVE ou MISSING) e devolve o detalhe atualizado. Pedido de outra revendedora ou item que não é do pedido respondem 404.
+ * @summary Mark whether the reseller has an order item (owner or admin)
+ */
+export const setOrderItemAvailability = async (id: string,
+    itemId: string,
+    setOrderItemAvailabilityDto: SetOrderItemAvailabilityDto, options?: Parameters<typeof customInstance>[1]): Promise<setOrderItemAvailabilityResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<setOrderItemAvailabilityResponse>(getSetOrderItemAvailabilityUrl(id,itemId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setOrderItemAvailabilityDto)
+  }
+);}
+
+
+
+
+
+export const getSetOrderItemAvailabilityMutationKey = () => ['setOrderItemAvailability'] as const;
+
+export const getSetOrderItemAvailabilityMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setOrderItemAvailability>>, TError,SetOrderItemAvailabilityMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof setOrderItemAvailability>>, TError,SetOrderItemAvailabilityMutationVariables, TContext> => {
+
+const mutationKey = getSetOrderItemAvailabilityMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setOrderItemAvailability>>, SetOrderItemAvailabilityMutationVariables> = (props) => {
+          const {id,itemId,data} = props ?? {};
+
+          return  setOrderItemAvailability(id,itemId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetOrderItemAvailabilityMutationResult = NonNullable<Awaited<ReturnType<typeof setOrderItemAvailability>>>
+    export type SetOrderItemAvailabilityMutationBody = SetOrderItemAvailabilityDto
+    export type SetOrderItemAvailabilityMutationError = ErrorType<void>
+    export type SetOrderItemAvailabilityMutationVariables = {id: string;itemId: string;data: SetOrderItemAvailabilityDto}
+
+    /**
+ * @summary Mark whether the reseller has an order item (owner or admin)
+ */
+export const useSetOrderItemAvailability = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setOrderItemAvailability>>, TError,SetOrderItemAvailabilityMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setOrderItemAvailability>>,
+        TError,
+        SetOrderItemAvailabilityMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetOrderItemAvailabilityMutationOptions(options), queryClient);
     }

@@ -18,6 +18,7 @@ import {
   ValidateNested
 } from 'class-validator'
 import { OrderAssignedBy } from '@/modules/order/domain/enums/order-assigned-by.enum'
+import { OrderItemAvailability } from '@/modules/order/domain/enums/order-item-availability.enum'
 import { OrderStatus } from '@/modules/order/domain/enums/order-status.enum'
 import {
   ORDER_SEARCH_MAX_LENGTH,
@@ -202,8 +203,27 @@ export class ResellerOrderDto {
   @ApiProperty({ example: 'K7M2QX' })
   code: string
 
-  @ApiProperty({ example: 'Brinco Ouro Pérola' })
+  @ApiProperty({
+    example: 'Brinco Ouro Pérola',
+    description: 'Nomes dos itens, separados por vírgula'
+  })
   productName: string
+
+  @ApiProperty({
+    type: 'integer',
+    example: 2,
+    description: 'Itens distintos do pedido'
+  })
+  itemCount: number
+
+  @ApiProperty({ example: '2x Brinco, 1x Anel' })
+  itemsSummary: string
+
+  @ApiProperty({
+    example: '45.50',
+    description: 'Soma de quantidade × preço unitário, com 2 casas'
+  })
+  total: string
 
   @ApiProperty({ enum: OrderStatus })
   status: OrderStatus
@@ -251,8 +271,27 @@ export class AdminOrderDto {
   @ApiProperty({ example: 'K7M2QX' })
   code: string
 
-  @ApiProperty({ example: 'Brinco Ouro Pérola' })
+  @ApiProperty({
+    example: 'Brinco Ouro Pérola',
+    description: 'Nomes dos itens, separados por vírgula'
+  })
   productName: string
+
+  @ApiProperty({
+    type: 'integer',
+    example: 2,
+    description: 'Itens distintos do pedido'
+  })
+  itemCount: number
+
+  @ApiProperty({ example: '2x Brinco, 1x Anel' })
+  itemsSummary: string
+
+  @ApiProperty({
+    example: '45.50',
+    description: 'Soma de quantidade × preço unitário, com 2 casas'
+  })
+  total: string
 
   @ApiProperty({ enum: OrderStatus })
   status: OrderStatus
@@ -306,4 +345,95 @@ export class AdminOrderPageDto {
 
   @ApiProperty({ type: 'number' })
   limit: number
+}
+
+export class SetOrderItemAvailabilityDto {
+  @ApiProperty({
+    enum: OrderItemAvailability,
+    description: 'Conferência da peça: UNKNOWN (não conferida), HAVE ou MISSING'
+  })
+  @IsEnum(OrderItemAvailability)
+  availability: OrderItemAvailability
+}
+
+/** Revendedora próxima com a peça: só nome e quantidade (sem contato, distância ou local). */
+export class OrderNearbyHolderDto {
+  @ApiProperty({ example: 'Ana Souza' })
+  resellerName: string
+
+  @ApiProperty({ type: 'integer', example: 3 })
+  units: number
+}
+
+export class OrderDetailItemDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  id: string
+
+  @ApiProperty({ type: String, format: 'uuid' })
+  productModelId: string
+
+  @ApiProperty({ example: 'Brinco Ouro Pérola' })
+  name: string
+
+  @ApiProperty({ type: 'integer', example: 2 })
+  quantity: number
+
+  @ApiProperty({ example: '10.00' })
+  unitPrice: string
+
+  @ApiProperty({ example: '20.00' })
+  lineTotal: string
+
+  @ApiProperty({ enum: OrderItemAvailability })
+  availability: OrderItemAvailability
+
+  @ApiProperty({ type: 'integer', example: 0 })
+  retiredQuantity: number
+
+  @ApiProperty({
+    type: [OrderNearbyHolderDto],
+    description:
+      'Só em item MISSING: outras revendedoras do raio da cliente com a peça; [] nos demais'
+  })
+  nearby: OrderNearbyHolderDto[]
+}
+
+export class OrderDetailCustomerDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  id: string
+
+  @ApiProperty({ example: 'Maria Souza' })
+  name: string
+
+  @ApiProperty({ type: String, nullable: true, example: '11987654321' })
+  phone: string | null
+}
+
+export class OrderDetailDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  id: string
+
+  @ApiProperty({ example: 'K7M2QX' })
+  code: string
+
+  @ApiProperty({ enum: OrderStatus })
+  status: OrderStatus
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  createdAt: Date
+
+  @ApiProperty({ description: 'Pedido trazido da migração do modelo antigo' })
+  migrated: boolean
+
+  @ApiProperty({ type: OrderDetailCustomerDto })
+  customer: OrderDetailCustomerDto
+
+  @ApiProperty({ enum: ['RESELLER', 'ADMIN'] })
+  assignedTo: 'RESELLER' | 'ADMIN'
+
+  @ApiProperty({ example: '45.50' })
+  total: string
+
+  @ApiProperty({ type: [OrderDetailItemDto] })
+  items: OrderDetailItemDto[]
 }

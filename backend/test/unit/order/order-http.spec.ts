@@ -19,6 +19,10 @@ import { randomUUID } from 'crypto'
 import { PRICING_SERVICE } from '@/modules/pricing/domain/pricing.types'
 import { CustomerAuthModule } from '@/modules/customer-auth/customer-auth.module'
 import { CreateOrderUseCase } from '@/modules/order/application/use-cases/create-order.use-case'
+import { GetOrderUseCase } from '@/modules/order/application/use-cases/get-order.use-case'
+import { SetOrderItemAvailabilityUseCase } from '@/modules/order/application/use-cases/set-order-item-availability.use-case'
+import { OrderItem } from '@/modules/order/domain/entities/order-item.entity'
+import { OrderItemAvailability } from '@/modules/order/domain/enums/order-item-availability.enum'
 import { GetOrderPageUseCase } from '@/modules/order/application/use-cases/get-order-page.use-case'
 import { GetMyOrdersUseCase } from '@/modules/order/application/use-cases/get-my-orders.use-case'
 import { MarkOrderWaOpenedUseCase } from '@/modules/order/application/use-cases/mark-order-wa-opened.use-case'
@@ -50,7 +54,22 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
 
   const resellerId = randomUUID()
   const otherResellerId = randomUUID()
-  const order = makeOrder({ resellerId, code: 'K7M2QX' })
+  const ITEM_ID = randomUUID()
+  const ITEM_MODEL = randomUUID()
+  const order = makeOrder({
+    resellerId,
+    code: 'K7M2QX',
+    items: [
+      new OrderItem(
+        ITEM_ID as never,
+        ITEM_MODEL as never,
+        2,
+        '10.00',
+        OrderItemAvailability.UNKNOWN,
+        0
+      )
+    ]
+  })
   let customerStatusActive = true
 
   const orders = {
@@ -79,6 +98,23 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
     transition: jest
       .fn()
       .mockImplementation(async (id, _f, to) => makeOrder({ id, status: to })),
+    findDetail: jest.fn().mockImplementation(async (id: string) =>
+      id === order.id
+        ? {
+            order,
+            customerId: order.customerId,
+            customerName: 'Maria',
+            customerPhone: '11987654321',
+            itemNames: { [ITEM_MODEL]: 'Brinco Lua' }
+          }
+        : null
+    ),
+    nearbyHolders: jest.fn().mockResolvedValue([]),
+    setItemAvailability: jest
+      .fn()
+      .mockImplementation(
+        async (_o: string, itemId: string) => itemId === ITEM_ID
+      ),
     pageForReseller: jest.fn().mockResolvedValue({ items: [], total: 0 }),
     pageForAdmin: jest.fn().mockResolvedValue({ items: [], total: 0 })
   }
@@ -113,6 +149,8 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
         GetMyOrdersUseCase,
         GetOrderPageUseCase,
         UpdateOrderStatusUseCase,
+        GetOrderUseCase,
+        SetOrderItemAvailabilityUseCase,
         { provide: AppConfigService, useValue: config },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: ORDER_REPOSITORY, useValue: orders },
@@ -614,6 +652,131 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
       const res = await patchStatus(
         'nao-e-uuid',
         { status: 'CONTACTED' },
+        internal(Role.RESELLER, resellerId)
+      )
+      expect(res.statusCode).toBe(400)
+    })
+
+    it('GET /orders/:id: dona 200 com itens e total; outra revendedora 404 igual ao inexistente; admin 200; assistente 403; id inválido 400', async () => {
+      const dona = internal(Role.RESELLER, resellerId)
+      const ok = await get(`/orders/${order.id}`, dona)
+      expect(ok.statusCode).toBe(200)
+      const body = JSON.parse(ok.body)
+      expect(body.total).toBe('20.00')
+      expect(body.items[0]).toMatchObject({ name: 'Brinco Lua', nearby: [] })
+      const outra = internal(Role.RESELLER, otherResellerId)
+      const alheio = await get(`/orders/${order.id}`, outra)
+      const inexistente = await get(`/orders/${randomUUID()}`, outra)
+      expect(alheio.statusCode).toBe(404)
+      expect(inexistente.statusCode).toBe(404)
+      expect(JSON.parse(alheio.body).message).toBe(
+        JSON.parse(inexistente.body).message
+      )
+      expect(
+        (await get(`/orders/${order.id}`, internal(Role.ADMIN))).statusCode
+      ).toBe(200)
+      expect(
+        (await get(`/orders/${order.id}`, internal(Role.ASSISTANT))).statusCode
+      ).toBe(403)
+      expect((await get('/orders/nao-e-uuid', dona)).statusCode).toBe(400)
+      expect((await get(`/orders/${order.id}`)).statusCode).toBe(401)
+    })
+
+    it('GET /orders/my e /orders/page não colidem com :id', async () => {
+      expect(
+        (await get('/orders/my', internal(Role.RESELLER, resellerId)))
+          .statusCode
+      ).toBe(200)
+      expect((await get('/orders/page', internal(Role.ADMIN))).statusCode).toBe(
+        200
+      )
+    })
+
+    const patchAvail = (
+      id: string,
+      itemId: string,
+      body: unknown,
+      token: string
+    ) =>
+      app.inject({
+        method: 'PATCH',
+        url: `/orders/${id}/items/${itemId}/availability`,
+        payload: body as never,
+        headers: { authorization: `Bearer ${token}` }
+      })
+
+    it('PATCH availability: dona 200 com o detalhe; admin 200; outra 404; item alheio 404; assistente 403', async () => {
+      const dona = internal(Role.RESELLER, resellerId)
+      const ok = await patchAvail(
+        order.id,
+        ITEM_ID,
+        { availability: 'MISSING' },
+        dona
+      )
+      expect(ok.statusCode).toBe(200)
+      expect(JSON.parse(ok.body).id).toBe(order.id)
+      expect(orders.setItemAvailability).toHaveBeenCalledWith(
+        order.id,
+        ITEM_ID,
+        'MISSING'
+      )
+      expect(
+        (
+          await patchAvail(
+            order.id,
+            ITEM_ID,
+            { availability: 'HAVE' },
+            internal(Role.ADMIN)
+          )
+        ).statusCode
+      ).toBe(200)
+      const outra = internal(Role.RESELLER, otherResellerId)
+      expect(
+        (await patchAvail(order.id, ITEM_ID, { availability: 'HAVE' }, outra))
+          .statusCode
+      ).toBe(404)
+      expect(
+        (
+          await patchAvail(
+            order.id,
+            randomUUID(),
+            { availability: 'HAVE' },
+            dona
+          )
+        ).statusCode
+      ).toBe(404)
+      expect(
+        (
+          await patchAvail(
+            order.id,
+            ITEM_ID,
+            { availability: 'HAVE' },
+            internal(Role.ASSISTANT)
+          )
+        ).statusCode
+      ).toBe(403)
+    })
+
+    it.each([['TALVEZ'], [''], [undefined], [1]])(
+      'availability inválida (%s) dá 400 e nada é gravado',
+      async (availability) => {
+        orders.setItemAvailability.mockClear()
+        const res = await patchAvail(
+          order.id,
+          ITEM_ID,
+          { availability },
+          internal(Role.RESELLER, resellerId)
+        )
+        expect(res.statusCode).toBe(400)
+        expect(orders.setItemAvailability).not.toHaveBeenCalled()
+      }
+    )
+
+    it('PATCH availability: campos extras (retiredQuantity) são recusados com 400', async () => {
+      const res = await patchAvail(
+        order.id,
+        ITEM_ID,
+        { availability: 'HAVE', retiredQuantity: 5 },
         internal(Role.RESELLER, resellerId)
       )
       expect(res.statusCode).toBe(400)

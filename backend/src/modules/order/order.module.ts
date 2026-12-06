@@ -7,6 +7,8 @@ import { CustomerAuthModule } from '@/modules/customer-auth/customer-auth.module
 import { CustomerPortfolioService } from '@/modules/customer-portfolio/application/services/customer-portfolio.service'
 import { OrderRetentionService } from '@/modules/order/application/services/order-retention.service'
 import { CreateOrderUseCase } from '@/modules/order/application/use-cases/create-order.use-case'
+import { GetOrderUseCase } from '@/modules/order/application/use-cases/get-order.use-case'
+import { SetOrderItemAvailabilityUseCase } from '@/modules/order/application/use-cases/set-order-item-availability.use-case'
 import { GetOrderPageUseCase } from '@/modules/order/application/use-cases/get-order-page.use-case'
 import { GetMyOrdersUseCase } from '@/modules/order/application/use-cases/get-my-orders.use-case'
 import { MarkOrderWaOpenedUseCase } from '@/modules/order/application/use-cases/mark-order-wa-opened.use-case'
@@ -53,6 +55,8 @@ import { SiteSettingsTypeOrmRepository } from '@/shared/infra/persistence/typeor
     GetMyOrdersUseCase,
     GetOrderPageUseCase,
     UpdateOrderStatusUseCase,
+    GetOrderUseCase,
+    SetOrderItemAvailabilityUseCase,
     OrderRetentionService,
     { provide: ORDER_REPOSITORY, useClass: OrderTypeOrmRepository },
     { provide: 'CustomerRepository', useClass: CustomerTypeOrmRepository },

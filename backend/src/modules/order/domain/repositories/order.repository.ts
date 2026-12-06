@@ -1,6 +1,7 @@
 import { UUID } from 'crypto'
 import { Order } from '@/modules/order/domain/entities/order.entity'
 import { OrderAssignedBy } from '@/modules/order/domain/enums/order-assigned-by.enum'
+import { OrderItemAvailability } from '@/modules/order/domain/enums/order-item-availability.enum'
 import { OrderStatus } from '@/modules/order/domain/enums/order-status.enum'
 import { OrderSort } from '@/modules/order/domain/services/order-search'
 
@@ -24,21 +25,57 @@ export interface RoutedOrder {
   resellerPhone: string | null
 }
 
+/** Resumo dos itens que as listas mostram (revendedora e administração). */
+export interface OrderItemsSummary {
+  /** Nomes dos itens, separados por vírgula. */
+  productName: string
+  /** Itens distintos do pedido. */
+  itemCount: number
+  /** "2x Brinco, 1x Anel". */
+  itemsSummary: string
+  /** Soma de quantidade × preço unitário, com 2 casas. */
+  total: string
+}
+
+/** Pedido com itens, cliente e nome dos modelos, para a tela de detalhe. */
+export interface OrderDetailRecord {
+  order: Order
+  customerId: UUID
+  customerName: string
+  customerPhone: string | null
+  /** Nome do modelo por `productModelId`. */
+  itemNames: Record<string, string>
+}
+
+export interface NearbyHolderQuery {
+  /** As coordenadas da cliente (lidas pelo repositório) são o centro do raio. */
+  customerId: UUID
+  /** Revendedora dona do pedido, que não entra (null = pedido da administração). */
+  excludeResellerId: UUID | null
+  modelIds: UUID[]
+  radiusKm: number
+}
+
+/** Quem tem o modelo perto: só nome e peças (nada que identifique ou localize). */
+export interface NearbyHolderRow {
+  modelId: UUID
+  resellerName: string
+  units: number
+}
+
 /** Linha da lista da revendedora: a cliente aparece SÓ porque o pedido é dela. */
-export interface ResellerOrderRow {
+export interface ResellerOrderRow extends OrderItemsSummary {
   id: string
   code: string
-  productName: string
   status: OrderStatus
   createdAt: Date
   customerName: string
   customerPhone: string | null
 }
 
-export interface AdminOrderRow {
+export interface AdminOrderRow extends OrderItemsSummary {
   id: string
   code: string
-  productName: string
   status: OrderStatus
   assignedTo: 'RESELLER' | 'ADMIN'
   assignedBy: OrderAssignedBy
@@ -80,6 +117,22 @@ export abstract class OrderRepository {
     slugs: string[]
   ): Promise<{ slug: string; modelId: UUID; name: string }[]>
   abstract findById(id: string): Promise<Order | null>
+  /** Pedido com itens (ordenados por nome), cliente e nomes; null se não existe. */
+  abstract findDetail(id: string): Promise<OrderDetailRecord | null>
+  /**
+   * Muda só `availability` do item, e só se ele pertence ao pedido; false se
+   * não existe (a quantidade retirada nunca é tocada).
+   */
+  abstract setItemAvailability(
+    orderId: string,
+    itemId: string,
+    availability: OrderItemAvailability
+  ): Promise<boolean>
+  /**
+   * Outras revendedoras ativas, com opt-in, dentro do raio a partir da cliente,
+   * com peças ASSIGNED dos modelos pedidos. Mesmo filtro geográfico da atribuição.
+   */
+  abstract nearbyHolders(query: NearbyHolderQuery): Promise<NearbyHolderRow[]>
   /** Muda o status só se ainda estiver em `from`; null se perdeu a corrida. */
   abstract transition(
     id: string,

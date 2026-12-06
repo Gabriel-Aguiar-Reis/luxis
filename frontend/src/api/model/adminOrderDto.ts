@@ -13,7 +13,13 @@ import type { AdminOrderDtoStatus } from './adminOrderDtoStatus';
 export interface AdminOrderDto {
   id: string;
   code: string;
+  /** Nomes dos itens, separados por vírgula */
   productName: string;
+  /** Itens distintos do pedido */
+  itemCount: number;
+  itemsSummary: string;
+  /** Soma de quantidade × preço unitário, com 2 casas */
+  total: string;
   status: AdminOrderDtoStatus;
   assignedTo: AdminOrderDtoAssignedTo;
   /** Como o pedido chegou ao destinatário (dado interno, só admin) */

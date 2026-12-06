@@ -2536,6 +2536,46 @@ export interface paths {
         patch: operations["updateOrderStatus"];
         trace?: never;
     };
+    "/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Order detail (owner reseller or admin)
+         * @description Itens com preço e conferência. Pedido de outra revendedora responde 404, igual a inexistente. `nearby` só vem nos itens MISSING (outras revendedoras do raio da cliente, com nome e peças).
+         */
+        get: operations["getOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{id}/items/{itemId}/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Mark whether the reseller has an order item (owner or admin)
+         * @description Muda só `availability` do item (UNKNOWN, HAVE ou MISSING) e devolve o detalhe atualizado. Pedido de outra revendedora ou item que não é do pedido respondem 404.
+         */
+        patch: operations["setOrderItemAvailability"];
+        trace?: never;
+    };
     "/quality/occurrences": {
         parameters: {
             query?: never;
@@ -6006,8 +6046,23 @@ export interface components {
             id: string;
             /** @example K7M2QX */
             code: string;
-            /** @example Brinco Ouro Pérola */
+            /**
+             * @description Nomes dos itens, separados por vírgula
+             * @example Brinco Ouro Pérola
+             */
             productName: string;
+            /**
+             * @description Itens distintos do pedido
+             * @example 2
+             */
+            itemCount: number;
+            /** @example 2x Brinco, 1x Anel */
+            itemsSummary: string;
+            /**
+             * @description Soma de quantidade × preço unitário, com 2 casas
+             * @example 45.50
+             */
+            total: string;
             /** @enum {string} */
             status: "NEW" | "CONTACTED" | "CONFIRMED" | "LOST" | "EXPIRED";
             /** Format: date-time */
@@ -6034,8 +6089,23 @@ export interface components {
             id: string;
             /** @example K7M2QX */
             code: string;
-            /** @example Brinco Ouro Pérola */
+            /**
+             * @description Nomes dos itens, separados por vírgula
+             * @example Brinco Ouro Pérola
+             */
             productName: string;
+            /**
+             * @description Itens distintos do pedido
+             * @example 2
+             */
+            itemCount: number;
+            /** @example 2x Brinco, 1x Anel */
+            itemsSummary: string;
+            /**
+             * @description Soma de quantidade × preço unitário, com 2 casas
+             * @example 45.50
+             */
+            total: string;
             /** @enum {string} */
             status: "NEW" | "CONTACTED" | "CONFIRMED" | "LOST" | "EXPIRED";
             /** @enum {string} */
@@ -6079,6 +6149,65 @@ export interface components {
             id: string;
             /** @enum {string} */
             status: "NEW" | "CONTACTED" | "CONFIRMED" | "LOST" | "EXPIRED";
+        };
+        OrderDetailCustomerDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example Maria Souza */
+            name: string;
+            /** @example 11987654321 */
+            phone: string | null;
+        };
+        OrderNearbyHolderDto: {
+            /** @example Ana Souza */
+            resellerName: string;
+            /** @example 3 */
+            units: number;
+        };
+        OrderDetailItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            productModelId: string;
+            /** @example Brinco Ouro Pérola */
+            name: string;
+            /** @example 2 */
+            quantity: number;
+            /** @example 10.00 */
+            unitPrice: string;
+            /** @example 20.00 */
+            lineTotal: string;
+            /** @enum {string} */
+            availability: "UNKNOWN" | "HAVE" | "MISSING";
+            /** @example 0 */
+            retiredQuantity: number;
+            /** @description Só em item MISSING: outras revendedoras do raio da cliente com a peça; [] nos demais */
+            nearby: components["schemas"]["OrderNearbyHolderDto"][];
+        };
+        OrderDetailDto: {
+            /** Format: uuid */
+            id: string;
+            /** @example K7M2QX */
+            code: string;
+            /** @enum {string} */
+            status: "NEW" | "CONTACTED" | "CONFIRMED" | "LOST" | "EXPIRED";
+            /** Format: date-time */
+            createdAt: string;
+            /** @description Pedido trazido da migração do modelo antigo */
+            migrated: boolean;
+            customer: components["schemas"]["OrderDetailCustomerDto"];
+            /** @enum {string} */
+            assignedTo: "RESELLER" | "ADMIN";
+            /** @example 45.50 */
+            total: string;
+            items: components["schemas"]["OrderDetailItemDto"][];
+        };
+        SetOrderItemAvailabilityDto: {
+            /**
+             * @description Conferência da peça: UNKNOWN (não conferida), HAVE ou MISSING
+             * @enum {string}
+             */
+            availability: "UNKNOWN" | "HAVE" | "MISSING";
         };
         /** @enum {string} */
         QualityReason: "DAMAGE" | "TARNISH" | "TONE_MISMATCH" | "OUT_OF_SPEC" | "OTHER";
@@ -13144,6 +13273,109 @@ export interface operations {
             };
             /** @description Invalid status transition */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailDto"];
+                };
+            };
+            /** @description Invalid id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setOrderItemAvailability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetOrderItemAvailabilityDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDetailDto"];
+                };
+            };
+            /** @description Invalid availability or id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido or item not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -38,6 +38,9 @@ export class GetMyOrdersUseCase {
         id: r.id,
         code: r.code,
         productName: r.productName,
+        itemCount: r.itemCount,
+        itemsSummary: r.itemsSummary,
+        total: r.total,
         status: r.status,
         createdAt: r.createdAt,
         customer: { name: r.customerName, phone: r.customerPhone }

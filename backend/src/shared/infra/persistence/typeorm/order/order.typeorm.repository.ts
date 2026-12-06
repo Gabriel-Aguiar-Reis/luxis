@@ -10,6 +10,9 @@ import { OrderStatus } from '@/modules/order/domain/enums/order-status.enum'
 import {
   AdminOrderFilter,
   AdminOrderRow,
+  NearbyHolderQuery,
+  NearbyHolderRow,
+  OrderDetailRecord,
   OrderRepository,
   ResellerOrderRow,
   RouteOrderCommand,
@@ -67,6 +70,66 @@ const ORDER_COLUMNS = `l.id, l.code, l.customer_id, l.reseller_id,
 const PRODUCT_NAMES_SQL = `(SELECT string_agg(pm2.name, ', ' ORDER BY pm2.name)
     FROM order_items oi JOIN product_models pm2 ON pm2.id = oi.product_model_id
    WHERE oi.order_id = l.id)`
+
+/** Itens distintos do pedido, resumo "2x Brinco, 1x Anel" e total (listas). */
+const ITEM_COUNT_SQL = `(SELECT COUNT(*)::int FROM order_items oi WHERE oi.order_id = l.id)`
+const ITEMS_SUMMARY_SQL = `(SELECT string_agg(oi.quantity || 'x ' || pm2.name, ', ' ORDER BY pm2.name)
+    FROM order_items oi JOIN product_models pm2 ON pm2.id = oi.product_model_id
+   WHERE oi.order_id = l.id)`
+const ORDER_TOTAL_SQL = `(SELECT COALESCE(SUM(oi.quantity * oi.unit_price), 0)
+    FROM order_items oi WHERE oi.order_id = l.id)`
+const SUMMARY_COLUMNS_SQL = `${PRODUCT_NAMES_SQL} AS product_name, ${ITEM_COUNT_SQL} AS item_count,
+       ${ITEMS_SUMMARY_SQL} AS items_summary, ${ORDER_TOTAL_SQL} AS order_total`
+
+interface SummaryRow {
+  product_name: string
+  item_count: number
+  items_summary: string
+  order_total: string | number
+}
+
+const toSummary = (r: SummaryRow) => ({
+  productName: r.product_name,
+  itemCount: Number(r.item_count),
+  itemsSummary: r.items_summary,
+  total: Number(r.order_total).toFixed(2)
+})
+
+/**
+ * Bloco geográfico COMPARTILHADO entre a atribuição (`findCandidates`) e as
+ * revendedoras próximas (`nearbyHolders`): distância Haversine em SQL
+ * (`LEAST(1, ...)` evita estouro por arredondamento) a partir de $1 (lat) e $2
+ * (lng), e o filtro de revendedora ativa, com opt-in e coordenadas dentro da
+ * caixa envolvente ($3 papel, $4 status, $5..$8 caixa). Os parâmetros $1..$8
+ * vêm de `geoParams`; a consulta usa o alias `u` para `users`.
+ */
+const HAVERSINE_KM_SQL = `2 * 6371 * asin(LEAST(1, sqrt(
+                  power(sin(radians(u.lat::float8 - $1::float8) / 2), 2) +
+                  cos(radians($1::float8)) * cos(radians(u.lat::float8)) *
+                  power(sin(radians(u.lng::float8 - $2::float8) / 2), 2)
+                )))`
+const RESELLER_IN_BOX_SQL = `u.role = $3 AND u.status = $4 AND u.orders_opt_in = true
+           AND u.lat IS NOT NULL AND u.lng IS NOT NULL
+           AND u.lat BETWEEN $5::float8 AND $6::float8
+           AND u.lng BETWEEN $7::float8 AND $8::float8`
+
+/** Os 8 primeiros parâmetros que `HAVERSINE_KM_SQL` e `RESELLER_IN_BOX_SQL` esperam. */
+const geoParams = (
+  at: { lat: number; lng: number },
+  radiusKm: number
+): unknown[] => {
+  const box = boundingBox(at.lat, at.lng, radiusKm)
+  return [
+    at.lat,
+    at.lng,
+    Role.RESELLER,
+    UserStatus.ACTIVE,
+    box.minLat,
+    box.maxLat,
+    box.minLng,
+    box.maxLng
+  ]
+}
 
 const toItem = (r: ItemRow): OrderItem =>
   new OrderItem(
@@ -243,7 +306,6 @@ export class OrderTypeOrmRepository implements OrderRepository {
     command: RouteOrderCommand,
     at: { lat: number; lng: number }
   ): Promise<RouteCandidate[]> {
-    const box = boundingBox(at.lat, at.lng, command.radiusKm)
     const rows: {
       id: string
       phone: string
@@ -253,11 +315,7 @@ export class OrderTypeOrmRepository implements OrderRepository {
     }[] = await manager.query(
       `SELECT c.id, c.phone, c.last_order_at, c.distance_km, c.coverage FROM (
          SELECT u.id, u.phone, u.last_order_at,
-                2 * 6371 * asin(LEAST(1, sqrt(
-                  power(sin(radians(u.lat::float8 - $1::float8) / 2), 2) +
-                  cos(radians($1::float8)) * cos(radians(u.lat::float8)) *
-                  power(sin(radians(u.lng::float8 - $2::float8) / 2), 2)
-                ))) AS distance_km,
+                ${HAVERSINE_KM_SQL} AS distance_km,
                 (SELECT COALESCE(SUM(LEAST(w.qty, h.n)), 0)::int
                    FROM jsonb_to_recordset($9::jsonb) AS w(model_id uuid, qty int)
                    CROSS JOIN LATERAL (
@@ -268,23 +326,13 @@ export class OrderTypeOrmRepository implements OrderRepository {
                         AND p.status = $10
                    ) h) AS coverage
          FROM users u
-         WHERE u.role = $3 AND u.status = $4 AND u.orders_opt_in = true
-           AND u.lat IS NOT NULL AND u.lng IS NOT NULL
-           AND u.lat BETWEEN $5::float8 AND $6::float8
-           AND u.lng BETWEEN $7::float8 AND $8::float8
+         WHERE ${RESELLER_IN_BOX_SQL}
        ) c
        WHERE c.distance_km <= $11::float8 AND c.coverage > 0
        ORDER BY c.distance_km, c.id
        LIMIT ${MAX_CANDIDATES}`,
       [
-        at.lat,
-        at.lng,
-        Role.RESELLER,
-        UserStatus.ACTIVE,
-        box.minLat,
-        box.maxLat,
-        box.minLng,
-        box.maxLng,
+        ...geoParams(at, command.radiusKm),
         JSON.stringify(
           command.lines.map((l) => ({
             model_id: l.productModelId,
@@ -339,6 +387,106 @@ export class OrderTypeOrmRepository implements OrderRepository {
       : null
   }
 
+  async findDetail(id: string): Promise<OrderDetailRecord | null> {
+    const rows: (OrderRow & {
+      customer_name: string
+      customer_phone: string | null
+    })[] = await this.dataSource.query(
+      `SELECT ${ORDER_COLUMNS}, c.name AS customer_name, c.phone AS customer_phone
+         FROM orders l JOIN customers c ON c.id = l.customer_id
+        WHERE l.id = $1`,
+      [id]
+    )
+    const row = rows[0]
+    if (!row) return null
+    const itemRows: (ItemRow & { model_name: string })[] =
+      await this.dataSource.query(
+        `SELECT oi.id, oi.order_id, oi.product_model_id, oi.quantity, oi.unit_price,
+                oi.availability, oi.retired_quantity, pm.name AS model_name
+           FROM order_items oi JOIN product_models pm ON pm.id = oi.product_model_id
+          WHERE oi.order_id = $1
+          ORDER BY pm.name, oi.id`,
+        [id]
+      )
+    return {
+      order: toOrder(row, itemRows.map(toItem)),
+      customerId: row.customer_id,
+      customerName: row.customer_name,
+      customerPhone: row.customer_phone,
+      itemNames: Object.fromEntries(
+        itemRows.map((r) => [r.product_model_id, r.model_name])
+      )
+    }
+  }
+
+  async setItemAvailability(
+    orderId: string,
+    itemId: string,
+    availability: OrderItemAvailability
+  ): Promise<boolean> {
+    const result: unknown = await this.dataSource.query(
+      `UPDATE order_items SET availability = $3 WHERE id = $2 AND order_id = $1`,
+      [orderId, itemId, availability]
+    )
+    return this.affected(result) > 0
+  }
+
+  async nearbyHolders(query: NearbyHolderQuery): Promise<NearbyHolderRow[]> {
+    if (query.modelIds.length === 0) return []
+    const customer: {
+      lat: string | number | null
+      lng: string | number | null
+    }[] = await this.dataSource.query(
+      `SELECT lat, lng FROM customers WHERE id = $1`,
+      [query.customerId]
+    )
+    const lat = customer[0]?.lat
+    const lng = customer[0]?.lng
+    if (
+      lat === null ||
+      lat === undefined ||
+      lng === null ||
+      lng === undefined
+    ) {
+      return []
+    }
+    const at = { lat: Number(lat), lng: Number(lng) }
+    const rows: { model_id: UUID; name: string; units: number }[] =
+      await this.dataSource.query(
+        `SELECT h.model_id, near.name, h.units FROM (
+           SELECT u.id,
+                  COALESCE(NULLIF(TRIM(CONCAT(u.name, ' ', u.surname)), ''), 'Revendedora') AS name,
+                  ${HAVERSINE_KM_SQL} AS distance_km
+             FROM users u
+            WHERE ${RESELLER_IN_BOX_SQL}
+              AND ($12::uuid IS NULL OR u.id <> $12::uuid)
+         ) near
+         CROSS JOIN LATERAL (
+           SELECT p.model_id, COUNT(*)::int AS units
+             FROM inventory_products ip
+             JOIN products p ON p.id = ip.product_id
+            WHERE ip.reseller_id = near.id AND p.status = $10
+              AND p.model_id = ANY($9::uuid[])
+            GROUP BY p.model_id
+         ) h
+         WHERE near.distance_km <= $11::float8
+         ORDER BY h.model_id, near.distance_km, near.id
+         LIMIT ${MAX_CANDIDATES}`,
+        [
+          ...geoParams(at, query.radiusKm),
+          query.modelIds,
+          ProductStatus.ASSIGNED,
+          query.radiusKm,
+          query.excludeResellerId
+        ]
+      )
+    return rows.map((r) => ({
+      modelId: r.model_id,
+      resellerName: r.name,
+      units: Number(r.units)
+    }))
+  }
+
   async transition(
     id: string,
     from: OrderStatus,
@@ -390,16 +538,15 @@ export class OrderTypeOrmRepository implements OrderRepository {
       `SELECT COUNT(*) AS n FROM orders l WHERE l.reseller_id = $1 ${statusClause}`,
       base
     )
-    const rows: {
+    const rows: ({
       id: string
       code: string
-      product_name: string
       status: string
       created_at: Date
       customer_name: string
       customer_phone: string | null
-    }[] = await this.dataSource.query(
-      `SELECT l.id, l.code, ${PRODUCT_NAMES_SQL} AS product_name, l.status, l.created_at,
+    } & SummaryRow)[] = await this.dataSource.query(
+      `SELECT l.id, l.code, ${SUMMARY_COLUMNS_SQL}, l.status, l.created_at,
               c.name AS customer_name, c.phone AS customer_phone
          FROM orders l
          JOIN customers c ON c.id = l.customer_id
@@ -413,7 +560,7 @@ export class OrderTypeOrmRepository implements OrderRepository {
       items: rows.map((r) => ({
         id: r.id,
         code: r.code,
-        productName: r.product_name,
+        ...toSummary(r),
         status: r.status as OrderStatus,
         createdAt: r.created_at,
         customerName: r.customer_name,
@@ -458,10 +605,9 @@ export class OrderTypeOrmRepository implements OrderRepository {
          ${clause}`,
       params
     )
-    const rows: {
+    const rows: ({
       id: string
       code: string
-      product_name: string
       status: string
       assigned_by: string
       distance_km: string | number | null
@@ -474,8 +620,8 @@ export class OrderTypeOrmRepository implements OrderRepository {
       customer_name: string
       customer_email: string | null
       customer_cpf_mask: string | null
-    }[] = await this.dataSource.query(
-      `SELECT l.id, l.code, ${PRODUCT_NAMES_SQL} AS product_name, l.status, l.reseller_id,
+    } & SummaryRow)[] = await this.dataSource.query(
+      `SELECT l.id, l.code, ${SUMMARY_COLUMNS_SQL}, l.status, l.reseller_id,
               l.assigned_by, l.distance_km,
               NULLIF(TRIM(CONCAT(u.name, ' ', u.surname)), '') AS reseller_name,
               l.created_at, l.contacted_at, l.wa_opened_at,
@@ -494,7 +640,7 @@ export class OrderTypeOrmRepository implements OrderRepository {
       items: rows.map((r) => ({
         id: r.id,
         code: r.code,
-        productName: r.product_name,
+        ...toSummary(r),
         status: r.status as OrderStatus,
         assignedTo: r.reseller_id ? 'RESELLER' : 'ADMIN',
         assignedBy: r.assigned_by as OrderAssignedBy,

@@ -11,7 +11,13 @@ import type { ResellerOrderDtoStatus } from './resellerOrderDtoStatus';
 export interface ResellerOrderDto {
   id: string;
   code: string;
+  /** Nomes dos itens, separados por vírgula */
   productName: string;
+  /** Itens distintos do pedido */
+  itemCount: number;
+  itemsSummary: string;
+  /** Soma de quantidade × preço unitário, com 2 casas */
+  total: string;
   status: ResellerOrderDtoStatus;
   createdAt: string;
   customer: OrderCustomerContactDto;

@@ -49,7 +49,10 @@ describe('GetMyOrdersUseCase', () => {
           {
             id: randomUUID(),
             code: 'AB23CD',
-            productName: 'Brinco Lua',
+            productName: 'Brinco Lua, Anel Sol',
+            itemCount: 2,
+            itemsSummary: '2x Brinco Lua, 1x Anel Sol',
+            total: '45.50',
             status: OrderStatus.NEW,
             createdAt: new Date('2026-12-05T10:00:00'),
             customerName: 'Maria Teste',
@@ -66,6 +69,12 @@ describe('GetMyOrdersUseCase', () => {
     expect(json.items[0].customer).toEqual({
       name: 'Maria Teste',
       phone: '11987654321'
+    })
+    // a lista traz itemCount, itemsSummary e total
+    expect(json.items[0]).toMatchObject({
+      itemCount: 2,
+      itemsSummary: '2x Brinco Lua, 1x Anel Sol',
+      total: '45.50'
     })
     const keys = collectKeys(json)
     for (const proibida of [
@@ -93,6 +102,9 @@ describe('GetOrderPageUseCase (admin)', () => {
       id: randomUUID(),
       code: 'AB23CD',
       productName: 'Brinco Lua',
+      itemCount: 1,
+      itemsSummary: '1x Brinco Lua',
+      total: '10.00',
       status: OrderStatus.CONTACTED,
       assignedTo: 'RESELLER' as const,
       assignedBy: OrderAssignedBy.NEAREST,
@@ -132,6 +144,11 @@ describe('GetOrderPageUseCase (admin)', () => {
     expect(res.limit).toBe(10)
     expect(res.items[0].assignedBy).toBe('NEAREST')
     expect(res.items[0].distanceKm).toBe(12.4)
+    expect(res.items[0]).toMatchObject({
+      itemCount: 1,
+      itemsSummary: '1x Brinco Lua',
+      total: '10.00'
+    })
     expect(res.items[0].customer).toEqual({
       id: row.customerId,
       name: 'Maria Teste',
