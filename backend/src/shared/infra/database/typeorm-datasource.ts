@@ -9,6 +9,7 @@ import { SaleTypeOrmEntity } from '@/shared/infra/persistence/typeorm/sale/sale.
 import { SaleProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/sale/sale-product.typeorm.entity'
 import { BatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/batch/batch.typeorm.entity'
 import { CategoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/category/category.typeorm.entity'
+import { ProductModelMergeTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-merge.typeorm.entity'
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
 import { ProductModelImageTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-image.typeorm.entity'
 import { SupplierTypeOrmEntity } from '@/shared/infra/persistence/typeorm/supplier/supplier.typeorm.entity'
@@ -46,6 +47,7 @@ const commonConfig = {
     BatchTypeOrmEntity,
     CategoryTypeOrmEntity,
     ProductModelTypeOrmEntity,
+    ProductModelMergeTypeOrmEntity,
     ProductModelImageTypeOrmEntity,
     SupplierTypeOrmEntity,
     ReturnTypeOrmEntity,

@@ -13,6 +13,10 @@ import type { ProductModelImageTypeOrmEntity } from '@/shared/infra/persistence/
 @Entity('product_models')
 @Index('IDX_product_models_category_id', ['categoryId'])
 @Unique('UQ_product_models_slug', ['slug'])
+// Um modelo por (nome normalizado, categoria): ver MergeDuplicateProductModels.
+@Index('UQ_product_models_identity_category', ['identityKey', 'categoryId'], {
+  unique: true
+})
 // Índices parciais para a consulta do catálogo (só modelos publicados).
 @Index('IDX_product_models_published_at', ['publishedAt'], {
   where: '"published_at" IS NOT NULL'
@@ -26,6 +30,10 @@ export class ProductModelTypeOrmEntity {
 
   @Column({ name: 'name' })
   name: string
+
+  /** Nome normalizado (modelIdentityKey); gravado pelo repositório. */
+  @Column('varchar', { name: 'identity_key' })
+  identityKey: string
 
   @Column('uuid', { name: 'category_id' })
   categoryId: UUID
