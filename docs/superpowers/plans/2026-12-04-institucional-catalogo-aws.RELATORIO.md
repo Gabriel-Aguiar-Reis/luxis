@@ -47,6 +47,18 @@ Spec: `docs/superpowers/specs/2026-12-05-modelos-precos-agrupados-design.md`; pl
 - **Site:** link antigo de modelo unido resolve para o que sobrou e redireciona (308) para o slug atual.
 - **Fora de escopo (parte 2):** custo de banho/rebanho, peso, milésimos, metal-base, margem. FK em `products.model_id` ficou de fora (opcional na spec).
 
+## Ocorrências de qualidade e rebanho — parte 2 (2026-12-06)
+Spec: `docs/superpowers/specs/2026-12-05-ocorrencias-de-qualidade-rebanho-design.md`; plano: `docs/superpowers/plans/2026-12-05-ocorrencias-de-qualidade-rebanho.md`.
+- **Estados da peça:** `QUARANTINE` (reservada), `AT_SUPPLIER` (com o fornecedor) e `LOST` (perdida) entram no enum; nenhum deles conta como estoque, venda, romaneio, KPI ou catálogo do site (caracterização em unidade e em Postgres real). `products.unit_cost` nunca muda.
+- **Ocorrências e remessas:** módulo `quality` com `quality_occurrences`, `supplier_dispatches` e `supplier_dispatch_items` (migrações `1789080900000` e `1789081000000`). Reservar (só peça `IN_STOCK`, uma `OPEN` por peça), cancelar, perda direta, montar/enviar/cancelar remessa de um fornecedor, conferir peça a peça e encerrar. O que não voltou fica pendente (`AT_SUPPLIER`, ocorrência `OPEN`) e vai em remessa nova sem zerar os dias (atrasada = mais de 30). Troca cria peça nova `IN_STOCK` no mesmo lote e fora dos totais de compra do lote.
+- **Custo com o fornecedor (tabela fechada):** rebanho = custo informado (padrão 0); troca = 0; reembolso = custo da peça menos o valor devolvido (reembolso total = 0, nunca maior que o custo); sem resolução = custo da peça; pendente e cancelada = 0. Custo por peça nas telas novas = `unit_cost` + custos das ocorrências.
+- **Acesso:** ADMIN e ASSISTANT; revendedora recebe 403 em `GET /quality/*`; custo de ocorrência nunca vai a revendedora nem ao site.
+- **Admin:** tela Qualidade (Ocorrências, Remessas, Fornecedores), rótulos novos na tabela de peças/filtros/lote, "Registrar problema", passo do tour e itens da Ajuda (reserva, remessa, desfechos e custo de cada um) em pt e en.
+- **Seeds (`seed:dev`):** `quality.seed.ts` roda pelos casos de uso (só as datas por SQL): 21 ocorrências (13 `OPEN`, 1 `CANCELLED`, 7 `CLOSED` com um de cada desfecho, rebanho com custo e reembolso parcial), 5 remessas (1 `OPEN`, 3 `SENT` com uma de 45 dias, 1 `CLOSED` com 2 pendentes, um reenvio), e o fornecedor Atelier Cristal sem ocorrências. Peças: IN_STOCK 7060, QUARANTINE 5, AT_SUPPLIER 8, LOST 4 (ASSIGNED 4446 e SOLD 10316 intactas).
+- **Verificação (números reais):** migração sobre o dump do dev anterior à parte 2: 21.838 peças antes e depois (IN_STOCK 7076, ASSIGNED 4446, SOLD 10316; hash md5 de id/status/série/custo/preço idêntico); drift só nas 3 FKs de linha de base. Fluxo por HTTP no backend de dev: 10 reservadas, remessa enviada, 7 de 10 conferidas (4 rebanho, 1 troca, 2 reembolsos, 1 perda), fechar com 3 pendentes, reenvio mantendo 40 dias, resumo do fornecedor com custo total R$ 156,70 igual ao cálculo da tabela (30 verificações OK, recusas 409/422 e revendedora 403). `api:check` limpo, tsc (backend, frontend, site) e biome sem erros; backend 1149/1149 (122 suítes, Postgres real, `--maxWorkers=1`), frontend 452 (51 arquivos), site 240.
+- **Não verificado:** conferência visual no Chrome (extensão fora do ar nesta sessão).
+- **Fora de escopo (parte 2b e outros):** peso, milésimos, metal-base, margem, comissão, desconto no pagamento, peça `SOLD` em ocorrência.
+
 ## PARA A PRÓXIMA SESSÃO
 Resta, e só com a AWS real ou com você:
 1. **Ordem do KMS:** rodar `prod:cpf:reencrypt` em produção e só então acrescentar `customer_id` em `cpf_kms_required_context_keys` (seção 12 do `AWS-ATIVACAO.md`).
