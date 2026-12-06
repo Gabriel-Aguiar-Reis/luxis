@@ -58,6 +58,8 @@ d(
     const batchId = randomUUID()
     const resellerId = randomUUID()
     const modelId = randomUUID()
+    const mixedModel = randomUUID()
+    const outModel = randomUUID()
     const noParams = {} as never
     const serials: Record<string, string> = {}
     let counter = 0
@@ -65,20 +67,23 @@ d(
     const piece = async (
       label: string,
       status: string,
-      occurrence?: string
+      occurrence?: string,
+      opts: { model?: string; price?: number; inventory?: boolean } = {}
     ) => {
       const id = randomUUID()
       const serial = `0126A-AA-AAA-${String(++counter).padStart(3, '0')}`
       serials[label] = serial
       await ds.query(
         `INSERT INTO products (id, serial_number, model_id, batch_id, unit_cost, sale_price, status, created_at)
-       VALUES ($1, $2, $3, $4, 10, 30, $5, '2020-01-01')`,
-        [id, serial, modelId, batchId, status]
+       VALUES ($1, $2, $3, $4, 10, $6, $5, '2020-01-01')`,
+        [id, serial, opts.model ?? modelId, batchId, status, opts.price ?? 30]
       )
-      await ds.query(
-        `INSERT INTO inventory_products (reseller_id, product_id) VALUES ($1, $2)`,
-        [resellerId, id]
-      )
+      if (opts.inventory !== false) {
+        await ds.query(
+          `INSERT INTO inventory_products (reseller_id, product_id) VALUES ($1, $2)`,
+          [resellerId, id]
+        )
+      }
       if (occurrence) {
         await ds.query(
           `INSERT INTO quality_occurrences
@@ -154,6 +159,36 @@ d(
         `INSERT INTO product_model_images (id, product_model_id, url, position) VALUES ($1, $2, 'http://x/y.jpg', 0)`,
         [randomUUID(), modelId]
       )
+      // Modelo MISTO: 2 peças vendáveis (30) e 3 fora do estoque (preço 999).
+      // Modelo SÓ-FORA: publicado, com imagem, só com peças fora do estoque.
+      for (const [id, slug] of [
+        [mixedModel, 'misto'],
+        [outModel, 'so-fora']
+      ]) {
+        await ds.query(
+          `INSERT INTO product_models (id, name, category_id, suggested_price, photo_url, slug, published_at, status)
+         VALUES ($1, $2, $3, 10, 'x', $4, now() - interval '1 day', 'ACTIVE')`,
+          [id, `Modelo ${slug}`, categoryId, slug]
+        )
+        await ds.query(
+          `INSERT INTO product_model_images (id, product_model_id, url, position) VALUES ($1, $2, 'http://x/y.jpg', 0)`,
+          [randomUUID(), id]
+        )
+      }
+      const mixed = { model: mixedModel, inventory: false }
+      await piece('M_IN_STOCK', ProductStatus.IN_STOCK, undefined, mixed)
+      await piece('M_ASSIGNED', ProductStatus.ASSIGNED, undefined, mixed)
+      for (const status of ['QUARANTINE', 'AT_SUPPLIER', 'LOST']) {
+        await piece(`M_${status}`, status, undefined, {
+          ...mixed,
+          price: 999
+        })
+        await piece(`O_${status}`, status, undefined, {
+          model: outModel,
+          inventory: false,
+          price: 999
+        })
+      }
       // Peças vendáveis: uma com ocorrência passada (rebanho, custos sensíveis).
       await piece('ASSIGNED_REBATHED', ProductStatus.ASSIGNED, 'REBATHED')
       await piece('IN_STOCK_REFUNDED', ProductStatus.IN_STOCK, 'REFUNDED')
@@ -227,6 +262,31 @@ d(
       const json = JSON.stringify(found)
       expect(json).toContain(serials.ASSIGNED_REBATHED)
       expectClean(found)
+    })
+
+    it('catálogo: modelo publicado só com peças fora do estoque some; o misto aparece', async () => {
+      const repo = new CatalogTypeOrmQueryRepository(ds)
+      const { items } = await repo.list({ page: 1, limit: 50 } as never)
+      const slugs = items.map((i) => i.slug)
+      expect(slugs).toContain('misto')
+      expect(slugs).not.toContain('so-fora')
+      expect(await repo.findBySlug('so-fora')).toBeNull()
+      expect((await repo.featured(50)).map((i) => i.slug)).not.toContain(
+        'so-fora'
+      )
+    })
+
+    it('preços por modelo: quantidade e faixa do modelo misto ignoram as peças fora do estoque', async () => {
+      const rows = await new ProductModelPriceTypeOrmQuery(
+        ds.getRepository(ProductModelTypeOrmEntity)
+      ).findAll()
+      const mixed = rows.find((r) => r.modelId === mixedModel)
+      expect(mixed?.inStockCount).toBe(2)
+      expect(mixed?.minPrice).toBe(30)
+      expect(mixed?.maxPrice).toBe(30)
+      expect(mixed?.prices.reduce((n, p) => n + p.quantity, 0)).toBe(2)
+      // Modelo só com peças fora: nada em estoque.
+      expect(rows.find((r) => r.modelId === outModel)?.inStockCount).toBe(0)
     })
   }
 )

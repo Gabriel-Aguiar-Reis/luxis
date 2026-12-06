@@ -275,6 +275,50 @@ d('Resumo de qualidade por fornecedor (Postgres real)', () => {
       expect((await useCase.execute())[0].overdueCount).toBe(1)
     })
 
+    it('reenvio (2 linhas de item da mesma ocorrência) não infla contagem nem custo', async () => {
+      const before = (await useCase.execute())[1]
+      // Fornecedor B: ocorrência aberta enviada duas vezes (remessa fechada + nova).
+      const id = await occurrence({
+        batch: batchB,
+        status: OccurrenceStatus.OPEN,
+        sentDaysAgo: 40
+      })
+      const dispatchId = randomUUID()
+      await ds.query(
+        `INSERT INTO supplier_dispatches (id, supplier_id, status, created_by) VALUES ($1, $2, 'SENT', $3)`,
+        [dispatchId, supB, user]
+      )
+      await ds.query(
+        `INSERT INTO supplier_dispatch_items (id, dispatch_id, occurrence_id, sent_at)
+         VALUES ($1, $2, $3, now() - interval '5 days')`,
+        [randomUUID(), dispatchId, id]
+      )
+      const after = (await useCase.execute())[1]
+      expect(after.occurrences).toBe(before.occurrences + 1)
+      expect(after.openCount).toBe(before.openCount + 1)
+      // atraso pelo PRIMEIRO envio (40 dias), contado uma vez
+      expect(after.overdueCount).toBe(before.overdueCount + 1)
+      expect(after.totalCost).toBe(before.totalCost)
+      // fechada com duas linhas: um desfecho, um custo, uma demora
+      const closed = await occurrence({
+        batch: batchB,
+        unitCost: 20,
+        status: OccurrenceStatus.CLOSED,
+        outcome: QualityOutcome.UNRESOLVED_LOSS,
+        sentDaysAgo: 10,
+        resolvedAfterDays: 6
+      })
+      await ds.query(
+        `INSERT INTO supplier_dispatch_items (id, dispatch_id, occurrence_id, sent_at)
+         VALUES ($1, $2, $3, now() - interval '2 days')`,
+        [randomUUID(), dispatchId, closed]
+      )
+      const final = (await useCase.execute())[1]
+      expect(final.lostCount).toBe(1)
+      expect(final.totalCost).toBe(20)
+      expect(final.averageDaysToResolve).toBe(6)
+    })
+
     it('ocorrência cancelada nunca soma (custo 999 ignorado)', async () => {
       const a = (await useCase.execute())[0]
       expect(a.totalCost).toBe(28.5)
