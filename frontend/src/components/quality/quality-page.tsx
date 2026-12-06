@@ -20,7 +20,6 @@ import { OccurrencesTable } from '@/components/quality/occurrences-table'
 import { QualityConfirmDialog } from '@/components/quality/confirm-dialog'
 import { SupplierSummary } from '@/components/quality/supplier-summary'
 import {
-  useAddOccurrences,
   useCancelOccurrence,
   useCreateDispatch,
   useDiscardOccurrence,
@@ -71,7 +70,8 @@ function QualityContent() {
   const queryClient = useQueryClient()
   const role = useAuthStore((state) => state.user?.role)
   const canManage = can(role, 'create', 'quality')
-  const showCosts = can(role, 'read', 'quality')
+  // Custo com o fornecedor: permissão própria (hoje ADMIN e ASSISTANT, como a spec).
+  const showCosts = can(role, 'read', 'qualityCost')
 
   const [tab, setTab] = useState('occurrences')
   const [creating, setCreating] = useState(false)
@@ -103,7 +103,6 @@ function QualityContent() {
   }, [tab, openDispatchId, dispatches.data])
 
   const createDispatch = useCreateDispatch(queryClient)
-  const addOccurrences = useAddOccurrences(queryClient)
   const cancelOccurrence = useCancelOccurrence(queryClient)
   const discardOccurrence = useDiscardOccurrence(queryClient)
 
@@ -234,23 +233,15 @@ function QualityContent() {
           id: s.id,
           name: s.name.value
         }))}
-        busy={createDispatch.isPending || addOccurrences.isPending}
+        busy={createDispatch.isPending}
         onClose={() => setCreating(false)}
-        onSubmit={async (dto, occurrenceIds) => {
-          try {
-            const created = await createDispatch.mutateAsync({ data: dto })
-            const id = (created as { data?: { id?: string } }).data?.id
-            if (id) {
-              await addOccurrences.mutateAsync({
-                id,
-                data: { occurrenceIds }
-              })
-              setTab('dispatches')
-              setOpenDispatchId(id)
-            }
-          } catch {
-            // O aviso de erro já saiu no toast do hook.
-          }
+        onSubmit={async (dto) => {
+          // Uma chamada só (remessa + peças, atômica no servidor). Se falhar, o
+          // erro sobe e o diálogo continua aberto; o toast sai no hook.
+          const created = await createDispatch.mutateAsync({ data: dto })
+          const id = (created as { data?: { id?: string } }).data?.id
+          setTab('dispatches')
+          if (id) setOpenDispatchId(id)
         }}
       />
 

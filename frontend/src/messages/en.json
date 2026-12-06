@@ -2214,7 +2214,7 @@
       "refundRequired": "Enter the refunded amount.",
       "refundTooHigh": "The refund cannot exceed the piece cost ({max}).",
       "rebathInvalid": "Enter a valid rebathing cost (zero or more).",
-      "moneyInvalid": "Invalid amount. Use numbers only, for example 1,200.50 as 1.200,50.",
+      "moneyInvalid": "Invalid amount. Type digits only, with a comma before the cents (Brazilian format): 1.200,50 means one thousand two hundred reais and fifty cents.",
       "moneyNegative": "The amount cannot be negative.",
       "moneyDecimals": "Use at most 2 decimal places (cents)."
     },
@@ -3475,6 +3475,17 @@
     "noBatches": "No batches registered for this supplier.",
     "modelsInBatch": "{count, plural, one {# model} other {# models}}",
     "totalInvested": "Total invested"
+  },
+  "UserProducts": {
+    "title": "Products of {name}",
+    "description": "Products in the reseller's inventory",
+    "loadError": "Could not load products",
+    "empty": "This user has no products in the inventory",
+    "product": "Product",
+    "serial": "Serial no.",
+    "status": "Status",
+    "price": "Price",
+    "total": "{count, plural, one {Total: # product} other {Total: # products}}"
   },
   "UsersTable": {
     "records": "Users",

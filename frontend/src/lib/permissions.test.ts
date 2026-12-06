@@ -46,4 +46,16 @@ describe('permissions: qualidade', () => {
       expect(can(role, 'create', 'quality')).toBe(false)
     }
   })
+
+  it('custo com o fornecedor: administradora e suporte veem, revendedora nunca', () => {
+    expect(can('ADMIN', 'read', 'qualityCost')).toBe(true)
+    expect(can('ASSISTANT', 'read', 'qualityCost')).toBe(true)
+    for (const role of ['RESELLER', 'UNASSIGNED', undefined, null]) {
+      expect(can(role, 'read', 'qualityCost')).toBe(false)
+    }
+    // ninguém edita custo por aqui
+    for (const action of ['create', 'update', 'delete'] as const) {
+      expect(can('ADMIN', action, 'qualityCost')).toBe(false)
+    }
+  })
 })

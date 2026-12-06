@@ -42,7 +42,11 @@ export function DispatchCreateDialog({
   suppliers: { id: string; name: string }[]
   busy?: boolean
   onClose: () => void
-  onSubmit: (dto: CreateSupplierDispatchDto, occurrenceIds: string[]) => void
+  /**
+   * Cria a remessa (já com as peças). Rejeitar a promessa mantém o diálogo
+   * aberto, com o que foi digitado; só o sucesso fecha.
+   */
+  onSubmit: (dto: CreateSupplierDispatchDto) => Promise<unknown> | void
 }) {
   const t = useTranslations('QualityDispatch')
   const [supplierId, setSupplierId] = useState('')
@@ -67,16 +71,21 @@ export function DispatchCreateDialog({
     onClose()
   }
 
-  const submit = () => {
+  const submit = async () => {
     if (!supplierId || selected.length === 0) {
       setError(true)
       return
     }
-    onSubmit(
-      { supplierId, ...(notes.trim() ? { notes: notes.trim() } : {}) },
-      selected
-    )
-    close()
+    try {
+      await onSubmit({
+        supplierId,
+        ...(notes.trim() ? { notes: notes.trim() } : {}),
+        occurrenceIds: selected
+      })
+      close()
+    } catch {
+      // O aviso de erro já saiu no toast do hook; o diálogo fica como está.
+    }
   }
 
   return (
@@ -89,7 +98,7 @@ export function DispatchCreateDialog({
 
         <div className="space-y-4">
           <div className="space-y-1.5">
-            <Label>{t('supplier')}</Label>
+            <Label htmlFor="dispatch-supplier">{t('supplier')}</Label>
             <Select
               value={supplierId}
               onValueChange={(value) => {
@@ -98,7 +107,7 @@ export function DispatchCreateDialog({
                 setError(false)
               }}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger id="dispatch-supplier" className="w-full">
                 <SelectValue placeholder={t('supplierPlaceholder')} />
               </SelectTrigger>
               <SelectContent>

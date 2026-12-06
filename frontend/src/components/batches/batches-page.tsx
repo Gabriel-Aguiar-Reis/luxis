@@ -99,7 +99,7 @@ export function BatchesPage() {
           target={problemTarget}
           busy={openOccurrence.isPending}
           onClose={() => setProblemTarget(null)}
-          onSubmit={(data) => openOccurrence.mutate({ data })}
+          onSubmit={(data) => openOccurrence.mutateAsync({ data })}
         />
       )}
 

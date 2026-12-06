@@ -59,6 +59,11 @@ describe('parseMoney (pt-BR)', () => {
     expect(parseMoneyDetailed('30,555')).toEqual({ status: 'decimals' })
     expect(parseMoneyDetailed('1234.567')).toEqual({ status: 'decimals' })
     expect(parseMoneyDetailed('1.200,555')).toEqual({ status: 'decimals' })
+    // "0.500" não é milhar (o primeiro grupo do milhar não começa em 0): são 3 casas
+    expect(parseMoneyDetailed('0.500')).toEqual({ status: 'decimals' })
+    expect(parseMoneyDetailed('01.200')).toEqual({ status: 'decimals' })
+    expect(parseMoneyDetailed('0.5')).toEqual({ status: 'ok', value: 0.5 })
+    expect(parseMoneyDetailed('1.200')).toEqual({ status: 'ok', value: 1200 })
   })
 
   it('negativo e texto inválido têm status próprio', () => {

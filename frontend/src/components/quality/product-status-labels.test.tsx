@@ -89,22 +89,40 @@ describe('rótulos dos estados novos da peça', () => {
     })
   }
 
-  it('estoque da revendedora mostra rótulo, não o código', () => {
-    render(
-      <UserProductsDialog
-        userId="u1"
-        userName="Ana"
-        open
-        onOpenChange={vi.fn()}
-      />
-    )
-    expect(screen.getByText('Em quarentena')).toBeTruthy()
-    expect(screen.getByText('No fornecedor')).toBeTruthy()
-    expect(screen.getByText('Perdida')).toBeTruthy()
-    for (const status of NEW_STATES) {
-      expect(screen.queryByText(status)).toBeNull()
-    }
-  })
+  for (const [locale, messages] of [
+    ['pt', pt],
+    ['en', en]
+  ] as const) {
+    it(`estoque da revendedora mostra rótulo e textos no idioma (${locale})`, () => {
+      render(
+        <NextIntlClientProvider locale={locale} messages={messages}>
+          <UserProductsDialog
+            userId="u1"
+            userName="Ana"
+            open
+            onOpenChange={vi.fn()}
+          />
+        </NextIntlClientProvider>
+      )
+      for (const status of NEW_STATES) {
+        expect(screen.getByText(LABELS[locale][status])).toBeTruthy()
+        expect(screen.queryByText(status)).toBeNull()
+      }
+      expect(
+        screen.getByText(
+          locale === 'pt' ? 'Produtos de Ana' : 'Products of Ana'
+        )
+      ).toBeTruthy()
+      expect(
+        screen.getByText(
+          locale === 'pt' ? 'Total: 3 produtos' : 'Total: 3 products'
+        )
+      ).toBeTruthy()
+      expect(
+        screen.getByText(locale === 'pt' ? 'Situação' : 'Status')
+      ).toBeTruthy()
+    })
+  }
 })
 
 describe('filtro de status da tabela de peças', () => {

@@ -39,7 +39,8 @@ export function OpenOccurrenceDialog({
   target: OpenOccurrenceTarget | null
   busy?: boolean
   onClose: () => void
-  onSubmit: (dto: OpenQualityOccurrenceDto) => void
+  /** Rejeitar a promessa mantém o diálogo aberto com o que foi digitado; só o sucesso fecha. */
+  onSubmit: (dto: OpenQualityOccurrenceDto) => Promise<unknown> | void
 }) {
   const t = useTranslations('QualityOpen')
   const tReason = useTranslations('QualityOccurrences.reasons')
@@ -59,18 +60,22 @@ export function OpenOccurrenceDialog({
     onClose()
   }
 
-  const submit = () => {
+  const submit = async () => {
     if (reason === 'OTHER' && !note.trim()) {
       setError(true)
       return
     }
-    onSubmit({
-      productId: target.id,
-      reason,
-      origin,
-      ...(note.trim() ? { reasonNote: note.trim() } : {})
-    })
-    close()
+    try {
+      await onSubmit({
+        productId: target.id,
+        reason,
+        origin,
+        ...(note.trim() ? { reasonNote: note.trim() } : {})
+      })
+      close()
+    } catch {
+      // O aviso de erro já saiu no toast do hook; o diálogo fica como está.
+    }
   }
 
   return (

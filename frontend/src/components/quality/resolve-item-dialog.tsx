@@ -38,7 +38,11 @@ export function ResolveItemDialog({
   occurrence: QualityOccurrenceDto | null
   busy?: boolean
   onClose: () => void
-  onSubmit: (occurrenceId: string, dto: ResolveDispatchItemDto) => void
+  /** Rejeitar a promessa mantém o diálogo aberto com o que foi digitado; só o sucesso fecha. */
+  onSubmit: (
+    occurrenceId: string,
+    dto: ResolveDispatchItemDto
+  ) => Promise<unknown> | void
 }) {
   const t = useTranslations('QualityResolve')
   const tOutcome = useTranslations('QualityOccurrences.outcomes')
@@ -59,7 +63,7 @@ export function ResolveItemDialog({
     onClose()
   }
 
-  const submit = () => {
+  const submit = async () => {
     const result = validateResolve({
       outcome,
       rebathCost,
@@ -71,8 +75,12 @@ export function ResolveItemDialog({
       return
     }
     setError(null)
-    onSubmit(occurrence.id, result.dto)
-    close()
+    try {
+      await onSubmit(occurrence.id, result.dto)
+      close()
+    } catch {
+      // O aviso de erro já saiu no toast do hook; o diálogo fica como está.
+    }
   }
 
   return (

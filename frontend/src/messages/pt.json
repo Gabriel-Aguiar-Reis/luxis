@@ -3481,6 +3481,17 @@
     "modelsInBatch": "{count, plural, one {# modelo} other {# modelos}}",
     "totalInvested": "Total investido"
   },
+  "UserProducts": {
+    "title": "Produtos de {name}",
+    "description": "Lista de produtos no inventário da revendedora",
+    "loadError": "Erro ao carregar produtos",
+    "empty": "Esta usuária não possui produtos no inventário",
+    "product": "Produto",
+    "serial": "N. de série",
+    "status": "Situação",
+    "price": "Preço",
+    "total": "{count, plural, one {Total: # produto} other {Total: # produtos}}"
+  },
   "UsersTable": {
     "records": "Usuárias",
     "overline": "Usuária",

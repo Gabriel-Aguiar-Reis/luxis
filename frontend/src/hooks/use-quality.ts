@@ -122,16 +122,26 @@ export function useSupplierQuality(enabled = true) {
   }
 }
 
-/** Reservar, devolver, enviar e conferir mexem no estoque: recarrega o que depende dele. */
-function invalidateQuality(queryClient: QueryClient) {
-  return Promise.all(
-    [
+/** Consultas de KPI (admin e Meu Espaço): chaves que começam com `kpi-`. */
+const isKpiQuery = (query: { queryKey: readonly unknown[] }) =>
+  typeof query.queryKey[0] === 'string' && query.queryKey[0].startsWith('kpi-')
+
+/**
+ * Reservar, devolver, enviar e conferir mexem no estoque: recarrega o que
+ * depende dele (peças, inventário, lotes, modelos e preços, peças à venda e KPIs).
+ */
+export function invalidateQuality(queryClient: QueryClient) {
+  return Promise.all([
+    ...[
       queryKeys.quality.all(),
       queryKeys.products.all(),
       queryKeys.inventory.all(),
-      queryKeys.batches.all()
-    ].map((queryKey) => queryClient.invalidateQueries({ queryKey }))
-  )
+      queryKeys.batches.all(),
+      queryKeys.productModels.all(),
+      queryKeys.sales.availableProducts()
+    ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+    queryClient.invalidateQueries({ predicate: isKpiQuery })
+  ])
 }
 
 function useFeedback(

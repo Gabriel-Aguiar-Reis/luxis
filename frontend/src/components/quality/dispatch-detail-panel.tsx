@@ -311,7 +311,7 @@ export function DispatchDetailPanel({
           const item = detail?.items.find(
             (entry) => entry.occurrence.id === occurrenceId
           )
-          if (item) resolve.mutate({ id: item.id, data: dto })
+          if (item) return resolve.mutateAsync({ id: item.id, data: dto })
         }}
       />
 

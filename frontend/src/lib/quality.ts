@@ -69,7 +69,8 @@ export type MoneyParse =
   | { status: 'ok'; value: number }
   | { status: 'invalid' | 'negative' | 'decimals' }
 
-const THOUSANDS = /^\d{1,3}(\.\d{3})+$/
+/** Milhar pt-BR: o primeiro grupo não começa em 0 ("0.500" são 3 casas, não 500 reais). */
+const THOUSANDS = /^[1-9]\d{0,2}(\.\d{3})+$/
 
 /**
  * Lê valor em reais no formato pt-BR. Com vírgula: pontos são milhar

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { describe, expect, it, vi } from 'vitest'
 import { ResolveItemDialog } from '@/components/quality/resolve-item-dialog'
@@ -26,15 +26,17 @@ const occurrence = {
   daysAtSupplier: 12
 } as QualityOccurrenceDto
 
-function setup() {
-  const onSubmit = vi.fn()
+function setup(
+  onSubmit: (...args: never[]) => unknown = vi.fn(),
+  onClose = vi.fn()
+) {
   render(
     <NextIntlClientProvider locale="pt" messages={pt}>
       <ResolveItemDialog
         isOpen
         occurrence={occurrence}
-        onClose={vi.fn()}
-        onSubmit={onSubmit}
+        onClose={onClose}
+        onSubmit={onSubmit as never}
       />
     </NextIntlClientProvider>
   )
@@ -83,5 +85,73 @@ describe('ResolveItemDialog', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Rebanhada' }))
     fireEvent.click(screen.getByRole('button', { name: 'Registrar desfecho' }))
     expect(onSubmit).toHaveBeenCalledWith('o1', { outcome: 'REBATHED' })
+  })
+
+  it('reembolso 0 é válido (não cai em "informe o valor") e negativo mostra o erro certo', () => {
+    const onSubmit = setup()
+    fireEvent.click(screen.getByRole('radio', { name: 'Reembolsada' }))
+    fireEvent.change(screen.getByLabelText(/Valor reembolsado/), {
+      target: { value: '-3' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar desfecho' }))
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert').textContent).toMatch(
+      /não pode ser negativo/
+    )
+    fireEvent.change(screen.getByLabelText(/Valor reembolsado/), {
+      target: { value: '0' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar desfecho' }))
+    expect(onSubmit).toHaveBeenCalledWith('o1', {
+      outcome: 'REFUNDED',
+      refundAmount: 0
+    })
+  })
+
+  it('"0.500" é recusado por ter 3 casas, não lido como 500 reais', () => {
+    const onSubmit = setup()
+    fireEvent.click(screen.getByRole('radio', { name: 'Reembolsada' }))
+    fireEvent.change(screen.getByLabelText(/Valor reembolsado/), {
+      target: { value: '0.500' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar desfecho' }))
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert').textContent).toMatch(/2 casas decimais/)
+  })
+
+  it('só fecha depois do sucesso: enquanto o envio não termina o diálogo segue aberto', async () => {
+    let finish!: () => void
+    const onSubmit = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve
+        })
+    )
+    const onClose = vi.fn()
+    setup(onSubmit, onClose)
+    fireEvent.click(screen.getByRole('radio', { name: 'Rebanhada' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar desfecho' }))
+    expect(onSubmit).toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+    await act(async () => finish())
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+  })
+
+  it('erro do servidor (409/422) mantém o diálogo aberto e o que foi digitado', async () => {
+    const onSubmit = vi.fn().mockRejectedValue(new Error('409'))
+    const onClose = vi.fn()
+    setup(onSubmit, onClose)
+    fireEvent.click(screen.getByRole('radio', { name: 'Reembolsada' }))
+    fireEvent.change(screen.getByLabelText(/Valor reembolsado/), {
+      target: { value: '30,5' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar desfecho' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled())
+    await act(async () => {})
+    expect(onClose).not.toHaveBeenCalled()
+    expect(
+      (screen.getByLabelText(/Valor reembolsado/) as HTMLInputElement).value
+    ).toBe('30,5')
+    expect(screen.getByRole('radio', { name: 'Reembolsada' })).toBeTruthy()
   })
 })
