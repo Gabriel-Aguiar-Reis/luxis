@@ -71,6 +71,20 @@ Hoje o sistema não representa nada disso: uma peça é `IN_STOCK`, `ASSIGNED` o
 - **Remessa:** estados `OPEN` (montando), `SENT` (enviada), `CLOSED` (encerrada). Só encerra com todas as peças com desfecho ou marcadas explicitamente como pendentes (e então elas continuam `AT_SUPPLIER` numa nova remessa ou na mesma reaberta; o construtor decide o mecanismo, desde que nenhuma peça fique sem rastro).
 - **Quem usa:** admin e assistente. Revendedora não acessa.
 
+## Escolhas do autor do desenho após a revisão do construtor (decisões minhas; corrijam se discordarem)
+- **Quanto cada desfecho custa (tabela fechada).** "Custo com o fornecedor" de uma ocorrência é a soma de:
+  - `REBATHED`: `rebath_cost` (padrão 0).
+  - `EXCHANGED`: **0**. A troca é feita pelo fornecedor sem custo, a original **não** conta como perda (evita contar duas vezes) e a peça nova herda o custo de compra, que continua sendo o custo do lote. Se houver custo de frete ou similar, vai em `rebath_cost`.
+  - `REFUNDED`: `unit_cost da peça − refund_amount` (zero quando o reembolso cobre o custo; positivo se reembolsou menos; `refund_amount` não passa do custo).
+  - `UNRESOLVED_LOSS`: `unit_cost` da peça (perda integral).
+  - Peça ainda pendente (`AT_SUPPLIER`) e ocorrência cancelada: **0**.
+  O custo por peça mostrado nas telas novas segue a mesma regra: `custo de compra + soma dos custos com o fornecedor das suas ocorrências` (sem subtrair o reembolso duas vezes). A visão por fornecedor soma só os custos com o fornecedor.
+- **Saída da reserva sem remessa.** A ocorrência tem estado próprio: `OPEN`, `CLOSED` (com desfecho) e `CANCELLED` (marcada por engano ou falso alarme: a peça volta de `QUARANTINE` a `IN_STOCK`, sem custo). Descartar sem enviar ao fornecedor é desfecho `UNRESOLVED_LOSS` registrado direto, sem remessa. Reserva pode ficar aberta por tempo indeterminado (sem prazo automático).
+- **Ligações.** Uma ocorrência tem **N** itens de remessa ao longo do tempo (uma peça pendente pode ir em outra remessa). O **desfecho, `rebath_cost`, `refund_amount` e a ligação da troca ficam na ocorrência**; o item da remessa guarda só `sent_at` e `returned_at`. No máximo **uma ocorrência `OPEN` por peça**.
+- **Contagem de dias.** Parte do **primeiro envio** (`sent_at` do primeiro item da ocorrência) e **não reinicia** quando a peça pendente vai em outra remessa. Esse é o número usado em "atrasada (30 dias)" e na demora média por fornecedor (média entre `sent_at` do primeiro item e o desfecho).
+- **Quais peças podem ser reservadas.** Só `IN_STOCK`. Peça `ASSIGNED` (com revendedora) volta primeiro pela devolução existente; peça `SOLD` com problema posterior **fica fora deste desenho** (é tratada pelo fluxo de devolução de venda que já existe); peça já em `QUARANTINE`, `AT_SUPPLIER` ou `LOST` não pode ser reservada de novo.
+- **Lote.** Não há estado de "lote conferido": marcar problema na chegada é a mesma ação de abrir ocorrência `ARRIVAL` numa peça `IN_STOCK` do lote, sem estado novo do lote. A peça nova de uma troca entra no **mesmo lote**; o construtor deve conferir se quantidade e custo total do lote são derivados das peças (então mudam) ou gravados, e manter os totais de compra do lote **iguais** (a troca não é compra nova): se forem derivados, excluir as peças de troca desses totais.
+
 ## Como fica para quem usa (resumo)
 - **Conferir o lote:** na tela do lote, marcar peças com problema (motivo); elas viram `QUARANTINE` e saem do estoque vendável.
 - **Enviar ao fornecedor:** montar uma remessa com peças reservadas do mesmo fornecedor e marcar como enviada; as peças viram `AT_SUPPLIER`.
