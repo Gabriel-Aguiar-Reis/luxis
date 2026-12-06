@@ -120,6 +120,52 @@ d('seed de especificações (Postgres real)', () => {
     ).toBeGreaterThan(0)
   })
 
+  it('a ocorrência fora do combinado abre poucas peças (2 a 3), não o lote inteiro', async () => {
+    expect(
+      await count(
+        `SELECT count(*) n FROM quality_occurrences WHERE reason = 'OUT_OF_SPEC'`
+      )
+    ).toBeLessThanOrEqual(3)
+    expect(
+      await count(
+        `SELECT count(*) n FROM quality_occurrences WHERE reason = 'OUT_OF_SPEC'`
+      )
+    ).toBeGreaterThanOrEqual(2)
+  })
+
+  it('volume pequeno (SEED_SCALE=small): cria o próprio estoque mínimo em vez de pular', async () => {
+    const small = await createMigratedTempDb([
+      ProductTypeOrmEntity,
+      ReturnTypeOrmEntity,
+      SupplierTypeOrmEntity,
+      BatchTypeOrmEntity,
+      QualityOccurrenceTypeOrmEntity,
+      SupplierDispatchTypeOrmEntity,
+      SupplierDispatchItemTypeOrmEntity
+    ])
+    try {
+      const ids: UUID[] = []
+      for (const n of ['A', 'B', 'C']) ids.push(await addSupplier(small.ds, n))
+      const open = new OpenQualityOccurrenceUseCase(
+        new QualityOccurrenceTypeOrmRepository(
+          small.ds.getRepository(QualityOccurrenceTypeOrmEntity)
+        )
+      )
+      const result = await seedSpecs({
+        ...ctx(),
+        ds: small.ds,
+        supplierIds: ids,
+        ...buildSpecsSeedUseCases(small.ds, open)
+      })
+      expect(result.skipped).toBeUndefined()
+      expect(result.items).toBeGreaterThanOrEqual(6)
+      expect(result.occurrences).toBeGreaterThanOrEqual(2)
+      expect(result.occurrences).toBeLessThanOrEqual(3)
+    } finally {
+      await small.drop()
+    }
+  })
+
   it('não toca o catálogo: modelo da amostra sem especificação e peças no estado original', async () => {
     expect(
       await count(

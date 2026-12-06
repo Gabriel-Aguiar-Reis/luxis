@@ -16,6 +16,7 @@
  * publicado perde a disponibilidade.
  */
 import { UUID } from 'crypto'
+import { provisionStock } from '@/shared/infra/database/seeds/seed-stock'
 import { DataSource } from 'typeorm'
 import { QualityOccurrenceTypeOrmRepository } from '@/shared/infra/persistence/typeorm/quality/quality-occurrence.typeorm.repository'
 import { QualityOccurrenceTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/quality-occurrence.typeorm.entity'
@@ -423,10 +424,18 @@ export async function seedQuality(
         `faltam fornecedores curados (precisa do índice ${supplier}); rode o seed completo.`
       )
     }
-    const picked = await pickPieces(ds, supplierId, quantity)
+    let picked = await pickPieces(ds, supplierId, quantity)
+    if (picked.length < quantity) {
+      // Sem volume (ex.: SEED_SCALE=small): cria o mínimo, em vez de pular.
+      // Cada modelo próprio com 6 peças rende 2 elegíveis (ver `pickPieces`).
+      const missing = quantity - picked.length
+      for (let m = 0; m < Math.ceil(missing / 2); m++)
+        await provisionStock(ds, supplierId, 'qualidade', 6)
+      picked = await pickPieces(ds, supplierId, quantity)
+    }
     if (picked.length < quantity) {
       return skippedSeed(
-        `o fornecedor ${supplierId} tem só ${picked.length} peças elegíveis em estoque (precisa de ${quantity}, em modelos com 6 ou mais peças); aumente o volume com SEED_SCALE.`
+        `o fornecedor ${supplierId} tem só ${picked.length} peças elegíveis em estoque (precisa de ${quantity}, em modelos com 6 ou mais peças, mesmo depois de criar estoque próprio).`
       )
     }
     pools.set(supplier, picked)

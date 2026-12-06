@@ -26,6 +26,7 @@ import { UpsertBatchItemSpecUseCase } from '@/modules/specs/application/use-case
 import { UpsertModelSupplierSpecUseCase } from '@/modules/specs/application/use-cases/upsert-model-supplier-spec.use-case'
 import { BaseMetal } from '@/modules/specs/domain/enums/base-metal.enum'
 import { ItemSpecStatus } from '@/modules/specs/domain/services/evaluate-item-spec'
+import { provisionStock } from '@/shared/infra/database/seeds/seed-stock'
 import { buildCatalogSample } from '@/shared/infra/database/seeds/catalog.seed'
 import { BatchItemSpecTypeOrmRepository } from '@/shared/infra/persistence/typeorm/specs/batch-item-spec.typeorm.repository'
 import { ItemPiecesTypeOrmQueryRepository } from '@/shared/infra/persistence/typeorm/specs/item-pieces.typeorm-query.repository'
@@ -37,8 +38,12 @@ export interface PlannedSpecItem {
   key: string
   /** Índice entre os fornecedores curados (`supplierIds`). */
   supplier: number
-  /** `shared` = o modelo comum aos fornecedores 0 e 1; `own` = o n-ésimo modelo só deste fornecedor. */
-  model: { shared: true } | { own: number }
+  /** `shared` = o modelo comum aos fornecedores 0 e 1; `own` = o n-ésimo modelo só deste fornecedor; `dedicated` = modelo próprio do item. */
+  model:
+    | { shared: true }
+    | { own: number }
+    /** Modelo e lote criados só para este item, com `pieces` peças (ocorrência pequena e plausível). */
+    | { dedicated: true; pieces: number }
   /** O que foi combinado com o fornecedor para o modelo. */
   agreed: {
     weightG?: number
@@ -90,7 +95,7 @@ export function buildSpecsPlan(): SpecsPlan {
         // Fora por peso (4,2 g contra 5 g com 5% de tolerância); abre a ocorrência.
         key: 'out-weight',
         supplier: 0,
-        model: { own: 1 },
+        model: { dedicated: true, pieces: 3 },
         agreed: { weightG: 5, platingMilesimos: 2 },
         arrival: { measuredAvgWeightG: 4.2, declaredPlatingMilesimos: 2 },
         openOutOfSpec: true,
@@ -356,16 +361,22 @@ export async function seedSpecs(
       `faltam fornecedores curados (precisa de ${needed}); rode o seed completo.`
     )
   }
-  const sharedId = await sharedModel(
+  let sharedId = await sharedModel(
     ds,
     ctx.supplierIds[0],
     ctx.supplierIds[1],
     catalogNames
   )
+  // Sem volume (SEED_SCALE=small): cria o estoque mínimo em vez de pular.
   if (!sharedId) {
-    return skippedSeed(
-      'nenhum modelo tem peças de dois fornecedores curados (precisa do volume; aumente SEED_SCALE).'
+    const first = await provisionStock(
+      ds,
+      ctx.supplierIds[0],
+      'especificações compartilhado',
+      4
     )
+    await provisionStock(ds, ctx.supplierIds[1], '', 4, first.modelId)
+    sharedId = first.modelId
   }
 
   // Resolve modelo e lote de cada item antes de gravar qualquer coisa.
@@ -375,8 +386,18 @@ export async function seedSpecs(
   for (const item of plan.items) {
     const supplierId = ctx.supplierIds[item.supplier]
     let modelId: UUID
+    let batchId: UUID | null = null
     if ('shared' in item.model) {
       modelId = sharedId
+    } else if ('dedicated' in item.model) {
+      const own = await provisionStock(
+        ds,
+        supplierId,
+        `especificações ${item.key}`,
+        item.model.pieces
+      )
+      modelId = own.modelId
+      batchId = own.batchId
     } else {
       if (!ownByIndex.has(item.supplier)) {
         ownByIndex.set(
@@ -386,16 +407,23 @@ export async function seedSpecs(
           )
         )
       }
-      const candidate = ownByIndex.get(item.supplier)![item.model.own]
-      if (!candidate) {
-        return skippedSeed(
-          `o fornecedor ${supplierId} tem poucos modelos elegíveis (precisa de ${item.model.own + 1}).`
+      const list = ownByIndex.get(item.supplier)!
+      // Poucos modelos elegíveis (sem volume): cria o que falta.
+      while (list.length <= item.model.own)
+        list.push(
+          (
+            await provisionStock(
+              ds,
+              supplierId,
+              `especificações fornecedor ${item.supplier}`,
+              4
+            )
+          ).modelId
         )
-      }
-      modelId = candidate
+      modelId = list[item.model.own]
     }
     taken.add(modelId)
-    const batchId = await batchOf(ds, supplierId, modelId)
+    batchId ??= await batchOf(ds, supplierId, modelId)
     if (!batchId) return skippedSeed(`sem lote do fornecedor ${supplierId}.`)
     resolved.push({ item, modelId, batchId })
   }

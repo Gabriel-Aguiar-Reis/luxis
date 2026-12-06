@@ -155,7 +155,7 @@ d('seed de qualidade (Postgres real)', () => {
     expect(await snapshot()).toEqual(before)
   })
 
-  it('volume pequeno (SEED_SCALE baixo): pula com mensagem clara em vez de derrubar o seed', async () => {
+  it('volume pequeno (SEED_SCALE=small): cria o próprio estoque mínimo em vez de pular', async () => {
     const small = await createMigratedTempDb([
       ProductTypeOrmEntity,
       ReturnTypeOrmEntity,
@@ -181,15 +181,19 @@ d('seed de qualidade (Postgres real)', () => {
         supplierIds: ids,
         ...buildQualityUseCases(small.ds)
       })
-      expect(result.skipped).toMatch(/SEED_SCALE/)
-      expect(result).toMatchObject({ occurrences: 0, dispatches: 0, pieces: 0 })
+      expect(result.skipped).toBeUndefined()
+      expect(result.occurrences).toBeGreaterThan(0)
       expect(
         Number(
           (
             await small.ds.query(`SELECT count(*) n FROM quality_occurrences`)
           )[0].n
         )
-      ).toBe(0)
+      ).toBeGreaterThanOrEqual(result.occurrences)
+      const names: { name: string }[] = await small.ds.query(
+        `SELECT DISTINCT m.name FROM product_models m`
+      )
+      expect(names.every((n) => n.name.startsWith('Seed '))).toBe(true)
     } finally {
       await small.drop()
     }
