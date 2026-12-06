@@ -20,7 +20,10 @@ export async function createMigratedTempDb(
   entities: unknown[]
 ): Promise<{ ds: DataSource; drop: () => Promise<void> }> {
   const name = `luxis_t_${randomUUID().replace(/-/g, '').slice(0, 10)}`
-  const admin = await new DataSource({ ...conn, database: 'postgres' }).initialize()
+  const admin = await new DataSource({
+    ...conn,
+    database: 'postgres'
+  }).initialize()
   await admin.query(`CREATE DATABASE "${name}"`)
   const ds = await new DataSource({
     ...conn,

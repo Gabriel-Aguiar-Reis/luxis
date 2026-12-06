@@ -38,6 +38,15 @@ Itens 1 a 7 da lista anterior, em 4 commits na branch (sem push).
 - **UF:** o campo do cadastro de revendedora (admin) virou combobox com busca por sigla ou nome, com testes. O site não tem campo UF.
 - **Roteiro com a AWS real:** `docs/AWS-ATIVACAO.md` seção 12 (Cognito, KMS, ordem do `cpf:reencrypt`, Amazon Location, ALB, deploy).
 
+## Modelos com preços agrupados — parte 1 (2026-12-05)
+Spec: `docs/superpowers/specs/2026-12-05-modelos-precos-agrupados-design.md`; plano: `docs/superpowers/plans/2026-12-05-modelos-precos-agrupados.md`.
+- **Um modelo por (nome, categoria):** migração `1789080800000` une os duplicados (sobra o publicado; depois o de mais peças; depois a peça mais antiga), repontando `products`, `leads` e `product_model_images`, e grava `product_model_merges` (id/slug antigos, URLs de imagem que passaram de 10). A chave (`identity_key`) é calculada por gatilho no Postgres (mesma tabela de acentos do TS) e há índice único com a categoria. No banco de dev: 998 modelos viraram 70, com as 21.838 peças e os 16 leads preservados. `down` não desfaz a união.
+- **Lote:** `ProductEntryResolver` usa `findOrCreate` (insert com `ON CONFLICT DO NOTHING` e releitura), sem duplicata nem com chamadas simultâneas.
+- **Preços:** `GET /product-models/prices` (admin e assistente, nunca traz custo): faixa e uma linha por preço (quantidade, lotes, fornecedores, última chegada), sobre as peças em estoque (`CATALOG_AVAILABLE_STATUSES`) ou, sem estoque, sobre todas.
+- **Admin:** coluna "Faixa das peças" e seção "Preços das peças" no painel de detalhe; "Preço sugerido" virou "Preço de tabela" (aviso, sem bloquear, quando sai da faixa); o novo modelo avisa nome repetido e oferece "Usar o existente"; o seletor de peças mostra a faixa no card do grupo.
+- **Site:** link antigo de modelo unido resolve para o que sobrou e redireciona (308) para o slug atual.
+- **Fora de escopo (parte 2):** custo de banho/rebanho, peso, milésimos, metal-base, margem. FK em `products.model_id` ficou de fora (opcional na spec).
+
 ## PARA A PRÓXIMA SESSÃO
 Resta, e só com a AWS real ou com você:
 1. **Ordem do KMS:** rodar `prod:cpf:reencrypt` em produção e só então acrescentar `customer_id` em `cpf_kms_required_context_keys` (seção 12 do `AWS-ATIVACAO.md`).
