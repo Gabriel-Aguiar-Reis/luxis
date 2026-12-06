@@ -26,6 +26,10 @@ export class Product {
   @ApiProperty({ enum: ProductStatus, enumName: 'ProductStatus' })
   public status: ProductStatus
 
+  /** Peso próprio da peça (g); só leitura aqui, a escrita é do módulo specs. */
+  @ApiProperty({ type: String, nullable: true })
+  public measuredWeightG: string | null
+
   constructor(
     id: UUID,
     serialNumber: SerialNumber,
@@ -33,7 +37,8 @@ export class Product {
     batchId: UUID,
     unitCost: Currency,
     salePrice: Currency,
-    status: ProductStatus = ProductStatus.IN_STOCK
+    status: ProductStatus = ProductStatus.IN_STOCK,
+    measuredWeightG: string | null = null
   ) {
     this.id = id
     this.serialNumber = serialNumber
@@ -42,5 +47,6 @@ export class Product {
     this.unitCost = unitCost
     this.salePrice = salePrice
     this.status = status
+    this.measuredWeightG = measuredWeightG
   }
 }

@@ -57,6 +57,25 @@ export class DeleteSupplierUseCase {
           'Este fornecedor tem peça com ocorrência de qualidade registrada; não pode ser excluído.'
         )
       }
+      // Combinado (parte 2b) e conferência de lote também são histórico (FKs RESTRICT).
+      const specs: unknown[] = await manager.query(
+        `SELECT 1 FROM model_supplier_specs WHERE supplier_id = $1 LIMIT 1`,
+        [id]
+      )
+      if (specs.length > 0) {
+        throw new ConflictException(
+          'Este fornecedor tem combinado de especificações cadastrado; remova o combinado antes de excluí-lo.'
+        )
+      }
+      const conferences: unknown[] = await manager.query(
+        `SELECT 1 FROM batch_item_specs WHERE supplier_id = $1 LIMIT 1`,
+        [id]
+      )
+      if (conferences.length > 0) {
+        throw new ConflictException(
+          'Este fornecedor tem conferência de lote registrada; não pode ser excluído.'
+        )
+      }
       await manager.query(`DELETE FROM suppliers WHERE id = $1`, [id])
     })
   }

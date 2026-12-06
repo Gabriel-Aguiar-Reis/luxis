@@ -10067,6 +10067,297 @@
         ]
       }
     },
+    "/specs/models/{modelId}/suppliers": {
+      "get": {
+        "operationId": "listModelSupplierSpecs",
+        "parameters": [
+          {
+            "name": "modelId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModelSupplierSpecDto"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the agreed specs of a model, one per supplier",
+        "tags": [
+          "Specs"
+        ]
+      }
+    },
+    "/specs/models/{modelId}/suppliers/{supplierId}": {
+      "put": {
+        "operationId": "upsertModelSupplierSpec",
+        "parameters": [
+          {
+            "name": "modelId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "supplierId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertModelSupplierSpecDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelSupplierSpecDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Model or supplier not found"
+          },
+          "422": {
+            "description": "Invalid values"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create or update the agreed spec of a model with a supplier",
+        "tags": [
+          "Specs"
+        ]
+      },
+      "delete": {
+        "operationId": "deleteModelSupplierSpec",
+        "parameters": [
+          {
+            "name": "modelId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "supplierId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Spec removed"
+          },
+          "404": {
+            "description": "Spec not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Remove the agreed spec of a model with a supplier",
+        "tags": [
+          "Specs"
+        ]
+      }
+    },
+    "/specs/batches/{batchId}/items": {
+      "get": {
+        "operationId": "getBatchItemSpecs",
+        "parameters": [
+          {
+            "name": "batchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BatchItemSpecDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Batch not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List the conference of each item (model) of a batch",
+        "tags": [
+          "Specs"
+        ]
+      }
+    },
+    "/specs/batches/{batchId}/items/{modelId}": {
+      "put": {
+        "operationId": "upsertBatchItemSpec",
+        "parameters": [
+          {
+            "name": "batchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "modelId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertBatchItemSpecDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchItemSpecDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Batch or model not found"
+          },
+          "422": {
+            "description": "Invalid values or batch without supplier"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Register the conference of a batch item (copies the current agreed spec on first save)",
+        "tags": [
+          "Specs"
+        ]
+      }
+    },
+    "/specs/products/{productId}/measured-weight": {
+      "put": {
+        "operationId": "setProductMeasuredWeight",
+        "parameters": [
+          {
+            "name": "productId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetProductMeasuredWeightDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductMeasuredWeightDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Product not found"
+          },
+          "422": {
+            "description": "Invalid weight"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set (or remove with null) the measured weight of one piece",
+        "tags": [
+          "Specs"
+        ]
+      }
+    },
     "/": {
       "get": {
         "operationId": "App_root",
@@ -10194,6 +10485,10 @@
               }
             ]
           },
+          "measuredWeightG": {
+            "type": "string",
+            "nullable": true
+          },
           "modelName": {
             "description": "The name of the product model",
             "example": "iPhone 13",
@@ -10222,6 +10517,7 @@
           "unitCost",
           "salePrice",
           "status",
+          "measuredWeightG",
           "modelName",
           "quantity",
           "exchangeBorn"
@@ -10965,6 +11261,12 @@
               "LOST"
             ],
             "example": "IN_STOCK"
+          },
+          "measuredWeightG": {
+            "type": "string",
+            "nullable": true,
+            "example": "2.350",
+            "description": "Peso próprio da peça em gramas (só para administração; ausente para revendedora)"
           }
         },
         "required": [
@@ -14536,6 +14838,10 @@
                 "$ref": "#/components/schemas/ProductStatus"
               }
             ]
+          },
+          "measuredWeightG": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
@@ -14545,7 +14851,8 @@
           "batchId",
           "unitCost",
           "salePrice",
-          "status"
+          "status",
+          "measuredWeightG"
         ]
       },
       "GetInventoryByIdReturnDto": {
@@ -16760,6 +17067,306 @@
           "lostCount",
           "averageDaysToResolve",
           "totalCost"
+        ]
+      },
+      "BaseMetal": {
+        "type": "string",
+        "enum": [
+          "BRASS",
+          "ZAMAC",
+          "COPPER",
+          "STEEL",
+          "OTHER"
+        ]
+      },
+      "ModelSupplierSpecDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "modelId": {
+            "type": "string"
+          },
+          "supplierId": {
+            "type": "string"
+          },
+          "supplierName": {
+            "type": "string"
+          },
+          "agreedWeightG": {
+            "type": "number",
+            "nullable": true
+          },
+          "agreedPlatingMilesimos": {
+            "type": "number",
+            "nullable": true
+          },
+          "agreedBaseMetal": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BaseMetal"
+              }
+            ]
+          },
+          "weightTolerancePct": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "modelId",
+          "supplierId",
+          "supplierName",
+          "agreedWeightG",
+          "agreedPlatingMilesimos",
+          "agreedBaseMetal",
+          "weightTolerancePct"
+        ]
+      },
+      "UpsertModelSupplierSpecDto": {
+        "type": "object",
+        "properties": {
+          "agreedWeightG": {
+            "type": "number",
+            "nullable": true,
+            "description": "Peso por peça (g), 3 casas"
+          },
+          "agreedPlatingMilesimos": {
+            "type": "number",
+            "nullable": true,
+            "description": "Milésimos de banho, 1 casa"
+          },
+          "agreedBaseMetal": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BaseMetal"
+              }
+            ]
+          },
+          "weightTolerancePct": {
+            "type": "number",
+            "description": "Tolerância de peso em % (0 a 100); padrão 5"
+          }
+        }
+      },
+      "ItemSpecCriteriaDto": {
+        "type": "object",
+        "properties": {
+          "weight": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "OUT",
+              "NO_DATA"
+            ]
+          },
+          "plating": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "OUT",
+              "NO_DATA"
+            ]
+          },
+          "metal": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "OUT",
+              "NO_DATA"
+            ]
+          }
+        },
+        "required": [
+          "weight",
+          "plating",
+          "metal"
+        ]
+      },
+      "ItemSpecEvaluationDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "WITHIN",
+              "OUT",
+              "NOT_CONFERRED"
+            ]
+          },
+          "criteria": {
+            "$ref": "#/components/schemas/ItemSpecCriteriaDto"
+          },
+          "weightDeviationPct": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "status",
+          "criteria",
+          "weightDeviationPct"
+        ]
+      },
+      "BatchItemSpecDto": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "string"
+          },
+          "modelName": {
+            "type": "string"
+          },
+          "pieceCount": {
+            "type": "number",
+            "description": "Peças do lote deste modelo (sem as nascidas de troca)"
+          },
+          "agreedWeightG": {
+            "type": "number",
+            "nullable": true
+          },
+          "agreedPlatingMilesimos": {
+            "type": "number",
+            "nullable": true
+          },
+          "agreedBaseMetal": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BaseMetal"
+              }
+            ]
+          },
+          "tolerancePct": {
+            "type": "number"
+          },
+          "measuredAvgWeightG": {
+            "type": "number",
+            "nullable": true
+          },
+          "declaredPlatingMilesimos": {
+            "type": "number",
+            "nullable": true
+          },
+          "declaredBaseMetal": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BaseMetal"
+              }
+            ]
+          },
+          "reportRef": {
+            "type": "string",
+            "nullable": true
+          },
+          "conferredAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "effectiveAvgWeightG": {
+            "type": "number",
+            "nullable": true,
+            "description": "Média das peças usando o peso próprio quando houver, senão o padrão do item"
+          },
+          "evaluation": {
+            "$ref": "#/components/schemas/ItemSpecEvaluationDto"
+          }
+        },
+        "required": [
+          "modelId",
+          "modelName",
+          "pieceCount",
+          "agreedWeightG",
+          "agreedPlatingMilesimos",
+          "agreedBaseMetal",
+          "tolerancePct",
+          "measuredAvgWeightG",
+          "declaredPlatingMilesimos",
+          "declaredBaseMetal",
+          "reportRef",
+          "conferredAt",
+          "effectiveAvgWeightG",
+          "evaluation"
+        ]
+      },
+      "UpsertBatchItemSpecDto": {
+        "type": "object",
+        "properties": {
+          "agreedWeightG": {
+            "type": "number",
+            "nullable": true
+          },
+          "agreedPlatingMilesimos": {
+            "type": "number",
+            "nullable": true
+          },
+          "agreedBaseMetal": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BaseMetal"
+              }
+            ]
+          },
+          "weightTolerancePct": {
+            "type": "number"
+          },
+          "measuredAvgWeightG": {
+            "type": "number",
+            "nullable": true,
+            "description": "Peso médio pesado (g por peça)"
+          },
+          "declaredPlatingMilesimos": {
+            "type": "number",
+            "nullable": true
+          },
+          "declaredBaseMetal": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BaseMetal"
+              }
+            ]
+          },
+          "reportRef": {
+            "type": "string",
+            "nullable": true,
+            "description": "Referência do laudo"
+          }
+        }
+      },
+      "SetProductMeasuredWeightDto": {
+        "type": "object",
+        "properties": {
+          "measuredWeightG": {
+            "type": "number",
+            "nullable": true,
+            "description": "Peso da peça (g); null remove o peso próprio"
+          }
+        },
+        "required": [
+          "measuredWeightG"
+        ]
+      },
+      "ProductMeasuredWeightDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "measuredWeightG": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "productId",
+          "measuredWeightG"
         ]
       }
     }

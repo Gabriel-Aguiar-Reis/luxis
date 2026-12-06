@@ -49,6 +49,12 @@ import {
 import { ProductResponseDto } from '@/modules/product/application/dtos/product-response.dto'
 import { ProductResponseMapper } from '@/modules/product/application/mappers/product-response.mapper'
 
+import { Role } from '@/modules/user/domain/enums/user-role.enum'
+
+/** Só a administração vê o peso próprio da peça (conferência de lote). */
+const isStaff = (user: UserPayload): boolean =>
+  user.role === Role.ADMIN || user.role === Role.ASSISTANT
+
 @ApiTags('Products')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard, PoliciesGuard)
@@ -91,7 +97,7 @@ export class ProductController {
     )
     const page = await this.getProductsPageUseCase.execute(query, user)
     return {
-      items: ProductResponseMapper.toDtoList(page.items),
+      items: ProductResponseMapper.toDtoList(page.items, isStaff(user)),
       total: page.total,
       page: query.page ?? 1,
       limit: query.limit ?? 50,
@@ -168,7 +174,7 @@ export class ProductController {
       'ProductController'
     )
     const products = await this.getAvailableProductsUseCase.execute()
-    return ProductResponseMapper.toDtoList(products)
+    return ProductResponseMapper.toDtoList(products, isStaff(user))
   }
 
   @ApiOperation({
@@ -196,7 +202,7 @@ export class ProductController {
       'ProductController'
     )
     const product = await this.getOneProductUseCase.execute(id, user)
-    return ProductResponseMapper.toDto(product)
+    return ProductResponseMapper.toDto(product, isStaff(user))
   }
 
   @ApiOperation({ summary: 'Update a product', operationId: 'updateProduct' })
@@ -222,7 +228,7 @@ export class ProductController {
       'ProductController'
     )
     const product = await this.updateProductUseCase.execute(id, dto)
-    return ProductResponseMapper.toDto(product)
+    return ProductResponseMapper.toDto(product, isStaff(user))
   }
 
   @ApiOperation({ summary: 'Delete a product', operationId: 'deleteProduct' })

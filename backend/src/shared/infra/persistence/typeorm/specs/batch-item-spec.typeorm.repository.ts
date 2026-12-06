@@ -1,0 +1,232 @@
+import {
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException
+} from '@nestjs/common'
+import { InjectDataSource } from '@nestjs/typeorm'
+import { randomUUID, UUID } from 'crypto'
+import { DataSource, EntityManager } from 'typeorm'
+import { BaseMetal } from '@/modules/specs/domain/enums/base-metal.enum'
+import {
+  BatchItemSpecInput,
+  BatchItemSpecRepository,
+  BatchItemSpecRow
+} from '@/modules/specs/domain/repositories/batch-item-spec.repository'
+import { UTC_NOW } from '@/shared/infra/persistence/typeorm/quality/utc-now'
+
+/**
+ * Peça nascida de troca com o fornecedor (referenciada por alguma ocorrência):
+ * não entra na contagem nem no peso médio. LOST e SOLD contam.
+ */
+const NOT_EXCHANGE_BORN = (alias: string): string =>
+  `NOT EXISTS (SELECT 1 FROM quality_occurrences qx WHERE qx.exchange_product_id = ${alias}.id)`
+
+const num = (v: unknown): number | null => (v === null ? null : Number(v))
+
+const toRow = (r: Record<string, unknown>): BatchItemSpecRow => ({
+  modelId: r.model_id as UUID,
+  modelName: r.model_name as string,
+  pieceCount: Number(r.piece_count),
+  agreedWeightG: num(r.agreed_weight_g),
+  agreedPlatingMilesimos: num(r.agreed_plating_milesimos),
+  agreedBaseMetal: r.agreed_base_metal as BaseMetal | null,
+  tolerancePct: Number(r.tolerance_pct),
+  measuredAvgWeightG: num(r.measured_avg_weight_g),
+  declaredPlatingMilesimos: num(r.declared_plating_milesimos),
+  declaredBaseMetal: r.declared_base_metal as BaseMetal | null,
+  reportRef: r.report_ref as string | null,
+  conferredAt: (r.conferred_at as Date | null) ?? null,
+  effectiveAvgWeightG: num(r.effective_avg_weight_g)
+})
+
+/**
+ * Uma consulta agregada por lote (sem N+1). Sem registro do item, mostra o
+ * combinado vigente só para leitura (a cópia nasce na primeira gravação).
+ */
+const ITEMS_SQL = `
+  SELECT m.id AS model_id, m.name AS model_name,
+         COUNT(p.id)::int AS piece_count,
+         round(AVG(COALESCE(p.measured_weight_g, i.measured_avg_weight_g)), 3) AS effective_avg_weight_g,
+         CASE WHEN i.id IS NULL THEN s.agreed_weight_g ELSE i.agreed_weight_g END AS agreed_weight_g,
+         CASE WHEN i.id IS NULL THEN s.agreed_plating_milesimos ELSE i.agreed_plating_milesimos END AS agreed_plating_milesimos,
+         CASE WHEN i.id IS NULL THEN s.agreed_base_metal ELSE i.agreed_base_metal END AS agreed_base_metal,
+         CASE WHEN i.id IS NULL THEN COALESCE(s.weight_tolerance_pct, 5) ELSE i.weight_tolerance_pct END AS tolerance_pct,
+         i.measured_avg_weight_g, i.declared_plating_milesimos, i.declared_base_metal,
+         i.report_ref, i.conferred_at
+    FROM products p
+    JOIN batches b ON b.id = p.batch_id
+    JOIN product_models m ON m.id = p.model_id
+    LEFT JOIN batch_item_specs i ON i.batch_id = p.batch_id AND i.model_id = p.model_id
+    LEFT JOIN model_supplier_specs s ON s.model_id = p.model_id AND s.supplier_id = b.supplier_id
+   WHERE p.batch_id = $1 AND ($2::uuid IS NULL OR p.model_id = $2)
+     AND ${NOT_EXCHANGE_BORN('p')}
+   GROUP BY m.id, m.name, i.id, s.id
+   ORDER BY m.name, m.id`
+
+@Injectable()
+export class BatchItemSpecTypeOrmRepository implements BatchItemSpecRepository {
+  constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
+
+  async listItems(batchId: UUID): Promise<BatchItemSpecRow[]> {
+    const batch: unknown[] = await this.dataSource.query(
+      `SELECT 1 FROM batches WHERE id = $1`,
+      [batchId]
+    )
+    if (batch.length === 0) throw new NotFoundException('Lote não encontrado.')
+    const rows: Record<string, unknown>[] = await this.dataSource.query(
+      ITEMS_SQL,
+      [batchId, null]
+    )
+    return rows.map(toRow)
+  }
+
+  async upsertItem(
+    batchId: UUID,
+    modelId: UUID,
+    input: BatchItemSpecInput
+  ): Promise<BatchItemSpecRow> {
+    return await this.dataSource.transaction(async (manager) => {
+      await this.lockBatchSupplier(manager, batchId)
+      const inBatch: unknown[] = await manager.query(
+        `SELECT 1 FROM products WHERE batch_id = $1 AND model_id = $2 LIMIT 1`,
+        [batchId, modelId]
+      )
+      if (inBatch.length === 0) {
+        const model: unknown[] = await manager.query(
+          `SELECT 1 FROM product_models WHERE id = $1`,
+          [modelId]
+        )
+        if (model.length === 0) {
+          throw new NotFoundException('Modelo não encontrado.')
+        }
+        throw new UnprocessableEntityException(
+          'Este modelo não tem peças neste lote.'
+        )
+      }
+      await this.writeItem(manager, batchId, modelId, input, true)
+      const rows: Record<string, unknown>[] = await manager.query(ITEMS_SQL, [
+        batchId,
+        modelId
+      ])
+      return toRow(rows[0])
+    })
+  }
+
+  async setProductMeasuredWeight(
+    productId: UUID,
+    measuredWeightG: number | null
+  ): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      const found: { model_id: UUID; batch_id: UUID }[] = await manager.query(
+        `SELECT model_id, batch_id FROM products WHERE id = $1 FOR UPDATE`,
+        [productId]
+      )
+      if (found.length === 0)
+        throw new NotFoundException('Peça não encontrada.')
+      const { model_id: modelId, batch_id: batchId } = found[0]
+      if (measuredWeightG !== null) {
+        // O primeiro ato de conferência congela o combinado vigente do item.
+        await this.lockBatchSupplier(manager, batchId)
+        await this.writeItem(manager, batchId, modelId, {}, false)
+      }
+      await manager.query(
+        `UPDATE products SET measured_weight_g = $2 WHERE id = $1`,
+        [productId, measuredWeightG]
+      )
+    })
+  }
+
+  /** Trava lote e fornecedor (FOR SHARE: apagar um deles em paralelo espera). 404/422 em pt. */
+  private async lockBatchSupplier(
+    manager: EntityManager,
+    batchId: UUID
+  ): Promise<void> {
+    const batch: { supplier_id: UUID | null }[] = await manager.query(
+      `SELECT supplier_id FROM batches WHERE id = $1 FOR SHARE`,
+      [batchId]
+    )
+    if (batch.length === 0) throw new NotFoundException('Lote não encontrado.')
+    const supplier: unknown[] = batch[0].supplier_id
+      ? await manager.query(`SELECT 1 FROM suppliers WHERE id = $1 FOR SHARE`, [
+          batch[0].supplier_id
+        ])
+      : []
+    if (supplier.length === 0) {
+      throw new UnprocessableEntityException(
+        'O fornecedor deste lote não existe; não há combinado para conferir.'
+      )
+    }
+  }
+
+  /**
+   * `INSERT ... ON CONFLICT (batch_id, model_id)`. Na criação, cada campo vem do
+   * que foi informado ou, se omitido, do combinado vigente (copiado uma vez).
+   * No conflito, só os campos informados mudam; a cópia nunca é relida do cadastro.
+   */
+  private async writeItem(
+    manager: EntityManager,
+    batchId: UUID,
+    modelId: UUID,
+    input: BatchItemSpecInput,
+    updateOnConflict: boolean
+  ): Promise<void> {
+    const has = (v: unknown): boolean => v !== undefined
+    const tolerance =
+      input.weightTolerancePct === null ? undefined : input.weightTolerancePct
+    const conflict = updateOnConflict
+      ? `DO UPDATE SET
+           agreed_weight_g = CASE WHEN $5::boolean THEN EXCLUDED.agreed_weight_g ELSE batch_item_specs.agreed_weight_g END,
+           agreed_plating_milesimos = CASE WHEN $7::boolean THEN EXCLUDED.agreed_plating_milesimos ELSE batch_item_specs.agreed_plating_milesimos END,
+           agreed_base_metal = CASE WHEN $9::boolean THEN EXCLUDED.agreed_base_metal ELSE batch_item_specs.agreed_base_metal END,
+           weight_tolerance_pct = CASE WHEN $11::boolean THEN EXCLUDED.weight_tolerance_pct ELSE batch_item_specs.weight_tolerance_pct END,
+           measured_avg_weight_g = CASE WHEN $13::boolean THEN EXCLUDED.measured_avg_weight_g ELSE batch_item_specs.measured_avg_weight_g END,
+           declared_plating_milesimos = CASE WHEN $15::boolean THEN EXCLUDED.declared_plating_milesimos ELSE batch_item_specs.declared_plating_milesimos END,
+           declared_base_metal = CASE WHEN $17::boolean THEN EXCLUDED.declared_base_metal ELSE batch_item_specs.declared_base_metal END,
+           report_ref = CASE WHEN $19::boolean THEN EXCLUDED.report_ref ELSE batch_item_specs.report_ref END,
+           updated_at = ${UTC_NOW}`
+      : 'DO NOTHING'
+    await manager.query(
+      `INSERT INTO batch_item_specs
+         (id, batch_id, model_id, supplier_id, agreed_weight_g, agreed_plating_milesimos,
+          agreed_base_metal, weight_tolerance_pct, measured_avg_weight_g,
+          declared_plating_milesimos, declared_base_metal, report_ref,
+          conferred_at, updated_at)
+       SELECT $1::uuid, b.id, $3::uuid, b.supplier_id,
+              CASE WHEN $5::boolean THEN $4::numeric ELSE s.agreed_weight_g END,
+              CASE WHEN $7::boolean THEN $6::numeric ELSE s.agreed_plating_milesimos END,
+              CASE WHEN $9::boolean THEN $8::base_metal_enum ELSE s.agreed_base_metal END,
+              CASE WHEN $11::boolean THEN $10::numeric ELSE COALESCE(s.weight_tolerance_pct, 5) END,
+              CASE WHEN $13::boolean THEN $12::numeric ELSE NULL END,
+              CASE WHEN $15::boolean THEN $14::numeric ELSE NULL END,
+              CASE WHEN $17::boolean THEN $16::base_metal_enum ELSE NULL END,
+              CASE WHEN $19::boolean THEN $18::text ELSE NULL END,
+              ${UTC_NOW}, ${UTC_NOW}
+         FROM batches b
+         LEFT JOIN model_supplier_specs s
+                ON s.model_id = $3::uuid AND s.supplier_id = b.supplier_id
+        WHERE b.id = $2::uuid
+       ON CONFLICT (batch_id, model_id) ${conflict}`,
+      [
+        randomUUID(),
+        batchId,
+        modelId,
+        input.agreedWeightG ?? null,
+        has(input.agreedWeightG),
+        input.agreedPlatingMilesimos ?? null,
+        has(input.agreedPlatingMilesimos),
+        input.agreedBaseMetal ?? null,
+        has(input.agreedBaseMetal),
+        tolerance ?? null,
+        has(tolerance),
+        input.measuredAvgWeightG ?? null,
+        has(input.measuredAvgWeightG),
+        input.declaredPlatingMilesimos ?? null,
+        has(input.declaredPlatingMilesimos),
+        input.declaredBaseMetal ?? null,
+        has(input.declaredBaseMetal),
+        input.reportRef ?? null,
+        has(input.reportRef)
+      ]
+    )
+  }
+}

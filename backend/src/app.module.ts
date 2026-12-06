@@ -52,6 +52,7 @@ import { LOG_REDACT } from '@/shared/infra/logging/redact.config'
 import { CatalogModule } from '@/modules/catalog/catalog.module'
 import { LeadModule } from '@/modules/lead/lead.module'
 import { QualityModule } from '@/modules/quality/quality.module'
+import { SpecsModule } from '@/modules/specs/specs.module'
 import { QualityCaslRule } from '@/shared/infra/auth/casl/rules/quality.rules'
 import { LeadCaslRule } from '@/shared/infra/auth/casl/rules/lead.rules'
 import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.filter'
@@ -121,7 +122,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     CatalogModule,
     CustomerAuthModule,
     forwardRef(() => LeadModule),
-    forwardRef(() => QualityModule)
+    forwardRef(() => QualityModule),
+    forwardRef(() => SpecsModule)
   ],
   controllers: [AppController],
   providers: [

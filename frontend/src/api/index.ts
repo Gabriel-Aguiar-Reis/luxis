@@ -23,5 +23,6 @@ export * from './returns/returns';
 export * from './sales/sales';
 export * from './shipments/shipments';
 export * from './site-settings/site-settings';
+export * from './specs/specs';
 export * from './suppliers/suppliers';
 export * from './users/users';

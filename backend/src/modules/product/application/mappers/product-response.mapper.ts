@@ -2,7 +2,11 @@ import { ProductResponseDto } from '@/modules/product/application/dtos/product-r
 import { Product } from '@/modules/product/domain/entities/product.entity'
 
 export class ProductResponseMapper {
-  static toDto(product: Product): ProductResponseDto {
+  /** `includeAdminFields` expõe o peso próprio da peça (nunca para revendedora). */
+  static toDto(
+    product: Product,
+    includeAdminFields = false
+  ): ProductResponseDto {
     return {
       id: product.id,
       serialNumber: product.serialNumber.getValue(),
@@ -10,11 +14,19 @@ export class ProductResponseMapper {
       batchId: product.batchId,
       unitCost: product.unitCost.getValue(),
       salePrice: product.salePrice.getValue(),
-      status: product.status
+      status: product.status,
+      ...(includeAdminFields
+        ? { measuredWeightG: product.measuredWeightG ?? null }
+        : {})
     }
   }
 
-  static toDtoList(products: Product[]): ProductResponseDto[] {
-    return products.map((product) => ProductResponseMapper.toDto(product))
+  static toDtoList(
+    products: Product[],
+    includeAdminFields = false
+  ): ProductResponseDto[] {
+    return products.map((product) =>
+      ProductResponseMapper.toDto(product, includeAdminFields)
+    )
   }
 }

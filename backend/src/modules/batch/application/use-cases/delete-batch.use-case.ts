@@ -41,6 +41,20 @@ export class DeleteBatchUseCase {
         )
       }
 
+      // Trava o lote: uma conferência gravada em paralelo (FOR SHARE) espera ou é vista aqui.
+      await manager.query(`SELECT 1 FROM batches WHERE id = $1 FOR UPDATE`, [
+        batchId
+      ])
+      const conferred: unknown[] = await manager.query(
+        `SELECT 1 FROM batch_item_specs WHERE batch_id = $1 LIMIT 1`,
+        [batchId]
+      )
+      if (conferred.length > 0) {
+        throw new ConflictException(
+          'Não é possível excluir o lote: há conferência de especificações registrada.'
+        )
+      }
+
       const productIds = new Set(products.map((product) => product.id))
       if (productIds.size > 0) {
         const history: unknown[] = await manager.query(

@@ -1,0 +1,265 @@
+import { randomUUID } from 'crypto'
+import { DataSource } from 'typeorm'
+import {
+  ConflictException,
+  NotFoundException,
+  UnprocessableEntityException
+} from '@nestjs/common'
+import { createMigratedTempDb, pgEnabled } from '../helpers/migrated-temp-db'
+import { DeleteSupplierUseCase } from '@/modules/supplier/application/use-cases/delete-supplier.use-case'
+import { DeleteBatchUseCase } from '@/modules/batch/application/use-cases/delete-batch.use-case'
+import { SupplierTypeOrmRepository } from '@/shared/infra/persistence/typeorm/supplier/supplier.typeorm.repository'
+import { BatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/batch/batch.typeorm.entity'
+import { ShipmentTypeOrmEntity } from '@/shared/infra/persistence/typeorm/shipment/shipment.typeorm.entity'
+import { SupplierTypeOrmEntity } from '@/shared/infra/persistence/typeorm/supplier/supplier.typeorm.entity'
+import {
+  addBatch,
+  addModel,
+  addProduct,
+  addSupplier,
+  buildSpecsUseCases,
+  specsEntities
+} from './specs-fixture'
+
+const d = pgEnabled ? describe : describe.skip
+
+d('Conferência do item do lote (Postgres real)', () => {
+  let ds: DataSource
+  let drop: () => Promise<void>
+  let uc: ReturnType<typeof buildSpecsUseCases>
+
+  beforeAll(async () => {
+    ;({ ds, drop } = await createMigratedTempDb([
+      ...specsEntities,
+      SupplierTypeOrmEntity,
+      BatchTypeOrmEntity,
+      ShipmentTypeOrmEntity
+    ]))
+    uc = buildSpecsUseCases(ds)
+  })
+  afterAll(async () => drop?.())
+
+  const setup = async (agreed: object | null = { agreedWeightG: 2 }) => {
+    const supplier = await addSupplier(ds)
+    const batch = await addBatch(ds, supplier)
+    const model = await addModel(ds)
+    await addProduct(ds, batch, model)
+    await addProduct(ds, batch, model)
+    if (agreed) await uc.upsertSpec.execute(model, supplier, agreed)
+    return { supplier, batch, model }
+  }
+  const itemOf = async (batch: string, model: string) =>
+    (await uc.getItems.execute(batch as never)).find(
+      (i) => i.modelId === model
+    )!
+  const rows = async (batch: string) =>
+    (
+      await ds.query(`SELECT * FROM batch_item_specs WHERE batch_id=$1`, [
+        batch
+      ])
+    ).length
+
+  it('item sem registro algum devolve NOT_CONFERRED, com a contagem e o combinado vigente', async () => {
+    const { batch, model } = await setup()
+    const item = await itemOf(batch, model)
+    expect(item.pieceCount).toBe(2)
+    expect(item.evaluation.status).toBe('NOT_CONFERRED')
+    expect(item.conferredAt).toBeNull()
+    expect(item.agreedWeightG).toBe(2)
+    expect(await rows(batch)).toBe(0)
+  })
+
+  it('PUT cria a cópia do combinado vigente; segunda chamada atualiza a mesma linha', async () => {
+    const { batch, model } = await setup({
+      agreedWeightG: 2,
+      agreedBaseMetal: 'BRASS',
+      weightTolerancePct: 3
+    })
+    const first = await uc.upsertItem.execute(batch as never, model, {
+      measuredAvgWeightG: 2.1
+    })
+    expect(first).toMatchObject({
+      agreedWeightG: 2,
+      agreedBaseMetal: 'BRASS',
+      tolerancePct: 3,
+      measuredAvgWeightG: 2.1,
+      effectiveAvgWeightG: 2.1
+    })
+    expect(first.conferredAt).toBeInstanceOf(Date)
+    expect(first.evaluation.status).toBe('WITHIN')
+    const second = await uc.upsertItem.execute(batch as never, model, {
+      declaredBaseMetal: 'ZAMAC' as never,
+      reportRef: 'Laudo 12'
+    })
+    expect(await rows(batch)).toBe(1)
+    expect(second.measuredAvgWeightG).toBe(2.1) // omitido mantém
+    expect(second.reportRef).toBe('Laudo 12')
+    expect(second.evaluation.status).toBe('OUT')
+    expect(second.evaluation.criteria.metal).toBe('OUT')
+  })
+
+  it('mudar ou apagar o combinado cadastrado depois não altera a cópia nem a evaluation do lote', async () => {
+    const { batch, model, supplier } = await setup({
+      agreedWeightG: 2,
+      agreedPlatingMilesimos: 3
+    })
+    const before = await uc.upsertItem.execute(batch as never, model, {
+      measuredAvgWeightG: 1.95,
+      declaredPlatingMilesimos: 3
+    })
+    expect(before.evaluation.status).toBe('WITHIN')
+    await uc.upsertSpec.execute(model, supplier, {
+      agreedWeightG: 5,
+      agreedPlatingMilesimos: 9,
+      weightTolerancePct: 0
+    })
+    expect(await itemOf(batch, model)).toEqual(before)
+    // nova gravação do item (outro campo) também não reescreve a cópia
+    const after = await uc.upsertItem.execute(batch as never, model, {
+      reportRef: 'x'
+    })
+    expect(after).toMatchObject({
+      agreedWeightG: 2,
+      agreedPlatingMilesimos: 3,
+      tolerancePct: 5
+    })
+    expect(after.evaluation.status).toBe('WITHIN')
+    await uc.deleteSpec.execute(model, supplier)
+    expect((await itemOf(batch, model)).agreedWeightG).toBe(2)
+  })
+
+  it('peso por peça muda o peso efetivo; troca fica fora, LOST e SOLD contam; null volta ao padrão', async () => {
+    const supplier = await addSupplier(ds)
+    const batch = await addBatch(ds, supplier)
+    const model = await addModel(ds)
+    await uc.upsertSpec.execute(model, supplier, { agreedWeightG: 2 })
+    const p1 = await addProduct(ds, batch, model, 'IN_STOCK')
+    const p2 = await addProduct(ds, batch, model, 'LOST')
+    await addProduct(ds, batch, model, 'SOLD')
+    const born = await addProduct(ds, batch, model, 'IN_STOCK', 100)
+    const orig = await addProduct(ds, batch, model, 'LOST')
+    await ds.query(
+      `INSERT INTO quality_occurrences (id, product_id, reason, origin, status, exchange_product_id, opened_by)
+       VALUES ($1, $2, 'DAMAGE', 'ARRIVAL', 'CLOSED', $3, $4)`,
+      [randomUUID(), orig, born, randomUUID()]
+    )
+    // 4 contáveis (p1, p2, SOLD, orig); troca (born) fora
+    await uc.upsertItem.execute(batch as never, model, {
+      measuredAvgWeightG: 2
+    })
+    expect((await itemOf(batch, model)).pieceCount).toBe(4)
+    await uc.setWeight.execute(p1, 3)
+    await uc.setWeight.execute(p2, 1)
+    // (3 + 1 + 2 + 2) / 4 = 2
+    expect((await itemOf(batch, model)).effectiveAvgWeightG).toBe(2)
+    await uc.setWeight.execute(p1, 4)
+    expect((await itemOf(batch, model)).effectiveAvgWeightG).toBe(2.25)
+    // peça de troca com peso próprio não entra
+    await uc.setWeight.execute(born, 50)
+    expect((await itemOf(batch, model)).effectiveAvgWeightG).toBe(2.25)
+    await uc.setWeight.execute(p1, null)
+    await uc.setWeight.execute(p2, null)
+    expect((await itemOf(batch, model)).effectiveAvgWeightG).toBe(2)
+    expect(
+      (
+        await ds.query(`SELECT measured_weight_g FROM products WHERE id=$1`, [
+          p1
+        ])
+      )[0].measured_weight_g
+    ).toBeNull()
+  })
+
+  it('peso por peça sem item registrado grava a cópia do combinado vigente (congela)', async () => {
+    const { batch, model, supplier } = await setup({ agreedWeightG: 2 })
+    const [{ id }] = await ds.query(
+      `SELECT id FROM products WHERE batch_id=$1 LIMIT 1`,
+      [batch]
+    )
+    await uc.setWeight.execute(id, 1)
+    await uc.upsertSpec.execute(model, supplier, { agreedWeightG: 9 })
+    const item = await itemOf(batch, model)
+    expect(item.agreedWeightG).toBe(2)
+    expect(item.evaluation.status).toBe('OUT')
+  })
+
+  it('peso por peça: validação (negativo 422) e peça inexistente 404', async () => {
+    const { batch, model } = await setup()
+    const [{ id }] = await ds.query(
+      `SELECT id FROM products WHERE batch_id=$1 LIMIT 1`,
+      [batch]
+    )
+    await expect(uc.setWeight.execute(id, -1)).rejects.toBeInstanceOf(
+      UnprocessableEntityException
+    )
+    await expect(
+      uc.setWeight.execute(randomUUID() as never, 1)
+    ).rejects.toBeInstanceOf(NotFoundException)
+    expect(model).toBeDefined()
+  })
+
+  it('validação do item e modelo fora do lote', async () => {
+    const { batch, model } = await setup()
+    await expect(
+      uc.upsertItem.execute(batch as never, model, { measuredAvgWeightG: -1 })
+    ).rejects.toBeInstanceOf(UnprocessableEntityException)
+    await expect(
+      uc.upsertItem.execute(batch as never, model, {
+        declaredBaseMetal: 'GOLD' as never
+      })
+    ).rejects.toBeInstanceOf(UnprocessableEntityException)
+    const other = await addModel(ds, 'Outro')
+    await expect(
+      uc.upsertItem.execute(batch as never, other, {})
+    ).rejects.toBeInstanceOf(UnprocessableEntityException)
+    await expect(
+      uc.upsertItem.execute(randomUUID() as never, model, {})
+    ).rejects.toBeInstanceOf(NotFoundException)
+  })
+
+  it('lote com fornecedor inexistente: 422', async () => {
+    const batch = await addBatch(ds, randomUUID())
+    const model = await addModel(ds)
+    await addProduct(ds, batch, model)
+    await expect(
+      uc.upsertItem.execute(batch as never, model, { measuredAvgWeightG: 1 })
+    ).rejects.toBeInstanceOf(UnprocessableEntityException)
+    expect(await rows(batch)).toBe(0)
+  })
+
+  it('apagar fornecedor com combinado ou com conferência: 409 em pt', async () => {
+    const del = new DeleteSupplierUseCase(
+      new SupplierTypeOrmRepository(ds.getRepository(SupplierTypeOrmEntity)),
+      ds
+    )
+    const a = await setup({ agreedWeightG: 2 })
+    await expect(del.execute(a.supplier)).rejects.toThrow(
+      /combinado|conferência/
+    )
+    await expect(del.execute(a.supplier)).rejects.toBeInstanceOf(
+      ConflictException
+    )
+    // só conferência (combinado removido): ainda 409
+    await uc.upsertItem.execute(a.batch as never, a.model, {
+      measuredAvgWeightG: 2
+    })
+    await uc.deleteSpec.execute(a.model, a.supplier)
+    await expect(del.execute(a.supplier)).rejects.toBeInstanceOf(
+      ConflictException
+    )
+  })
+
+  it('apagar lote conferido: 409; sem conferência apaga', async () => {
+    const del = new DeleteBatchUseCase(ds)
+    const a = await setup()
+    await uc.upsertItem.execute(a.batch as never, a.model, {
+      measuredAvgWeightG: 2
+    })
+    await expect(del.execute(a.batch as never)).rejects.toBeInstanceOf(
+      ConflictException
+    )
+    await expect(del.execute(a.batch as never)).rejects.toThrow(/conferência/)
+    const b = await setup()
+    await del.execute(b.batch as never)
+    expect(await rows(b.batch)).toBe(0)
+  })
+})

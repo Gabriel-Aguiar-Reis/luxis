@@ -2742,6 +2742,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/specs/models/{modelId}/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the agreed specs of a model, one per supplier */
+        get: operations["listModelSupplierSpecs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/specs/models/{modelId}/suppliers/{supplierId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Create or update the agreed spec of a model with a supplier */
+        put: operations["upsertModelSupplierSpec"];
+        post?: never;
+        /** Remove the agreed spec of a model with a supplier */
+        delete: operations["deleteModelSupplierSpec"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/specs/batches/{batchId}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the conference of each item (model) of a batch */
+        get: operations["getBatchItemSpecs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/specs/batches/{batchId}/items/{modelId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Register the conference of a batch item (copies the current agreed spec on first save) */
+        put: operations["upsertBatchItemSpec"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/specs/products/{productId}/measured-weight": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set (or remove with null) the measured weight of one piece */
+        put: operations["setProductMeasuredWeight"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/": {
         parameters: {
             query?: never;
@@ -2812,6 +2898,7 @@ export interface components {
             unitCost: components["schemas"]["Currency"];
             salePrice: components["schemas"]["Currency"];
             status: components["schemas"]["ProductStatus"];
+            measuredWeightG: string | null;
             /**
              * @description The name of the product model
              * @example iPhone 13
@@ -3196,6 +3283,11 @@ export interface components {
              * @enum {string}
              */
             status: "IN_STOCK" | "ASSIGNED" | "SOLD" | "QUARANTINE" | "AT_SUPPLIER" | "LOST";
+            /**
+             * @description Peso próprio da peça em gramas (só para administração; ausente para revendedora)
+             * @example 2.350
+             */
+            measuredWeightG?: string | null;
         };
         ProductPageTotalsDto: {
             /** @example 1024.00 */
@@ -4966,6 +5058,7 @@ export interface components {
             unitCost: components["schemas"]["Currency"];
             salePrice: components["schemas"]["Currency"];
             status: components["schemas"]["ProductStatus"];
+            measuredWeightG: string | null;
         };
         GetInventoryByIdReturnDto: {
             /**
@@ -6063,6 +6156,80 @@ export interface components {
             averageDaysToResolve: number | null;
             /** @description Custo total com o fornecedor (tabela fechada) */
             totalCost: number;
+        };
+        /** @enum {string} */
+        BaseMetal: "BRASS" | "ZAMAC" | "COPPER" | "STEEL" | "OTHER";
+        ModelSupplierSpecDto: {
+            id: string;
+            modelId: string;
+            supplierId: string;
+            supplierName: string;
+            agreedWeightG: number | null;
+            agreedPlatingMilesimos: number | null;
+            agreedBaseMetal: components["schemas"]["BaseMetal"] | null;
+            weightTolerancePct: number;
+        };
+        UpsertModelSupplierSpecDto: {
+            /** @description Peso por peça (g), 3 casas */
+            agreedWeightG?: number | null;
+            /** @description Milésimos de banho, 1 casa */
+            agreedPlatingMilesimos?: number | null;
+            agreedBaseMetal?: components["schemas"]["BaseMetal"] | null;
+            /** @description Tolerância de peso em % (0 a 100); padrão 5 */
+            weightTolerancePct?: number;
+        };
+        ItemSpecCriteriaDto: {
+            /** @enum {string} */
+            weight: "OK" | "OUT" | "NO_DATA";
+            /** @enum {string} */
+            plating: "OK" | "OUT" | "NO_DATA";
+            /** @enum {string} */
+            metal: "OK" | "OUT" | "NO_DATA";
+        };
+        ItemSpecEvaluationDto: {
+            /** @enum {string} */
+            status: "WITHIN" | "OUT" | "NOT_CONFERRED";
+            criteria: components["schemas"]["ItemSpecCriteriaDto"];
+            weightDeviationPct: number | null;
+        };
+        BatchItemSpecDto: {
+            modelId: string;
+            modelName: string;
+            /** @description Peças do lote deste modelo (sem as nascidas de troca) */
+            pieceCount: number;
+            agreedWeightG: number | null;
+            agreedPlatingMilesimos: number | null;
+            agreedBaseMetal: components["schemas"]["BaseMetal"] | null;
+            tolerancePct: number;
+            measuredAvgWeightG: number | null;
+            declaredPlatingMilesimos: number | null;
+            declaredBaseMetal: components["schemas"]["BaseMetal"] | null;
+            reportRef: string | null;
+            /** Format: date-time */
+            conferredAt: string | null;
+            /** @description Média das peças usando o peso próprio quando houver, senão o padrão do item */
+            effectiveAvgWeightG: number | null;
+            evaluation: components["schemas"]["ItemSpecEvaluationDto"];
+        };
+        UpsertBatchItemSpecDto: {
+            agreedWeightG?: number | null;
+            agreedPlatingMilesimos?: number | null;
+            agreedBaseMetal?: components["schemas"]["BaseMetal"] | null;
+            weightTolerancePct?: number;
+            /** @description Peso médio pesado (g por peça) */
+            measuredAvgWeightG?: number | null;
+            declaredPlatingMilesimos?: number | null;
+            declaredBaseMetal?: components["schemas"]["BaseMetal"] | null;
+            /** @description Referência do laudo */
+            reportRef?: string | null;
+        };
+        SetProductMeasuredWeightDto: {
+            /** @description Peso da peça (g); null remove o peso próprio */
+            measuredWeightG: number | null;
+        };
+        ProductMeasuredWeightDto: {
+            productId: string;
+            measuredWeightG: number | null;
         };
     };
     responses: never;
@@ -13331,6 +13498,202 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SupplierQualityDto"][];
                 };
+            };
+        };
+    };
+    listModelSupplierSpecs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                modelId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelSupplierSpecDto"][];
+                };
+            };
+        };
+    };
+    upsertModelSupplierSpec: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                modelId: string;
+                supplierId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertModelSupplierSpecDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelSupplierSpecDto"];
+                };
+            };
+            /** @description Model or supplier not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid values */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteModelSupplierSpec: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                modelId: string;
+                supplierId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Spec removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Spec not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getBatchItemSpecs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batchId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchItemSpecDto"][];
+                };
+            };
+            /** @description Batch not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    upsertBatchItemSpec: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batchId: string;
+                modelId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertBatchItemSpecDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BatchItemSpecDto"];
+                };
+            };
+            /** @description Batch or model not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid values or batch without supplier */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    setProductMeasuredWeight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetProductMeasuredWeightDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductMeasuredWeightDto"];
+                };
+            };
+            /** @description Product not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid weight */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
