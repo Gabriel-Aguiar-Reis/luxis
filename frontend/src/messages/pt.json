@@ -1562,7 +1562,7 @@
           "steps": [
             "Abra a remessa enviada (Qualidade, aba Remessas) e confira peça a peça: em cada uma, toque em Conferir e escolha o que o fornecedor fez.",
             "Rebanhada: a peça volta ao estoque; custo informado, padrão 0.",
-            "Trocada: entra uma peça nova do mesmo modelo e lote, e a original sai sem contar como perda; custo 0.",
+            "Trocada: entra uma peça nova do mesmo modelo e lote, e a original sai sem custo de perda; custo 0.",
             "Reembolsada: o fornecedor devolveu dinheiro (no máximo o custo da peça); custo da peça menos o valor devolvido. Reembolso total custa 0.",
             "Sem resolução: o fornecedor ficou com a peça; custo da peça (perda integral).",
             "Ao tocar em Encerrar remessa, o que não voltou fica pendente: as peças seguem no fornecedor e podem ir em uma nova remessa, sem zerar a contagem. Pendente há mais de 30 dias aparece como Atrasada.",
@@ -1646,7 +1646,7 @@
           "steps": [
             "Abra a remessa enviada (Qualidade, aba Remessas) e confira peça a peça: em cada uma, toque em Conferir e escolha o que o fornecedor fez.",
             "Rebanhada: a peça volta ao estoque; custo informado, padrão 0.",
-            "Trocada: entra uma peça nova do mesmo modelo e lote, e a original sai sem contar como perda; custo 0.",
+            "Trocada: entra uma peça nova do mesmo modelo e lote, e a original sai sem custo de perda; custo 0.",
             "Reembolsada: o fornecedor devolveu dinheiro (no máximo o custo da peça); custo da peça menos o valor devolvido. Reembolso total custa 0.",
             "Sem resolução: o fornecedor ficou com a peça; custo da peça (perda integral).",
             "Ao tocar em Encerrar remessa, o que não voltou fica pendente: as peças seguem no fornecedor e podem ir em uma nova remessa, sem zerar a contagem. Pendente há mais de 30 dias aparece como Atrasada.",
@@ -1904,7 +1904,7 @@
             },
             {
               "name": "Trocada",
-              "meaning": "O fornecedor mandou outra peça no lugar. Custo 0: a original fica Perdida sem contar como perda."
+              "meaning": "O fornecedor mandou outra peça no lugar. Custo 0: a original fica Perdida, sem custo de perda."
             },
             {
               "name": "Reembolsada",

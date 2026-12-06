@@ -1562,7 +1562,7 @@
           "steps": [
             "Open the sent dispatch (Quality, Dispatches tab) and check piece by piece: for each one, tap Check and choose what the supplier did.",
             "Rebathed: the piece returns to stock; the cost is the informed cost, default 0.",
-            "Exchanged: a new piece of the same model and batch comes in, and the original leaves without counting as a loss; cost 0.",
+            "Exchanged: a new piece of the same model and batch comes in, and the original leaves with no loss cost; cost 0.",
             "Refunded: the supplier gave money back (at most the piece cost); the cost is the piece cost minus the amount returned. A full refund costs 0.",
             "Unresolved: the supplier kept the piece; the cost is the whole piece cost (full loss).",
             "When you tap Close dispatch, whatever did not come back stays pending: the pieces stay at the supplier and can go in a new dispatch without resetting the count. Pending for more than 30 days shows as Overdue.",
@@ -1646,7 +1646,7 @@
           "steps": [
             "Open the sent dispatch (Quality, Dispatches tab) and check piece by piece: for each one, tap Check and choose what the supplier did.",
             "Rebathed: the piece returns to stock; the cost is the informed cost, default 0.",
-            "Exchanged: a new piece of the same model and batch comes in, and the original leaves without counting as a loss; cost 0.",
+            "Exchanged: a new piece of the same model and batch comes in, and the original leaves with no loss cost; cost 0.",
             "Refunded: the supplier gave money back (at most the piece cost); the cost is the piece cost minus the amount returned. A full refund costs 0.",
             "Unresolved: the supplier kept the piece; the cost is the whole piece cost (full loss).",
             "When you tap Close dispatch, whatever did not come back stays pending: the pieces stay at the supplier and can go in a new dispatch without resetting the count. Pending for more than 30 days shows as Overdue.",
@@ -1904,7 +1904,7 @@
             },
             {
               "name": "Exchanged",
-              "meaning": "The supplier sent another piece instead. Cost 0: the original becomes Lost without counting as a loss."
+              "meaning": "The supplier sent another piece instead. Cost 0: the original becomes Lost, with no loss cost."
             },
             {
               "name": "Refunded",

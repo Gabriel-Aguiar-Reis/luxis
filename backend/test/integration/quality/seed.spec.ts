@@ -1,12 +1,15 @@
 import { randomUUID, UUID } from 'crypto'
 import { DataSource } from 'typeorm'
 import { createMigratedTempDb, pgEnabled } from '../helpers/migrated-temp-db'
-import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
-import { CATALOG_AVAILABLE_STATUSES } from '@/modules/catalog/infrastructure/catalog.typeorm-query.repository'
 import { SUPPLIER_OVERDUE_DAYS } from '@/modules/quality/domain/services/supplier-overdue'
 import { seedQuality } from '@/shared/infra/database/seeds/quality.seed'
 import { buildQualityUseCases } from '@/shared/infra/database/seeds/quality.seed'
 import { BatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/batch/batch.typeorm.entity'
+import { CatalogTypeOrmQueryRepository } from '@/modules/catalog/infrastructure/catalog.typeorm-query.repository'
+import { CategoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/category/category.typeorm.entity'
+import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
+import { ProductModelImageTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-image.typeorm.entity'
+import { ProductModelMergeTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-merge.typeorm.entity'
 import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product/product.typeorm.entity'
 import { QualityOccurrenceTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/quality-occurrence.typeorm.entity'
 import { SupplierDispatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/supplier-dispatch.typeorm.entity'
@@ -37,6 +40,10 @@ d('seed de qualidade (Postgres real)', () => {
   beforeAll(async () => {
     ;({ ds, drop } = await createMigratedTempDb([
       ProductTypeOrmEntity,
+      ProductModelTypeOrmEntity,
+      ProductModelImageTypeOrmEntity,
+      ProductModelMergeTypeOrmEntity,
+      CategoryTypeOrmEntity,
       ReturnTypeOrmEntity,
       SupplierTypeOrmEntity,
       BatchTypeOrmEntity,
@@ -45,13 +52,21 @@ d('seed de qualidade (Postgres real)', () => {
       SupplierDispatchItemTypeOrmEntity
     ]))
     const categoryId = randomUUID()
+    await ds.query(
+      `INSERT INTO categories (id, name, status) VALUES ($1, 'Anéis', 'ACTIVE')`,
+      [categoryId]
+    )
     for (let m = 0; m < 8; m++) {
       const id = randomUUID()
       modelIds.push(id)
       await ds.query(
-        `INSERT INTO product_models (id, name, identity_key, category_id, suggested_price, photo_url, slug)
-         VALUES ($1, $2, $3, $4, 30, 'x', $5)`,
+        `INSERT INTO product_models (id, name, identity_key, category_id, suggested_price, photo_url, slug, published_at, status)
+         VALUES ($1, $2, $3, $4, 30, 'x', $5, now() - interval '1 day', 'ACTIVE')`,
         [id, `Modelo ${m}`, `modelo ${m}`, categoryId, `modelo-${m}`]
+      )
+      await ds.query(
+        `INSERT INTO product_model_images (id, product_model_id, url, position) VALUES ($1, $2, 'http://x/y.jpg', 0)`,
+        [randomUUID(), id]
       )
     }
     let serial = 0
@@ -201,16 +216,7 @@ d('seed de qualidade (Postgres real)', () => {
     )
     for (const s of ['QUARANTINE', 'AT_SUPPLIER', 'LOST']) {
       expect(after[s]).toBeGreaterThan(0)
-      expect(CATALOG_AVAILABLE_STATUSES).not.toContain(s as ProductStatus)
     }
-    // o disponível do catálogo é exatamente IN_STOCK + ASSIGNED
-    const available = await count(
-      `SELECT count(*) n FROM products WHERE status = ANY($1)`.replace(
-        '$1',
-        `ARRAY[${CATALOG_AVAILABLE_STATUSES.map((s) => `'${s}'`).join(',')}]::products_status_enum[]`
-      )
-    )
-    expect(available).toBe((after.IN_STOCK ?? 0) + (after.ASSIGNED ?? 0))
     // nenhuma peça nasceu de troca fora de IN_STOCK, e nasceu uma (a troca)
     expect(
       await count(
@@ -222,6 +228,45 @@ d('seed de qualidade (Postgres real)', () => {
     expect(
       after.IN_STOCK + after.QUARANTINE + after.AT_SUPPLIER + after.LOST
     ).toBe((before.IN_STOCK ?? 0) + 1)
+  })
+
+  it('catálogo público (consulta real): peça QUARANTINE/AT_SUPPLIER/LOST não conta nem lista', async () => {
+    const repo = new CatalogTypeOrmQueryRepository(ds)
+    // Controle: os modelos do seed seguem listados (têm IN_STOCK).
+    const list = await repo.list({ page: 1, limit: 50 } as never)
+    const slugs = list.items.map((i) => i.slug)
+    for (let m = 0; m < modelIds.length; m++) {
+      expect(slugs).toContain(`modelo-${m}`)
+    }
+    // Um modelo só com peças em estado novo (um por estado) nunca aparece.
+    const category = (await rows(`SELECT id FROM categories LIMIT 1`))[0].id
+    const batch = (await rows(`SELECT id FROM batches LIMIT 1`))[0].id
+    let n = 900
+    for (const status of ['QUARANTINE', 'AT_SUPPLIER', 'LOST']) {
+      const id = randomUUID()
+      const slug = `so-${status.toLowerCase()}`
+      await ds.query(
+        `INSERT INTO product_models (id, name, category_id, suggested_price, photo_url, slug, published_at, status)
+         VALUES ($1, $2, $3, 30, 'x', $4, now() - interval '1 day', 'ACTIVE')`,
+        [id, `Modelo ${slug}`, category, slug]
+      )
+      await ds.query(
+        `INSERT INTO product_model_images (id, product_model_id, url, position) VALUES ($1, $2, 'http://x/y.jpg', 0)`,
+        [randomUUID(), id]
+      )
+      for (let k = 0; k < 2; k++) {
+        n += 1
+        await ds.query(
+          `INSERT INTO products (id, serial_number, model_id, batch_id, unit_cost, sale_price, status)
+           VALUES ($1, $2, $3, $4, 20, 90, $5)`,
+          [randomUUID(), `0826A-BR-BGO-${n}`, id, batch, status]
+        )
+      }
+      expect(await repo.findBySlug(slug)).toBeNull()
+    }
+    const again = await repo.list({ page: 1, limit: 50 } as never)
+    expect(again.items.filter((i) => i.slug.startsWith('so-'))).toHaveLength(0)
+    expect(again.items.map((i) => i.slug).sort()).toEqual([...slugs].sort())
   })
 
   it('nenhum modelo perde todo o estoque por causa do seed', async () => {
