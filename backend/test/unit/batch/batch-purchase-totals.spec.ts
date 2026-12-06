@@ -110,6 +110,8 @@ describe('totais de compra do lote com peças nascidas de troca', () => {
       measuredWeights as never
     )
     const [list] = await all.execute()
-    expect(list.items.find((i) => String(i.id) === 'p1')?.measuredWeightG).toBe('2.500')
+    expect(list.items.find((i) => String(i.id) === 'p1')?.measuredWeightG).toBe(
+      '2.500'
+    )
   })
 })

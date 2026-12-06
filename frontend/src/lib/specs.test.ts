@@ -9,6 +9,7 @@ import {
   validateItemSpec,
   validateModelSpec,
   validatePieceWeight,
+  weightNeverFails,
   PLATING_LIMIT,
   WEIGHT_CONFIRM_G,
   WEIGHT_LIMIT,
@@ -188,6 +189,25 @@ describe('validatePieceWeight', () => {
     expect(validatePieceWeight('2,357')).toEqual({ ok: true, value: 2.357 })
     expect(validatePieceWeight('2,3571').ok).toBe(false)
     expect(validatePieceWeight('-1').ok).toBe(false)
+  })
+
+  it('recusa 0 g (e 0,000): remover o peso é outra ação; 0,001 passa', () => {
+    expect(validatePieceWeight('0')).toEqual({
+      ok: false,
+      error: { code: 'positive' }
+    })
+    expect(validatePieceWeight('0,000').ok).toBe(false)
+    expect(validatePieceWeight('0,001')).toEqual({ ok: true, value: 0.001 })
+  })
+})
+
+describe('weightNeverFails', () => {
+  it('0 g combinado ou tolerância de 100% fazem o peso nunca reprovar', () => {
+    expect(weightNeverFails(0, null)).toBe(true)
+    expect(weightNeverFails(2.5, 100)).toBe(true)
+    expect(weightNeverFails(2.5, 99.99)).toBe(false)
+    expect(weightNeverFails(null, null)).toBe(false)
+    expect(weightNeverFails(2.5, 5)).toBe(false)
   })
 })
 

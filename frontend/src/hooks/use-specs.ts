@@ -110,7 +110,23 @@ export function useSetProductMeasuredWeight() {
 }
 
 export function useOpenOutOfSpecOccurrences() {
+  const feedback = useFeedback('openSuccess', 'openError')
+  const t = useTranslations('HookFeedback.specs')
+  const queryClient = useQueryClient()
   return useOpenRaw({
-    mutation: useFeedback('openSuccess', 'openError')
+    mutation: {
+      ...feedback,
+      onSuccess: async (response) => {
+        const opened = (response?.data as { opened?: unknown[] } | undefined)
+          ?.opened
+        // Nenhuma peça abriu (todas ignoradas): aviso neutro, não o de sucesso.
+        if (Array.isArray(opened) && opened.length === 0) {
+          toast.warning(t('openNone'))
+          await invalidateQuality(queryClient)
+          return
+        }
+        await feedback.onSuccess()
+      }
+    }
   })
 }

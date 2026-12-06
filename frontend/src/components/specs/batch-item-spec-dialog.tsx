@@ -7,6 +7,7 @@ import { QualityConfirmDialog } from '@/components/quality/confirm-dialog'
 import {
   HeavyWeightConfirm,
   MetalField,
+  NeverFailsConfirm,
   NumberField
 } from '@/components/specs/spec-ui'
 import { Button } from '@/components/ui/button'
@@ -25,7 +26,8 @@ import {
   agreedChanged,
   heaviestWeight,
   itemFormFrom,
-  validateItemSpec
+  validateItemSpec,
+  weightNeverFails
 } from '@/lib/specs'
 
 type Errors = Extract<
@@ -82,6 +84,7 @@ function ItemSpecBody({
   const [errors, setErrors] = useState<Errors>({})
   const [pending, setPending] = useState<UpsertBatchItemSpecDto | null>(null)
   const [heavy, setHeavy] = useState<UpsertBatchItemSpecDto | null>(null)
+  const [never, setNever] = useState<UpsertBatchItemSpecDto | null>(null)
   const set = <K extends keyof ItemSpecForm>(key: K, value: ItemSpecForm[K]) =>
     setForm((current) => ({ ...current, [key]: value }))
 
@@ -94,8 +97,25 @@ function ItemSpecBody({
     }
   }
 
-  /** Depois do peso alto confirmado: mexer no combinado de item já conferido ainda pede confirmação. */
+  /** Depois do peso alto confirmado: 0 g ou tolerância de 100% pedem confirmação. */
   const afterHeavy = async (dto: UpsertBatchItemSpecDto) => {
+    // Só avisa do que o usuário mudou: tolerância 100% antiga e intacta não reabre o aviso.
+    const weightChanged = dto.agreedWeightG !== item.agreedWeightG
+    const toleranceChanged = dto.weightTolerancePct !== item.tolerancePct
+    if (
+      weightNeverFails(
+        weightChanged ? dto.agreedWeightG : null,
+        toleranceChanged ? dto.weightTolerancePct : null
+      )
+    ) {
+      setNever(dto)
+      return
+    }
+    await afterNever(dto)
+  }
+
+  /** Mexer no combinado de item já conferido ainda pede confirmação. */
+  const afterNever = async (dto: UpsertBatchItemSpecDto) => {
     if (item.conferredAt && agreedChanged(form, item)) {
       setPending(dto)
       return
@@ -233,6 +253,16 @@ function ItemSpecBody({
           const dto = heavy
           setHeavy(null)
           if (dto) void afterHeavy(dto)
+        }}
+      />
+      <NeverFailsConfirm
+        open={!!never}
+        busy={busy}
+        onCancel={() => setNever(null)}
+        onConfirm={() => {
+          const dto = never
+          setNever(null)
+          if (dto) void afterNever(dto)
         }}
       />
       <QualityConfirmDialog

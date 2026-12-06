@@ -198,6 +198,45 @@ describe('ModelSupplierSpecs', () => {
     await waitFor(() => expect(upsert.mutateAsync).toHaveBeenCalled())
   })
 
+  it.each([
+    ['Peso combinado (g)', '0'],
+    ['Tolerância de peso (%)', '100']
+  ])(
+    'combinado com %s = %s avisa que o peso nunca reprova antes de gravar',
+    async (label, value) => {
+      setup([specA])
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Editar combinado de Fornecedor A' })
+      )
+      fireEvent.change(screen.getByLabelText(label), { target: { value } })
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar combinado' }))
+      expect(upsert.mutateAsync).not.toHaveBeenCalled()
+      expect(
+        screen.getByText('Com 0 g ou 100% o peso nunca reprova')
+      ).toBeTruthy()
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Gravar assim mesmo' })
+      )
+      await waitFor(() => expect(upsert.mutateAsync).toHaveBeenCalled())
+    }
+  )
+
+  it('no aviso de peso que nunca reprova, Corrigir volta ao formulário sem gravar', () => {
+    setup([specA])
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Editar combinado de Fornecedor A' })
+    )
+    fireEvent.change(screen.getByLabelText('Peso combinado (g)'), {
+      target: { value: '0' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar combinado' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Corrigir' }))
+    expect(upsert.mutateAsync).not.toHaveBeenCalled()
+    expect(
+      screen.queryByText('Com 0 g ou 100% o peso nunca reprova')
+    ).toBeNull()
+  })
+
   it('adicionar fica desabilitado enquanto os fornecedores carregam, sem abrir o diálogo', () => {
     hooks.useGetSuppliers.mockReturnValue({
       data: undefined,

@@ -237,3 +237,30 @@ export function HeavyWeightConfirm({
     />
   )
 }
+
+/** Combinado de 0 g ou tolerância de 100%: o peso nunca reprova; pede confirmação antes de gravar. */
+export function NeverFailsConfirm({
+  open,
+  busy,
+  onConfirm,
+  onCancel
+}: {
+  open: boolean
+  busy?: boolean
+  onConfirm: () => void
+  onCancel: () => void
+}) {
+  const tNever = useTranslations('Specs.neverFails')
+  return (
+    <QualityConfirmDialog
+      open={open}
+      title={tNever('title')}
+      description={tNever('description')}
+      backLabel={tNever('back')}
+      confirmLabel={tNever('confirm')}
+      busy={busy}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    />
+  )
+}

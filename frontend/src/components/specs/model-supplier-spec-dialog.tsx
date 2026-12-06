@@ -27,6 +27,7 @@ import {
 import {
   HeavyWeightConfirm,
   MetalField,
+  NeverFailsConfirm,
   NumberField
 } from '@/components/specs/spec-ui'
 import {
@@ -34,7 +35,8 @@ import {
   type ModelSpecForm,
   heaviestWeight,
   numberToText,
-  validateModelSpec
+  validateModelSpec,
+  weightNeverFails
 } from '@/lib/specs'
 
 export type ModelSpecDialogTarget = {
@@ -92,6 +94,7 @@ function Body({
   const [supplierId, setSupplierId] = useState(spec?.supplierId ?? '')
   const [supplierError, setSupplierError] = useState(false)
   const [heavy, setHeavy] = useState<UpsertModelSupplierSpecDto | null>(null)
+  const [never, setNever] = useState<UpsertModelSupplierSpecDto | null>(null)
   const [form, setForm] = useState<ModelSpecForm>({
     weight: numberToText(spec?.agreedWeightG),
     plating: numberToText(spec?.agreedPlatingMilesimos),
@@ -115,6 +118,25 @@ function Body({
     }
   }
 
+  /** Depois do peso alto confirmado: 0 g ou tolerância de 100% ainda pedem confirmação. */
+  const afterHeavy = async (dto: UpsertModelSupplierSpecDto) => {
+    // Só avisa do que o usuário mudou: valor antigo e intacto não reabre o aviso.
+    const weightChanged = dto.agreedWeightG !== (spec?.agreedWeightG ?? null)
+    const toleranceChanged =
+      dto.weightTolerancePct !== undefined &&
+      dto.weightTolerancePct !== spec?.weightTolerancePct
+    if (
+      weightNeverFails(
+        weightChanged ? dto.agreedWeightG : null,
+        toleranceChanged ? dto.weightTolerancePct : null
+      )
+    ) {
+      setNever(dto)
+      return
+    }
+    await send(dto)
+  }
+
   const submit = async () => {
     if (!supplierId) {
       setSupplierError(true)
@@ -132,7 +154,7 @@ function Body({
       setHeavy(result.dto)
       return
     }
-    await send(result.dto)
+    await afterHeavy(result.dto)
   }
 
   return (
@@ -232,6 +254,16 @@ function Body({
         onConfirm={() => {
           const dto = heavy
           setHeavy(null)
+          if (dto) void afterHeavy(dto)
+        }}
+      />
+      <NeverFailsConfirm
+        open={!!never}
+        busy={busy}
+        onCancel={() => setNever(null)}
+        onConfirm={() => {
+          const dto = never
+          setNever(null)
           if (dto) void send(dto)
         }}
       />

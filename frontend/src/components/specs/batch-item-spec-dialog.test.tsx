@@ -226,4 +226,34 @@ describe('BatchItemSpecDialog', () => {
     expect(screen.queryByText('Alterar o combinado deste lote?')).toBeNull()
     expect(onSubmit).toHaveBeenCalled()
   })
+
+  it.each([
+    ['Peso combinado (g)', '0'],
+    ['Tolerância de peso (%)', '100']
+  ])(
+    'item com %s = %s avisa que o peso nunca reprova antes de gravar',
+    async (label, value) => {
+      const { onSubmit } = setup()
+      type(label, value)
+      save()
+      expect(onSubmit).not.toHaveBeenCalled()
+      expect(
+        screen.getByText('Com 0 g ou 100% o peso nunca reprova')
+      ).toBeTruthy()
+      fireEvent.click(
+        screen.getByRole('button', { name: 'Gravar assim mesmo' })
+      )
+      await waitFor(() => expect(onSubmit).toHaveBeenCalled())
+    }
+  )
+
+  it('tolerância de 100% já existente e não mexida não reabre o aviso', async () => {
+    const { onSubmit } = setup(batchItem({ tolerancePct: 100 }))
+    type('Peso médio pesado (g)', '2,4')
+    save()
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled())
+    expect(
+      screen.queryByText('Com 0 g ou 100% o peso nunca reprova')
+    ).toBeNull()
+  })
 })

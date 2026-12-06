@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { ClipboardCheck, Scale, ShieldAlert } from 'lucide-react'
+import { ClipboardCheck, Scale, ShieldAlert, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type {
   BatchItemSpecDto,
@@ -11,6 +11,7 @@ import {
   DetailField,
   DetailSection
 } from '@/components/data-table/detail-panel'
+import { QualityConfirmDialog } from '@/components/quality/confirm-dialog'
 import { BatchItemSpecDialog } from '@/components/specs/batch-item-spec-dialog'
 import {
   OutOfSpecDialog,
@@ -44,6 +45,8 @@ export type SpecPiece = {
   modelId: string
   /** Peça nascida de troca: fora da conferência, não se pesa. */
   exchangeBorn?: boolean
+  /** Peso próprio da peça em gramas (texto do backend); nulo ou ausente = sem peso próprio. */
+  measuredWeightG?: string | null
 }
 
 /**
@@ -83,6 +86,10 @@ function BatchItemSpecsBody({
   const [weighing, setWeighing] = useState<
     (PieceWeightTarget & { modelId: string }) | null
   >(null)
+  const [removing, setRemoving] = useState<{
+    productId: string
+    serialNumber: string
+  } | null>(null)
   const [outOfSpec, setOutOfSpec] = useState<
     (OutOfSpecTarget & { modelId: string }) | null
   >(null)
@@ -106,6 +113,10 @@ function BatchItemSpecsBody({
             {items.map((item) => {
               const evaluation = item.evaluation
               const itemPieces = piecesOf(item.modelId)
+              const weighed = itemPieces.filter(
+                (piece) =>
+                  piece.measuredWeightG != null && piece.measuredWeightG !== ''
+              )
               const showEffective =
                 item.effectiveAvgWeightG != null &&
                 item.effectiveAvgWeightG !== item.measuredAvgWeightG
@@ -163,6 +174,46 @@ function BatchItemSpecsBody({
                       <DetailField label={t('report')} value={item.reportRef} />
                     )}
                   </div>
+
+                  {weighed.length > 0 && (
+                    <div className="space-y-1">
+                      <p className="text-xs font-medium">{t('ownWeights')}</p>
+                      <ul className="divide-y rounded-md border">
+                        {weighed.map((piece) => (
+                          <li
+                            key={piece.id}
+                            className="flex items-center justify-between gap-3 px-3 py-1"
+                          >
+                            <span className="tabular text-sm font-medium">
+                              {piece.serialNumber}
+                            </span>
+                            <span className="flex items-center gap-2">
+                              <span className="tabular text-sm">
+                                {fmt.weight(Number(piece.measuredWeightG))}
+                              </span>
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="ghost"
+                                aria-label={t('removeOwnWeightAria', {
+                                  serial: piece.serialNumber
+                                })}
+                                onClick={() =>
+                                  setRemoving({
+                                    productId: piece.id,
+                                    serialNumber: piece.serialNumber
+                                  })
+                                }
+                              >
+                                <X />
+                                {t('removeOwnWeight')}
+                              </Button>
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
 
                   <div className="flex flex-wrap gap-2">
                     <Button
@@ -236,6 +287,30 @@ function BatchItemSpecsBody({
         onSubmit={(productId, measuredWeightG) =>
           weigh.mutateAsync({ productId, data: { measuredWeightG } })
         }
+      />
+      <QualityConfirmDialog
+        open={!!removing}
+        title={t('removeConfirmTitle', {
+          serial: removing?.serialNumber ?? ''
+        })}
+        description={t('removeConfirmDescription')}
+        backLabel={t('removeConfirmBack')}
+        confirmLabel={t('removeConfirm')}
+        busy={weigh.isPending}
+        onCancel={() => setRemoving(null)}
+        onConfirm={async () => {
+          const target = removing
+          setRemoving(null)
+          if (!target) return
+          try {
+            await weigh.mutateAsync({
+              productId: target.productId,
+              data: { measuredWeightG: null }
+            })
+          } catch {
+            // O aviso de erro já saiu no toast do hook.
+          }
+        }}
       />
       <OutOfSpecDialog
         target={outOfSpec}

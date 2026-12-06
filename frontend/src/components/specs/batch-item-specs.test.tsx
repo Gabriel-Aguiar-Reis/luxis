@@ -39,8 +39,8 @@ import { BatchItemSpecs } from '@/components/specs/batch-item-specs'
 
 const pieces = [
   { id: 'p1', serialNumber: 'AN-001', modelId: 'm1' },
-  { id: 'p2', serialNumber: 'AN-002', modelId: 'm1' },
-  { id: 'p3', serialNumber: 'BR-001', modelId: 'm2' },
+  { id: 'p2', serialNumber: 'AN-002', modelId: 'm1', measuredWeightG: '1.800' },
+  { id: 'p3', serialNumber: 'BR-001', modelId: 'm2', measuredWeightG: '3.250' },
   { id: 'p4', serialNumber: 'AN-T01', modelId: 'm1', exchangeBorn: true }
 ]
 const mutation = () => ({
@@ -164,9 +164,9 @@ describe('BatchItemSpecs', () => {
       })
     )
     expect(await screen.findByText('1 peça aberta')).toBeTruthy()
-    expect(screen.getByText('AN-002').closest('li')?.textContent).toContain(
-      'está em venda pendente'
-    )
+    expect(
+      screen.getAllByText('AN-002').at(-1)?.closest('li')?.textContent
+    ).toContain('está em venda pendente')
   })
 
   it('editar o combinado de item conferido pede confirmação antes de gravar', async () => {
@@ -204,6 +204,47 @@ describe('BatchItemSpecs', () => {
         data: { measuredWeightG: null }
       })
     )
+  })
+
+  it('lista, em cada item, as peças com peso próprio e o valor (só as do próprio item)', () => {
+    setup([outOfSpecItem, withinItem])
+    const anel = card('Anel Solitário')
+    expect(within(anel).getByText('Peças com peso próprio')).toBeTruthy()
+    expect(within(anel).getByText('AN-002')).toBeTruthy()
+    expect(within(anel).getByText('1,8 g')).toBeTruthy()
+    expect(within(anel).queryByText('AN-001')).toBeNull()
+    expect(within(anel).queryByText('BR-001')).toBeNull()
+    const brinco = card('Brinco Argola')
+    expect(within(brinco).getByText('BR-001')).toBeTruthy()
+    expect(within(brinco).getByText('3,25 g')).toBeTruthy()
+  })
+
+  it('remover o peso de uma peça da lista pede confirmação; confirmar manda null, voltar não grava', async () => {
+    setup([outOfSpecItem, withinItem])
+    const remove = () =>
+      fireEvent.click(
+        within(card('Anel Solitário')).getByRole('button', {
+          name: 'Remover peso de AN-002'
+        })
+      )
+    remove()
+    expect(weigh.mutateAsync).not.toHaveBeenCalled()
+    expect(screen.getByText(/Remover o peso próprio de AN-002/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
+    expect(weigh.mutateAsync).not.toHaveBeenCalled()
+    remove()
+    fireEvent.click(screen.getByRole('button', { name: 'Remover peso' }))
+    await waitFor(() =>
+      expect(weigh.mutateAsync).toHaveBeenCalledWith({
+        productId: 'p2',
+        data: { measuredWeightG: null }
+      })
+    )
+  })
+
+  it('item sem peça com peso próprio não mostra a lista', () => {
+    setup([batchItem({ modelId: 'm9', modelName: 'Colar Sem Peso' })])
+    expect(screen.queryByText('Peças com peso próprio')).toBeNull()
   })
 
   it('peça nascida de troca não é oferecida para pesar', () => {

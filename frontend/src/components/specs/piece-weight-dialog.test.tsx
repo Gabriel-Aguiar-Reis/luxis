@@ -11,8 +11,8 @@ vi.mock('@/components/ui/select', async () =>
 const target = {
   modelName: 'Anel Solitário',
   pieces: [
-    { id: 'p1', serialNumber: 'AN-001' },
-    { id: 'p2', serialNumber: 'AN-002' }
+    { id: 'p1', serialNumber: 'AN-001', measuredWeightG: '2.500' },
+    { id: 'p2', serialNumber: 'AN-002', measuredWeightG: null }
   ]
 }
 
@@ -46,6 +46,41 @@ describe('PieceWeightDialog', () => {
     weight('2,357')
     fireEvent.click(screen.getByRole('button', { name: 'Salvar peso' }))
     expect(onSubmit).toHaveBeenCalledWith('p2', 2.357)
+  })
+
+  it('mostra o peso atual da peça escolhida (ou que não tem peso próprio)', () => {
+    setup()
+    pick('p1')
+    expect(screen.getByText('Peso atual: 2,5 g')).toBeTruthy()
+    pick('p2')
+    expect(
+      screen.getByText('Sem peso próprio: vale o peso médio do item.')
+    ).toBeTruthy()
+  })
+
+  it('Remover só aparece quando a peça escolhida tem peso próprio', () => {
+    setup()
+    const remove = () =>
+      screen.queryByRole('button', { name: 'Remover peso próprio' })
+    expect(remove()).toBeNull() // nenhuma peça escolhida
+    pick('p2')
+    expect(remove()).toBeNull() // sem peso próprio
+    pick('p1')
+    expect(remove()).not.toBeNull()
+  })
+
+  it('recusa 0 g (e 0,000) sem gravar', () => {
+    const { onSubmit } = setup()
+    pick('p1')
+    const saveBtn = () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar peso' }))
+    weight('0')
+    saveBtn()
+    expect(screen.getByRole('alert').textContent).toMatch(/maior que 0/)
+    weight('0,000')
+    saveBtn()
+    expect(screen.getByRole('alert').textContent).toMatch(/maior que 0/)
+    expect(onSubmit).not.toHaveBeenCalled()
   })
 
   it('remover o peso próprio manda null', () => {

@@ -962,7 +962,8 @@
       "weightSuccess": "Peso da peça salvo.",
       "weightError": "Falha ao salvar o peso: {message}",
       "openSuccess": "Ocorrências abertas.",
-      "openError": "Falha ao abrir as ocorrências: {message}"
+      "openError": "Falha ao abrir as ocorrências: {message}",
+      "openNone": "Nenhuma peça pôde ser aberta; veja os motivos."
     },
     "quality": {
       "unexpectedError": "erro inesperado",
@@ -2274,6 +2275,19 @@
     "register": "Registrar conferência",
     "edit": "Editar conferência",
     "weighPiece": "Pesar peça",
+    "ownWeights": "Peças com peso próprio",
+    "removeOwnWeight": "Remover",
+    "removeOwnWeightAria": "Remover peso de {serial}",
+    "removeConfirmTitle": "Remover o peso próprio de {serial}?",
+    "removeConfirmDescription": "A peça volta a valer o peso médio do item na conferência.",
+    "removeConfirm": "Remover peso",
+    "removeConfirmBack": "Voltar",
+    "neverFails": {
+      "title": "Com 0 g ou 100% o peso nunca reprova",
+      "description": "Com combinado de 0 g ou tolerância de 100%, qualquer peso passa na conferência. Grave assim só se for isso mesmo que você quer.",
+      "confirm": "Gravar assim mesmo",
+      "back": "Corrigir"
+    },
     "openOutOfSpec": "Abrir ocorrência fora do combinado",
     "batchEmpty": "Este lote não tem itens para conferir.",
     "loading": "Carregando…",
@@ -2310,7 +2324,9 @@
       "save": "Salvar peso",
       "remove": "Remover peso próprio",
       "cancel": "Cancelar",
-      "pieceRequired": "Escolha a peça."
+      "pieceRequired": "Escolha a peça.",
+      "current": "Peso atual: {weight}",
+      "currentNone": "Sem peso próprio: vale o peso médio do item."
     },
     "oosDialog": {
       "title": "Abrir ocorrência fora do combinado",
@@ -2375,7 +2391,8 @@
       "negative": "Não use valor negativo.",
       "decimals": "Use no máximo {places, plural, one {# casa decimal} other {# casas decimais}}.",
       "range": "Use um valor entre 0 e {max, number}.",
-      "required": "Informe o peso."
+      "required": "Informe o peso.",
+      "positive": "O peso da peça deve ser maior que 0 g. Para voltar ao peso médio do item, use Remover peso próprio."
     }
   },
   "QualityPage": {

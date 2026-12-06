@@ -962,7 +962,8 @@
       "weightSuccess": "Piece weight saved.",
       "weightError": "Failed to save the weight: {message}",
       "openSuccess": "Occurrences opened.",
-      "openError": "Failed to open the occurrences: {message}"
+      "openError": "Failed to open the occurrences: {message}",
+      "openNone": "No piece could be opened; see the reasons."
     },
     "quality": {
       "unexpectedError": "unexpected error",
@@ -2274,6 +2275,19 @@
     "register": "Record check",
     "edit": "Edit check",
     "weighPiece": "Weigh piece",
+    "ownWeights": "Pieces with own weight",
+    "removeOwnWeight": "Remove",
+    "removeOwnWeightAria": "Remove weight of {serial}",
+    "removeConfirmTitle": "Remove the own weight of {serial}?",
+    "removeConfirmDescription": "The piece goes back to the item average weight in the check.",
+    "removeConfirm": "Remove weight",
+    "removeConfirmBack": "Back",
+    "neverFails": {
+      "title": "With 0 g or 100% the weight never fails",
+      "description": "With an agreement of 0 g or a tolerance of 100%, any weight passes the check. Save this only if that is what you want.",
+      "confirm": "Save anyway",
+      "back": "Fix"
+    },
     "openOutOfSpec": "Open out-of-spec occurrence",
     "batchEmpty": "This batch has no items to check.",
     "loading": "Loading…",
@@ -2310,7 +2324,9 @@
       "save": "Save weight",
       "remove": "Remove own weight",
       "cancel": "Cancel",
-      "pieceRequired": "Choose the piece."
+      "pieceRequired": "Choose the piece.",
+      "current": "Current weight: {weight}",
+      "currentNone": "No own weight: the item average applies."
     },
     "oosDialog": {
       "title": "Open out-of-spec occurrence",
@@ -2375,7 +2391,8 @@
       "negative": "Do not use a negative value.",
       "decimals": "Use at most {places, plural, one {# decimal place} other {# decimal places}}.",
       "range": "Use a value between 0 and {max, number}.",
-      "required": "Enter the weight."
+      "required": "Enter the weight.",
+      "positive": "The piece weight must be greater than 0 g. To go back to the item average, use Remove own weight."
     }
   },
   "QualityPage": {

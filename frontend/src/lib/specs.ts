@@ -24,7 +24,7 @@ export const PLATING_LIMIT = { places: 1, max: 9999.9 }
 export const TOLERANCE_LIMIT = { places: 2, max: 100 }
 
 export type FieldError = {
-  code: 'invalid' | 'negative' | 'decimals' | 'range' | 'required'
+  code: 'invalid' | 'negative' | 'positive' | 'decimals' | 'range' | 'required'
   places?: number
   max?: number
 }
@@ -253,7 +253,17 @@ export function validatePieceWeight(
   if (parsed.status !== 'ok') {
     return { ok: false, error: fieldError(parsed, WEIGHT_LIMIT) }
   }
+  // 0 g por peça não existe (o backend também recusa): remover é outra ação.
+  if (parsed.value <= 0) return { ok: false, error: { code: 'positive' } }
   return { ok: true, value: parsed.value }
+}
+
+/** Combinado de 0 g ou tolerância de 100% fazem o peso sempre aprovar (o backend aceita; a tela avisa). */
+export function weightNeverFails(
+  agreedWeightG: number | null | undefined,
+  tolerancePct: number | null | undefined
+): boolean {
+  return agreedWeightG === 0 || (tolerancePct ?? 0) >= 100
 }
 
 export type CriterionKey = 'weight' | 'plating' | 'metal'

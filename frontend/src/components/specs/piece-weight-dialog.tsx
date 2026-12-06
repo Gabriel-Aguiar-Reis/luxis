@@ -19,7 +19,11 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { HeavyWeightConfirm, NumberField } from '@/components/specs/spec-ui'
+import {
+  HeavyWeightConfirm,
+  NumberField,
+  useSpecFormat
+} from '@/components/specs/spec-ui'
 import {
   type FieldError,
   heaviestWeight,
@@ -28,7 +32,12 @@ import {
 
 export type PieceWeightTarget = {
   modelName: string
-  pieces: { id: string; serialNumber: string }[]
+  pieces: {
+    id: string
+    serialNumber: string
+    /** Peso próprio da peça em gramas (texto do backend); ausente/nulo = sem peso próprio. */
+    measuredWeightG?: string | null
+  }[]
 }
 
 /** Peso de uma peça específica: prevalece sobre o médio do item. `null` remove o peso próprio. */
@@ -73,6 +82,7 @@ function PieceWeightBody({
   ) => Promise<unknown> | void
 }) {
   const t = useTranslations('Specs.pieceDialog')
+  const fmt = useSpecFormat()
   const [pieceId, setPieceId] = useState(
     target.pieces.length === 1 ? target.pieces[0].id : ''
   )
@@ -80,6 +90,12 @@ function PieceWeightBody({
   const [pieceError, setPieceError] = useState(false)
   const [weightError, setWeightError] = useState<FieldError | undefined>()
   const [heavy, setHeavy] = useState<number | null>(null)
+
+  const chosen = target.pieces.find((piece) => piece.id === pieceId)
+  const ownWeight =
+    chosen?.measuredWeightG != null && chosen.measuredWeightG !== ''
+      ? Number(chosen.measuredWeightG)
+      : null
 
   const send = async (value: number | null) => {
     try {
@@ -153,6 +169,14 @@ function PieceWeightBody({
               </Select>
             </div>
 
+            {chosen && (
+              <p className="text-muted-foreground text-xs">
+                {ownWeight !== null
+                  ? t('current', { weight: fmt.weight(ownWeight) })
+                  : t('currentNone')}
+              </p>
+            )}
+
             <NumberField
               id="piece-weight-value"
               label={t('weight')}
@@ -175,14 +199,16 @@ function PieceWeightBody({
             <Button type="button" variant="outline" onClick={onClose}>
               {t('cancel')}
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={busy}
-              onClick={remove}
-            >
-              {t('remove')}
-            </Button>
+            {ownWeight !== null && (
+              <Button
+                type="button"
+                variant="outline"
+                disabled={busy}
+                onClick={remove}
+              >
+                {t('remove')}
+              </Button>
+            )}
             <Button type="button" disabled={busy} onClick={save}>
               {t('save')}
             </Button>

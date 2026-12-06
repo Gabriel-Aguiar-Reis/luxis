@@ -383,7 +383,8 @@ export function BatchesTable({
                 id: item.id,
                 serialNumber: item.serialNumber.value,
                 modelId: item.modelId,
-                exchangeBorn: item.exchangeBorn
+                exchangeBorn: item.exchangeBorn,
+                measuredWeightG: item.measuredWeightG
               }))}
             />
           </DetailBody>
