@@ -5,6 +5,7 @@
  * System API for Luxis
  * OpenAPI spec version: 1.0
  */
+import type { OrderAppliedRuleDto } from './orderAppliedRuleDto';
 import type { OrderDetailCustomerDto } from './orderDetailCustomerDto';
 import type { OrderDetailDtoAssignedTo } from './orderDetailDtoAssignedTo';
 import type { OrderDetailDtoStatus } from './orderDetailDtoStatus';
@@ -19,6 +20,9 @@ export interface OrderDetailDto {
   migrated: boolean;
   customer: OrderDetailCustomerDto;
   assignedTo: OrderDetailDtoAssignedTo;
+  /** Total do pedido já com os descontos das regras */
   total: string;
   items: OrderDetailItemDto[];
+  /** Regras de carrinho e cupom aplicados ao pedido */
+  appliedRules: OrderAppliedRuleDto[];
 }

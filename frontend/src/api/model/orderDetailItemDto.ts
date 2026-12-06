@@ -15,6 +15,9 @@ export interface OrderDetailItemDto {
   name: string;
   quantity: number;
   unitPrice: string;
+  /** Desconto das regras de carrinho nesta linha (todas somadas) */
+  discount: string;
+  /** Quantidade × preço unitário menos o desconto da linha */
   lineTotal: string;
   /**
      * Preço do modelo sem promoção no momento do pedido; null em pedido antigo

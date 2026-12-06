@@ -14,4 +14,9 @@ export interface CreateOrderDto {
      * @maxItems 20
      */
   items: CreateOrderItemDto[];
+  /**
+     * Cupom (sem diferenciar maiúsculas). Cupom que não vale para o carrinho dá 409 COUPON_NOT_APPLIED com a dica; sem cupom, as regras automáticas continuam valendo.
+     * @maxLength 40
+     */
+  coupon?: string;
 }

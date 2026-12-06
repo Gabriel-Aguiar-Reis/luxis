@@ -2476,7 +2476,7 @@ export interface paths {
         put?: never;
         /**
          * Request contact about a catalog item (creates the order and routes it)
-         * @description Carrinho com 1 a 20 itens; o preço é sempre o do servidor. Idempotente por cliente + carrinho em 10 minutos; carrinho alterado expira o pedido anterior ainda sem WhatsApp aberto. Exige perfil completo (409 PROFILE_INCOMPLETE).
+         * @description Carrinho com 1 a 20 itens e cupom opcional; o preço e o desconto são sempre os do servidor (as mesmas regras da cotação do carrinho). Idempotente por cliente + carrinho em 10 minutos; carrinho alterado expira o pedido anterior ainda sem WhatsApp aberto. Exige perfil completo (409 PROFILE_INCOMPLETE).
          */
         post: operations["createPublicOrder"];
         delete?: never;
@@ -2630,6 +2630,26 @@ export interface paths {
          * @description Escolhe as peças físicas por item (do modelo do item), registra o que ficou de fora e cria a venda (revendedora: inventário dela; administração: estoque central, venda PENDING). KEEP_ORDER só para a administração e com motivo. Pedido já CONFIRMED, LOST ou EXPIRED responde 409; duas confirmações simultâneas criam uma venda só.
          */
         post: operations["confirmOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/v1/cart/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Quote a cart with automatic rules and an optional coupon
+         * @description Calcula o carrinho no servidor (preço por peça + regras + cupom) sem gravar nada. Slug inexistente ou indisponível vai para `unavailable`; cupom que não vale vira uma dica em `hints`.
+         */
+        post: operations["quotePublicCart"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6200,6 +6220,11 @@ export interface components {
         CreateOrderDto: {
             /** @description Carrinho: o preço nunca vem do cliente, o servidor cota cada item. */
             items: components["schemas"]["CreateOrderItemDto"][];
+            /**
+             * @description Cupom (sem diferenciar maiúsculas). Cupom que não vale para o carrinho dá 409 COUPON_NOT_APPLIED com a dica; sem cupom, as regras automáticas continuam valendo.
+             * @example XPTO
+             */
+            coupon?: string;
         };
         PublicOrderDto: {
             /**
@@ -6362,7 +6387,15 @@ export interface components {
             quantity: number;
             /** @example 10.00 */
             unitPrice: string;
-            /** @example 20.00 */
+            /**
+             * @description Desconto das regras de carrinho nesta linha (todas somadas)
+             * @example 3.00
+             */
+            discount: string;
+            /**
+             * @description Quantidade × preço unitário menos o desconto da linha
+             * @example 17.00
+             */
             lineTotal: string;
             /**
              * @description Preço do modelo sem promoção no momento do pedido; null em pedido antigo
@@ -6378,6 +6411,20 @@ export interface components {
             /** @description Só em item MISSING: outras revendedoras do raio da cliente com a peça; [] nos demais */
             nearby: components["schemas"]["OrderNearbyHolderDto"][];
         };
+        OrderAppliedRuleDto: {
+            /** @example XPTO 15% */
+            name: string;
+            /**
+             * @description Código do cupom; null em regra automática
+             * @example XPTO
+             */
+            code: string | null;
+            /**
+             * @description Desconto total da regra
+             * @example 25.00
+             */
+            discount: string;
+        };
         OrderDetailDto: {
             /** Format: uuid */
             id: string;
@@ -6392,9 +6439,14 @@ export interface components {
             customer: components["schemas"]["OrderDetailCustomerDto"];
             /** @enum {string} */
             assignedTo: "RESELLER" | "ADMIN";
-            /** @example 45.50 */
+            /**
+             * @description Total do pedido já com os descontos das regras
+             * @example 45.50
+             */
             total: string;
             items: components["schemas"]["OrderDetailItemDto"][];
+            /** @description Regras de carrinho e cupom aplicados ao pedido */
+            appliedRules: components["schemas"]["OrderAppliedRuleDto"][];
         };
         SetOrderItemAvailabilityDto: {
             /**
@@ -6475,6 +6527,88 @@ export interface components {
         ConfirmOrderResponseDto: {
             /** Format: uuid */
             saleId: string;
+        };
+        CartQuoteRequestDto: {
+            /** @description Carrinho: mesmos limites do checkout (20 itens distintos, 1 a 20 por item). */
+            items: components["schemas"]["CreateOrderItemDto"][];
+            /**
+             * @description Cupom (sem diferenciar maiúsculas)
+             * @example XPTO
+             */
+            coupon?: string;
+        };
+        CartQuoteLineDto: {
+            /** @example brinco-ouro-perola */
+            slug: string;
+            /** @example Brinco Ouro Pérola */
+            name: string;
+            /** @example 2 */
+            quantity: number;
+            /**
+             * @description Preço por peça já com a promoção (antes das regras de carrinho)
+             * @example 80.00
+             */
+            unitPrice: string;
+            /**
+             * @description Preço do modelo sem promoção
+             * @example 120.00
+             */
+            basePrice: string;
+            /** @description Esta linha vem de uma promoção por peça vigente */
+            promoted: boolean;
+            /**
+             * @description Desconto das regras de carrinho nesta linha (todas somadas)
+             * @example 16.00
+             */
+            discount: string;
+            /**
+             * @description Quantidade × preço unitário menos o desconto
+             * @example 144.00
+             */
+            lineTotal: string;
+        };
+        CartQuoteAppliedDto: {
+            /** Format: uuid */
+            ruleId: string;
+            /** @example XPTO */
+            code: string | null;
+            /** @example XPTO 10% */
+            name: string;
+            /** @example 25.00 */
+            discount: string;
+        };
+        /** @enum {string} */
+        CartHintKind: "MISSING_TOTAL" | "MISSING_ITEMS" | "COUPON_UNKNOWN" | "COUPON_NOT_STARTED" | "COUPON_ENDED" | "COUPON_EXHAUSTED" | "COUPON_NOT_ELIGIBLE" | "COUPON_NOT_FIRST_PURCHASE";
+        CartQuoteHintDto: {
+            kind: components["schemas"]["CartHintKind"];
+            /** @example XPTO */
+            code?: string;
+            /** @description MISSING_TOTAL: centavos que faltam para a regra valer */
+            missingCents?: number;
+            /** @description MISSING_ITEMS: peças que faltam para a regra valer */
+            missingItems?: number;
+            /**
+             * @description Texto pronto em pt-BR
+             * @example Faltam R$ 50,00 para ganhar este desconto.
+             */
+            message: string;
+        };
+        CartQuoteDto: {
+            lines: components["schemas"]["CartQuoteLineDto"][];
+            /** @description Slugs inexistentes ou sem preço/fora do catálogo */
+            unavailable: string[];
+            applied: components["schemas"]["CartQuoteAppliedDto"][];
+            hints: components["schemas"]["CartQuoteHintDto"][];
+            /**
+             * @description Soma das linhas antes das regras
+             * @example 250.00
+             */
+            subtotal: string;
+            /**
+             * @description Subtotal menos os descontos das regras
+             * @example 225.00
+             */
+            total: string;
         };
         /** @enum {string} */
         QualityReason: "DAMAGE" | "TARNISH" | "TONE_MISMATCH" | "OUT_OF_SPEC" | "OTHER";
@@ -13521,7 +13655,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description PROFILE_INCOMPLETE ou ITEMS_UNAVAILABLE (unavailableSlugs) */
+            /** @description PROFILE_INCOMPLETE, ITEMS_UNAVAILABLE (unavailableSlugs) ou COUPON_NOT_APPLIED (hint com kind, code e message em pt-BR) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -13917,6 +14051,43 @@ export interface operations {
             };
             /** @description Order not confirmable or piece unavailable */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    quotePublicCart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CartQuoteRequestDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartQuoteDto"];
+                };
+            };
+            /** @description Invalid cart */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too many requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

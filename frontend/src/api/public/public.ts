@@ -25,6 +25,8 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CartQuoteDto,
+  CartQuoteRequestDto,
   CreateOrderDto,
   CustomerAcceptedMessageDto,
   CustomerAuthSessionDto,
@@ -2277,7 +2279,7 @@ export const getCreatePublicOrderUrl = () => {
 }
 
 /**
- * Carrinho com 1 a 20 itens; o preço é sempre o do servidor. Idempotente por cliente + carrinho em 10 minutos; carrinho alterado expira o pedido anterior ainda sem WhatsApp aberto. Exige perfil completo (409 PROFILE_INCOMPLETE).
+ * Carrinho com 1 a 20 itens e cupom opcional; o preço e o desconto são sempre os do servidor (as mesmas regras da cotação do carrinho). Idempotente por cliente + carrinho em 10 minutos; carrinho alterado expira o pedido anterior ainda sem WhatsApp aberto. Exige perfil completo (409 PROFILE_INCOMPLETE).
  * @summary Request contact about a catalog item (creates the order and routes it)
  */
 export const createPublicOrder = async (createOrderDto: CreateOrderDto, options?: Parameters<typeof customInstance>[1]): Promise<createPublicOrderResponse> => {
@@ -2452,4 +2454,116 @@ export const useMarkPublicOrderWaOpened = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getMarkPublicOrderWaOpenedMutationOptions(options), queryClient);
+    }
+    export type quotePublicCartResponse200 = {
+  data: CartQuoteDto
+  status: 200
+}
+
+export type quotePublicCartResponse400 = {
+  data: void
+  status: 400
+}
+
+export type quotePublicCartResponse429 = {
+  data: void
+  status: 429
+}
+
+export type quotePublicCartResponseSuccess = (quotePublicCartResponse200) & {
+  headers: Headers;
+};
+export type quotePublicCartResponseError = (quotePublicCartResponse400 | quotePublicCartResponse429) & {
+  headers: Headers;
+};
+
+export type quotePublicCartResponse = (quotePublicCartResponseSuccess | quotePublicCartResponseError)
+
+export const getQuotePublicCartUrl = () => {
+
+
+
+
+  return `/public/v1/cart/quote`
+}
+
+/**
+ * Calcula o carrinho no servidor (preço por peça + regras + cupom) sem gravar nada. Slug inexistente ou indisponível vai para `unavailable`; cupom que não vale vira uma dica em `hints`.
+ * @summary Quote a cart with automatic rules and an optional coupon
+ */
+export const quotePublicCart = async (cartQuoteRequestDto: CartQuoteRequestDto, options?: Parameters<typeof customInstance>[1]): Promise<quotePublicCartResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<quotePublicCartResponse>(getQuotePublicCartUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(cartQuoteRequestDto)
+  }
+);}
+
+
+
+
+
+export const getQuotePublicCartMutationKey = () => ['quotePublicCart'] as const;
+
+export const getQuotePublicCartMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof quotePublicCart>>, TError,QuotePublicCartMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof quotePublicCart>>, TError,QuotePublicCartMutationVariables, TContext> => {
+
+const mutationKey = getQuotePublicCartMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof quotePublicCart>>, QuotePublicCartMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  quotePublicCart(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type QuotePublicCartMutationResult = NonNullable<Awaited<ReturnType<typeof quotePublicCart>>>
+    export type QuotePublicCartMutationBody = CartQuoteRequestDto
+    export type QuotePublicCartMutationError = ErrorType<void>
+    export type QuotePublicCartMutationVariables = {data: CartQuoteRequestDto}
+
+    /**
+ * @summary Quote a cart with automatic rules and an optional coupon
+ */
+export const useQuotePublicCart = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof quotePublicCart>>, TError,QuotePublicCartMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof quotePublicCart>>,
+        TError,
+        QuotePublicCartMutationVariables,
+        TContext
+      > => {
+      return useMutation(getQuotePublicCartMutationOptions(options), queryClient);
     }

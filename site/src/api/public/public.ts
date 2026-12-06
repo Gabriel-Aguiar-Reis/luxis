@@ -6,6 +6,8 @@
  * OpenAPI spec version: 1.0
  */
 import type {
+  CartQuoteDto,
+  CartQuoteRequestDto,
   CreateOrderDto,
   CustomerAcceptedMessageDto,
   CustomerAuthSessionDto,
@@ -1176,7 +1178,7 @@ export const getCreatePublicOrderUrl = () => {
 }
 
 /**
- * Carrinho com 1 a 20 itens; o preço é sempre o do servidor. Idempotente por cliente + carrinho em 10 minutos; carrinho alterado expira o pedido anterior ainda sem WhatsApp aberto. Exige perfil completo (409 PROFILE_INCOMPLETE).
+ * Carrinho com 1 a 20 itens e cupom opcional; o preço e o desconto são sempre os do servidor (as mesmas regras da cotação do carrinho). Idempotente por cliente + carrinho em 10 minutos; carrinho alterado expira o pedido anterior ainda sem WhatsApp aberto. Exige perfil completo (409 PROFILE_INCOMPLETE).
  * @summary Request contact about a catalog item (creates the order and routes it)
  */
 export const createPublicOrder = async (createOrderDto: CreateOrderDto, options?: RequestInit): Promise<createPublicOrderResponse> => {
@@ -1263,6 +1265,75 @@ export const markPublicOrderWaOpened = async (code: string, options?: RequestIni
 
   const data: markPublicOrderWaOpenedResponse['data'] = body ? JSON.parse(body) : undefined
   return { data, status: res.status, headers: res.headers } as markPublicOrderWaOpenedResponse
+}
+
+
+export type quotePublicCartResponse200 = {
+  data: CartQuoteDto
+  status: 200
+}
+
+export type quotePublicCartResponse400 = {
+  data: void
+  status: 400
+}
+
+export type quotePublicCartResponse429 = {
+  data: void
+  status: 429
+}
+
+export type quotePublicCartResponseSuccess = (quotePublicCartResponse200) & {
+  headers: Headers;
+};
+export type quotePublicCartResponseError = (quotePublicCartResponse400 | quotePublicCartResponse429) & {
+  headers: Headers;
+};
+
+export type quotePublicCartResponse = (quotePublicCartResponseSuccess | quotePublicCartResponseError)
+
+export const getQuotePublicCartUrl = () => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/cart/quote`
+}
+
+/**
+ * Calcula o carrinho no servidor (preço por peça + regras + cupom) sem gravar nada. Slug inexistente ou indisponível vai para `unavailable`; cupom que não vale vira uma dica em `hints`.
+ * @summary Quote a cart with automatic rules and an optional coupon
+ */
+export const quotePublicCart = async (cartQuoteRequestDto: CartQuoteRequestDto, options?: RequestInit): Promise<quotePublicCartResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+const res = await fetch(getQuotePublicCartUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(cartQuoteRequestDto)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: quotePublicCartResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as quotePublicCartResponse
 }
 
 
