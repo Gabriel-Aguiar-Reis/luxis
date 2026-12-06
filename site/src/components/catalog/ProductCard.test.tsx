@@ -52,4 +52,35 @@ describe('ProductCard', () => {
     expect(dialog.textContent).toContain('Anel Teste')
     expect(dialog.textContent).toMatch(/84,90/)
   })
+
+  it('com promoção mostra o preço base riscado e o promocional', () => {
+    const promoted = {
+      ...item,
+      price: '100.00',
+      promotion: {
+        price: '70.00',
+        endsAt: new Date(Date.now() + 3600_000).toISOString(),
+        remaining: 2
+      }
+    } as unknown as PublicCatalogItemDto
+    const { container } = renderIntl(
+      <CartProvider>
+        <CartDrawersProvider>
+          <ul>
+            <ProductCard item={promoted} />
+          </ul>
+        </CartDrawersProvider>
+      </CartProvider>
+    )
+    expect(container.querySelector('s')?.textContent).toMatch(/R\$\s100,00/)
+    expect(screen.getByText('R$ 70,00')).toBeTruthy()
+    expect(screen.getByText('Promoção')).toBeTruthy()
+    expect(screen.getByText(/Restam 2/)).toBeTruthy()
+  })
+
+  it('sem promoção não tem preço riscado nem selo', () => {
+    const { container } = renderCard()
+    expect(container.querySelector('s')).toBeNull()
+    expect(screen.queryByText('Promoção')).toBeNull()
+  })
 })

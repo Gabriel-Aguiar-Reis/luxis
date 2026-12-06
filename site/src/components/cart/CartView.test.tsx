@@ -176,3 +176,22 @@ describe('CartView', () => {
     expect(document.body.textContent).not.toMatch(/R\$|Estimativa/)
   })
 })
+
+describe('CartView com promoção', () => {
+  it('quantidade acima do que resta mostra duas linhas e total informativo', async () => {
+    CATALOG['anel-promo'] = {
+      ...item('anel-promo', 'Anel Promo', '100.00'),
+      promotion: {
+        price: '70.00',
+        endsAt: new Date(Date.now() + 3600_000).toISOString(),
+        remaining: 5
+      }
+    }
+    seed([{ slug: 'anel-promo', quantity: 7 }])
+    renderView()
+    expect(await screen.findByText('5 × R$ 70,00 (promoção)')).toBeTruthy()
+    expect(screen.getByText('2 × R$ 100,00')).toBeTruthy()
+    expect(screen.getByText('Estimativa: R$ 550,00')).toBeTruthy()
+    expect(screen.getByText(/preço final é o do pedido/i)).toBeTruthy()
+  })
+})

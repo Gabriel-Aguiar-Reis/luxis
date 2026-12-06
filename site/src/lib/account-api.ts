@@ -13,7 +13,8 @@ import type {
   CustomerSignUpDto,
   MeProfileDto,
   MeUpdateDto,
-  PublicOrderDto
+  PublicOrderDto,
+  PublicRegionStockDto
 } from '@/api/model'
 
 export const API_BASE = '/api/backend/public/v1'
@@ -160,6 +161,13 @@ export async function deleteMe() {
 export async function exportMe(): Promise<ApiResult<unknown>> {
   return authed('GET', '/me/export')
 }
+
+// Peças do modelo nas revendedoras da região da cliente (só contagem).
+export const getRegionStock = (slug: string) =>
+  authed<PublicRegionStockDto>(
+    'GET',
+    `/catalog/${encodeURIComponent(slug)}/region-stock`
+  )
 
 // --- pedidos ---
 

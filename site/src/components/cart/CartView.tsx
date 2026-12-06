@@ -6,11 +6,13 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import type { PublicCatalogItemDto } from '@/api/model'
 import { API_BASE } from '@/lib/account-api'
+import { isPromotionLive, priceLines } from '@/lib/promotion'
 import { formatPrice } from '../../app/_lib/price'
 import { Button } from '../ui/Button'
 import { Container, Section } from '../ui/Container'
 import { useCart } from './CartProvider'
 import { CheckoutButton } from './CheckoutButton'
+import { PriceLines } from './PriceLines'
 import { QuantityStepper } from './QuantityStepper'
 
 // `null` = não resolveu (404, erro ou rede): a linha vira "Peça indisponível".
@@ -38,6 +40,7 @@ export function CartView({
   variant?: 'page' | 'drawer'
 }) {
   const t = useTranslations('Cart')
+  const tp = useTranslations('Promotion')
   const { items, ready, setQty, remove } = useCart()
   const [catalog, setCatalog] = useState<Record<string, Resolved>>({})
   // Pedido feito ou aviso de peças removidas: o checkout continua montado
@@ -85,14 +88,21 @@ export function CartView({
     )
   }
 
+  const hasPromo = items.some((item) =>
+    isPromotionLive(catalog[item.slug]?.promotion)
+  )
   // Estimativa só quando todas as peças resolveram.
   const allResolved = items.every((item) => catalog[item.slug])
   const estimate = allResolved
-    ? items.reduce(
-        (sum, item) =>
-          sum + Number(catalog[item.slug]?.price ?? 0) * item.quantity,
-        0
-      )
+    ? items.reduce((sum, item) => {
+        const found = catalog[item.slug]
+        return (
+          sum +
+          (found
+            ? priceLines(found.price, found.promotion, item.quantity).total
+            : 0)
+        )
+      }, 0)
     : null
 
   return (
@@ -138,9 +148,17 @@ export function CartView({
                     >
                       {found.name}
                     </Link>
-                    <p className="text-primary">
-                      {t('unitPrice', { price: formatPrice(found.price) })}
-                    </p>
+                    {isPromotionLive(found.promotion) ? (
+                      <PriceLines
+                        price={found.price}
+                        promotion={found.promotion}
+                        quantity={item.quantity}
+                      />
+                    ) : (
+                      <p className="text-primary">
+                        {t('unitPrice', { price: formatPrice(found.price) })}
+                      </p>
+                    )}
                   </>
                 ) : (
                   <>
@@ -186,7 +204,9 @@ export function CartView({
                 {t('estimate', { price: formatPrice(estimate.toFixed(2)) })}
               </p>
             )}
-            <p className="text-sm text-muted">{t('finalNote')}</p>
+            <p className="text-sm text-muted">
+              {hasPromo ? tp('finalNotice') : t('finalNote')}
+            </p>
           </div>
         )}
         <div className="mt-4">

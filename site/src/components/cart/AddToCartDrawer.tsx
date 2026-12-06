@@ -5,17 +5,20 @@ import Image from 'next/image'
 import { type ReactNode, useState } from 'react'
 import type { PublicCatalogItemDto } from '@/api/model'
 import { addItem, CART_MAX_QUANTITY } from '@/lib/cart'
+import { isPromotionLive } from '@/lib/promotion'
 import { formatPrice } from '../../app/_lib/price'
 import { FormMessage } from '../account/fields'
 import { Button } from '../ui/Button'
 import { Drawer } from '../ui/Drawer'
 import { useCart } from './CartProvider'
+import { PriceLines } from './PriceLines'
 import { QuantityStepper } from './QuantityStepper'
 
 export type CartProduct = Pick<
   PublicCatalogItemDto,
   'slug' | 'name' | 'price' | 'images'
->
+> &
+  Partial<Pick<PublicCatalogItemDto, 'promotion'>>
 
 // Gaveta "Adicionar ao carrinho": foto, nome, preço e quantidade. Peça já no
 // carrinho começa na quantidade atual e o botão vira "Atualizar quantidade".
@@ -37,6 +40,7 @@ export function AddToCartDrawer(props: Props) {
 
 function Panel({ product, onClose, onViewCart, options }: Props) {
   const t = useTranslations('Product.addToCart')
+  const tp = useTranslations('Promotion')
   const { items, add, setQty } = useCart()
   const existing = items.find((item) => item.slug === product.slug)
   const [startedInCart] = useState(Boolean(existing))
@@ -79,9 +83,18 @@ function Panel({ product, onClose, onViewCart, options }: Props) {
           )}
           <div className="flex min-w-0 flex-col gap-1">
             <p className="font-semibold leading-snug">{product.name}</p>
-            <p className="text-lg font-medium text-primary">
-              {formatPrice(product.price)}
-            </p>
+            {isPromotionLive(product.promotion) ? (
+              <p className="text-lg font-medium text-primary">
+                <s className="mr-2 text-sm font-normal text-muted">
+                  {formatPrice(product.price)}
+                </s>
+                {formatPrice(product.promotion.price)}
+              </p>
+            ) : (
+              <p className="text-lg font-medium text-primary">
+                {formatPrice(product.price)}
+              </p>
+            )}
           </div>
         </div>
 
@@ -116,6 +129,14 @@ function Panel({ product, onClose, onViewCart, options }: Props) {
               )}
               {existing && (
                 <p className="text-sm text-muted">{t('inCartHint')}</p>
+              )}
+              <PriceLines
+                price={product.price}
+                promotion={product.promotion}
+                quantity={quantity}
+              />
+              {isPromotionLive(product.promotion) && (
+                <p className="text-xs text-muted">{tp('finalNotice')}</p>
               )}
             </div>
 

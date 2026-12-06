@@ -399,5 +399,21 @@
         "generic": "Não foi possível enviar o pedido agora. Tente de novo em instantes."
       }
     }
+  },
+  "Promotion": {
+    "badge": "Promoção",
+    "was": "de",
+    "now": "por",
+    "endsIn": "Termina em {time}",
+    "days": "{d} d {h} h",
+    "hours": "{h} h {m} min",
+    "minutes": "{m} min",
+    "seconds": "{s} s",
+    "remaining": "{count, plural, one {Resta # unidade} other {Restam # unidades}}",
+    "remainingNote": "Quantidade restante atualizada a cada poucos minutos.",
+    "regionStock": "{count, plural, one {# peça na sua região} other {# peças na sua região}}",
+    "promoLine": "{quantity} × {price} (promoção)",
+    "regularLine": "{quantity} × {price}",
+    "finalNotice": "Total informativo: o preço final é o do pedido, confirmado pela loja."
   }
 }

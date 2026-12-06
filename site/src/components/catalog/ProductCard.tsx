@@ -5,8 +5,8 @@ import type { PublicCatalogItemDto } from '@/api/model'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody } from '@/components/ui/Card'
 import { Skeleton } from '@/components/ui/Skeleton'
-import { formatPrice } from '../../app/_lib/price'
 import { CardAddButton } from '../cart/CardAddButton'
+import { PromoPrice } from './PromoPrice'
 
 // Cartão da listagem: foto, nome e preço levam à peça (link); embaixo, os
 // botões "Detalhes" e "Adicionar" (este abre a gaveta de quantidade). O botão
@@ -42,9 +42,7 @@ export function ProductCard({
             <p className="line-clamp-2 font-semibold leading-snug">
               {item.name}
             </p>
-            <p className="mt-auto text-lg font-medium text-primary">
-              {formatPrice(item.price)}
-            </p>
+            <PromoPrice price={item.price} promotion={item.promotion} />
           </CardBody>
         </Link>
         {/* Celular: só "Adicionar" (a foto e o nome já levam à peça). A partir de sm: os dois lado a lado. */}

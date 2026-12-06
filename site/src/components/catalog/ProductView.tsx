@@ -4,8 +4,9 @@ import { Button } from '@/components/ui/Button'
 import { Container, Section } from '@/components/ui/Container'
 import { Gallery } from '@/components/ui/Gallery'
 import { AddToCartButton } from '../cart/AddToCartButton'
+import { PromoPrice } from './PromoPrice'
+import { RegionStock } from './RegionStock'
 import { buildWhatsappUrl } from '../../app/_lib/whatsapp'
-import { formatPrice } from '../../app/_lib/price'
 import {
   buildProductJsonLd,
   buildProductWhatsappMessage,
@@ -64,7 +65,12 @@ export function ProductView({
               {t('category')}: {item.category.name}
             </p>
             <h1 className="text-4xl font-semibold text-primary">{item.name}</h1>
-            <p className="text-3xl font-medium">{formatPrice(item.price)}</p>
+            <PromoPrice
+              price={item.price}
+              promotion={item.promotion}
+              size="page"
+            />
+            <RegionStock slug={item.slug} />
             {item.available && (
               <p className="font-medium text-primary">{t('available')}</p>
             )}
