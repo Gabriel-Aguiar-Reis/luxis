@@ -10,6 +10,15 @@ export interface TargetUsage {
   unitsConsumed: number
 }
 
+/**
+ * Pedidos abertos desta cliente criados desde `since` não contam em `reserved`:
+ * o reenvio do mesmo carrinho os reaproveita (ou os expira) no checkout.
+ */
+export interface ReservationExclusion {
+  customerId: UUID
+  since: Date
+}
+
 export interface PromotionRepository {
   /**
    * Limite e consumo dos alvos, inclusive de promoção vencida ou encerrada
@@ -25,7 +34,8 @@ export interface PromotionRepository {
   findCandidates(
     modelIds: UUID[],
     categoryIds: UUID[],
-    now: Date
+    now: Date,
+    exclude?: ReservationExclusion
   ): Promise<PromotionCandidate[]>
   /** Consome `units` do limite do alvo; `false` se não couber. */
   consume(

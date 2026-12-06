@@ -234,6 +234,18 @@ describe('promotions: HTTP (guards, validação e formato dos erros)', () => {
         { kind: 'PERCENT_OFF', targets: [{ value: '101' }] },
         /percentual.*100/i
       ],
+      [{ kind: 'PERCENT_OFF', targets: [{ value: '100' }] }, /menor que 100/i],
+      // estouro de numeric(12,2) e de integer: 400, nunca 500
+      [
+        { targets: [{ productModelId: MODEL, value: '99999999999999.99' }] },
+        /valor/i
+      ],
+      [
+        {
+          targets: [{ productModelId: MODEL, value: '10.00', unitLimit: 3e9 }]
+        },
+        /limite.*máximo/i
+      ],
       [
         { targets: [{ productModelId: MODEL, value: '240.00' }] },
         /menor que o preço atual/i

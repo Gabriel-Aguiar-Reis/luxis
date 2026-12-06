@@ -8,7 +8,12 @@ import {
   NotFoundException
 } from '@nestjs/common'
 import { UUID } from 'crypto'
-import { isForeignKeyViolation } from '@/shared/common/utils/pg-errors'
+import {
+  isForeignKeyViolation,
+  PROMOTION_TARGET_DELETE_MESSAGE,
+  PROMOTION_TARGET_FKS,
+  violatedConstraint
+} from '@/shared/common/utils/pg-errors'
 
 @Injectable()
 export class DeleteProductModelUseCase {
@@ -37,6 +42,12 @@ export class DeleteProductModelUseCase {
       await this.productModelRepository.delete(id)
     } catch (error) {
       if (isForeignKeyViolation(error)) {
+        const constraint = violatedConstraint(error)
+        if (constraint && PROMOTION_TARGET_FKS.includes(constraint)) {
+          throw new ConflictException(
+            `Este modelo ${PROMOTION_TARGET_DELETE_MESSAGE}`
+          )
+        }
         throw new ConflictException(
           'Este modelo ganhou histórico (combinado, conferência ou peças) enquanto era excluído; não pode ser apagado.'
         )

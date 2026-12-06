@@ -120,14 +120,15 @@ describe('CreatePromotionUseCase', () => {
     )
   })
 
-  it('percentual de 0 a 100: acima de 100 e zero recusam, 100 passa', async () => {
+  it('percentual de 0 a 100: zero, 100 e acima recusam; 99,99 passa', async () => {
     const pct = (value: string) => ({
       kind: PromotionKind.PERCENT_OFF,
       targets: [{ value }]
     })
     await refuses(pct('100.01'), /percentual.*100/i)
     await refuses(pct('0'), /maior que zero/i)
-    await expect(run(pct('100'))).resolves.toBeDefined()
+    await refuses(pct('100'), /menor que 100/i)
+    await expect(run(pct('99.99'))).resolves.toBeDefined()
   })
 
   it('valor mal formado ou negativo', async () => {

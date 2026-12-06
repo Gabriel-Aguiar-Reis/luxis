@@ -164,7 +164,9 @@ export class UpdatePromotionUseCase {
       if (Number(sent.value) !== Number(old.value)) {
         throw new BadRequestException(`${STARTED}o valor não pode mudar.`)
       }
-      const limit = sent.unitLimit ?? null
+      // omitido = mantém o limite atual; null = remove (só aumenta ou tira)
+      const limit =
+        sent.unitLimit === undefined ? old.unitLimit : sent.unitLimit
       assertUnitLimit(limit)
       if (limit !== null && (old.unitLimit === null || limit < old.unitLimit)) {
         throw new BadRequestException(

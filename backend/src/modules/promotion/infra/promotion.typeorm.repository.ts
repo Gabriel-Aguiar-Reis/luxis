@@ -8,6 +8,7 @@ import type {
 } from '@/modules/promotion/domain/promotion.types'
 import type {
   PromotionRepository,
+  ReservationExclusion,
   TargetUsage
 } from '@/modules/promotion/domain/repositories/promotion.repository'
 import {
@@ -44,7 +45,8 @@ export class PromotionTypeOrmRepository implements PromotionRepository {
   async findCandidates(
     modelIds: UUID[],
     categoryIds: UUID[],
-    now: Date
+    now: Date,
+    exclude?: ReservationExclusion
   ): Promise<PromotionCandidate[]> {
     // Uma consulta só; "reserved" é agregado por alvo (sem N+1).
     const rows = (await this.dataSource.query(
@@ -57,6 +59,8 @@ export class PromotionTypeOrmRepository implements PromotionRepository {
                   JOIN orders o ON o.id = oi.order_id
                  WHERE oi.promotion_target_id = t.id
                    AND o.status IN ('NEW', 'CONTACTED')
+                   AND NOT ($4::uuid IS NOT NULL AND o.customer_id = $4::uuid
+                            AND o.created_at >= $5)
               ), 0)::int AS reserved
          FROM promotion_targets t
          JOIN promotions p ON p.id = t.promotion_id
@@ -68,7 +72,13 @@ export class PromotionTypeOrmRepository implements PromotionRepository {
             OR t.category_id = ANY($2::uuid[])
             OR (t.product_model_id IS NULL AND t.category_id IS NULL)
           )`,
-      [modelIds, categoryIds, now]
+      [
+        modelIds,
+        categoryIds,
+        now,
+        exclude?.customerId ?? null,
+        exclude?.since ?? null
+      ]
     )) as Raw[]
     return rows.map((r) => ({
       promotionId: r.promotion_id as UUID,

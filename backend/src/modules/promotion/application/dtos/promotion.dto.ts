@@ -42,9 +42,10 @@ export class PromotionTargetInputDto {
     type: String,
     example: '160.00',
     description:
-      'Preço fixo (só alvo por peça) ou percentual de desconto (até 100), com até 2 casas'
+      'Preço fixo (só alvo por peça) ou percentual de desconto (menor que 100), com até 2 casas'
   })
   @IsString({ message: 'Valor inválido.' })
+  @MaxLength(13, { message: 'Valor inválido.' })
   value: string
 
   @ApiPropertyOptional({
@@ -54,6 +55,9 @@ export class PromotionTargetInputDto {
   })
   @IsOptional()
   @IsNumber({}, { message: 'O limite de unidades deve ser um número.' })
+  @Max(1_000_000, {
+    message: 'O limite de unidades pode ser no máximo 1000000.'
+  })
   unitLimit?: number | null
 }
 

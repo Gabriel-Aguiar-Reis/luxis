@@ -15,7 +15,11 @@ export interface TargetInput {
   unitLimit?: number | null
 }
 
-const VALUE_PATTERN = /^\d+(\.\d{1,2})?$/
+/** Até 10 dígitos inteiros: cabe em `numeric(12,2)`. */
+const VALUE_PATTERN = /^\d{1,10}(\.\d{1,2})?$/
+
+/** Teto do limite de unidades (a coluna é `integer`). */
+export const MAX_UNIT_LIMIT = 1_000_000
 
 export function assertWindow(startsAt: Date, endsAt: Date): void {
   if (!(endsAt.getTime() > startsAt.getTime())) {
@@ -30,6 +34,11 @@ export function assertUnitLimit(limit: number | null): void {
   if (limit !== null && !(Number.isInteger(limit) && limit > 0)) {
     throw new BadRequestException(
       'O limite de unidades deve ser um inteiro maior que zero.'
+    )
+  }
+  if (limit !== null && limit > MAX_UNIT_LIMIT) {
+    throw new BadRequestException(
+      `O limite de unidades pode ser no máximo ${MAX_UNIT_LIMIT}.`
     )
   }
 }
@@ -47,7 +56,7 @@ const scopeKey = (t: {
 /**
  * Regras da spec para os alvos de uma promoção que está sendo criada ou ainda
  * não começou: preço fixo só por peça e abaixo do preço base atual, limite só
- * por peça, percentual de 0 (exclusive) a 100, sem alvo repetido, peça e
+ * por peça, percentual de 0 a 100 (ambos exclusive), sem alvo repetido, peça e
  * categoria existentes. Responde 400 em pt-BR; devolve os alvos normalizados
  * (valor com 2 casas, escopo nulo explícito, `id` preservado).
  */
@@ -88,8 +97,10 @@ export async function normalizeTargets(
         'Preço fixo só vale para um modelo: escolha um modelo, ou use desconto percentual para categoria e catálogo todo.'
       )
     }
-    if (kind === PromotionKind.PERCENT_OFF && value > 100) {
-      throw new BadRequestException('O percentual deve ser no máximo 100.')
+    if (kind === PromotionKind.PERCENT_OFF && value >= 100) {
+      throw new BadRequestException(
+        'O percentual deve ser menor que 100 (100% deixaria o preço em zero).'
+      )
     }
     if (t.unitLimit !== null && !t.productModelId) {
       throw new BadRequestException(

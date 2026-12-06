@@ -138,7 +138,13 @@ describe('UpdatePromotionUseCase', () => {
       const dto = await run(p.id, { targets: [{ ...same, unitLimit: 25 }] })
       expect(dto.targets[0].unitLimit).toBe(25)
       expect(dto.targets[0].value).toBe('160.00')
-      const open = await run(p.id, { targets: [{ ...same }] })
+      // omitido mantém o limite atual (nunca remove sem querer)
+      const kept = await run(p.id, { targets: [{ ...same }] })
+      expect(kept.targets[0].unitLimit).toBe(25)
+      // null explícito remove
+      const open = await run(p.id, {
+        targets: [{ ...same, unitLimit: null }]
+      })
       expect(open.targets[0].unitLimit).toBeNull()
     })
 

@@ -88,6 +88,20 @@ describe('diffConfirmation com promoção', () => {
     })
   })
 
+  it('promoção mantida com o base abaixo do promocional: vale o base, e a mudança acende', () => {
+    const [l] = diffConfirmation(
+      [{ ...item('a', 2, '80.00'), promotionState: 'KEPT' }],
+      new Map([['a', '70.00']]),
+      false
+    )
+    expect(l).toMatchObject({
+      orderUnitPrice: '80.00',
+      currentUnitPrice: '70.00',
+      changed: true,
+      limitExhausted: false
+    })
+  })
+
   it('limite esgotado: preço atual é o base, marcado e com mudança', () => {
     const [l] = diffConfirmation(
       [{ ...item('a', 2, '80.00'), promotionState: 'EXHAUSTED' }],

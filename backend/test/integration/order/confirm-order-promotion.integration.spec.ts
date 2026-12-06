@@ -31,6 +31,7 @@ d('confirmação e limite de unidades da promoção (Postgres real)', () => {
   let ds: DataSource
   let drop: () => Promise<void>
   let useCase: ConfirmOrderUseCase
+  let useCaseCreateSale: CreateSaleUseCase
   let preview: PreviewOrderConfirmationUseCase
   const adminId = randomUUID() as UUID
   const customerId = randomUUID() as UUID
@@ -181,6 +182,7 @@ d('confirmação e limite de unidades da promoção (Postgres real)', () => {
     const pricing = {
       currentPrices: async () => new Map([[modelId, BASE]])
     } as never
+    useCaseCreateSale = createSale
     useCase = new ConfirmOrderUseCase(
       orders,
       pricing,
@@ -205,6 +207,61 @@ d('confirmação e limite de unidades da promoção (Postgres real)', () => {
       await Promise.all(results.map((r) => appliedPrice(r.saleId)))
     ).sort((x, y) => x - y)
     expect(prices).toEqual([80, 120])
+    expect(await consumed(t)).toBe(1)
+  })
+
+  it('duas confirmações do MESMO pedido: uma venda no preço promocional, o contador bate e a outra recebe 409', async () => {
+    for (let round = 0; round < 5; round++) {
+      const t = await target(3)
+      const { orderId, itemId } = await order(t, 3)
+      const [a, b] = [
+        [await piece(), await piece(), await piece()],
+        [await piece(), await piece(), await piece()]
+      ]
+      const results = await Promise.allSettled([
+        useCase.execute(admin, orderId, dto(itemId, a)),
+        useCase.execute(admin, orderId, dto(itemId, b))
+      ])
+      const ok = results.filter(
+        (r): r is PromiseFulfilledResult<{ saleId: string }> =>
+          r.status === 'fulfilled'
+      )
+      const lost = results.filter(
+        (r): r is PromiseRejectedResult => r.status === 'rejected'
+      )
+      expect(ok).toHaveLength(1)
+      expect(lost).toHaveLength(1)
+      expect(lost[0].reason).toBeInstanceOf(ConflictException)
+      expect(await appliedPrice(ok[0].value.saleId)).toBe(80)
+      // unidades consumidas == unidades vendidas
+      expect(await consumed(t)).toBe(3)
+      const [{ n }] = await ds.query(
+        `SELECT COUNT(*)::int AS n FROM sales WHERE order_id = $1`,
+        [orderId]
+      )
+      expect(n).toBe(1)
+    }
+  })
+
+  it('base abaixo do promocional: a venda sai no base (nunca acima), consumindo a unidade', async () => {
+    const t = await target(2)
+    const { orderId, itemId } = await order(t, 1)
+    const lowered = {
+      currentPrices: async () => new Map([[modelId, '70.00']])
+    } as never
+    const uc = new ConfirmOrderUseCase(
+      new OrderTypeOrmRepository(ds),
+      lowered,
+      useCaseCreateSale,
+      noop as never,
+      new PromotionTypeOrmRepository(ds)
+    )
+    const { saleId } = await uc.execute(
+      admin,
+      orderId,
+      dto(itemId, [await piece()])
+    )
+    expect(await appliedPrice(saleId)).toBe(70)
     expect(await consumed(t)).toBe(1)
   })
 

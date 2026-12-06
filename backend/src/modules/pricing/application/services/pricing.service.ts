@@ -11,7 +11,8 @@ import type {
 } from '@/modules/promotion/domain/promotion.types'
 import {
   PROMOTION_REPOSITORY,
-  type PromotionRepository
+  type PromotionRepository,
+  type ReservationExclusion
 } from '@/modules/promotion/domain/repositories/promotion.repository'
 import type {
   CartLine,
@@ -36,10 +37,13 @@ export class PricingService {
    * Cotação para fechar o pedido: só entra modelo visível e com preço > 0.
    * A promoção cobre no máximo o que resta do limite; o excedente sai como
    * outra linha do mesmo modelo, a preço base (linha promocional primeiro).
+   * `exclude`: reservas de pedidos abertos da própria cliente na janela de
+   * idempotência não contam (reenvio do carrinho não compete com ele mesmo).
    */
   async quoteForCheckout(
     lines: CartLine[],
-    now: Date = new Date()
+    now: Date = new Date(),
+    exclude?: ReservationExclusion
   ): Promise<CheckoutQuote> {
     if (lines.length === 0) return { lines: [], unavailable: [] }
     const visible = await this.catalog.findVisibleByModelIds([
@@ -52,7 +56,8 @@ export class PricingService {
         modelId: v.modelId,
         categoryId: v.categoryId
       })),
-      now
+      now,
+      exclude
     )
     const quoted: QuotedLine[] = []
     const unavailable: UUID[] = []
@@ -133,13 +138,15 @@ export class PricingService {
 
   private candidatesFor(
     models: { modelId: UUID; categoryId: UUID }[],
-    now: Date
+    now: Date,
+    exclude?: ReservationExclusion
   ): Promise<PromotionCandidate[]> {
     if (models.length === 0) return Promise.resolve([])
     return this.promotions.findCandidates(
       [...new Set(models.map((m) => m.modelId))],
       [...new Set(models.map((m) => m.categoryId))],
-      now
+      now,
+      exclude
     )
   }
 

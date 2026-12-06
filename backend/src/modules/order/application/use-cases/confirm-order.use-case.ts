@@ -56,13 +56,17 @@ export class ConfirmOrderUseCase {
    * sobe (a cliente que já entrou na carteira em NEW → CONTACTED fica, e o
    * pedido volta para CONTACTED).
    *
-   * Promoção: por item com `promotionTargetId` e limite, consome
-   * `quantidade − retiradas` ANTES do swap (UPDATE atômico: duas confirmações
-   * disputando a última unidade, só uma consome). Consumiu → preço do item
-   * (vale mesmo vencida por tempo); não coube → preço base atual. Na
-   * administração mantendo o preço, tenta consumir e segue sem falhar. Qualquer
-   * falha depois do consumo (preço indisponível, swap perdido, venda) devolve
-   * as mesmas unidades; falha ao devolver é logada, o erro original sobe.
+   * Promoção: depois do swap (só o vencedor chega aqui), por item com
+   * `promotionTargetId` e limite, consome `quantidade − retiradas` (UPDATE
+   * atômico: confirmações de pedidos diferentes disputando a última unidade,
+   * só uma consome). Consumiu → preço do item, nunca acima do base atual (vale
+   * mesmo vencida por tempo); não coube → preço base atual. Na administração
+   * mantendo o preço, tenta consumir e segue sem falhar. Qualquer falha depois
+   * do swap (preço indisponível, venda) reverte a confirmação e devolve as
+   * mesmas unidades; falha ao devolver é logada, o erro original sobe. O
+   * consumo é um UPDATE próprio, fora da transação da venda: queda do processo
+   * entre consumir e devolver deixa unidades consumidas sem venda (limite
+   * aceito, sem reconciliação).
    */
   async execute(
     user: UserPayload,
@@ -185,13 +189,30 @@ export class ConfirmOrderUseCase {
         : []
       ).map((u) => [u.targetId, u])
     )
-    // unidades de fato consumidas: é o que `release` devolve em qualquer falha.
-    // Consumir antes do CAS pode superconsumir por instantes quando duas
-    // confirmações do mesmo pedido correm juntas: a perdedora devolve depois.
-    const consumed: { targetId: UUID; units: number }[] = []
-    const appliedPrices = new Map<UUID, string>()
+    // NEW → CONTACTED (entra na carteira), depois o swap para CONFIRMED. O swap
+    // vem ANTES do consumo: só quem o vence consome e decide o preço, então duas
+    // confirmações do mesmo pedido nunca disputam as mesmas unidades.
     let from = order.status
+    if (from === OrderStatus.NEW) {
+      await this.updateStatus.execute(user, id, OrderStatus.CONTACTED)
+      from = OrderStatus.CONTACTED
+    }
+    const retired = order.items
+      .filter((i) => retiredByItem.has(i.id))
+      .map((i) => ({ itemId: i.id, quantity: retiredByItem.get(i.id) ?? 0 }))
+    const confirmed = await this.orders.confirm(
+      id,
+      from,
+      new Date(),
+      useOrderPrice ? reason : null,
+      retired
+    )
+    if (!confirmed) throw new ConflictException('O pedido mudou de status')
+
+    // unidades de fato consumidas: é o que `release` devolve em qualquer falha
+    const consumed: { targetId: UUID; units: number }[] = []
     try {
+      const appliedPrices = new Map<UUID, string>()
       const current = useOrderPrice
         ? new Map<UUID, string>()
         : await this.pricing.currentPrices([
@@ -210,15 +231,26 @@ export class ConfirmOrderUseCase {
           }
         }
         // promoção que cabe (ou vencida por tempo, ou sem limite) mantém o
-        // preço do pedido; esgotada cai para o preço base atual. Na
-        // administração mantendo o preço, esgotar não impede nada: a venda pode
-        // passar do limite e essa venda não é contada (consume falhou).
+        // preço do pedido, nunca acima do preço base atual; esgotada cai para o
+        // preço base atual. Na administração mantendo o preço, esgotar não
+        // impede nada: a venda pode passar do limite e essa venda não é
+        // contada (consume falhou).
         const keepsItemPrice = useOrderPrice || (!!targetId && !exhausted)
-        const price = keepsItemPrice
-          ? item.unitPrice
-          : current.get(item.productModelId as UUID)
+        const currentPrice = current.get(item.productModelId as UUID)
+        let price: string | undefined
+        if (useOrderPrice) {
+          price = item.unitPrice
+        } else if (keepsItemPrice) {
+          price =
+            currentPrice !== undefined &&
+            Number(currentPrice) < Number(item.unitPrice)
+              ? currentPrice
+              : item.unitPrice
+        } else {
+          price = currentPrice
+        }
         // preço atual zero conta como indisponível, como no checkout
-        if (price === undefined || (!keepsItemPrice && !(Number(price) > 0))) {
+        if (price === undefined || (!useOrderPrice && !(Number(price) > 0))) {
           throw new ConflictException(
             'Preço atual do modelo indisponível para este item'
           )
@@ -228,37 +260,14 @@ export class ConfirmOrderUseCase {
         }
       }
 
-      // NEW → CONTACTED (entra na carteira), depois o swap para CONFIRMED
-      if (from === OrderStatus.NEW) {
-        await this.updateStatus.execute(user, id, OrderStatus.CONTACTED)
-        from = OrderStatus.CONTACTED
-      }
-      const retired = order.items
-        .filter((i) => retiredByItem.has(i.id))
-        .map((i) => ({ itemId: i.id, quantity: retiredByItem.get(i.id) ?? 0 }))
-      const confirmed = await this.orders.confirm(
-        id,
-        from,
-        new Date(),
-        useOrderPrice ? reason : null,
-        retired
-      )
-      if (!confirmed) throw new ConflictException('O pedido mudou de status')
-    } catch (error) {
-      // qualquer falha até o swap: nada foi confirmado, devolve o consumo
-      await this.releaseUnits(id, consumed, error)
-      throw error
-    }
-
-    const saleDto = Object.assign(new CreateSaleDto(), {
-      productIds: allPieces as UUID[],
-      saleDate: dto.saleDate,
-      paymentMethod: dto.paymentMethod,
-      numberInstallments: dto.numberInstallments,
-      installmentsInterval: dto.installmentsInterval,
-      customerId: order.customerId
-    })
-    try {
+      const saleDto = Object.assign(new CreateSaleDto(), {
+        productIds: allPieces as UUID[],
+        saleDate: dto.saleDate,
+        paymentMethod: dto.paymentMethod,
+        numberInstallments: dto.numberInstallments,
+        installmentsInterval: dto.installmentsInterval,
+        customerId: order.customerId
+      })
       const sale = await this.createSale.execute(saleDto, user, {
         orderId: order.id,
         appliedPrices

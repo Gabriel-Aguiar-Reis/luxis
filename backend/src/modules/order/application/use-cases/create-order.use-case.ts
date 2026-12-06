@@ -98,7 +98,12 @@ export class CreateOrderUseCase {
         ? [{ productModelId: m.modelId, quantity: wanted.get(slug) as number }]
         : []
     })
-    const quote = await this.pricing.quoteForCheckout(cartLines)
+    // o reenvio do mesmo carrinho reaproveita (ou expira) o pedido aberto da
+    // cliente na janela: a reserva dele não conta contra a nova cotação
+    const quote = await this.pricing.quoteForCheckout(cartLines, new Date(), {
+      customerId: customer.id,
+      since: new Date(Date.now() - ORDER_IDEMPOTENCY_WINDOW_MS)
+    })
     const slugOf = new Map(models.map((m) => [m.modelId, m.slug]))
     for (const id of quote.unavailable) {
       const slug = slugOf.get(id)

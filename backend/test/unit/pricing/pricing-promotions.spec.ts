@@ -170,7 +170,7 @@ describe('PricingService com promoções', () => {
       NOW
     )
     expect(findCandidates).toHaveBeenCalledTimes(1)
-    expect(findCandidates).toHaveBeenCalledWith([A, B], [CAT], NOW)
+    expect(findCandidates).toHaveBeenCalledWith([A, B], [CAT], NOW, undefined)
     expect(map.get(A)?.unitPrice).toBe('60.00')
     expect(map.get(B)?.promotionId).toBeNull()
   })
