@@ -6,7 +6,7 @@
  * OpenAPI spec version: 1.0
  */
 import type { MeExportConsentsDto } from './meExportConsentsDto';
-import type { MeExportDtoLeadsItem } from './meExportDtoLeadsItem';
+import type { MeExportDtoOrdersItem } from './meExportDtoOrdersItem';
 import type { MeExportLocationDto } from './meExportLocationDto';
 import type { MeExportProfileDto } from './meExportProfileDto';
 
@@ -15,6 +15,6 @@ export interface MeExportDto {
   profile: MeExportProfileDto;
   consents: MeExportConsentsDto;
   approximateLocation?: MeExportLocationDto;
-  /** Solicitações da cliente (preenchido quando existirem leads) */
-  leads: MeExportDtoLeadsItem[];
+  /** Solicitações da cliente (preenchido quando existirem pedidos) */
+  orders: MeExportDtoOrdersItem[];
 }

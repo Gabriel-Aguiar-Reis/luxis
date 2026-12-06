@@ -82,7 +82,7 @@ export function AdminSidebar({
   const tReturns = useTranslations('Admin-Returns')
   const tTransfers = useTranslations('Admin-Transfers')
   const tModels = useTranslations('Admin-Models')
-  const tLeads = useTranslations('AdminLeads')
+  const tOrders = useTranslations('AdminOrders')
   const tCatalog = useTranslations('CatalogPage')
 
   const tResize = useTranslations('SidebarResize')
@@ -101,13 +101,13 @@ export function AdminSidebar({
     router.push('/admin-login')
   }
 
-  const leadsItem: NavItem[] = isAdmin
+  const ordersItem: NavItem[] = isAdmin
     ? [
         {
-          title: tLeads('title'),
-          url: '/home/leads',
+          title: tOrders('title'),
+          url: '/home/orders',
           icon: Inbox,
-          isActive: pathname.includes('/home/leads')
+          isActive: pathname.includes('/home/orders')
         }
       ]
     : []
@@ -213,7 +213,7 @@ export function AdminSidebar({
           isActive: pathname.includes('/home/transfers'),
           signals: signals.transfers
         },
-        ...leadsItem
+        ...ordersItem
       ]
     },
     {

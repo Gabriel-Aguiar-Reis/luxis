@@ -116,39 +116,35 @@ describe('Ajuda da administradora: Catálogo do site', () => {
   })
 })
 
-describe('Ajuda da Fase 2: leads, clientes e configurações do site', () => {
-  it('Leads: atribuição, distância, conversão e andamento', async () => {
+describe('Ajuda da Fase 2: pedidos, clientes e configurações do site', () => {
+  it('Pedidos: atribuição, distância, conversão e andamento', async () => {
     await renderHelp('admin')
-    const text = openHowTo('Acompanhar os pedidos de clientes do site (Leads)')
+    const text = openHowTo('Acompanhar os pedidos de clientes do site')
     expect(text).toMatch(/conversão|viraram venda/)
     expect(text).toMatch(/Mais próxima, Rodízio ou Administração/)
     expect(text).toMatch(/distância/)
-    expect(text).toMatch(/Contatado.*Vendi ou Perdi/)
+    expect(text).toMatch(/Contatado.*Confirmado ou Perdido/)
   })
 
-  it('Leads: explica o status Expirado (14 dias sem andamento) no passo a passo e em Status', async () => {
+  it('Pedidos: explica o status Expirado (14 dias sem andamento) no passo a passo e em Status', async () => {
     await renderHelp('admin')
-    const text = openHowTo('Acompanhar os pedidos de clientes do site (Leads)')
+    const text = openHowTo('Acompanhar os pedidos de clientes do site')
     expect(text).toMatch(/14 dias sem andamento passa sozinho para Expirado/)
     expect(text).toMatch(/Contatado não expira/)
-    expect(
-      screen.getByText('Lead (pedido de cliente do site)')
-    ).toBeInTheDocument()
+    expect(screen.getByText('Pedido de cliente do site')).toBeInTheDocument()
     expect(
       screen.getByText(/mais de 14 dias e o sistema o marcou/)
     ).toBeTruthy()
   })
 
-  it('Suporte não vê o grupo de status de Lead; revendedora vê', async () => {
+  it('Suporte não vê o grupo de status de Pedido de cliente; revendedora vê', async () => {
     role = 'ASSISTANT'
     await renderHelp('admin')
-    expect(screen.queryByText('Lead (pedido de cliente do site)')).toBeNull()
+    expect(screen.queryByText('Pedido de cliente do site')).toBeNull()
     cleanup()
     role = 'RESELLER'
     await renderHelp('reseller')
-    expect(
-      screen.getByText('Lead (pedido de cliente do site)')
-    ).toBeInTheDocument()
+    expect(screen.getByText('Pedido de cliente do site')).toBeInTheDocument()
     expect(openHowTo('Atender um contato do site')).toMatch(/14 dias.*Expirado/)
   })
 

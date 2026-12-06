@@ -30,7 +30,7 @@ export interface User {
   /** The status of the user */
   status: UserStatusProperty;
   /** Reseller opted in to receive customer contacts from the site. Only the user and admins see it. */
-  leadsOptIn?: boolean;
+  ordersOptIn?: boolean;
   /**
      * Coarse latitude derived from the postal code (never public). Only the user and admins see it.
      * @nullable
@@ -42,8 +42,8 @@ export interface User {
      */
   lng?: number | null;
   /**
-     * When the reseller last received a lead (routing tiebreak)
+     * When the reseller last received an order (routing tiebreak)
      * @nullable
      */
-  lastLeadAt?: string | null;
+  lastOrderAt?: string | null;
 }

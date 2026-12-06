@@ -23,7 +23,7 @@ export class AdminOrderKpiController {
   @ApiOperation({
     summary: 'Get Pedido KPI Summary',
     description:
-      'Conversão (CONFIRMED / recebidos), tempo médio até o primeiro contato e % que caiu na administração. Período opcional (start/end) sobre a data de criação do order.',
+      'Conversão (CONFIRMED / recebidos), tempo médio até o primeiro contato e % que caiu na administração. Período opcional (start/end) sobre a data de criação do pedido.',
     operationId: 'getOrderKpiSummary'
   })
   @ApiResponse({

@@ -110,7 +110,7 @@ describe('AccountView', () => {
   })
 
   it('exportar baixa luxis-meus-dados.json com o JSON de /me/export', async () => {
-    const payload = { profile: { email: 'ana@exemplo.com' }, leads: [] }
+    const payload = { profile: { email: 'ana@exemplo.com' }, orders: [] }
     api.exportMe.mockResolvedValue(res(200, payload))
     let blobPromise: Promise<string> | null = null
     URL.createObjectURL = vi.fn((blob: Blob) => {

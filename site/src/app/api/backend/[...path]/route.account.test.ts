@@ -150,8 +150,8 @@ describe('proxy /api/backend: cache', () => {
     [['auth', 'session']],
     [['me']],
     [['me', 'export']],
-    [['leads']],
-    [['leads', 'ABC123', 'wa-opened']]
+    [['orders']],
+    [['orders', 'ABC123', 'wa-opened']]
   ])('respostas de %j não são cacheadas', async (segmentos) => {
     fetchMock.mockResolvedValue(new Response('{}', { status: 200 }))
 

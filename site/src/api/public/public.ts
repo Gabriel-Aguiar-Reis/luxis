@@ -6,7 +6,7 @@
  * OpenAPI spec version: 1.0
  */
 import type {
-  CreateLeadDto,
+  CreateOrderDto,
   CustomerAcceptedMessageDto,
   CustomerAuthSessionDto,
   CustomerConfirmDto,
@@ -24,7 +24,7 @@ import type {
   PublicCatalogCategoryDto,
   PublicCatalogItemDto,
   PublicCatalogPageDto,
-  PublicLeadDto,
+  PublicOrderDto,
   PublicSiteSettingsDto
 } from '../model';
 
@@ -1067,58 +1067,58 @@ export const customerSession = async ( options?: RequestInit): Promise<customerS
 }
 
 
-export type createPublicLeadResponse201 = {
-  data: PublicLeadDto
+export type createPublicOrderResponse201 = {
+  data: PublicOrderDto
   status: 201
 }
 
-export type createPublicLeadResponse401 = {
+export type createPublicOrderResponse401 = {
   data: void
   status: 401
 }
 
-export type createPublicLeadResponse403 = {
+export type createPublicOrderResponse403 = {
   data: void
   status: 403
 }
 
-export type createPublicLeadResponse404 = {
+export type createPublicOrderResponse404 = {
   data: void
   status: 404
 }
 
-export type createPublicLeadResponse409 = {
+export type createPublicOrderResponse409 = {
   data: void
   status: 409
 }
 
-export type createPublicLeadResponse429 = {
+export type createPublicOrderResponse429 = {
   data: void
   status: 429
 }
 
-export type createPublicLeadResponseSuccess = (createPublicLeadResponse201) & {
+export type createPublicOrderResponseSuccess = (createPublicOrderResponse201) & {
   headers: Headers;
 };
-export type createPublicLeadResponseError = (createPublicLeadResponse401 | createPublicLeadResponse403 | createPublicLeadResponse404 | createPublicLeadResponse409 | createPublicLeadResponse429) & {
+export type createPublicOrderResponseError = (createPublicOrderResponse401 | createPublicOrderResponse403 | createPublicOrderResponse404 | createPublicOrderResponse409 | createPublicOrderResponse429) & {
   headers: Headers;
 };
 
-export type createPublicLeadResponse = (createPublicLeadResponseSuccess | createPublicLeadResponseError)
+export type createPublicOrderResponse = (createPublicOrderResponseSuccess | createPublicOrderResponseError)
 
-export const getCreatePublicLeadUrl = () => {
-
-
+export const getCreatePublicOrderUrl = () => {
 
 
-  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/leads`
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/orders`
 }
 
 /**
  * Idempotente por cliente + peça em 10 minutos. Exige perfil completo (409 PROFILE_INCOMPLETE).
- * @summary Request contact about a catalog item (creates the lead and routes it)
+ * @summary Request contact about a catalog item (creates the order and routes it)
  */
-export const createPublicLead = async (createLeadDto: CreateLeadDto, options?: RequestInit): Promise<createPublicLeadResponse> => {
+export const createPublicOrder = async (createOrderDto: CreateOrderDto, options?: RequestInit): Promise<createPublicOrderResponse> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -1134,61 +1134,61 @@ export const createPublicLead = async (createLeadDto: CreateLeadDto, options?: R
     }
     return headers;
   };
-const res = await fetch(getCreatePublicLeadUrl(),
+const res = await fetch(getCreatePublicOrderUrl(),
   {
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(createLeadDto)
+    body: JSON.stringify(createOrderDto)
   }
 )
 
 
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
 
-  const data: createPublicLeadResponse['data'] = body ? JSON.parse(body) : {}
-  return { data, status: res.status, headers: res.headers } as createPublicLeadResponse
+  const data: createPublicOrderResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as createPublicOrderResponse
 }
 
 
-export type markPublicLeadWaOpenedResponse204 = {
+export type markPublicOrderWaOpenedResponse204 = {
   data: void
   status: 204
 }
 
-export type markPublicLeadWaOpenedResponse401 = {
+export type markPublicOrderWaOpenedResponse401 = {
   data: void
   status: 401
 }
 
-export type markPublicLeadWaOpenedResponse404 = {
+export type markPublicOrderWaOpenedResponse404 = {
   data: void
   status: 404
 }
 
-export type markPublicLeadWaOpenedResponseSuccess = (markPublicLeadWaOpenedResponse204) & {
+export type markPublicOrderWaOpenedResponseSuccess = (markPublicOrderWaOpenedResponse204) & {
   headers: Headers;
 };
-export type markPublicLeadWaOpenedResponseError = (markPublicLeadWaOpenedResponse401 | markPublicLeadWaOpenedResponse404) & {
+export type markPublicOrderWaOpenedResponseError = (markPublicOrderWaOpenedResponse401 | markPublicOrderWaOpenedResponse404) & {
   headers: Headers;
 };
 
-export type markPublicLeadWaOpenedResponse = (markPublicLeadWaOpenedResponseSuccess | markPublicLeadWaOpenedResponseError)
+export type markPublicOrderWaOpenedResponse = (markPublicOrderWaOpenedResponseSuccess | markPublicOrderWaOpenedResponseError)
 
-export const getMarkPublicLeadWaOpenedUrl = (code: string,) => {
-
-
+export const getMarkPublicOrderWaOpenedUrl = (code: string,) => {
 
 
-  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/leads/${code}/wa-opened`
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/orders/${code}/wa-opened`
 }
 
 /**
- * @summary Mark that the customer opened WhatsApp for this lead
+ * @summary Mark that the customer opened WhatsApp for this order
  */
-export const markPublicLeadWaOpened = async (code: string, options?: RequestInit): Promise<markPublicLeadWaOpenedResponse> => {
+export const markPublicOrderWaOpened = async (code: string, options?: RequestInit): Promise<markPublicOrderWaOpenedResponse> => {
 
-  const res = await fetch(getMarkPublicLeadWaOpenedUrl(code),
+  const res = await fetch(getMarkPublicOrderWaOpenedUrl(code),
   {
     ...options,
     method: 'PATCH'
@@ -1200,8 +1200,8 @@ export const markPublicLeadWaOpened = async (code: string, options?: RequestInit
 
   const body = [204, 205, 304].includes(res.status) ? null : await res.text();
 
-  const data: markPublicLeadWaOpenedResponse['data'] = body ? JSON.parse(body) : undefined
-  return { data, status: res.status, headers: res.headers } as markPublicLeadWaOpenedResponse
+  const data: markPublicOrderWaOpenedResponse['data'] = body ? JSON.parse(body) : undefined
+  return { data, status: res.status, headers: res.headers } as markPublicOrderWaOpenedResponse
 }
 
 

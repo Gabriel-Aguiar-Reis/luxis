@@ -1216,9 +1216,9 @@
           "title": "Order, highlights and pieces that are off",
           "description": "Drag pieces to change the order; the home page shows only 4 highlights. The Off the site tab says why a piece is not shown (including pieces scheduled for a future date) and takes you straight to fixing it."
         },
-        "leads": {
-          "title": "Leads: requests from website customers",
-          "description": "Each request from a website customer becomes a lead, with the reseller who received it. A New lead with no progress for 14 days becomes Expired."
+        "orders": {
+          "title": "Requests from website customers",
+          "description": "Each request from a website customer becomes an order, with the reseller who received it. A New order with no progress for 14 days becomes Expired."
         },
         "customers": {
           "title": "Customers",
@@ -1544,13 +1544,13 @@
           ]
         },
         {
-          "title": "Follow requests from website customers (Leads)",
+          "title": "Follow requests from website customers",
           "steps": [
-            "In the menu, open Leads. Each request from a website customer becomes a lead.",
+            "In the menu, open Orders. Each request from a website customer becomes an order.",
             "The indicators at the top show, for the chosen period (30 days, 90 days or all): how many requests arrived, how many became a sale, how long the first contact took and how many fell to the administration.",
             "In the table, see the piece, the customer, the reseller who received it and how she was chosen: Nearest, Round robin or Administration for lack of a reseller. The distance is on the same row.",
-            "Tap the row for details. Under Actions you mark the progress: Contacted and then Sold or Lost.",
-            "A New lead with no progress for 14 days becomes Expired on its own, and that status is final. A lead already marked Contacted does not expire."
+            "Tap the row for details. Under Actions you mark the progress: Contacted and then Confirmed or Lost.",
+            "A New order with no progress for 14 days becomes Expired on its own, and that status is final. An order already marked Contacted does not expire."
           ]
         },
         {
@@ -1833,7 +1833,7 @@
           "steps": [
             "In the menu, open My contacts.",
             "On each contact, tap WhatsApp or Call to talk to the customer.",
-            "Mark the progress: Mark as contacted and then Sold or Lost. A New contact with no progress for 14 days becomes Expired.",
+            "Mark the progress: Mark as contacted and then Confirmed or Lost. A New contact with no progress for 14 days becomes Expired.",
             "When you contact or sell, the customer enters your portfolio and shows up in Customers."
           ]
         }
@@ -1958,8 +1958,8 @@
           ]
         },
         {
-          "id": "lead",
-          "title": "Lead (website customer request)",
+          "id": "order",
+          "title": "Order (website customer request)",
           "items": [
             {
               "name": "New",
@@ -1970,8 +1970,8 @@
               "meaning": "The reseller (or the administration) has already talked to the customer."
             },
             {
-              "name": "Sold",
-              "meaning": "The request became a sale."
+              "name": "Confirmed",
+              "meaning": "The request was confirmed."
             },
             {
               "name": "Lost",
@@ -1979,7 +1979,7 @@
             },
             {
               "name": "Expired",
-              "meaning": "The lead stayed New, with no progress, for more than 14 days and the system marked it on its own (daily routine). It is a final status: it cannot be changed. Leads older than 24 months are deleted."
+              "meaning": "The order stayed New, with no progress, for more than 14 days and the system marked it on its own (daily routine). It is a final status: it cannot be changed. Orders older than 24 months are deleted."
             }
           ]
         },
@@ -2086,7 +2086,7 @@
         },
         {
           "q": "Who gets the request from a website customer?",
-          "a": "The nearest reseller who turned on receiving, has the piece in stock and lives inside the service radius. If there is none, the request goes to the administration, on the WhatsApp from Website settings. See each case in Leads."
+          "a": "The nearest reseller who turned on receiving, has the piece in stock and lives inside the service radius. If there is none, the request goes to the administration, on the WhatsApp from Website settings. See each case in Orders."
         },
         {
           "q": "I reserved a piece and it vanished from stock",
@@ -2244,7 +2244,7 @@
       "radiusKm": "The radius must be a whole number from 1 to 500.",
       "tieBandKm": "The band must be a whole number from 0 to 50."
     },
-    "leadsTitle": "Leads",
+    "ordersTitle": "Orders",
     "placeholderWarning": "This number is temporary: requests without a reseller will fall to it. Enter the administration's real WhatsApp."
   },
   "Specs": {
@@ -3355,10 +3355,10 @@
         "description": "Preview the receipt PDF",
         "keywords": "receipt pdf preview"
       },
-      "leads": {
-        "title": "Leads",
+      "orders": {
+        "title": "Orders",
         "description": "Requests from website customers, with filters and indicators",
-        "keywords": "leads requests website customers whatsapp conversion reseller assignment"
+        "keywords": "orders requests website customers whatsapp conversion reseller assignment"
       },
       "customers": {
         "title": "Customers",
@@ -3431,10 +3431,10 @@
         "description": "Preview the receipt PDF",
         "keywords": "receipt pdf preview"
       },
-      "leads": {
+      "orders": {
         "title": "My contacts",
         "description": "Website customers who asked for a piece and were sent to you",
-        "keywords": "contacts leads customers website whatsapp call request sold lost"
+        "keywords": "contacts orders customers website whatsapp call request confirmed lost"
       }
     }
   },
@@ -4772,7 +4772,7 @@
       "talkDirect": "Falar direto com a loja"
     }
   },
-  "LeadsOptIn": {
+  "OrdersOptIn": {
     "title": "Receive contacts from site customers",
     "description": "When a customer on the site asks for a piece you have in stock and lives near you, she can reach you on WhatsApp.",
     "privacy": "Your address is never shown. We only use an approximate location (from your postal code) to find the nearest reseller.",
@@ -4783,11 +4783,11 @@
     "disabledToast": "You will no longer receive contacts from site customers",
     "saveError": "Could not save. Try again."
   },
-  "Leads": {
+  "Orders": {
     "statuses": {
       "NEW": "New",
       "CONTACTED": "Contacted",
-      "SOLD": "Sold",
+      "CONFIRMED": "Confirmed",
       "LOST": "Lost",
       "EXPIRED": "Expired"
     },
@@ -4798,14 +4798,14 @@
       "conflict": "This contact already changed status. The list was refreshed."
     }
   },
-  "MyLeads": {
+  "MyOrders": {
     "title": "My contacts",
     "whatsapp": "WhatsApp",
     "call": "Call",
     "noPhone": "No phone",
     "actions": {
       "CONTACTED": "Mark as contacted",
-      "SOLD": "Sold",
+      "CONFIRMED": "Confirmed",
       "LOST": "Lost"
     },
     "filterLabel": "Filter by status",
@@ -4824,10 +4824,10 @@
   "AdminCustomers": {
     "adminOnly": "Only the administration and assistants can access all customers."
   },
-  "AdminLeads": {
-    "title": "Leads",
-    "adminOnly": "Only the administrator can access website leads.",
-    "overline": "Lead",
+  "AdminOrders": {
+    "title": "Orders",
+    "adminOnly": "Only the administrator can access website orders.",
+    "overline": "Order",
     "administration": "Administration",
     "code": "Code",
     "date": "Date",
@@ -4853,8 +4853,8 @@
     "contactedAt": "Contacted at",
     "waOpenedAt": "WhatsApp opened at",
     "search": "Search by code, piece or customer",
-    "empty": "No leads found with these filters.",
-    "exportFileName": "leads",
+    "empty": "No orders found with these filters.",
+    "exportFileName": "orders",
     "period": {
       "label": "Indicators period",
       "30": "30 days",
@@ -4863,22 +4863,22 @@
     },
     "kpi": {
       "total": {
-        "hint": "Leads",
+        "hint": "Orders",
         "info": "Requests from website customers in the period.",
         "sub": "{count, plural, one {# sold} other {# sold}}"
       },
       "conversion": "Conversion",
-      "conversionInfo": "Sold leads divided by received leads.",
+      "conversionInfo": "Confirmed orders divided by received orders.",
       "firstContact": "Time to contact",
       "firstContactInfo": "Average between the request and the first mark as contacted.",
       "admin": {
         "hint": "At administration",
-        "info": "Share of leads that fell to the administration for lack of a reseller.",
-        "sub": "{count, plural, one {# lead} other {# leads}}"
+        "info": "Share of orders that fell to the administration for lack of a reseller.",
+        "sub": "{count, plural, one {# order} other {# orders}}"
       },
       "byReseller": "By reseller",
       "byResellerSub": "Tap to view",
-      "byResellerEmpty": "No reseller received leads in the period.",
+      "byResellerEmpty": "No reseller received orders in the period.",
       "received": "Received"
     }
   }

@@ -50,7 +50,7 @@ export function ResellerSidebar({
   const tReturns = useTranslations('Returns')
   const tTransfers = useTranslations('Transfers')
   const tShipments = useTranslations('Shipments')
-  const tLeads = useTranslations('MyLeads')
+  const tOrders = useTranslations('MyOrders')
   const tHelp = useTranslations('Help')
   const tResize = useTranslations('SidebarResize')
   const tGroups = useTranslations('ResellerSidebar')
@@ -113,11 +113,11 @@ export function ResellerSidebar({
       isActive: pathname.includes('/transfers')
     },
     {
-      title: tLeads('title'),
-      routeKey: 'leads',
-      url: '/my-space/leads',
+      title: tOrders('title'),
+      routeKey: 'orders',
+      url: '/my-space/orders',
       icon: Inbox,
-      isActive: pathname.includes('/leads')
+      isActive: pathname.includes('/orders')
     },
     {
       title: tShipments('title'),
@@ -142,7 +142,7 @@ export function ResellerSidebar({
     {
       key: 'sales',
       label: tGroups('groupSales'),
-      items: byKey('sales', 'customers', 'leads')
+      items: byKey('sales', 'customers', 'orders')
     }
   ]
 

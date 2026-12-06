@@ -1216,9 +1216,9 @@
           "title": "Ordem, destaques e peças fora do ar",
           "description": "Arraste as peças para mudar a ordem; a página inicial mostra só 4 destaques. A aba Fora do site diz por que uma peça não aparece (inclusive as agendadas para uma data futura) e leva direto para resolver."
         },
-        "leads": {
-          "title": "Leads: pedidos de clientes do site",
-          "description": "Cada pedido de uma cliente do site vira um lead, com a revendedora que recebeu. Um lead Novo sem andamento por 14 dias passa a Expirado."
+        "orders": {
+          "title": "Pedidos de clientes do site",
+          "description": "Cada pedido de uma cliente do site chega com a revendedora que o recebeu. Um pedido Novo sem andamento por 14 dias passa a Expirado."
         },
         "customers": {
           "title": "Clientes",
@@ -1544,13 +1544,13 @@
           ]
         },
         {
-          "title": "Acompanhar os pedidos de clientes do site (Leads)",
+          "title": "Acompanhar os pedidos de clientes do site",
           "steps": [
-            "No menu, abra Leads. Cada pedido de uma cliente do site vira um lead.",
+            "No menu, abra Pedidos. Ali aparece cada pedido feito por uma cliente do site.",
             "Os indicadores do topo mostram, no período escolhido (30 dias, 90 dias ou tudo): quantos pedidos chegaram, quantos viraram venda, quanto demorou o primeiro contato e quantos caíram na administração.",
             "Na tabela, veja a peça, a cliente, a revendedora que recebeu e como ela foi escolhida: Mais próxima, Rodízio ou Administração por falta de revendedora. A distância aparece na mesma linha.",
-            "Toque na linha para ver o detalhe. Em Ações você marca o andamento: Contatado e depois Vendi ou Perdi.",
-            "Um lead Novo que fica 14 dias sem andamento passa sozinho para Expirado, e esse status não volta atrás. Quem já foi marcado como Contatado não expira."
+            "Toque na linha para ver o detalhe. Em Ações você marca o andamento: Contatado e depois Confirmado ou Perdido.",
+            "Um pedido Novo que fica 14 dias sem andamento passa sozinho para Expirado, e esse status não volta atrás. Quem já foi marcado como Contatado não expira."
           ]
         },
         {
@@ -1833,7 +1833,7 @@
           "steps": [
             "No menu, abra Meus contatos.",
             "Em cada contato, toque em WhatsApp ou Ligar para falar com a cliente.",
-            "Marque o andamento: Marcar como contatado e, depois, Vendi ou Perdi. Contato Novo sem andamento por 14 dias passa a Expirado.",
+            "Marque o andamento: Marcar como contatado e, depois, Confirmei ou Perdi. Contato Novo sem andamento por 14 dias passa a Expirado.",
             "Ao contatar ou vender, a cliente entra na sua carteira e aparece em Clientes."
           ]
         }
@@ -1958,8 +1958,8 @@
           ]
         },
         {
-          "id": "lead",
-          "title": "Lead (pedido de cliente do site)",
+          "id": "order",
+          "title": "Pedido de cliente do site",
           "items": [
             {
               "name": "Novo",
@@ -1970,8 +1970,8 @@
               "meaning": "A revendedora (ou a administração) já falou com a cliente."
             },
             {
-              "name": "Vendido",
-              "meaning": "O pedido virou venda."
+              "name": "Confirmado",
+              "meaning": "O pedido foi confirmado."
             },
             {
               "name": "Perdido",
@@ -1979,7 +1979,7 @@
             },
             {
               "name": "Expirado",
-              "meaning": "O lead ficou Novo, sem andamento, por mais de 14 dias e o sistema o marcou sozinho (rotina diária). É um status final: não dá para mudar. Leads com mais de 24 meses são apagados."
+              "meaning": "O pedido ficou Novo, sem andamento, por mais de 14 dias e o sistema o marcou sozinho (rotina diária). É um status final: não dá para mudar. Pedidos com mais de 24 meses são apagados."
             }
           ]
         },
@@ -2086,7 +2086,7 @@
         },
         {
           "q": "Para quem vai o pedido de uma cliente do site?",
-          "a": "Para a revendedora mais próxima que ativou o recebimento, tem a peça no estoque e mora dentro do raio de atendimento. Se não houver nenhuma, o pedido vai para a administração, no WhatsApp das Configurações do site. Veja cada caso em Leads."
+          "a": "Para a revendedora mais próxima que ativou o recebimento, tem a peça no estoque e mora dentro do raio de atendimento. Se não houver nenhuma, o pedido vai para a administração, no WhatsApp das Configurações do site. Veja cada caso em Pedidos."
         },
         {
           "q": "Reservei uma peça e ela sumiu do estoque",
@@ -2244,7 +2244,7 @@
       "radiusKm": "O raio deve ser um número inteiro de 1 a 500.",
       "tieBandKm": "A faixa deve ser um número inteiro de 0 a 50."
     },
-    "leadsTitle": "Leads",
+    "ordersTitle": "Pedidos",
     "placeholderWarning": "Este número é provisório: os pedidos sem revendedora cairão nele. Informe o WhatsApp real da administração."
   },
   "Specs": {
@@ -3360,10 +3360,10 @@
         "description": "Visualize o PDF do comprovante",
         "keywords": "comprovante pdf recibo prévia"
       },
-      "leads": {
-        "title": "Leads",
+      "orders": {
+        "title": "Pedidos",
         "description": "Pedidos de clientes do site, com filtros e indicadores",
-        "keywords": "leads pedidos site clientes whatsapp conversão revendedora atribuição"
+        "keywords": "pedidos site clientes whatsapp conversão revendedora atribuição"
       },
       "customers": {
         "title": "Clientes",
@@ -3436,10 +3436,10 @@
         "description": "Visualize o PDF do comprovante",
         "keywords": "comprovante pdf recibo prévia"
       },
-      "leads": {
+      "orders": {
         "title": "Meus contatos",
         "description": "Clientes do site que pediram uma peça e foram encaminhados a você",
-        "keywords": "contatos leads clientes site whatsapp ligar pedido vendi perdi"
+        "keywords": "contatos clientes site whatsapp ligar pedido confirmei perdi"
       }
     }
   },
@@ -4777,7 +4777,7 @@
       "talkDirect": "Falar direto com a loja"
     }
   },
-  "LeadsOptIn": {
+  "OrdersOptIn": {
     "title": "Receber contatos de clientes do site",
     "description": "Quando uma cliente do site pedir uma peça que você tem no estoque e morar perto de você, ela pode falar com você pelo WhatsApp.",
     "privacy": "Seu endereço nunca é mostrado. Usamos só uma localização aproximada (a partir do seu CEP) para encontrar a revendedora mais próxima.",
@@ -4788,11 +4788,11 @@
     "disabledToast": "Você não vai mais receber contatos de clientes do site",
     "saveError": "Não foi possível salvar. Tente novamente."
   },
-  "Leads": {
+  "Orders": {
     "statuses": {
       "NEW": "Novo",
       "CONTACTED": "Contatado",
-      "SOLD": "Vendido",
+      "CONFIRMED": "Confirmado",
       "LOST": "Perdido",
       "EXPIRED": "Expirado"
     },
@@ -4803,14 +4803,14 @@
       "conflict": "Esse contato já mudou de status. Atualizamos a lista."
     }
   },
-  "MyLeads": {
+  "MyOrders": {
     "title": "Meus contatos",
     "whatsapp": "WhatsApp",
     "call": "Ligar",
     "noPhone": "Sem telefone",
     "actions": {
       "CONTACTED": "Marcar como contatado",
-      "SOLD": "Vendi",
+      "CONFIRMED": "Confirmei",
       "LOST": "Perdi"
     },
     "filterLabel": "Filtrar por status",
@@ -4829,10 +4829,10 @@
   "AdminCustomers": {
     "adminOnly": "Só a administração e a assistente acessam todas as clientes."
   },
-  "AdminLeads": {
-    "title": "Leads",
-    "adminOnly": "Só a administradora acessa os leads do site.",
-    "overline": "Lead",
+  "AdminOrders": {
+    "title": "Pedidos",
+    "adminOnly": "Só a administradora acessa os pedidos do site.",
+    "overline": "Pedido",
     "administration": "Administração",
     "code": "Código",
     "date": "Data",
@@ -4858,8 +4858,8 @@
     "contactedAt": "Contatado em",
     "waOpenedAt": "WhatsApp aberto em",
     "search": "Buscar por código, peça ou cliente",
-    "empty": "Nenhum lead encontrado com esses filtros.",
-    "exportFileName": "leads",
+    "empty": "Nenhum pedido encontrado com esses filtros.",
+    "exportFileName": "pedidos",
     "period": {
       "label": "Período dos indicadores",
       "30": "30 dias",
@@ -4868,22 +4868,22 @@
     },
     "kpi": {
       "total": {
-        "hint": "Leads",
+        "hint": "Pedidos",
         "info": "Pedidos de clientes do site no período.",
-        "sub": "{count, plural, one {# vendido} other {# vendidos}}"
+        "sub": "{count, plural, one {# confirmado} other {# confirmados}}"
       },
       "conversion": "Conversão",
-      "conversionInfo": "Leads vendidos divididos pelos leads recebidos.",
+      "conversionInfo": "Pedidos confirmados divididos pelos pedidos recebidos.",
       "firstContact": "Tempo até o contato",
       "firstContactInfo": "Média entre o pedido e a primeira marcação como contatado.",
       "admin": {
         "hint": "Na administração",
-        "info": "Parcela dos leads que caiu na administração por falta de revendedora.",
-        "sub": "{count, plural, one {# lead} other {# leads}}"
+        "info": "Parcela dos pedidos que caiu na administração por falta de revendedora.",
+        "sub": "{count, plural, one {# pedido} other {# pedidos}}"
       },
       "byReseller": "Por revendedora",
       "byResellerSub": "Toque para ver",
-      "byResellerEmpty": "Nenhuma revendedora recebeu leads no período.",
+      "byResellerEmpty": "Nenhuma revendedora recebeu pedidos no período.",
       "received": "Recebidos"
     }
   }

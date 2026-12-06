@@ -11,6 +11,21 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: process.env.LUXIS_DEV_HOST
     ? [process.env.LUXIS_DEV_HOST]
     : undefined,
+  // Favoritos antigos: leads viraram pedidos.
+  async redirects() {
+    return ['home', 'my-space'].flatMap((area) => [
+      {
+        source: `/:locale(pt|en)/${area}/leads`,
+        destination: `/:locale/${area}/orders`,
+        permanent: true
+      },
+      {
+        source: `/${area}/leads`,
+        destination: `/${area}/orders`,
+        permanent: true
+      }
+    ])
+  },
   images: {
     remotePatterns: [
       {

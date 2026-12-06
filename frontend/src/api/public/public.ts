@@ -25,7 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
-  CreateLeadDto,
+  CreateOrderDto,
   CustomerAcceptedMessageDto,
   CustomerAuthSessionDto,
   CustomerConfirmDto,
@@ -43,7 +43,7 @@ import type {
   PublicCatalogCategoryDto,
   PublicCatalogItemDto,
   PublicCatalogPageDto,
-  PublicLeadDto,
+  PublicOrderDto,
   PublicSiteSettingsDto
 } from '../model';
 
@@ -2098,58 +2098,58 @@ export function useCustomerSession<TData = Awaited<ReturnType<typeof customerSes
 
 
 
-export type createPublicLeadResponse201 = {
-  data: PublicLeadDto
+export type createPublicOrderResponse201 = {
+  data: PublicOrderDto
   status: 201
 }
 
-export type createPublicLeadResponse401 = {
+export type createPublicOrderResponse401 = {
   data: void
   status: 401
 }
 
-export type createPublicLeadResponse403 = {
+export type createPublicOrderResponse403 = {
   data: void
   status: 403
 }
 
-export type createPublicLeadResponse404 = {
+export type createPublicOrderResponse404 = {
   data: void
   status: 404
 }
 
-export type createPublicLeadResponse409 = {
+export type createPublicOrderResponse409 = {
   data: void
   status: 409
 }
 
-export type createPublicLeadResponse429 = {
+export type createPublicOrderResponse429 = {
   data: void
   status: 429
 }
 
-export type createPublicLeadResponseSuccess = (createPublicLeadResponse201) & {
+export type createPublicOrderResponseSuccess = (createPublicOrderResponse201) & {
   headers: Headers;
 };
-export type createPublicLeadResponseError = (createPublicLeadResponse401 | createPublicLeadResponse403 | createPublicLeadResponse404 | createPublicLeadResponse409 | createPublicLeadResponse429) & {
+export type createPublicOrderResponseError = (createPublicOrderResponse401 | createPublicOrderResponse403 | createPublicOrderResponse404 | createPublicOrderResponse409 | createPublicOrderResponse429) & {
   headers: Headers;
 };
 
-export type createPublicLeadResponse = (createPublicLeadResponseSuccess | createPublicLeadResponseError)
+export type createPublicOrderResponse = (createPublicOrderResponseSuccess | createPublicOrderResponseError)
 
-export const getCreatePublicLeadUrl = () => {
-
-
+export const getCreatePublicOrderUrl = () => {
 
 
-  return `/public/v1/leads`
+
+
+  return `/public/v1/orders`
 }
 
 /**
  * Idempotente por cliente + peça em 10 minutos. Exige perfil completo (409 PROFILE_INCOMPLETE).
- * @summary Request contact about a catalog item (creates the lead and routes it)
+ * @summary Request contact about a catalog item (creates the order and routes it)
  */
-export const createPublicLead = async (createLeadDto: CreateLeadDto, options?: Parameters<typeof customInstance>[1]): Promise<createPublicLeadResponse> => {
+export const createPublicOrder = async (createOrderDto: CreateOrderDto, options?: Parameters<typeof customInstance>[1]): Promise<createPublicOrderResponse> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -2165,12 +2165,12 @@ export const createPublicLead = async (createLeadDto: CreateLeadDto, options?: P
     }
     return headers;
   };
-return customInstance<createPublicLeadResponse>(getCreatePublicLeadUrl(),
+return customInstance<createPublicOrderResponse>(getCreatePublicOrderUrl(),
   {
     ...options,
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(createLeadDto)
+    body: JSON.stringify(createOrderDto)
   }
 );}
 
@@ -2178,13 +2178,13 @@ return customInstance<createPublicLeadResponse>(getCreatePublicLeadUrl(),
 
 
 
-export const getCreatePublicLeadMutationKey = () => ['createPublicLead'] as const;
+export const getCreatePublicOrderMutationKey = () => ['createPublicOrder'] as const;
 
-export const getCreatePublicLeadMutationOptions = <TError = ErrorType<void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPublicLead>>, TError,CreatePublicLeadMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof createPublicLead>>, TError,CreatePublicLeadMutationVariables, TContext> => {
+export const getCreatePublicOrderMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPublicOrder>>, TError,CreatePublicOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPublicOrder>>, TError,CreatePublicOrderMutationVariables, TContext> => {
 
-const mutationKey = getCreatePublicLeadMutationKey();
+const mutationKey = getCreatePublicOrderMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -2194,10 +2194,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPublicLead>>, CreatePublicLeadMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPublicOrder>>, CreatePublicOrderMutationVariables> = (props) => {
           const {data} = props ?? {};
 
-          return  createPublicLead(data,requestOptions)
+          return  createPublicOrder(data,requestOptions)
         }
 
 
@@ -2207,62 +2207,62 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type CreatePublicLeadMutationResult = NonNullable<Awaited<ReturnType<typeof createPublicLead>>>
-    export type CreatePublicLeadMutationBody = CreateLeadDto
-    export type CreatePublicLeadMutationError = ErrorType<void>
-    export type CreatePublicLeadMutationVariables = {data: CreateLeadDto}
+    export type CreatePublicOrderMutationResult = NonNullable<Awaited<ReturnType<typeof createPublicOrder>>>
+    export type CreatePublicOrderMutationBody = CreateOrderDto
+    export type CreatePublicOrderMutationError = ErrorType<void>
+    export type CreatePublicOrderMutationVariables = {data: CreateOrderDto}
 
     /**
- * @summary Request contact about a catalog item (creates the lead and routes it)
+ * @summary Request contact about a catalog item (creates the order and routes it)
  */
-export const useCreatePublicLead = <TError = ErrorType<void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPublicLead>>, TError,CreatePublicLeadMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+export const useCreatePublicOrder = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPublicOrder>>, TError,CreatePublicOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof createPublicLead>>,
+        Awaited<ReturnType<typeof createPublicOrder>>,
         TError,
-        CreatePublicLeadMutationVariables,
+        CreatePublicOrderMutationVariables,
         TContext
       > => {
-      return useMutation(getCreatePublicLeadMutationOptions(options), queryClient);
+      return useMutation(getCreatePublicOrderMutationOptions(options), queryClient);
     }
-    export type markPublicLeadWaOpenedResponse204 = {
+    export type markPublicOrderWaOpenedResponse204 = {
   data: void
   status: 204
 }
 
-export type markPublicLeadWaOpenedResponse401 = {
+export type markPublicOrderWaOpenedResponse401 = {
   data: void
   status: 401
 }
 
-export type markPublicLeadWaOpenedResponse404 = {
+export type markPublicOrderWaOpenedResponse404 = {
   data: void
   status: 404
 }
 
-export type markPublicLeadWaOpenedResponseSuccess = (markPublicLeadWaOpenedResponse204) & {
+export type markPublicOrderWaOpenedResponseSuccess = (markPublicOrderWaOpenedResponse204) & {
   headers: Headers;
 };
-export type markPublicLeadWaOpenedResponseError = (markPublicLeadWaOpenedResponse401 | markPublicLeadWaOpenedResponse404) & {
+export type markPublicOrderWaOpenedResponseError = (markPublicOrderWaOpenedResponse401 | markPublicOrderWaOpenedResponse404) & {
   headers: Headers;
 };
 
-export type markPublicLeadWaOpenedResponse = (markPublicLeadWaOpenedResponseSuccess | markPublicLeadWaOpenedResponseError)
+export type markPublicOrderWaOpenedResponse = (markPublicOrderWaOpenedResponseSuccess | markPublicOrderWaOpenedResponseError)
 
-export const getMarkPublicLeadWaOpenedUrl = (code: string,) => {
-
-
+export const getMarkPublicOrderWaOpenedUrl = (code: string,) => {
 
 
-  return `/public/v1/leads/${code}/wa-opened`
+
+
+  return `/public/v1/orders/${code}/wa-opened`
 }
 
 /**
- * @summary Mark that the customer opened WhatsApp for this lead
+ * @summary Mark that the customer opened WhatsApp for this order
  */
-export const markPublicLeadWaOpened = async (code: string, options?: Parameters<typeof customInstance>[1]): Promise<markPublicLeadWaOpenedResponse> => {
+export const markPublicOrderWaOpened = async (code: string, options?: Parameters<typeof customInstance>[1]): Promise<markPublicOrderWaOpenedResponse> => {
 
-  return customInstance<markPublicLeadWaOpenedResponse>(getMarkPublicLeadWaOpenedUrl(code),
+  return customInstance<markPublicOrderWaOpenedResponse>(getMarkPublicOrderWaOpenedUrl(code),
   {
     ...options,
     method: 'PATCH'
@@ -2275,13 +2275,13 @@ export const markPublicLeadWaOpened = async (code: string, options?: Parameters<
 
 
 
-export const getMarkPublicLeadWaOpenedMutationKey = () => ['markPublicLeadWaOpened'] as const;
+export const getMarkPublicOrderWaOpenedMutationKey = () => ['markPublicOrderWaOpened'] as const;
 
-export const getMarkPublicLeadWaOpenedMutationOptions = <TError = ErrorType<void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markPublicLeadWaOpened>>, TError,MarkPublicLeadWaOpenedMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
-): UseMutationOptions<Awaited<ReturnType<typeof markPublicLeadWaOpened>>, TError,MarkPublicLeadWaOpenedMutationVariables, TContext> => {
+export const getMarkPublicOrderWaOpenedMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markPublicOrderWaOpened>>, TError,MarkPublicOrderWaOpenedMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof markPublicOrderWaOpened>>, TError,MarkPublicOrderWaOpenedMutationVariables, TContext> => {
 
-const mutationKey = getMarkPublicLeadWaOpenedMutationKey();
+const mutationKey = getMarkPublicOrderWaOpenedMutationKey();
 const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
@@ -2291,10 +2291,10 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markPublicLeadWaOpened>>, MarkPublicLeadWaOpenedMutationVariables> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markPublicOrderWaOpened>>, MarkPublicOrderWaOpenedMutationVariables> = (props) => {
           const {code} = props ?? {};
 
-          return  markPublicLeadWaOpened(code,requestOptions)
+          return  markPublicOrderWaOpened(code,requestOptions)
         }
 
 
@@ -2304,21 +2304,21 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
   return  { mutationFn, ...mutationOptions }}
 
-    export type MarkPublicLeadWaOpenedMutationResult = NonNullable<Awaited<ReturnType<typeof markPublicLeadWaOpened>>>
+    export type MarkPublicOrderWaOpenedMutationResult = NonNullable<Awaited<ReturnType<typeof markPublicOrderWaOpened>>>
 
-    export type MarkPublicLeadWaOpenedMutationError = ErrorType<void>
-    export type MarkPublicLeadWaOpenedMutationVariables = {code: string}
+    export type MarkPublicOrderWaOpenedMutationError = ErrorType<void>
+    export type MarkPublicOrderWaOpenedMutationVariables = {code: string}
 
     /**
- * @summary Mark that the customer opened WhatsApp for this lead
+ * @summary Mark that the customer opened WhatsApp for this order
  */
-export const useMarkPublicLeadWaOpened = <TError = ErrorType<void>,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markPublicLeadWaOpened>>, TError,MarkPublicLeadWaOpenedMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+export const useMarkPublicOrderWaOpened = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markPublicOrderWaOpened>>, TError,MarkPublicOrderWaOpenedMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof markPublicLeadWaOpened>>,
+        Awaited<ReturnType<typeof markPublicOrderWaOpened>>,
         TError,
-        MarkPublicLeadWaOpenedMutationVariables,
+        MarkPublicOrderWaOpenedMutationVariables,
         TContext
       > => {
-      return useMutation(getMarkPublicLeadWaOpenedMutationOptions(options), queryClient);
+      return useMutation(getMarkPublicOrderWaOpenedMutationOptions(options), queryClient);
     }

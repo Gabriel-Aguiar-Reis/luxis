@@ -788,7 +788,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/users/me/leads-opt-in": {
+    "/users/me/orders-opt-in": {
         parameters: {
             query?: never;
             header?: never;
@@ -803,9 +803,9 @@ export interface paths {
         head?: never;
         /**
          * Turn on/off receiving customer contacts from the site (own user, RESELLER only)
-         * @description Turning it on without coordinates is allowed, but the response carries hasLocation=false: a reseller without coordinates does not receive leads until the postal code is geocoded or an admin adjusts the location.
+         * @description Turning it on without coordinates is allowed, but the response carries hasLocation=false: a reseller without coordinates does not receive orders until the postal code is geocoded or an admin adjusts the location.
          */
-        patch: operations["updateMyLeadsOptIn"];
+        patch: operations["updateMyOrdersOptIn"];
         trace?: never;
     };
     "/users/{id}/location": {
@@ -2016,7 +2016,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/kpi/admin/leads/summary": {
+    "/kpi/admin/orders/summary": {
         parameters: {
             query?: never;
             header?: never;
@@ -2024,10 +2024,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get Lead KPI Summary
-         * @description Conversão (SOLD / recebidos), tempo médio até o primeiro contato e % que caiu na administração. Período opcional (start/end) sobre a data de criação do lead.
+         * Get Pedido KPI Summary
+         * @description Conversão (CONFIRMED / recebidos), tempo médio até o primeiro contato e % que caiu na administração. Período opcional (start/end) sobre a data de criação do pedido.
          */
-        get: operations["getLeadKpiSummary"];
+        get: operations["getOrderKpiSummary"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2036,15 +2036,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/kpi/admin/leads/by-reseller": {
+    "/kpi/admin/orders/by-reseller": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Leads By Reseller */
-        get: operations["getLeadsByReseller"];
+        /** Get Pedidos By Reseller */
+        get: operations["getOrdersByReseller"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2445,7 +2445,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/public/v1/leads": {
+    "/public/v1/orders": {
         parameters: {
             query?: never;
             header?: never;
@@ -2455,17 +2455,17 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Request contact about a catalog item (creates the lead and routes it)
+         * Request contact about a catalog item (creates the order and routes it)
          * @description Idempotente por cliente + peça em 10 minutos. Exige perfil completo (409 PROFILE_INCOMPLETE).
          */
-        post: operations["createPublicLead"];
+        post: operations["createPublicOrder"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/public/v1/leads/{code}/wa-opened": {
+    "/public/v1/orders/{code}/wa-opened": {
         parameters: {
             query?: never;
             header?: never;
@@ -2478,19 +2478,19 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Mark that the customer opened WhatsApp for this lead */
-        patch: operations["markPublicLeadWaOpened"];
+        /** Mark that the customer opened WhatsApp for this order */
+        patch: operations["markPublicOrderWaOpened"];
         trace?: never;
     };
-    "/leads/my": {
+    "/orders/my": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** My leads (reseller): newest first, optional status filter, with the customer contact */
-        get: operations["getMyLeads"];
+        /** My orders (reseller): newest first, optional status filter, with the customer contact */
+        get: operations["getMyOrders"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2499,15 +2499,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/leads/page": {
+    "/orders/page": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** All leads (admin), filter by status, reseller, period and text search */
-        get: operations["getLeadsPage"];
+        /** All orders (admin), filter by status, reseller, period and text search */
+        get: operations["getOrdersPage"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2516,7 +2516,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/leads/{id}/status": {
+    "/orders/{id}/status": {
         parameters: {
             query?: never;
             header?: never;
@@ -2530,10 +2530,10 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * Change a lead status (owner reseller or admin)
-         * @description NEW → CONTACTED → SOLD | LOST. Lead de outra revendedora responde 404, igual a inexistente. CONTACTED/SOLD coloca a cliente na carteira da revendedora.
+         * Change an order status (owner reseller or admin)
+         * @description NEW → CONTACTED → CONFIRMED | LOST. Pedido de outra revendedora responde 404, igual a inexistente. CONTACTED/CONFIRMED coloca a cliente na carteira da revendedora.
          */
-        patch: operations["updateLeadStatus"];
+        patch: operations["updateOrderStatus"];
         trace?: never;
     };
     "/quality/occurrences": {
@@ -4307,16 +4307,16 @@ export interface components {
              */
             status: "ACTIVE" | "DISABLED" | "PENDING";
             /** @description Reseller opted in to receive customer contacts from the site. Only the user and admins see it. */
-            leadsOptIn?: boolean;
+            ordersOptIn?: boolean;
             /** @description Coarse latitude derived from the postal code (never public). Only the user and admins see it. */
             lat?: number | null;
             /** @description Coarse longitude derived from the postal code (never public). Only the user and admins see it. */
             lng?: number | null;
             /**
              * Format: date-time
-             * @description When the reseller last received a lead (routing tiebreak)
+             * @description When the reseller last received an order (routing tiebreak)
              */
-            lastLeadAt?: string | null;
+            lastOrderAt?: string | null;
         };
         UserPageResponseDto: {
             items: components["schemas"]["User"][];
@@ -4329,16 +4329,16 @@ export interface components {
                 [key: string]: number;
             };
         };
-        UpdateLeadsOptInDto: {
+        UpdateOrdersOptInDto: {
             /**
              * @description Receber contatos de clientes do site
              * @example true
              */
             enabled: boolean;
         };
-        LeadsOptInResponseDto: {
+        OrdersOptInResponseDto: {
             /** @description Estado atual do opt-in */
-            leadsOptIn: boolean;
+            ordersOptIn: boolean;
             /** @description Falso quando a revendedora não tem coordenadas: enquanto faltarem, ela não recebe contatos (a administração pode ajustar a localização). */
             hasLocation: boolean;
         };
@@ -4981,8 +4981,8 @@ export interface components {
             profile: components["schemas"]["MeExportProfileDto"];
             consents: components["schemas"]["MeExportConsentsDto"];
             approximateLocation?: components["schemas"]["MeExportLocationDto"];
-            /** @description Solicitações da cliente (preenchido quando existirem leads) */
-            leads: Record<string, never>[];
+            /** @description Solicitações da cliente (preenchido quando existirem pedidos) */
+            orders: Record<string, never>[];
         };
         LoginDto: {
             /**
@@ -5634,40 +5634,40 @@ export interface components {
              */
             totalValue: string;
         };
-        LeadKpiSummaryDto: {
-            /** @description Leads criados no período. */
-            totalLeads: number;
-            /** @description Leads com status SOLD. */
-            soldLeads: number;
+        OrderKpiSummaryDto: {
+            /** @description Pedidos criados no período. */
+            totalOrders: number;
+            /** @description Pedidos com status CONFIRMED. */
+            soldOrders: number;
             /**
-             * @description Leads SOLD / leads recebidos, em % (0 se não houve leads).
+             * @description Pedidos CONFIRMED / pedidos recebidos, em % (0 se não houve pedidos).
              * @example 12.5
              */
             conversionPercent: number;
             /**
-             * @description Tempo médio, em segundos, entre a criação do lead e a primeira mudança para CONTACTED (nulo se nenhum foi contatado).
+             * @description Tempo médio, em segundos, entre a criação do pedido e a primeira mudança para CONTACTED (nulo se nenhum foi contatado).
              * @example 5400
              */
             avgFirstContactSeconds: number | null;
-            /** @description Leads atendidos pela administração (sem revendedora). */
-            adminLeads: number;
+            /** @description Pedidos atendidos pela administração (sem revendedora). */
+            adminOrders: number;
             /**
-             * @description Parcela dos leads que caiu na administração, em %.
+             * @description Parcela dos pedidos que caiu na administração, em %.
              * @example 20
              */
             adminPercent: number;
         };
-        LeadsByResellerDto: {
+        OrdersByResellerDto: {
             /** Format: uuid */
             resellerId: string;
             /** @example Maria Silva */
             resellerName: string;
-            /** @description Leads recebidos no período. */
-            receivedLeads: number;
-            /** @description Leads SOLD. */
-            soldLeads: number;
+            /** @description Pedidos recebidos no período. */
+            receivedOrders: number;
+            /** @description Pedidos CONFIRMED. */
+            soldOrders: number;
             /**
-             * @description SOLD / recebidos, em %.
+             * @description CONFIRMED / recebidos, em %.
              * @example 12.5
              */
             conversionPercent: number;
@@ -5965,14 +5965,14 @@ export interface components {
             /** @example true */
             authenticated: boolean;
         };
-        CreateLeadDto: {
+        CreateOrderDto: {
             /**
              * @description Slug da peça no catálogo público
              * @example brinco-ouro-perola
              */
             slug: string;
         };
-        PublicLeadDto: {
+        PublicOrderDto: {
             /**
              * @description Código curto do pedido (consta na mensagem do WhatsApp)
              * @example K7M2QX
@@ -5989,13 +5989,13 @@ export interface components {
              */
             assignedTo: "RESELLER" | "ADMIN";
         };
-        LeadCustomerContactDto: {
+        OrderCustomerContactDto: {
             /** @example Maria Souza */
             name: string;
             /** @example 11987654321 */
             phone: string | null;
         };
-        ResellerLeadDto: {
+        ResellerOrderDto: {
             /** Format: uuid */
             id: string;
             /** @example K7M2QX */
@@ -6003,18 +6003,18 @@ export interface components {
             /** @example Brinco Ouro Pérola */
             productName: string;
             /** @enum {string} */
-            status: "NEW" | "CONTACTED" | "SOLD" | "LOST" | "EXPIRED";
+            status: "NEW" | "CONTACTED" | "CONFIRMED" | "LOST" | "EXPIRED";
             /** Format: date-time */
             createdAt: string;
-            customer: components["schemas"]["LeadCustomerContactDto"];
+            customer: components["schemas"]["OrderCustomerContactDto"];
         };
-        ResellerLeadPageDto: {
-            items: components["schemas"]["ResellerLeadDto"][];
+        ResellerOrderPageDto: {
+            items: components["schemas"]["ResellerOrderDto"][];
             total: number;
             page: number;
             limit: number;
         };
-        AdminLeadCustomerDto: {
+        AdminOrderCustomerDto: {
             /** Format: uuid */
             id: string;
             /** @example Maria Souza */
@@ -6023,7 +6023,7 @@ export interface components {
             /** @example ***.***.***-25 */
             cpfMask: string | null;
         };
-        AdminLeadDto: {
+        AdminOrderDto: {
             /** Format: uuid */
             id: string;
             /** @example K7M2QX */
@@ -6031,11 +6031,11 @@ export interface components {
             /** @example Brinco Ouro Pérola */
             productName: string;
             /** @enum {string} */
-            status: "NEW" | "CONTACTED" | "SOLD" | "LOST" | "EXPIRED";
+            status: "NEW" | "CONTACTED" | "CONFIRMED" | "LOST" | "EXPIRED";
             /** @enum {string} */
             assignedTo: "RESELLER" | "ADMIN";
             /**
-             * @description Como o lead chegou ao destinatário (dado interno, só admin)
+             * @description Como o pedido chegou ao destinatário (dado interno, só admin)
              * @enum {string}
              */
             assignedBy: "NEAREST" | "ROUND_ROBIN" | "FALLBACK_ADMIN";
@@ -6053,26 +6053,26 @@ export interface components {
             contactedAt: string | null;
             /** Format: date-time */
             waOpenedAt: string | null;
-            customer: components["schemas"]["AdminLeadCustomerDto"];
+            customer: components["schemas"]["AdminOrderCustomerDto"];
         };
-        AdminLeadPageDto: {
-            items: components["schemas"]["AdminLeadDto"][];
+        AdminOrderPageDto: {
+            items: components["schemas"]["AdminOrderDto"][];
             total: number;
             page: number;
             limit: number;
         };
-        UpdateLeadStatusDto: {
+        UpdateOrderStatusDto: {
             /**
-             * @description Novo status: NEW → CONTACTED → SOLD ou LOST
+             * @description Novo status: NEW → CONTACTED → CONFIRMED ou LOST
              * @enum {string}
              */
-            status: "CONTACTED" | "SOLD" | "LOST";
+            status: "CONTACTED" | "CONFIRMED" | "LOST";
         };
-        LeadStatusResponseDto: {
+        OrderStatusResponseDto: {
             /** Format: uuid */
             id: string;
             /** @enum {string} */
-            status: "NEW" | "CONTACTED" | "SOLD" | "LOST" | "EXPIRED";
+            status: "NEW" | "CONTACTED" | "CONFIRMED" | "LOST" | "EXPIRED";
         };
         /** @enum {string} */
         QualityReason: "DAMAGE" | "TARNISH" | "TONE_MISMATCH" | "OUT_OF_SPEC" | "OTHER";
@@ -8813,7 +8813,7 @@ export interface operations {
             };
         };
     };
-    updateMyLeadsOptIn: {
+    updateMyOrdersOptIn: {
         parameters: {
             query?: never;
             header?: never;
@@ -8822,7 +8822,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateLeadsOptInDto"];
+                "application/json": components["schemas"]["UpdateOrdersOptInDto"];
             };
         };
         responses: {
@@ -8832,7 +8832,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LeadsOptInResponseDto"];
+                    "application/json": components["schemas"]["OrdersOptInResponseDto"];
                 };
             };
             /** @description Unauthorized */
@@ -12044,7 +12044,7 @@ export interface operations {
             };
         };
     };
-    getLeadKpiSummary: {
+    getOrderKpiSummary: {
         parameters: {
             query?: {
                 start?: string;
@@ -12058,13 +12058,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Lead KPI summary returned successfully */
+            /** @description Pedido KPI summary returned successfully */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LeadKpiSummaryDto"];
+                    "application/json": components["schemas"]["OrderKpiSummaryDto"];
                 };
             };
             /** @description Unauthorized */
@@ -12083,7 +12083,7 @@ export interface operations {
             };
         };
     };
-    getLeadsByReseller: {
+    getOrdersByReseller: {
         parameters: {
             query?: {
                 start?: string;
@@ -12097,13 +12097,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Leads by reseller returned successfully */
+            /** @description Pedidos by reseller returned successfully */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LeadsByResellerDto"][];
+                    "application/json": components["schemas"]["OrdersByResellerDto"][];
                 };
             };
             /** @description Unauthorized */
@@ -12912,7 +12912,7 @@ export interface operations {
             };
         };
     };
-    createPublicLead: {
+    createPublicOrder: {
         parameters: {
             query?: never;
             header?: never;
@@ -12921,7 +12921,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateLeadDto"];
+                "application/json": components["schemas"]["CreateOrderDto"];
             };
         };
         responses: {
@@ -12930,7 +12930,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PublicLeadDto"];
+                    "application/json": components["schemas"]["PublicOrderDto"];
                 };
             };
             /** @description Not authenticated */
@@ -12970,7 +12970,7 @@ export interface operations {
             };
         };
     };
-    markPublicLeadWaOpened: {
+    markPublicOrderWaOpened: {
         parameters: {
             query?: never;
             header?: never;
@@ -12995,7 +12995,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Lead not found */
+            /** @description Pedido not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -13004,12 +13004,12 @@ export interface operations {
             };
         };
     };
-    getMyLeads: {
+    getMyOrders: {
         parameters: {
             query?: {
                 page?: number;
                 limit?: number;
-                status?: "NEW" | "CONTACTED" | "SOLD" | "LOST" | "EXPIRED";
+                status?: "NEW" | "CONTACTED" | "CONFIRMED" | "LOST" | "EXPIRED";
             };
             header?: never;
             path?: never;
@@ -13022,7 +13022,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ResellerLeadPageDto"];
+                    "application/json": components["schemas"]["ResellerOrderPageDto"];
                 };
             };
             /** @description Unauthorized */
@@ -13041,16 +13041,16 @@ export interface operations {
             };
         };
     };
-    getLeadsPage: {
+    getOrdersPage: {
         parameters: {
             query?: {
                 page?: number;
                 limit?: number;
-                /** @description Texto: código do lead, nome da peça ou nome da cliente (contém, sem diferenciar maiúsculas) */
+                /** @description Texto: código do order, nome da peça ou nome da cliente (contém, sem diferenciar maiúsculas) */
                 search?: string;
                 /** @description createdAt = mais novos primeiro; status = NEW antes dos demais */
                 sort?: "createdAt" | "status";
-                status?: "NEW" | "CONTACTED" | "SOLD" | "LOST" | "EXPIRED";
+                status?: "NEW" | "CONTACTED" | "CONFIRMED" | "LOST" | "EXPIRED";
                 resellerId?: string;
                 start?: string;
                 end?: string;
@@ -13066,7 +13066,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AdminLeadPageDto"];
+                    "application/json": components["schemas"]["AdminOrderPageDto"];
                 };
             };
             /** @description Unauthorized */
@@ -13085,7 +13085,7 @@ export interface operations {
             };
         };
     };
-    updateLeadStatus: {
+    updateOrderStatus: {
         parameters: {
             query?: never;
             header?: never;
@@ -13096,7 +13096,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateLeadStatusDto"];
+                "application/json": components["schemas"]["UpdateOrderStatusDto"];
             };
         };
         responses: {
@@ -13105,7 +13105,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LeadStatusResponseDto"];
+                    "application/json": components["schemas"]["OrderStatusResponseDto"];
                 };
             };
             /** @description Unauthorized */
@@ -13122,7 +13122,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Lead not found */
+            /** @description Pedido not found */
             404: {
                 headers: {
                     [name: string]: unknown;

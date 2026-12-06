@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   checkSession,
-  createLead,
+  createOrder,
   getMe,
   login,
   markWaOpened,
@@ -49,7 +49,7 @@ describe('account-api', () => {
     fetchMock.mockResolvedValueOnce(
       json(409, { error: 'PROFILE_INCOMPLETE', message: 'x' })
     )
-    const conflict = await createLead({ slug: 'colar' })
+    const conflict = await createOrder({ slug: 'colar' })
     expect(conflict).toMatchObject({
       ok: false,
       status: 409,
@@ -109,7 +109,7 @@ describe('account-api', () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }))
     await markWaOpened('A/B?')
     expect(fetchMock.mock.calls[0][0]).toBe(
-      '/api/backend/public/v1/leads/A%2FB%3F/wa-opened'
+      '/api/backend/public/v1/orders/A%2FB%3F/wa-opened'
     )
     expect(fetchMock.mock.calls[0][1].method).toBe('PATCH')
   })

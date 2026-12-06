@@ -83,12 +83,12 @@ describe('proxy /api/backend', () => {
     fetchMock.mockResolvedValue(new Response(null, { status: 204 }))
 
     const res = await POST(
-      new NextRequest('http://site.test/api/backend/public/v1/leads', {
+      new NextRequest('http://site.test/api/backend/public/v1/orders', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: '{"a":1}'
       }),
-      ctx('public', 'v1', 'leads')
+      ctx('public', 'v1', 'orders')
     )
 
     expect(res.status).toBe(204)

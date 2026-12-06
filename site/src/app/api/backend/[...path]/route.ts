@@ -45,7 +45,7 @@ const PROXY_PREFIX = '/api/backend'
 
 // Conta, perfil e pedidos são por pessoa: nunca entram em cache (navegador,
 // CDN ou o cache de dados do Next).
-const NO_STORE_PREFIXES = ['public/v1/auth', 'public/v1/me', 'public/v1/leads']
+const NO_STORE_PREFIXES = ['public/v1/auth', 'public/v1/me', 'public/v1/orders']
 
 function isNoStore(path: string[]) {
   const joined = path.join('/')

@@ -108,7 +108,7 @@ export const PAGE_INDEX: Record<PageArea, PageEntry[]> = {
       icon: ShieldAlert,
       group: 'operations'
     },
-    { id: 'leads', href: '/home/leads', icon: Inbox, group: 'operations' },
+    { id: 'orders', href: '/home/orders', icon: Inbox, group: 'operations' },
     { id: 'users', href: '/home/users', icon: Users, group: 'people' },
     {
       id: 'customers',
@@ -147,8 +147,8 @@ export const PAGE_INDEX: Record<PageArea, PageEntry[]> = {
       createHref: '/my-space/customers?new=1'
     },
     {
-      id: 'leads',
-      href: '/my-space/leads',
+      id: 'orders',
+      href: '/my-space/orders',
       icon: Inbox,
       group: 'people'
     },

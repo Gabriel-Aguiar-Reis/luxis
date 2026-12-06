@@ -1,4 +1,4 @@
-export * from './admins-kpis-leads/admins-kpis-leads';
+export * from './admins-kpis-orders/admins-kpis-orders';
 export * from './admins-kpis-ownership-transfers/admins-kpis-ownership-transfers';
 export * from './admins-kpis-products/admins-kpis-products';
 export * from './admins-kpis-returns/admins-kpis-returns';
@@ -9,7 +9,7 @@ export * from './batches/batches';
 export * from './categories/categories';
 export * from './customers/customers';
 export * from './inventory/inventory';
-export * from './leads/leads';
+export * from './orders/orders';
 export * from './ownership-transfers/ownership-transfers';
 export * from './product-models/product-models';
 export * from './products/products';

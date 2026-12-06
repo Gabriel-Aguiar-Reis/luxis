@@ -3,8 +3,8 @@
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import type { PublicLeadDto } from '@/api/model'
-import { checkSession, createLead, markWaOpened } from '@/lib/account-api'
+import type { PublicOrderDto } from '@/api/model'
+import { checkSession, createOrder, markWaOpened } from '@/lib/account-api'
 import { useSession } from '../account/SessionProvider'
 import { FormMessage } from '../account/fields'
 import { Button, buttonClasses } from '../ui/Button'
@@ -12,7 +12,7 @@ import { Button, buttonClasses } from '../ui/Button'
 type Phase =
   | { name: 'idle' }
   | { name: 'loading' }
-  | { name: 'done'; lead: PublicLeadDto }
+  | { name: 'done'; order: PublicOrderDto }
   | { name: 'error'; message: string }
 
 // CTA "Quero esta peça". A página da peça continua estática (ISR): este
@@ -48,9 +48,9 @@ export function WantButton({ slug }: { slug: string }) {
       return toLogin()
     }
 
-    const result = await createLead({ slug })
+    const result = await createOrder({ slug })
     if (result.ok && result.data) {
-      return setPhase({ name: 'done', lead: result.data })
+      return setPhase({ name: 'done', order: result.data })
     }
     if (result.status === 401) {
       setStatus('anonymous')
@@ -74,18 +74,18 @@ export function WantButton({ slug }: { slug: string }) {
   }
 
   if (phase.name === 'done') {
-    const { lead } = phase
+    const { order } = phase
     return (
       <div className="flex flex-col gap-3">
         <FormMessage tone="success">
-          {t('sent', { code: lead.code })}
+          {t('sent', { code: order.code })}
         </FormMessage>
         <a
-          href={lead.waUrl}
+          href={order.waUrl}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => {
-            void markWaOpened(lead.code)
+            void markWaOpened(order.code)
           }}
           className={buttonClasses('primary', 'lg')}
         >

@@ -6,14 +6,14 @@
 // servidor: por isso as chamadas do navegador passam por aqui. Os tipos vêm
 // do modelo gerado.)
 import type {
-  CreateLeadDto,
+  CreateOrderDto,
   CustomerConfirmDto,
   CustomerLoginDto,
   CustomerResetPasswordDto,
   CustomerSignUpDto,
   MeProfileDto,
   MeUpdateDto,
-  PublicLeadDto
+  PublicOrderDto
 } from '@/api/model'
 
 export const API_BASE = '/api/backend/public/v1'
@@ -163,8 +163,8 @@ export async function exportMe(): Promise<ApiResult<unknown>> {
 
 // --- pedidos ---
 
-export const createLead = (dto: CreateLeadDto) =>
-  authed<PublicLeadDto>('POST', '/leads', dto)
+export const createOrder = (dto: CreateOrderDto) =>
+  authed<PublicOrderDto>('POST', '/orders', dto)
 
 export const markWaOpened = (code: string) =>
-  authed('PATCH', `/leads/${encodeURIComponent(code)}/wa-opened`, {})
+  authed('PATCH', `/orders/${encodeURIComponent(code)}/wa-opened`, {})

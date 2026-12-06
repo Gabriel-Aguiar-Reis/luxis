@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils'
 import { AppearanceForm } from '@/components/settings/appearance-form'
 import { ProfileForm } from '@/components/settings/profile-form'
 import { SecurityForm } from '@/components/settings/security-form'
-import { LeadsOptInCard } from '@/components/settings/leads-opt-in-card'
+import { OrdersOptInCard } from '@/components/settings/orders-opt-in-card'
 import { useAuthStore } from '@/stores/use-auth-store'
 import { OnboardingSettings } from '@/components/onboarding/onboarding-settings'
 
@@ -42,7 +42,7 @@ const SECTIONS: Section[] = [
   {
     id: 'contacts',
     icon: MessageCircle,
-    content: <LeadsOptInCard />,
+    content: <OrdersOptInCard />,
     resellerOnly: true
   },
   { id: 'security', icon: ShieldCheck, content: <SecurityForm /> },

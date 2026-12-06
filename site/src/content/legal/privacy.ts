@@ -1,7 +1,7 @@
 // Politica de privacidade: RASCUNHO pendente de revisao juridica (H4).
 // Cada afirmacao tecnica foi conferida no codigo (ver docs/LGPD.md). O que a
 // administracao precisa informar fica em marcadores [A PREENCHER: ...] (pending.ts).
-// Trechos sobre pedidos de peca ("leads") descrevem a tarefa 2.8; confirme que ela
+// Trechos sobre pedidos de peca ("pedidos") descrevem a tarefa 2.8; confirme que ela
 // esta no ar antes de publicar.
 
 import { DRAFT_NOTICE, PENDING } from './pending'

@@ -30,7 +30,7 @@ const labels = {
   radiusKmHint: 'dica raio',
   tieBandKm: 'Faixa',
   tieBandKmHint: 'dica faixa',
-  leadsTitle: 'Leads',
+  ordersTitle: 'Pedidos',
   placeholderWarning: 'Este número é provisório',
   save: 'Salvar',
   saving: 'Salvando'
@@ -146,7 +146,7 @@ describe('formulário de configurações do site', () => {
     })
   })
 
-  it('mostra o bloco Leads com raio e faixa e valida o raio', async () => {
+  it('mostra o bloco Pedidos com raio e faixa e valida o raio', async () => {
     const onSubmit = vi.fn()
     render(
       <SiteSettingsFormView
@@ -156,7 +156,7 @@ describe('formulário de configurações do site', () => {
         onSubmit={onSubmit}
       />
     )
-    expect(screen.getByText('Leads')).toBeTruthy()
+    expect(screen.getByText('Pedidos')).toBeTruthy()
     expect((screen.getByLabelText(/Raio/) as HTMLInputElement).value).toBe('50')
     fireEvent.change(screen.getByLabelText(/Raio/), {
       target: { value: '900' }

@@ -79,11 +79,11 @@ describe('menu do admin: Clientes', () => {
     expect(screen.queryByRole('link', { name: 'CatalogPage.title' })).toBeNull()
   })
 
-  it('assistente também vê Clientes (mas não Leads)', () => {
+  it('assistente também vê Clientes (mas não Pedidos)', () => {
     role = 'ASSISTANT'
     renderSidebar()
     expect(screen.getByRole('link', { name: 'Clientes' })).toBeTruthy()
-    expect(screen.queryByRole('link', { name: 'AdminLeads.title' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'AdminOrders.title' })).toBeNull()
   })
 
   it('administração e suporte veem Qualidade apontando para /home/quality', () => {

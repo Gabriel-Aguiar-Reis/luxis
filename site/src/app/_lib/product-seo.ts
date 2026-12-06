@@ -1,6 +1,6 @@
 import type { PublicCatalogItemDto } from '@/api/model'
 
-// Mensagem pronta do botao "Comprar pelo WhatsApp" (a Fase 2 troca pelo fluxo de lead).
+// Mensagem pronta do botao "Comprar pelo WhatsApp" (a Fase 2 troca pelo fluxo de pedido).
 export const buildProductWhatsappMessage = (name: string, pageUrl: string) =>
   `Olá! Tenho interesse na peça "${name}". Pode me ajudar? ${pageUrl}`
 

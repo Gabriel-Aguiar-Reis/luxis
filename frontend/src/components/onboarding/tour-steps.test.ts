@@ -104,11 +104,11 @@ describe('passos do tour', () => {
     expect(steps.catalogOrder.description).toMatch(/Fora do site/)
   })
 
-  it('ADMIN apresenta Leads, Clientes e Configurações do site pelo item do menu; os outros perfis não têm esses passos', () => {
+  it('ADMIN apresenta Pedidos, Clientes e Configurações do site pelo item do menu; os outros perfis não têm esses passos', () => {
     const admin = getTourSteps('ADMIN')
     const ids = admin.map((s) => s.id)
     const expected = {
-      leads: '/home/leads',
+      orders: '/home/orders',
       customers: '/home/customers',
       siteSettings: '/home/site-settings'
     }
@@ -120,12 +120,12 @@ describe('passos do tour', () => {
         `[data-sidebar="menu-button"][href$="${href}"]`
       )
     }
-    expect(ids.indexOf('leads')).toBeGreaterThan(ids.indexOf('returns'))
-    expect(ids.indexOf('leads')).toBeLessThan(ids.indexOf('catalog'))
+    expect(ids.indexOf('orders')).toBeGreaterThan(ids.indexOf('returns'))
+    expect(ids.indexOf('orders')).toBeLessThan(ids.indexOf('catalog'))
     expect(ids.indexOf('siteSettings')).toBeLessThan(ids.indexOf('search'))
     for (const role of ['ASSISTANT', 'RESELLER'] as const) {
       const other = getTourSteps(role).map((s) => s.id)
-      expect(other).not.toContain('leads')
+      expect(other).not.toContain('orders')
       expect(other).not.toContain('siteSettings')
     }
     expect(getTourSteps('ASSISTANT').map((s) => s.id)).not.toContain(
@@ -133,13 +133,13 @@ describe('passos do tour', () => {
     )
   })
 
-  it('o texto do tour de Leads explica a expiração em 14 dias', () => {
+  it('o texto do tour de Pedidos explica a expiração em 14 dias', () => {
     const steps = pt.Onboarding.admin.steps as Record<
       string,
       { title: string; description: string }
     >
-    expect(steps.leads.description).toMatch(/14 dias/)
-    expect(steps.leads.description).toMatch(/Expirado/)
+    expect(steps.orders.description).toMatch(/14 dias/)
+    expect(steps.orders.description).toMatch(/Expirado/)
     expect(steps.siteSettings.description).toMatch(/WhatsApp/)
     expect(steps.customers.description).toMatch(/consulta/)
   })

@@ -19,7 +19,7 @@ vi.mock('../account/SessionProvider', () => ({
 
 const api = vi.hoisted(() => ({
   checkSession: vi.fn(),
-  createLead: vi.fn(),
+  createOrder: vi.fn(),
   markWaOpened: vi.fn()
 }))
 vi.mock('@/lib/account-api', () => api)
@@ -61,7 +61,7 @@ describe('WantButton (CTA "Quero esta peça")', () => {
         '/conta/entrar?next=%2Fcatalogo%2Fcolar-aurora'
       )
     )
-    expect(api.createLead).not.toHaveBeenCalled()
+    expect(api.createOrder).not.toHaveBeenCalled()
   })
 
   it('estado ainda desconhecido: confere a sessão no clique', async () => {
@@ -76,7 +76,7 @@ describe('WantButton (CTA "Quero esta peça")', () => {
   })
 
   it('com sessão cria o pedido e mostra o código e o link do waUrl', async () => {
-    api.createLead.mockResolvedValue(
+    api.createOrder.mockResolvedValue(
       res(201, { code: 'ABC123', waUrl: WA, assignedTo: { type: 'ADMIN' } })
     )
     renderIntl(<WantButton slug="colar-aurora" />)
@@ -85,7 +85,7 @@ describe('WantButton (CTA "Quero esta peça")', () => {
     expect((await screen.findByRole('status')).textContent).toBe(
       'Pedido enviado: código ABC123'
     )
-    expect(api.createLead).toHaveBeenCalledWith({ slug: 'colar-aurora' })
+    expect(api.createOrder).toHaveBeenCalledWith({ slug: 'colar-aurora' })
 
     const link = screen.getByRole('link', { name: 'Abrir o WhatsApp' })
     expect(link.getAttribute('href')).toBe(WA)
@@ -99,7 +99,9 @@ describe('WantButton (CTA "Quero esta peça")', () => {
 
   it('mostra carregamento enquanto o pedido é criado', async () => {
     let finish: (value: unknown) => void = () => undefined
-    api.createLead.mockReturnValue(new Promise((resolve) => (finish = resolve)))
+    api.createOrder.mockReturnValue(
+      new Promise((resolve) => (finish = resolve))
+    )
     renderIntl(<WantButton slug="x" />)
     click()
 
@@ -110,7 +112,7 @@ describe('WantButton (CTA "Quero esta peça")', () => {
   })
 
   it('409 PROFILE_INCOMPLETE leva a completar o perfil e volta à peça', async () => {
-    api.createLead.mockResolvedValue(res(409, null, 'PROFILE_INCOMPLETE'))
+    api.createOrder.mockResolvedValue(res(409, null, 'PROFILE_INCOMPLETE'))
     renderIntl(<WantButton slug="colar-aurora" />)
     click()
 
@@ -122,7 +124,7 @@ describe('WantButton (CTA "Quero esta peça")', () => {
   })
 
   it('401 volta ao login', async () => {
-    api.createLead.mockResolvedValue(res(401))
+    api.createOrder.mockResolvedValue(res(401))
     renderIntl(<WantButton slug="colar-aurora" />)
     click()
     await waitFor(() =>
@@ -141,7 +143,7 @@ describe('WantButton (CTA "Quero esta peça")', () => {
   ])(
     'erro %# mostra mensagem própria e permite tentar de novo',
     async (result, text) => {
-      api.createLead.mockResolvedValue(result)
+      api.createOrder.mockResolvedValue(result)
       renderIntl(<WantButton slug="x" />)
       click()
 

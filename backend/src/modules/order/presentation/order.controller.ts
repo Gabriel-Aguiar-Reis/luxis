@@ -85,7 +85,7 @@ export class OrderController {
   @ApiOperation({
     summary: 'Change an order status (owner reseller or admin)',
     description:
-      'NEW → CONTACTED → CONFIRMED | LOST. Order de outra revendedora responde 404, igual a inexistente. CONTACTED/CONFIRMED coloca a cliente na carteira da revendedora.',
+      'NEW → CONTACTED → CONFIRMED | LOST. Pedido de outra revendedora responde 404, igual a inexistente. CONTACTED/CONFIRMED coloca a cliente na carteira da revendedora.',
     operationId: 'updateOrderStatus'
   })
   @ApiResponse({ status: 200, type: OrderStatusResponseDto })

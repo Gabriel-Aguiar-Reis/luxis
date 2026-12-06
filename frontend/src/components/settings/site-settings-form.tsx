@@ -104,7 +104,7 @@ type SiteSettingsFormViewProps = {
     radiusKmHint: string
     tieBandKm: string
     tieBandKmHint: string
-    leadsTitle: string
+    ordersTitle: string
     placeholderWarning: string
     save: string
     saving: string
@@ -210,7 +210,9 @@ export function SiteSettingsFormView({
           )}
         />
         <fieldset className="space-y-4 border-t pt-4">
-          <legend className="text-sm font-semibold">{labels.leadsTitle}</legend>
+          <legend className="text-sm font-semibold">
+            {labels.ordersTitle}
+          </legend>
           <FormField
             control={form.control}
             name="radiusKm"
@@ -324,7 +326,7 @@ export function SiteSettingsForm() {
                 radiusKmHint: t('fields.radiusKmHint'),
                 tieBandKm: t('fields.tieBandKm'),
                 tieBandKmHint: t('fields.tieBandKmHint'),
-                leadsTitle: t('leadsTitle'),
+                ordersTitle: t('ordersTitle'),
                 placeholderWarning: t('placeholderWarning'),
                 save: t('save'),
                 saving: t('saving')

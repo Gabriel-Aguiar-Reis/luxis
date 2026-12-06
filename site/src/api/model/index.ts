@@ -6,7 +6,7 @@
  * OpenAPI spec version: 1.0
  */
 
-export * from './createLeadDto';
+export * from './createOrderDto';
 export * from './customerAcceptedMessageDto';
 export * from './customerAuthSessionDto';
 export * from './customerConfirmDto';
@@ -20,7 +20,7 @@ export * from './listPublicCatalogFeaturedParams';
 export * from './listPublicCatalogParams';
 export * from './meExportConsentsDto';
 export * from './meExportDto';
-export * from './meExportDtoLeadsItem';
+export * from './meExportDtoOrdersItem';
 export * from './meExportLocationDto';
 export * from './meExportMarketingDto';
 export * from './meExportProfileDto';
@@ -34,6 +34,6 @@ export * from './publicCatalogCategoryDto';
 export * from './publicCatalogImageDto';
 export * from './publicCatalogItemDto';
 export * from './publicCatalogPageDto';
-export * from './publicLeadDto';
-export * from './publicLeadDtoAssignedTo';
+export * from './publicOrderDto';
+export * from './publicOrderDtoAssignedTo';
 export * from './publicSiteSettingsDto';

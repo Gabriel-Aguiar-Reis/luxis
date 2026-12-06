@@ -178,7 +178,7 @@ describe('tour de primeiro acesso', () => {
     await waitFor(() => expect(dialog).toHaveClass('opacity-100'), {
       timeout: 2500
     })
-    // 17 passos do ADMIN (2 do Catálogo, Qualidade, Combinado e conferência, Leads, Clientes e Configurações do site), menos o sino (opcional e ausente na tela)
+    // 17 passos do ADMIN (2 do Catálogo, Qualidade, Combinado e conferência, Pedidos, Clientes e Configurações do site), menos o sino (opcional e ausente na tela)
     expect(screen.getByText('2 de 16')).toBeInTheDocument()
   })
 

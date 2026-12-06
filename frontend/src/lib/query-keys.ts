@@ -119,13 +119,13 @@ export const queryKeys = {
   shipments: {
     all: () => ['shipments'] as const
   },
-  leads: {
-    all: () => ['leads'] as const,
-    my: (params: unknown) => ['leads', 'my', params] as const,
-    page: (params: unknown) => ['leads', 'page', params] as const,
-    kpiSummary: (params: unknown) => ['leads', 'kpi-summary', params] as const,
+  orders: {
+    all: () => ['orders'] as const,
+    my: (params: unknown) => ['orders', 'my', params] as const,
+    page: (params: unknown) => ['orders', 'page', params] as const,
+    kpiSummary: (params: unknown) => ['orders', 'kpi-summary', params] as const,
     kpiByReseller: (params: unknown) =>
-      ['leads', 'kpi-by-reseller', params] as const
+      ['orders', 'kpi-by-reseller', params] as const
   },
   siteSettings: {
     all: () => ['site-settings'] as const

@@ -22,7 +22,7 @@ Qualquer outro caminho devolve 404: o site nunca expõe o painel. Cookies do adm
 
 Rotas: `/conta/criar` (3 passos), `/conta/entrar` (`?next=` só aceita caminho interno,
 ver `src/lib/safe-next.ts`), `/conta/recuperar`, `/conta` (exige sessão). O botão
-"Quero esta peça" da página da peça cria o pedido (lead) e mostra um link "Abrir o
+"Quero esta peça" da página da peça cria o pedido e mostra um link "Abrir o
 WhatsApp" gerado a partir do `waUrl`: o toque da cliente abre o WhatsApp e registra
 `wa-opened` (`window.open` depois de uma chamada assíncrona seria bloqueado pelo navegador).
 
@@ -31,7 +31,7 @@ Contrato do proxy `/api/backend/**` com as contas:
 - repassa `Cookie` e o `Origin` **real** do navegador (nunca inventa um);
 - reescreve o `Path` dos cookies do backend (`/public/v1/auth` vira
   `/api/backend/public/v1/auth`), remove `Domain` e mantém `HttpOnly`/`Secure`/`SameSite`;
-- `auth`, `me` e `leads` respondem com `Cache-Control: no-store`.
+- `auth`, `me` e `orders` respondem com `Cache-Control: no-store`.
 
 **`CORS_ORIGINS` do backend precisa incluir a origem do site** (`http://localhost:3002` em
 dev; o domínio público em produção), senão todo POST/PATCH/DELETE por cookie leva 403.

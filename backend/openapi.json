@@ -3187,17 +3187,17 @@
         ]
       }
     },
-    "/users/me/leads-opt-in": {
+    "/users/me/orders-opt-in": {
       "patch": {
-        "description": "Turning it on without coordinates is allowed, but the response carries hasLocation=false: a reseller without coordinates does not receive leads until the postal code is geocoded or an admin adjusts the location.",
-        "operationId": "updateMyLeadsOptIn",
+        "description": "Turning it on without coordinates is allowed, but the response carries hasLocation=false: a reseller without coordinates does not receive orders until the postal code is geocoded or an admin adjusts the location.",
+        "operationId": "updateMyOrdersOptIn",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateLeadsOptInDto"
+                "$ref": "#/components/schemas/UpdateOrdersOptInDto"
               }
             }
           }
@@ -3208,7 +3208,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LeadsOptInResponseDto"
+                  "$ref": "#/components/schemas/OrdersOptInResponseDto"
                 }
               }
             }
@@ -8027,10 +8027,10 @@
         ]
       }
     },
-    "/kpi/admin/leads/summary": {
+    "/kpi/admin/orders/summary": {
       "get": {
-        "description": "Conversão (SOLD / recebidos), tempo médio até o primeiro contato e % que caiu na administração. Período opcional (start/end) sobre a data de criação do lead.",
-        "operationId": "getLeadKpiSummary",
+        "description": "Conversão (CONFIRMED / recebidos), tempo médio até o primeiro contato e % que caiu na administração. Período opcional (start/end) sobre a data de criação do pedido.",
+        "operationId": "getOrderKpiSummary",
         "parameters": [
           {
             "name": "start",
@@ -8073,11 +8073,11 @@
         ],
         "responses": {
           "200": {
-            "description": "Lead KPI summary returned successfully",
+            "description": "Pedido KPI summary returned successfully",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LeadKpiSummaryDto"
+                  "$ref": "#/components/schemas/OrderKpiSummaryDto"
                 }
               }
             }
@@ -8094,15 +8094,15 @@
             "bearer": []
           }
         ],
-        "summary": "Get Lead KPI Summary",
+        "summary": "Get Pedido KPI Summary",
         "tags": [
-          "Admins KPIs - Leads"
+          "Admins KPIs - Orders"
         ]
       }
     },
-    "/kpi/admin/leads/by-reseller": {
+    "/kpi/admin/orders/by-reseller": {
       "get": {
-        "operationId": "getLeadsByReseller",
+        "operationId": "getOrdersByReseller",
         "parameters": [
           {
             "name": "start",
@@ -8145,13 +8145,13 @@
         ],
         "responses": {
           "200": {
-            "description": "Leads by reseller returned successfully",
+            "description": "Pedidos by reseller returned successfully",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/LeadsByResellerDto"
+                    "$ref": "#/components/schemas/OrdersByResellerDto"
                   }
                 }
               }
@@ -8169,9 +8169,9 @@
             "bearer": []
           }
         ],
-        "summary": "Get Leads By Reseller",
+        "summary": "Get Pedidos By Reseller",
         "tags": [
-          "Admins KPIs - Leads"
+          "Admins KPIs - Orders"
         ]
       }
     },
@@ -9137,17 +9137,17 @@
         ]
       }
     },
-    "/public/v1/leads": {
+    "/public/v1/orders": {
       "post": {
         "description": "Idempotente por cliente + peça em 10 minutos. Exige perfil completo (409 PROFILE_INCOMPLETE).",
-        "operationId": "createPublicLead",
+        "operationId": "createPublicOrder",
         "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CreateLeadDto"
+                "$ref": "#/components/schemas/CreateOrderDto"
               }
             }
           }
@@ -9158,7 +9158,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PublicLeadDto"
+                  "$ref": "#/components/schemas/PublicOrderDto"
                 }
               }
             }
@@ -9179,15 +9179,15 @@
             "description": "Too many requests (daily limit)"
           }
         },
-        "summary": "Request contact about a catalog item (creates the lead and routes it)",
+        "summary": "Request contact about a catalog item (creates the order and routes it)",
         "tags": [
           "public"
         ]
       }
     },
-    "/public/v1/leads/{code}/wa-opened": {
+    "/public/v1/orders/{code}/wa-opened": {
       "patch": {
-        "operationId": "markPublicLeadWaOpened",
+        "operationId": "markPublicOrderWaOpened",
         "parameters": [
           {
             "name": "code",
@@ -9206,18 +9206,18 @@
             "description": "Not authenticated"
           },
           "404": {
-            "description": "Lead not found"
+            "description": "Pedido not found"
           }
         },
-        "summary": "Mark that the customer opened WhatsApp for this lead",
+        "summary": "Mark that the customer opened WhatsApp for this order",
         "tags": [
           "public"
         ]
       }
     },
-    "/leads/my": {
+    "/orders/my": {
       "get": {
-        "operationId": "getMyLeads",
+        "operationId": "getMyOrders",
         "parameters": [
           {
             "name": "page",
@@ -9249,7 +9249,7 @@
               "enum": [
                 "NEW",
                 "CONTACTED",
-                "SOLD",
+                "CONFIRMED",
                 "LOST",
                 "EXPIRED"
               ]
@@ -9262,7 +9262,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ResellerLeadPageDto"
+                  "$ref": "#/components/schemas/ResellerOrderPageDto"
                 }
               }
             }
@@ -9279,15 +9279,15 @@
             "bearer": []
           }
         ],
-        "summary": "My leads (reseller): newest first, optional status filter, with the customer contact",
+        "summary": "My orders (reseller): newest first, optional status filter, with the customer contact",
         "tags": [
-          "Leads"
+          "Orders"
         ]
       }
     },
-    "/leads/page": {
+    "/orders/page": {
       "get": {
-        "operationId": "getLeadsPage",
+        "operationId": "getOrdersPage",
         "parameters": [
           {
             "name": "page",
@@ -9314,7 +9314,7 @@
             "name": "search",
             "required": false,
             "in": "query",
-            "description": "Texto: código do lead, nome da peça ou nome da cliente (contém, sem diferenciar maiúsculas)",
+            "description": "Texto: código do order, nome da peça ou nome da cliente (contém, sem diferenciar maiúsculas)",
             "schema": {
               "maxLength": 80,
               "type": "string"
@@ -9343,7 +9343,7 @@
               "enum": [
                 "NEW",
                 "CONTACTED",
-                "SOLD",
+                "CONFIRMED",
                 "LOST",
                 "EXPIRED"
               ]
@@ -9383,7 +9383,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminLeadPageDto"
+                  "$ref": "#/components/schemas/AdminOrderPageDto"
                 }
               }
             }
@@ -9400,16 +9400,16 @@
             "bearer": []
           }
         ],
-        "summary": "All leads (admin), filter by status, reseller, period and text search",
+        "summary": "All orders (admin), filter by status, reseller, period and text search",
         "tags": [
-          "Leads"
+          "Orders"
         ]
       }
     },
-    "/leads/{id}/status": {
+    "/orders/{id}/status": {
       "patch": {
-        "description": "NEW → CONTACTED → SOLD | LOST. Lead de outra revendedora responde 404, igual a inexistente. CONTACTED/SOLD coloca a cliente na carteira da revendedora.",
-        "operationId": "updateLeadStatus",
+        "description": "NEW → CONTACTED → CONFIRMED | LOST. Pedido de outra revendedora responde 404, igual a inexistente. CONTACTED/CONFIRMED coloca a cliente na carteira da revendedora.",
+        "operationId": "updateOrderStatus",
         "parameters": [
           {
             "name": "id",
@@ -9425,7 +9425,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/UpdateLeadStatusDto"
+                "$ref": "#/components/schemas/UpdateOrderStatusDto"
               }
             }
           }
@@ -9436,7 +9436,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LeadStatusResponseDto"
+                  "$ref": "#/components/schemas/OrderStatusResponseDto"
                 }
               }
             }
@@ -9448,7 +9448,7 @@
             "description": "Access denied"
           },
           "404": {
-            "description": "Lead not found"
+            "description": "Pedido not found"
           },
           "409": {
             "description": "Invalid status transition"
@@ -9459,9 +9459,9 @@
             "bearer": []
           }
         ],
-        "summary": "Change a lead status (owner reseller or admin)",
+        "summary": "Change an order status (owner reseller or admin)",
         "tags": [
-          "Leads"
+          "Orders"
         ]
       }
     },
@@ -13371,7 +13371,7 @@
             ],
             "example": "ACTIVE"
           },
-          "leadsOptIn": {
+          "ordersOptIn": {
             "type": "boolean",
             "description": "Reseller opted in to receive customer contacts from the site. Only the user and admins see it."
           },
@@ -13385,9 +13385,9 @@
             "description": "Coarse longitude derived from the postal code (never public). Only the user and admins see it.",
             "nullable": true
           },
-          "lastLeadAt": {
+          "lastOrderAt": {
             "type": "string",
-            "description": "When the reseller last received a lead (routing tiebreak)",
+            "description": "When the reseller last received an order (routing tiebreak)",
             "format": "date-time",
             "nullable": true
           }
@@ -13438,7 +13438,7 @@
           "statusCounts"
         ]
       },
-      "UpdateLeadsOptInDto": {
+      "UpdateOrdersOptInDto": {
         "type": "object",
         "properties": {
           "enabled": {
@@ -13451,10 +13451,10 @@
           "enabled"
         ]
       },
-      "LeadsOptInResponseDto": {
+      "OrdersOptInResponseDto": {
         "type": "object",
         "properties": {
-          "leadsOptIn": {
+          "ordersOptIn": {
             "type": "boolean",
             "description": "Estado atual do opt-in"
           },
@@ -13464,7 +13464,7 @@
           }
         },
         "required": [
-          "leadsOptIn",
+          "ordersOptIn",
           "hasLocation"
         ]
       },
@@ -14695,8 +14695,8 @@
           "approximateLocation": {
             "$ref": "#/components/schemas/MeExportLocationDto"
           },
-          "leads": {
-            "description": "Solicitações da cliente (preenchido quando existirem leads)",
+          "orders": {
+            "description": "Solicitações da cliente (preenchido quando existirem pedidos)",
             "type": "array",
             "items": {
               "type": "object"
@@ -14707,7 +14707,7 @@
           "exportedAt",
           "profile",
           "consents",
-          "leads"
+          "orders"
         ]
       },
       "LoginDto": {
@@ -15775,48 +15775,48 @@
           "totalValue"
         ]
       },
-      "LeadKpiSummaryDto": {
+      "OrderKpiSummaryDto": {
         "type": "object",
         "properties": {
-          "totalLeads": {
+          "totalOrders": {
             "type": "number",
-            "description": "Leads criados no período."
+            "description": "Pedidos criados no período."
           },
-          "soldLeads": {
+          "soldOrders": {
             "type": "number",
-            "description": "Leads com status SOLD."
+            "description": "Pedidos com status CONFIRMED."
           },
           "conversionPercent": {
             "type": "number",
             "example": 12.5,
-            "description": "Leads SOLD / leads recebidos, em % (0 se não houve leads)."
+            "description": "Pedidos CONFIRMED / pedidos recebidos, em % (0 se não houve pedidos)."
           },
           "avgFirstContactSeconds": {
             "type": "number",
             "nullable": true,
             "example": 5400,
-            "description": "Tempo médio, em segundos, entre a criação do lead e a primeira mudança para CONTACTED (nulo se nenhum foi contatado)."
+            "description": "Tempo médio, em segundos, entre a criação do pedido e a primeira mudança para CONTACTED (nulo se nenhum foi contatado)."
           },
-          "adminLeads": {
+          "adminOrders": {
             "type": "number",
-            "description": "Leads atendidos pela administração (sem revendedora)."
+            "description": "Pedidos atendidos pela administração (sem revendedora)."
           },
           "adminPercent": {
             "type": "number",
             "example": 20,
-            "description": "Parcela dos leads que caiu na administração, em %."
+            "description": "Parcela dos pedidos que caiu na administração, em %."
           }
         },
         "required": [
-          "totalLeads",
-          "soldLeads",
+          "totalOrders",
+          "soldOrders",
           "conversionPercent",
           "avgFirstContactSeconds",
-          "adminLeads",
+          "adminOrders",
           "adminPercent"
         ]
       },
-      "LeadsByResellerDto": {
+      "OrdersByResellerDto": {
         "type": "object",
         "properties": {
           "resellerId": {
@@ -15827,18 +15827,18 @@
             "type": "string",
             "example": "Maria Silva"
           },
-          "receivedLeads": {
+          "receivedOrders": {
             "type": "number",
-            "description": "Leads recebidos no período."
+            "description": "Pedidos recebidos no período."
           },
-          "soldLeads": {
+          "soldOrders": {
             "type": "number",
-            "description": "Leads SOLD."
+            "description": "Pedidos CONFIRMED."
           },
           "conversionPercent": {
             "type": "number",
             "example": 12.5,
-            "description": "SOLD / recebidos, em %."
+            "description": "CONFIRMED / recebidos, em %."
           },
           "avgFirstContactSeconds": {
             "type": "number",
@@ -15849,8 +15849,8 @@
         "required": [
           "resellerId",
           "resellerName",
-          "receivedLeads",
-          "soldLeads",
+          "receivedOrders",
+          "soldOrders",
           "conversionPercent",
           "avgFirstContactSeconds"
         ]
@@ -16400,7 +16400,7 @@
           "authenticated"
         ]
       },
-      "CreateLeadDto": {
+      "CreateOrderDto": {
         "type": "object",
         "properties": {
           "slug": {
@@ -16414,7 +16414,7 @@
           "slug"
         ]
       },
-      "PublicLeadDto": {
+      "PublicOrderDto": {
         "type": "object",
         "properties": {
           "code": {
@@ -16442,7 +16442,7 @@
           "assignedTo"
         ]
       },
-      "LeadCustomerContactDto": {
+      "OrderCustomerContactDto": {
         "type": "object",
         "properties": {
           "name": {
@@ -16460,7 +16460,7 @@
           "phone"
         ]
       },
-      "ResellerLeadDto": {
+      "ResellerOrderDto": {
         "type": "object",
         "properties": {
           "id": {
@@ -16480,7 +16480,7 @@
             "enum": [
               "NEW",
               "CONTACTED",
-              "SOLD",
+              "CONFIRMED",
               "LOST",
               "EXPIRED"
             ]
@@ -16490,7 +16490,7 @@
             "format": "date-time"
           },
           "customer": {
-            "$ref": "#/components/schemas/LeadCustomerContactDto"
+            "$ref": "#/components/schemas/OrderCustomerContactDto"
           }
         },
         "required": [
@@ -16502,13 +16502,13 @@
           "customer"
         ]
       },
-      "ResellerLeadPageDto": {
+      "ResellerOrderPageDto": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ResellerLeadDto"
+              "$ref": "#/components/schemas/ResellerOrderDto"
             }
           },
           "total": {
@@ -16528,7 +16528,7 @@
           "limit"
         ]
       },
-      "AdminLeadCustomerDto": {
+      "AdminOrderCustomerDto": {
         "type": "object",
         "properties": {
           "id": {
@@ -16556,7 +16556,7 @@
           "cpfMask"
         ]
       },
-      "AdminLeadDto": {
+      "AdminOrderDto": {
         "type": "object",
         "properties": {
           "id": {
@@ -16576,7 +16576,7 @@
             "enum": [
               "NEW",
               "CONTACTED",
-              "SOLD",
+              "CONFIRMED",
               "LOST",
               "EXPIRED"
             ]
@@ -16595,7 +16595,7 @@
               "ROUND_ROBIN",
               "FALLBACK_ADMIN"
             ],
-            "description": "Como o lead chegou ao destinatário (dado interno, só admin)"
+            "description": "Como o pedido chegou ao destinatário (dado interno, só admin)"
           },
           "distanceKm": {
             "type": "number",
@@ -16627,7 +16627,7 @@
             "nullable": true
           },
           "customer": {
-            "$ref": "#/components/schemas/AdminLeadCustomerDto"
+            "$ref": "#/components/schemas/AdminOrderCustomerDto"
           }
         },
         "required": [
@@ -16646,13 +16646,13 @@
           "customer"
         ]
       },
-      "AdminLeadPageDto": {
+      "AdminOrderPageDto": {
         "type": "object",
         "properties": {
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/AdminLeadDto"
+              "$ref": "#/components/schemas/AdminOrderDto"
             }
           },
           "total": {
@@ -16672,24 +16672,24 @@
           "limit"
         ]
       },
-      "UpdateLeadStatusDto": {
+      "UpdateOrderStatusDto": {
         "type": "object",
         "properties": {
           "status": {
             "type": "string",
             "enum": [
               "CONTACTED",
-              "SOLD",
+              "CONFIRMED",
               "LOST"
             ],
-            "description": "Novo status: NEW → CONTACTED → SOLD ou LOST"
+            "description": "Novo status: NEW → CONTACTED → CONFIRMED ou LOST"
           }
         },
         "required": [
           "status"
         ]
       },
-      "LeadStatusResponseDto": {
+      "OrderStatusResponseDto": {
         "type": "object",
         "properties": {
           "id": {
@@ -16701,7 +16701,7 @@
             "enum": [
               "NEW",
               "CONTACTED",
-              "SOLD",
+              "CONFIRMED",
               "LOST",
               "EXPIRED"
             ]
