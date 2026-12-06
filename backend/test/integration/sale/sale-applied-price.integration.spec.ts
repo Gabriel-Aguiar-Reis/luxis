@@ -10,6 +10,7 @@ import { CategoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/catego
 import { CustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer/customer.typeorm.entity'
 import { InventoryProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/inventory/inventory-product.typeorm.entity'
 import { InventoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/inventory/inventory.typeorm.entity'
+import { ProductReadTypeormRepository } from '@/shared/infra/persistence/typeorm/kpi/reseller/product-read.typeorm.repository'
 import { SaleReadTypeormRepository } from '@/shared/infra/persistence/typeorm/kpi/admin/sale-read.typeorm.repository'
 import { OrderItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/order/order-item.typeorm.entity'
 import { OrderTypeOrmEntity } from '@/shared/infra/persistence/typeorm/order/order.typeorm.entity'
@@ -198,6 +199,27 @@ d('venda com preço aplicado (Postgres real)', () => {
     expect(rows).toEqual([])
   })
 
+  it('update que mantém a peça preserva o preço aplicado dela (apaga e regrava as linhas)', async () => {
+    const [a, b, c] = [
+      await piece('100.00'),
+      await piece('50.00'),
+      await piece('30.00')
+    ]
+    const sale = makeSale([a, b], '130.00', {
+      applied: new Map([[a, '80.00']]),
+      status: SaleStatus.PENDING
+    })
+    await repo.create(sale)
+
+    sale.productIds = [a, c]
+    await repo.update(sale)
+
+    const read = await repo.findById(sale.id)
+    expect(read?.productIds).toEqual([a, c])
+    expect(read?.appliedPrices.get(a)).toBe('80.00')
+    expect(read?.appliedPrices.has(c)).toBe(false)
+  })
+
   it('apagar o pedido deixa a venda com order_id nulo', async () => {
     const a = await piece('100.00')
     const orderId = await orderRow()
@@ -272,6 +294,70 @@ d('venda com preço aplicado (Postgres real)', () => {
       const found = r.flatMap((x) => x.sales).find((s) => s.id === sale.id)
       expect(priceOf(found!.products, a)).toBe('150.00')
       expect(priceOf(found!.products, b)).toBe('100.00')
+    })
+  })
+
+  describe('KPI de produtos mais vendidos da revendedora usa o preço aplicado', () => {
+    it('totalValue e salePrice refletem o aplicado; sem aplicado vale o salePrice', async () => {
+      const rid = randomUUID() as UUID
+      await ds.query(
+        `INSERT INTO users (id, name, surname, phone, email, password_hash, role, residence, status)
+         VALUES ($1, 'Rev', 'KPI', '11912345678', $2, 'x', 'RESELLER', 'Rua', 'ACTIVE')`,
+        [rid, `${rid}@teste.local`]
+      )
+      const mk = async (name: string) => {
+        const id = randomUUID() as UUID
+        await ds.query(
+          `INSERT INTO product_models (id, name, category_id, suggested_price, photo_url, slug)
+           VALUES ($1, $2, $3, 10, 'x', $4)`,
+          [id, name, randomUUID(), `m-${id}`]
+        )
+        return id
+      }
+      const [withApplied, plain] = [await mk('Com aplicado'), await mk('Sem')]
+      const pieceOf = async (model: UUID, price: string) => {
+        const id = randomUUID() as UUID
+        await ds.query(
+          `INSERT INTO products (id, serial_number, model_id, batch_id, unit_cost, sale_price, status, created_at)
+           VALUES ($1, $2, $3, $4, 10, $5, 'SOLD', '2020-01-01')`,
+          [id, `0126A-AA-AAA-${id.slice(0, 6)}`, model, batchId, price]
+        )
+        return id
+      }
+      const [p1, p2, p3] = [
+        await pieceOf(withApplied, '200.00'),
+        await pieceOf(withApplied, '200.00'),
+        await pieceOf(plain, '70.00')
+      ]
+      const sale = new Sale(
+        randomUUID() as UUID,
+        customerId,
+        rid,
+        [p1, p2, p3],
+        new Date('2026-12-10'),
+        new Currency('390.00'),
+        PaymentMethod.PIX,
+        new Unit(1),
+        SaleStatus.CONFIRMED,
+        new Unit(0),
+        new Unit(0),
+        undefined,
+        null,
+        new Map([[p1, '150.00']])
+      )
+      await repo.create(sale)
+
+      const reader = new ProductReadTypeormRepository(
+        ds.getRepository(ProductTypeOrmEntity),
+        ds.getRepository(ProductModelTypeOrmEntity),
+        ds.getRepository(SaleTypeOrmEntity)
+      )
+      const rows = await reader.topSellingProducts(rid, { ...period } as never)
+      const byModel = Object.fromEntries(rows.map((r) => [r.modelId, r]))
+      expect(byModel[withApplied].totalValue).toBe('350.00')
+      expect(byModel[withApplied].salePrice).toBe('200.00')
+      expect(byModel[plain].totalValue).toBe('70.00')
+      expect(byModel[plain].salePrice).toBe('70.00')
     })
   })
 })
