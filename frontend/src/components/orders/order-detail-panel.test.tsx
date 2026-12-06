@@ -60,6 +60,8 @@ const detail = (over: Partial<OrderDetailDto> = {}): OrderDetailDto => ({
       lineTotal: '60.00',
       availability: 'UNKNOWN',
       retiredQuantity: 0,
+      basePrice: null,
+      promotion: null,
       nearby: []
     },
     {
@@ -71,6 +73,8 @@ const detail = (over: Partial<OrderDetailDto> = {}): OrderDetailDto => ({
       lineTotal: '50.00',
       availability: 'UNKNOWN',
       retiredQuantity: 0,
+      basePrice: null,
+      promotion: null,
       nearby: []
     }
   ],
