@@ -107,6 +107,7 @@ d('Migração de especificações e conferência (Postgres real)', () => {
     }
     const weighed = await mk(false)
     const conferred = await mk(true)
+    await ds.undoLastMigration() // leads → orders
     await ds.undoLastMigration()
     const left = (
       await ds.query(`SELECT batch_id, conferred_at FROM batch_item_specs`)

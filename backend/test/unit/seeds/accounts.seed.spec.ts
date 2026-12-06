@@ -1,7 +1,7 @@
 import { randomUUID, UUID } from 'crypto'
 import { isAnonymizedPhone } from '@/modules/customer/domain/anonymization'
 import { Cpf } from '@/modules/customer/domain/value-objects/cpf.vo'
-import { LEAD_CODE_ALPHABET } from '@/modules/lead/domain/services/lead-code'
+import { ORDER_CODE_ALPHABET } from '@/modules/order/domain/services/order-code'
 import {
   buildAccountScenario,
   cpfFromBase,
@@ -22,7 +22,7 @@ const modelIds = Array.from({ length: 4 }, () => randomUUID() as UUID)
 const now = new Date('2026-12-05T12:00:00Z')
 const day = 24 * 60 * 60 * 1000
 
-describe('seed de contas de clientes e leads', () => {
+describe('seed de contas de clientes e orders', () => {
   const s = buildAccountScenario({
     resellers,
     modelIds,
@@ -92,28 +92,28 @@ describe('seed de contas de clientes e leads', () => {
     expect(s.accounts.some((a) => a.portfolioOf.length > 1)).toBe(true)
   })
 
-  it('leads cobrem todos os status e os três modos de atribuição', () => {
-    const statuses = new Set(s.leads.map((l) => l.status))
-    for (const st of ['NEW', 'CONTACTED', 'SOLD', 'LOST', 'EXPIRED']) {
+  it('orders cobrem todos os status e os três modos de atribuição', () => {
+    const statuses = new Set(s.orders.map((l) => l.status))
+    for (const st of ['NEW', 'CONTACTED', 'CONFIRMED', 'LOST', 'EXPIRED']) {
       expect(statuses.has(st as never)).toBe(true)
     }
-    const modes = new Set(s.leads.map((l) => l.assignedBy))
+    const modes = new Set(s.orders.map((l) => l.assignedBy))
     for (const m of ['NEAREST', 'ROUND_ROBIN', 'FALLBACK_ADMIN']) {
       expect(modes.has(m as never)).toBe(true)
     }
   })
 
-  it('códigos de lead têm 6 caracteres do alfabeto e são únicos', () => {
-    const codes = s.leads.map((l) => l.code)
+  it('códigos de pedido têm 6 caracteres do alfabeto e são únicos', () => {
+    const codes = s.orders.map((l) => l.code)
     expect(new Set(codes).size).toBe(codes.length)
     for (const c of codes) {
       expect(c).toHaveLength(6)
-      for (const ch of c) expect(LEAD_CODE_ALPHABET).toContain(ch)
+      for (const ch of c) expect(ORDER_CODE_ALPHABET).toContain(ch)
     }
   })
 
-  it('só expira lead que ficou Novo por mais de 14 dias; Novo não passa de 14', () => {
-    for (const l of s.leads) {
+  it('só expira order que ficou Novo por mais de 14 dias; Novo não passa de 14', () => {
+    for (const l of s.orders) {
       const idade = (now.getTime() - l.createdAt.getTime()) / day
       if (l.status === 'EXPIRED') expect(idade).toBeGreaterThan(14)
       if (l.status === 'NEW') expect(idade).toBeLessThanOrEqual(14)
@@ -133,7 +133,7 @@ describe('seed de contas de clientes e leads', () => {
   }
 
   it('segue o roteamento: fallback só sem ninguém no raio, e fora do raio nunca há revendedora', () => {
-    for (const l of s.leads) {
+    for (const l of s.orders) {
       const noRaio = elegiveis().filter(
         (r) => distanceKm(ponto(l.customerId), r) <= RADIUS
       )
@@ -150,7 +150,7 @@ describe('seed de contas de clientes e leads', () => {
   })
 
   it('NEAREST: vencedora única na faixa; ROUND_ROBIN: empate de 2 ou mais na faixa do melhor', () => {
-    for (const l of s.leads.filter((x) => x.assignedBy !== 'FALLBACK_ADMIN')) {
+    for (const l of s.orders.filter((x) => x.assignedBy !== 'FALLBACK_ADMIN')) {
       const dists = elegiveis()
         .map((r) => distanceKm(ponto(l.customerId), r))
         .filter((d) => d <= RADIUS)
@@ -162,15 +162,15 @@ describe('seed de contas de clientes e leads', () => {
   })
 
   it('no rodízio, as empatadas se alternam (a que recebeu há mais tempo vai depois)', () => {
-    const rr = s.leads
+    const rr = s.orders
       .filter((l) => l.assignedBy === 'ROUND_ROBIN')
       .sort((x, y) => x.createdAt.getTime() - y.createdAt.getTime())
     expect(rr.length).toBeGreaterThanOrEqual(2)
     expect(new Set(rr.map((l) => l.resellerId)).size).toBeGreaterThan(1)
   })
 
-  it('todo lead aponta para conta ativa e para um modelo da lista', () => {
-    for (const l of s.leads) {
+  it('todo pedido aponta para conta ativa e para um modelo da lista', () => {
+    for (const l of s.orders) {
       expect(byId.get(l.customerId)?.status).toBe('ACTIVE')
       expect(modelIds).toContain(l.productModelId)
     }

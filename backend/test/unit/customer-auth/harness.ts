@@ -55,7 +55,7 @@ export interface TestEnv {
   origins?: string[]
   /** SITE_PROXY_SECRET simulado (sem ele o x-luxis-client-ip é ignorado). */
   proxySecret?: string
-  leadsPerDay?: number
+  ordersPerDay?: number
   cepChangesPerDay?: number
 }
 
@@ -64,7 +64,7 @@ export function makeConfig({
   env = 'test',
   origins = [SITE_ORIGIN],
   proxySecret,
-  leadsPerDay = 20,
+  ordersPerDay = 20,
   cepChangesPerDay = 5
 }: TestEnv = {}) {
   return {
@@ -78,7 +78,7 @@ export function makeConfig({
     getAuthCookieName: () => 'luxis_auth_token',
     getJwtSecret: () => INTERNAL_SECRET,
     getSiteProxySecret: () => proxySecret,
-    getLeadsPerCustomerPerDay: () => leadsPerDay,
+    getOrdersPerCustomerPerDay: () => ordersPerDay,
     getCepChangesPerCustomerPerDay: () => cepChangesPerDay
   }
 }

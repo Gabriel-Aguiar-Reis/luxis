@@ -18,7 +18,7 @@ export function scopeUsersFor(
 }
 
 /**
- * Localização e opt-in da revendedora (lat, lng, leadsOptIn, lastLeadAt) só
+ * Localização e opt-in da revendedora (lat, lng, ordersOptIn, lastOrderAt) só
  * aparecem para a administração e para o próprio usuário. Para os demais, as
  * chaves somem do JSON (valor `undefined`).
  */
@@ -45,10 +45,10 @@ export function redactUserLocation(
   if (hideResidence) copy.residence = undefined as unknown as User['residence']
   if (hideEmail) copy.email = undefined as unknown as User['email']
   if (canSeeUserLocation(user, requester)) return copy
-  copy.leadsOptIn = undefined
+  copy.ordersOptIn = undefined
   copy.lat = undefined
   copy.lng = undefined
-  copy.lastLeadAt = undefined
+  copy.lastOrderAt = undefined
   return copy
 }
 

@@ -12,11 +12,11 @@ import { AppConfigService } from '@/shared/config/app-config.service'
 
 /**
  * Limites DIÁRIOS por cliente (conta do Cognito), independentes do IP:
- * - `leads`: pedidos de contato criados por dia (`LEADS_PER_CUSTOMER_PER_DAY`, padrão 20);
+ * - `orders`: pedidos de contato criados por dia (`LEADS_PER_CUSTOMER_PER_DAY`, padrão 20);
  * - `cep-change`: PATCH /me que envia CEP (`CEP_CHANGES_PER_CUSTOMER_PER_DAY`, padrão 5),
  *   para não arrastar o ponto da cliente pelo mapa e descobrir onde ficam as revendedoras.
  */
-export type CustomerDailyScope = 'leads' | 'cep-change'
+export type CustomerDailyScope = 'orders' | 'cep-change'
 
 const KEY = 'customerDailyLimit'
 export const CustomerDailyLimit = (scope: CustomerDailyScope) =>
@@ -47,8 +47,8 @@ export class CustomerDailyLimitGuard implements CanActivate {
     if (scope === 'cep-change' && request.body?.cep === undefined) return true
 
     const limit =
-      scope === 'leads'
-        ? this.config.getLeadsPerCustomerPerDay()
+      scope === 'orders'
+        ? this.config.getOrdersPerCustomerPerDay()
         : this.config.getCepChangesPerCustomerPerDay()
     const result = this.limiter.consume(
       this.limiter.key(`daily:${scope}`, undefined, sub),

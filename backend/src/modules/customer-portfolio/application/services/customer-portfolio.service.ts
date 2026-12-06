@@ -67,11 +67,11 @@ export class CustomerPortfolioService implements ICustomerPortfolioService {
     await this.ensureInPortfolio(resellerId, customerId, 'venda')
   }
 
-  async addCustomerOnLeadHandled(
+  async addCustomerOnOrderHandled(
     resellerId: UUID,
     customerId: UUID
   ): Promise<void> {
-    await this.ensureInPortfolio(resellerId, customerId, 'lead atendido')
+    await this.ensureInPortfolio(resellerId, customerId, 'order atendido')
   }
 
   async countPortfoliosWithCustomer(customerId: UUID): Promise<number> {
@@ -79,7 +79,7 @@ export class CustomerPortfolioService implements ICustomerPortfolioService {
   }
 
   /**
-   * Entrada automática na carteira (venda, lead atendido): cria a carteira se a
+   * Entrada automática na carteira (venda, pedido atendido): cria a carteira se a
    * revendedora ainda não tem e só grava quando a cliente ainda não está nela.
    */
   private async ensureInPortfolio(

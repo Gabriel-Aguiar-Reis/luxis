@@ -31,7 +31,7 @@ export abstract class UserRepository {
     lat: number | null,
     lng: number | null
   ): Promise<User>
-  abstract updateLeadsOptIn(id: UUID, enabled: boolean): Promise<User>
+  abstract updateOrdersOptIn(id: UUID, enabled: boolean): Promise<User>
   abstract delete(id: UUID): Promise<void>
   abstract disable(id: UUID): Promise<User>
   abstract findManyByIds(ids: UUID[]): Promise<User[]>

@@ -71,8 +71,8 @@ export class AppConfigService {
     return this.isProduction()
   }
 
-  /** Rotina de retenção de leads (expirar e apagar): padrão ligado só em produção. */
-  isLeadRetentionEnabled(): boolean {
+  /** Rotina de retenção de pedidos (expirar e apagar): padrão ligado só em produção. */
+  isOrderRetentionEnabled(): boolean {
     const raw = this.config.get<string>('LEAD_RETENTION_ENABLED')
     if (raw === 'true') return true
     if (raw === 'false') return false
@@ -150,8 +150,8 @@ export class AppConfigService {
     return this.config.get<string>('SITE_PROXY_SECRET') || undefined
   }
 
-  /** Leads que uma cliente pode criar por dia (padrão 20). */
-  getLeadsPerCustomerPerDay(): number {
+  /** Pedidos que uma cliente pode criar por dia (padrão 20). */
+  getOrdersPerCustomerPerDay(): number {
     return positiveInt(
       this.config.get<string>('LEADS_PER_CUSTOMER_PER_DAY'),
       20

@@ -88,7 +88,7 @@ export class User {
     type: Boolean,
     required: false
   })
-  public leadsOptIn?: boolean
+  public ordersOptIn?: boolean
 
   @ApiProperty({
     description:
@@ -109,13 +109,13 @@ export class User {
   public lng?: number | null
 
   @ApiProperty({
-    description: 'When the reseller last received a lead (routing tiebreak)',
+    description: 'When the reseller last received an order (routing tiebreak)',
     type: String,
     format: 'date-time',
     nullable: true,
     required: false
   })
-  public lastLeadAt?: Date | null
+  public lastOrderAt?: Date | null
 
   constructor(
     id: UUID,
@@ -127,10 +127,10 @@ export class User {
     role: Role,
     residence: Residence,
     status: UserStatus,
-    leadsOptIn: boolean = false,
+    ordersOptIn: boolean = false,
     lat: number | null = null,
     lng: number | null = null,
-    lastLeadAt: Date | null = null
+    lastOrderAt: Date | null = null
   ) {
     this.id = id
     this.name = name
@@ -141,10 +141,10 @@ export class User {
     this.role = role
     this.residence = residence
     this.status = status
-    this.leadsOptIn = leadsOptIn
+    this.ordersOptIn = ordersOptIn
     this.lat = lat
     this.lng = lng
-    this.lastLeadAt = lastLeadAt
+    this.lastOrderAt = lastOrderAt
   }
 
   /** Revendedora só recebe contatos se tiver opt-in E coordenadas. */

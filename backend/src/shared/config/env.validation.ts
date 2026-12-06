@@ -19,7 +19,7 @@ export const envSchema = z.object({
   AUTH_COOKIE_NAME: z.string().optional(),
   // Rotina que apaga contas de cliente não confirmadas há > 7 dias (padrão: só em produção)
   CUSTOMER_PURGE_ENABLED: z.enum(['true', 'false']).optional(),
-  // Rotina que expira leads NEW (> 14 dias) e apaga leads com > 24 meses (padrão: só em produção)
+  // Rotina que expira pedidos NEW (> 14 dias) e apaga pedidos com > 24 meses (padrão: só em produção)
   LEAD_RETENTION_ENABLED: z.enum(['true', 'false']).optional(),
   // Piso do tempo de resposta das rotas anti-enumeração, em ms (padrão 400; 0 em teste)
   AUTH_MIN_RESPONSE_MS: z.string().regex(/^\d+$/).optional(),
@@ -105,7 +105,7 @@ export const envSchema = z.object({
   TRUST_PROXY_HOPS: z.string().regex(/^\d+$/).optional(),
   // Segredo que o servidor do site envia em x-luxis-proxy-secret para o backend aceitar x-luxis-client-ip
   SITE_PROXY_SECRET: z.string().min(16).optional(),
-  // Limites diários por cliente (padrões em código): leads criados e trocas de CEP no PATCH /me
+  // Limites diários por cliente (padrões em código): pedidos criados e trocas de CEP no PATCH /me
   LEADS_PER_CUSTOMER_PER_DAY: z.string().regex(/^\d+$/).optional(),
   CEP_CHANGES_PER_CUSTOMER_PER_DAY: z.string().regex(/^\d+$/).optional()
 })

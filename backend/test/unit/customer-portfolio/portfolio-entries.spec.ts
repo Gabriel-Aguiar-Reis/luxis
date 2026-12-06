@@ -5,7 +5,7 @@ import { Role } from '@/modules/user/domain/enums/user-role.enum'
 import { makeUser } from '../helpers/stock-fixtures'
 import { buildPortfolioWorld, makeCustomer } from './portfolio-fakes'
 
-describe('Carteira: entradas (venda e lead atendido)', () => {
+describe('Carteira: entradas (venda e order atendido)', () => {
   const reseller = makeUser(Role.RESELLER)
 
   it('cadastro manual entra na carteira (cria a carteira se não existir)', async () => {
@@ -95,31 +95,31 @@ describe('Carteira: entradas (venda e lead atendido)', () => {
     })
   })
 
-  describe('lead atendido (gancho para a 2.8)', () => {
-    it('addCustomerOnLeadHandled entra na carteira, idempotente', async () => {
+  describe('order atendido (gancho para a 2.8)', () => {
+    it('addCustomerOnOrderHandled entra na carteira, idempotente', async () => {
       const w = buildPortfolioWorld()
-      const c = makeCustomer('Lead')
+      const c = makeCustomer('Order')
       w.portfolios.give(reseller.id)
-      await w.service.addCustomerOnLeadHandled(reseller.id, c.id)
+      await w.service.addCustomerOnOrderHandled(reseller.id, c.id)
       const gravacoes = w.portfolios.saves
-      await w.service.addCustomerOnLeadHandled(reseller.id, c.id)
+      await w.service.addCustomerOnOrderHandled(reseller.id, c.id)
       expect(w.portfolios.idsOf(reseller.id)).toEqual([c.id])
       expect(w.portfolios.saves).toBe(gravacoes)
     })
 
     it('cria a carteira quando a revendedora ainda não tem', async () => {
       const w = buildPortfolioWorld()
-      const c = makeCustomer('Lead')
-      await w.service.addCustomerOnLeadHandled(reseller.id, c.id)
+      const c = makeCustomer('Order')
+      await w.service.addCustomerOnOrderHandled(reseller.id, c.id)
       expect(w.portfolios.idsOf(reseller.id)).toEqual([c.id])
     })
 
     it('a cliente fica visível para a revendedora que atendeu e só para ela', async () => {
       const w = buildPortfolioWorld()
       const outra = makeUser(Role.RESELLER)
-      const c = makeCustomer('Lead')
+      const c = makeCustomer('Order')
       w.portfolios.give(outra.id)
-      await w.service.addCustomerOnLeadHandled(reseller.id, c.id)
+      await w.service.addCustomerOnOrderHandled(reseller.id, c.id)
       expect(w.portfolios.idsOf(outra.id)).toEqual([])
       expect(await w.service.countPortfoliosWithCustomer(c.id)).toBe(1)
     })

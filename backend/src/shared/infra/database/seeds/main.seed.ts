@@ -829,7 +829,7 @@ async function run(app: AppContext) {
     categoryIds
   })
 
-  // ---- 10. Contas de clientes e leads (CPF cifrado, termos, carteira N:N, roteamento) ----
+  // ---- 10. Contas de clientes e pedidos (CPF cifrado, termos, carteira N:N, roteamento) ----
   const config = app.get(AppConfigService)
   const accounts = await seedAccounts({
     ds,
@@ -843,7 +843,7 @@ async function run(app: AppContext) {
     })
   })
   console.log(
-    `  contas de clientes: ${accounts.accounts} · leads: ${accounts.leads} · revendedoras no roteamento: ${accounts.optIn}`
+    `  contas de clientes: ${accounts.accounts} · orders: ${accounts.orders} · revendedoras no roteamento: ${accounts.optIn}`
   )
 
   await printSummary(ds)
@@ -899,8 +899,8 @@ async function printSummary(ds: DataSource) {
       `SELECT status k, count(*) n FROM customers GROUP BY status ORDER BY 1`
     ],
     [
-      'Leads',
-      `SELECT status || '/' || assigned_by k, count(*) n FROM leads GROUP BY 1 ORDER BY 1`
+      'Orders',
+      `SELECT status || '/' || assigned_by k, count(*) n FROM orders GROUP BY 1 ORDER BY 1`
     ],
     [
       'Ocorrências de qualidade',

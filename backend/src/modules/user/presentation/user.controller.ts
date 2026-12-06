@@ -18,13 +18,13 @@ import {
   redactUsersLocation
 } from '@/modules/user/application/user-location-privacy'
 import { UpdateResellerLocationUseCase } from '@/modules/user/application/use-cases/update-reseller-location.use-case'
-import { UpdateLeadsOptInUseCase } from '@/modules/user/application/use-cases/update-leads-opt-in.use-case'
+import { UpdateOrdersOptInUseCase } from '@/modules/user/application/use-cases/update-orders-opt-in.use-case'
 import { UpdateResellerLocationDto } from '@/modules/user/application/dtos/update-reseller-location.dto'
 import {
-  LeadsOptInResponseDto,
-  UpdateLeadsOptInDto
-} from '@/modules/user/application/dtos/update-leads-opt-in.dto'
-import { UpdateLeadsOptInPolicy } from '@/shared/infra/auth/policies/user/update-leads-opt-in.policy'
+  OrdersOptInResponseDto,
+  UpdateOrdersOptInDto
+} from '@/modules/user/application/dtos/update-orders-opt-in.dto'
+import { UpdateOrdersOptInPolicy } from '@/shared/infra/auth/policies/user/update-orders-opt-in.policy'
 import { UpdateResellerLocationPolicy } from '@/shared/infra/auth/policies/user/update-reseller-location.policy'
 import { CheckPolicies } from '@/shared/infra/auth/decorators/check-policies.decorator'
 import { CurrentUser } from '@/shared/infra/auth/decorators/current-user.decorator'
@@ -81,7 +81,7 @@ export class UserController {
     private readonly getUserProductsUseCase: GetUserProductsUseCase,
     private readonly getAllPendingUsersUseCase: GetAllPendingUserUseCase,
     private readonly updateResellerLocationUseCase: UpdateResellerLocationUseCase,
-    private readonly updateLeadsOptInUseCase: UpdateLeadsOptInUseCase,
+    private readonly updateOrdersOptInUseCase: UpdateOrdersOptInUseCase,
     private readonly logger: CustomLogger
   ) {}
 
@@ -167,29 +167,29 @@ export class UserController {
     summary:
       'Turn on/off receiving customer contacts from the site (own user, RESELLER only)',
     description:
-      'Turning it on without coordinates is allowed, but the response carries hasLocation=false: a reseller without coordinates does not receive leads until the postal code is geocoded or an admin adjusts the location.',
-    operationId: 'updateMyLeadsOptIn'
+      'Turning it on without coordinates is allowed, but the response carries hasLocation=false: a reseller without coordinates does not receive orders until the postal code is geocoded or an admin adjusts the location.',
+    operationId: 'updateMyOrdersOptIn'
   })
-  @ApiBody({ type: UpdateLeadsOptInDto })
+  @ApiBody({ type: UpdateOrdersOptInDto })
   @ApiResponse({
     status: 200,
     description: 'Opt-in updated',
-    type: LeadsOptInResponseDto
+    type: OrdersOptInResponseDto
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Only resellers' })
-  @CheckPolicies(new UpdateLeadsOptInPolicy())
+  @CheckPolicies(new UpdateOrdersOptInPolicy())
   @HttpCode(200)
-  @Patch('me/leads-opt-in')
-  async updateMyLeadsOptIn(
-    @Body() dto: UpdateLeadsOptInDto,
+  @Patch('me/orders-opt-in')
+  async updateMyOrdersOptIn(
+    @Body() dto: UpdateOrdersOptInDto,
     @CurrentUser() user: UserPayload
-  ): Promise<LeadsOptInResponseDto> {
+  ): Promise<OrdersOptInResponseDto> {
     this.logger.log(
-      `Leads opt-in set to ${dto.enabled} - Requested by user ${user.id}`,
+      `Orders opt-in set to ${dto.enabled} - Requested by user ${user.id}`,
       'UserController'
     )
-    return await this.updateLeadsOptInUseCase.execute(dto, user)
+    return await this.updateOrdersOptInUseCase.execute(dto, user)
   }
 
   @ApiOperation({

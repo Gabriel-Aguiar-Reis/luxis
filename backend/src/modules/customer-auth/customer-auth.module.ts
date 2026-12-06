@@ -13,7 +13,7 @@ import { ClientIpModule } from '@/shared/infra/http/client-ip.module'
 
 /**
  * Autenticação da cliente (Cognito via BFF). Quem tiver rotas de cliente
- * (2.5 `/me`, 2.8 `/leads`) importa este módulo e usa
+ * (2.5 `/me`, 2.8 `/orders`) importa este módulo e usa
  * `@UseGuards(CustomerAuthGuard, CookieOriginGuard)` + `@CurrentCustomer()`.
  */
 @Module({

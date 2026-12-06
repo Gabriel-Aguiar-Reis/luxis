@@ -73,10 +73,10 @@ export class UserMapper {
       entity.role,
       residence,
       entity.status,
-      entity.leadsOptIn ?? false,
+      entity.ordersOptIn ?? false,
       entity.lat ?? null,
       entity.lng ?? null,
-      entity.lastLeadAt ?? null
+      entity.lastOrderAt ?? null
     )
   }
 
@@ -91,10 +91,10 @@ export class UserMapper {
     entity.role = user.role
     entity.residence = user.residence.getValue()
     entity.status = user.status
-    entity.leadsOptIn = user.leadsOptIn ?? false
+    entity.ordersOptIn = user.ordersOptIn ?? false
     entity.lat = user.lat ?? null
     entity.lng = user.lng ?? null
-    entity.lastLeadAt = user.lastLeadAt ?? null
+    entity.lastOrderAt = user.lastOrderAt ?? null
     return entity
   }
 

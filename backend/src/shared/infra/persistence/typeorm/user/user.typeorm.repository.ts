@@ -153,8 +153,8 @@ export class UserTypeOrmRepository implements UserRepository {
     return UserMapper.toDomain(entity)
   }
 
-  async updateLeadsOptIn(id: UUID, enabled: boolean): Promise<User> {
-    await this.repository.update(id, { leadsOptIn: enabled })
+  async updateOrdersOptIn(id: UUID, enabled: boolean): Promise<User> {
+    await this.repository.update(id, { ordersOptIn: enabled })
     const entity = await this.repository.findOne({ where: { id } })
     if (!entity) throw new NotFoundException('User not found')
     return UserMapper.toDomain(entity)

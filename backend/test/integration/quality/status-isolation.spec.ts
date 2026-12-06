@@ -3,7 +3,7 @@ import { DataSource } from 'typeorm'
 import { createMigratedTempDb, pgEnabled } from '../helpers/migrated-temp-db'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
 import { CatalogTypeOrmQueryRepository } from '@/modules/catalog/infrastructure/catalog.typeorm-query.repository'
-import { LeadTypeOrmRepository } from '@/shared/infra/persistence/typeorm/lead/lead.typeorm.repository'
+import { OrderTypeOrmRepository } from '@/shared/infra/persistence/typeorm/order/order.typeorm.repository'
 import { ProductTypeOrmRepository } from '@/shared/infra/persistence/typeorm/product/product.typeorm.repository'
 import { ProductModelPriceTypeOrmQuery } from '@/shared/infra/persistence/typeorm/product-model/product-model-price.typeorm-query'
 import { ProductReadTypeormRepository } from '@/shared/infra/persistence/typeorm/kpi/reseller/product-read.typeorm.repository'
@@ -58,7 +58,7 @@ d('Estados novos da peça: consultas de estoque (Postgres real)', () => {
   const batchId = randomUUID()
   const resellerId = randomUUID()
   const baseModel = randomUUID()
-  /** Um modelo só com peças de UM estado novo (para catálogo e leads). */
+  /** Um modelo só com peças de UM estado novo (para catálogo e pedidos). */
   const onlyModel: Record<string, string> = {}
   const noParams = {} as never
   const idOf: Record<string, string> = {}
@@ -136,7 +136,7 @@ d('Estados novos da peça: consultas de estoque (Postgres real)', () => {
       [batchId, supplierId]
     )
     await ds.query(
-      `INSERT INTO users (id, name, surname, phone, email, password_hash, role, residence, status, leads_opt_in, lat, lng)
+      `INSERT INTO users (id, name, surname, phone, email, password_hash, role, residence, status, orders_opt_in, lat, lng)
        VALUES ($1, 'Rev', 'X', '11912345678', $2, 'x', 'RESELLER', 'Rua', 'ACTIVE', true, -23.5, -46.6)`,
       [resellerId, `${resellerId}@teste.local`]
     )
@@ -151,7 +151,7 @@ d('Estados novos da peça: consultas de estoque (Postgres real)', () => {
     for (const status of ALL_STATES) {
       await piece(baseModel, `S-${status}`, status, true)
     }
-    // Um modelo por estado novo, só com ele (visível a catálogo/leads só se contasse).
+    // Um modelo por estado novo, só com ele (visível a catálogo/pedidos só se contasse).
     for (const status of NEW_STATES) {
       onlyModel[status] = randomUUID()
       await model(onlyModel[status], `so-${status.toLowerCase()}`)
@@ -240,7 +240,7 @@ d('Estados novos da peça: consultas de estoque (Postgres real)', () => {
     })
   })
 
-  describe('Catálogo, preços por modelo e leads', () => {
+  describe('Catálogo, preços por modelo e orders', () => {
     it('catálogo: modelo cujas peças estão só em estado novo não aparece; o base aparece', async () => {
       const repo = new CatalogTypeOrmQueryRepository(ds)
       const { items } = await repo.list({ page: 1, limit: 50 } as never)
@@ -260,8 +260,8 @@ d('Estados novos da peça: consultas de estoque (Postgres real)', () => {
         expect(rows.get(onlyModel[status])?.inStockCount).toBe(0)
       }
     })
-    it('leads (rota real): modelo só com peça em estado novo no inventário cai na administração', async () => {
-      const repo = new LeadTypeOrmRepository(ds)
+    it('orders (rota real): modelo só com peça em estado novo no inventário cai na administração', async () => {
+      const repo = new OrderTypeOrmRepository(ds)
       const route = async (productModelId: string) => {
         const customerId = randomUUID()
         await ds.query(
@@ -276,7 +276,7 @@ d('Estados novos da peça: consultas de estoque (Postgres real)', () => {
           tieBandKm: 1,
           idempotencyWindowMs: 600_000
         })
-        return r.lead.resellerId
+        return r.order.resellerId
       }
       expect(await route(baseModel)).toBe(resellerId)
       for (const status of NEW_STATES) {

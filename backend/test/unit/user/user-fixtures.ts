@@ -21,10 +21,10 @@ export function makeDomainUser(
   role: Role = Role.RESELLER,
   extra: Partial<{
     postalCode: string
-    leadsOptIn: boolean
+    ordersOptIn: boolean
     lat: number | null
     lng: number | null
-    lastLeadAt: Date | null
+    lastOrderAt: Date | null
   }> = {}
 ): User {
   return new User(
@@ -48,9 +48,9 @@ export function makeDomainUser(
       )
     ),
     UserStatus.ACTIVE,
-    extra.leadsOptIn ?? false,
+    extra.ordersOptIn ?? false,
     extra.lat ?? null,
     extra.lng ?? null,
-    extra.lastLeadAt ?? null
+    extra.lastOrderAt ?? null
   )
 }

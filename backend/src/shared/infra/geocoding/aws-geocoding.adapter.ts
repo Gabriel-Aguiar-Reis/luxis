@@ -40,7 +40,7 @@ const CACHE_MAX = 5000
  * devolve bairro, cidade e UF; 2) Amazon Location (SearchPlaceIndexForText,
  * índice em LOCATION_PLACE_INDEX) devolve o ponto. Sem índice configurado, ou
  * sem resultado, cai no centroide da UF (capital): é um fallback grosseiro
- * (dezenas a centenas de km), aceitável só para não perder o lead, e deve
+ * (dezenas a centenas de km), aceitável só para não perder o pedido, e deve
  * ser trocado configurando o índice. Toda coordenada sai arredondada a 2 casas;
  * nada do endereço nem do CEP é registrado em log aqui.
  */

@@ -1,5 +1,5 @@
 /**
- * Amostra de CONTAS DE CLIENTES e LEADS para desenvolvimento.
+ * Amostra de CONTAS DE CLIENTES e ORDERS para desenvolvimento.
  *
  * Roda ao fim do `seed:dev` (depois do catálogo) e cobre o que as entidades
  * ganharam no plano institucional + catálogo + AWS, que o resto do seed (clientes
@@ -11,8 +11,8 @@
  *   - contas DELETED anonimizadas (nome "Cliente removida", telefone-marcador
  *     `00` + 11 dígitos, sem e-mail, CPF, CEP nem localização), mantidas por estarem em carteira;
  *   - carteira N:N compartilhada: a mesma cliente em mais de uma revendedora;
- *   - revendedoras com `leads_opt_in` (e localização, que o seed já dá);
- *   - leads em todos os status (NEW, CONTACTED, SOLD, LOST, EXPIRED) e nos três
+ *   - revendedoras com `orders_opt_in` (e localização, que o seed já dá);
+ *   - pedidos em todos os status (NEW, CONTACTED, CONFIRMED, LOST, EXPIRED) e nos três
  *     modos de atribuição (NEAREST, ROUND_ROBIN, FALLBACK_ADMIN), com distância.
  *
  * As contas NÃO existem no `cognito-local` (o `cognito_sub` é fictício): servem para
@@ -24,7 +24,7 @@ import { randomUUID, UUID } from 'crypto'
 import { DataSource } from 'typeorm'
 import { anonymizedPhoneFor } from '@/modules/customer/domain/anonymization'
 import { Cpf } from '@/modules/customer/domain/value-objects/cpf.vo'
-import { LEAD_CODE_ALPHABET } from '@/modules/lead/domain/services/lead-code'
+import { ORDER_CODE_ALPHABET } from '@/modules/order/domain/services/order-code'
 import { CpfHasher } from '@/shared/infra/crypto/cpf-hasher'
 import { CpfVault } from '@/shared/infra/crypto/cpf-vault.port'
 
@@ -58,10 +58,15 @@ export interface SeedAccount {
   portfolioOf: number[]
 }
 
-export type SeedLeadStatus = 'NEW' | 'CONTACTED' | 'SOLD' | 'LOST' | 'EXPIRED'
+export type SeedOrderStatus =
+  | 'NEW'
+  | 'CONTACTED'
+  | 'CONFIRMED'
+  | 'LOST'
+  | 'EXPIRED'
 export type SeedAssignedBy = 'NEAREST' | 'ROUND_ROBIN' | 'FALLBACK_ADMIN'
 
-export interface SeedLead {
+export interface SeedOrder {
   id: UUID
   code: string
   customerId: UUID
@@ -69,7 +74,7 @@ export interface SeedLead {
   resellerId: UUID | null
   assignedBy: SeedAssignedBy
   distanceKm: number | null
-  status: SeedLeadStatus
+  status: SeedOrderStatus
   waOpenedAt: Date | null
   contactedAt: Date | null
   createdAt: Date
@@ -77,8 +82,8 @@ export interface SeedLead {
 
 export interface AccountScenario {
   accounts: SeedAccount[]
-  leads: SeedLead[]
-  /** Revendedoras que entram no roteamento (`leads_opt_in = true`). */
+  orders: SeedOrder[]
+  /** Revendedoras que entram no roteamento (`orders_opt_in = true`). */
   optInResellers: UUID[]
 }
 
@@ -157,7 +162,7 @@ const emailFor = (name: string, i: number) =>
     .replace(/[^a-z]+/g, '.')}${i}@exemplo.dev`
 
 /**
- * Monta as contas e os leads do cenário. Puro (sem banco): recebe as
+ * Monta as contas e os pedidos do cenário. Puro (sem banco): recebe as
  * revendedoras com localização e os modelos publicados.
  */
 export function buildAccountScenario(input: {
@@ -175,7 +180,9 @@ export function buildAccountScenario(input: {
     throw new Error('O cenário de contas precisa de ao menos 3 revendedoras')
   }
   if (modelIds.length === 0) {
-    throw new Error('O cenário de leads precisa de ao menos 1 modelo publicado')
+    throw new Error(
+      'O cenário de pedidos precisa de ao menos 1 modelo publicado'
+    )
   }
   const random = rng(20261205)
   const pick = <T>(list: T[]) => list[Math.floor(random() * list.length)]
@@ -267,14 +274,14 @@ export function buildAccountScenario(input: {
     })
   }
 
-  // ---- Leads ---------------------------------------------------------------
+  // ---- Pedidos ---------------------------------------------------------------
   const usedCodes = new Set<string>()
   const newCode = () => {
     for (;;) {
       let code = ''
       for (let i = 0; i < 6; i++) {
         code +=
-          LEAD_CODE_ALPHABET[Math.floor(random() * LEAD_CODE_ALPHABET.length)]
+          ORDER_CODE_ALPHABET[Math.floor(random() * ORDER_CODE_ALPHABET.length)]
       }
       if (!usedCodes.has(code)) {
         usedCodes.add(code)
@@ -288,7 +295,7 @@ export function buildAccountScenario(input: {
   // O "como foi atribuído" NÃO é escolhido aqui: sai do roteamento abaixo.
   const plan: {
     cust: number
-    status: SeedLeadStatus
+    status: SeedOrderStatus
     ageDays: number
     waOpened: boolean
   }[] = [
@@ -302,8 +309,8 @@ export function buildAccountScenario(input: {
     { cust: 4, status: 'CONTACTED', ageDays: 8, waOpened: true },
     { cust: 0, status: 'CONTACTED', ageDays: 12, waOpened: true },
     { cust: 9, status: 'CONTACTED', ageDays: 20, waOpened: true },
-    { cust: 5, status: 'SOLD', ageDays: 9, waOpened: true },
-    { cust: 9, status: 'SOLD', ageDays: 25, waOpened: true },
+    { cust: 5, status: 'CONFIRMED', ageDays: 9, waOpened: true },
+    { cust: 9, status: 'CONFIRMED', ageDays: 25, waOpened: true },
     { cust: 6, status: 'LOST', ageDays: 13, waOpened: true },
     { cust: 7, status: 'LOST', ageDays: 30, waOpened: true },
     // EXPIRED: NEW que passou de 14 dias sem andamento
@@ -315,9 +322,9 @@ export function buildAccountScenario(input: {
     throw new Error('contas ativas insuficientes')
 
   // Roteamento do backend (`pickReseller`): candidatas dentro do raio; a mais próxima ganha;
-  // quem estiver a até `tieBandKm` dela empata e o rodízio escolhe a que recebeu lead há mais
+  // quem estiver a até `tieBandKm` dela empata e o rodízio escolhe a que recebeu pedido há mais
   // tempo (nunca recebeu primeiro), depois o menor id. Sem candidata: administração.
-  const lastLeadAt = new Map<UUID, number>()
+  const lastOrderAt = new Map<UUID, number>()
   const route = (point: { lat: number; lng: number }) => {
     const candidates = optIn
       .map((r) => ({ r, d: distanceKm(point, r) }))
@@ -327,8 +334,8 @@ export function buildAccountScenario(input: {
     const tied = candidates
       .filter((c) => c.d - best <= tieBandKm + 1e-9)
       .sort((x, y) => {
-        const lx = lastLeadAt.get(x.r.id) ?? Number.NEGATIVE_INFINITY
-        const ly = lastLeadAt.get(y.r.id) ?? Number.NEGATIVE_INFINITY
+        const lx = lastOrderAt.get(x.r.id) ?? Number.NEGATIVE_INFINITY
+        const ly = lastOrderAt.get(y.r.id) ?? Number.NEGATIVE_INFINITY
         if (lx !== ly) return lx < ly ? -1 : 1
         return x.r.id < y.r.id ? -1 : x.r.id > y.r.id ? 1 : 0
       })
@@ -340,7 +347,7 @@ export function buildAccountScenario(input: {
   }
 
   // do mais antigo para o mais novo, como aconteceria de verdade (o rodízio depende da ordem)
-  const leads: SeedLead[] = plan
+  const orders: SeedOrder[] = plan
     .filter((p) => p.cust < active.length)
     .sort((x, y) => y.ageDays - x.ageDays)
     .map((p) => {
@@ -351,7 +358,7 @@ export function buildAccountScenario(input: {
       }
       const created = ago(p.ageDays)
       const routed = route(point)
-      if (routed) lastLeadAt.set(routed.reseller.id, created.getTime())
+      if (routed) lastOrderAt.set(routed.reseller.id, created.getTime())
       const progressed = p.status !== 'NEW' && p.status !== 'EXPIRED'
       return {
         id: randomUUID(),
@@ -374,7 +381,7 @@ export function buildAccountScenario(input: {
 
   return {
     accounts,
-    leads,
+    orders,
     optInResellers: optIn.map((r) => r.id)
   }
 }
@@ -385,7 +392,7 @@ export async function seedAccounts(deps: {
   hasher: CpfHasher
   vault: CpfVault
   now?: Date
-}): Promise<{ accounts: number; leads: number; optIn: number }> {
+}): Promise<{ accounts: number; orders: number; optIn: number }> {
   const { ds, hasher, vault } = deps
   const now = deps.now ?? new Date()
 
@@ -468,9 +475,9 @@ export async function seedAccounts(deps: {
     }
   }
 
-  for (const l of scenario.leads) {
+  for (const l of scenario.orders) {
     await ds.query(
-      `INSERT INTO leads
+      `INSERT INTO orders
          (id, code, customer_id, product_model_id, reseller_id, assigned_by,
           distance_km, status, wa_opened_at, contacted_at, created_at, updated_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11)`,
@@ -490,21 +497,21 @@ export async function seedAccounts(deps: {
     )
   }
 
-  // Elegíveis ao roteamento + "último lead recebido" (desempate do rodízio).
+  // Elegíveis ao roteamento + "último pedido recebido" (desempate do rodízio).
   await ds.query(
-    `UPDATE users SET leads_opt_in = true WHERE id = ANY($1::uuid[])`,
+    `UPDATE users SET orders_opt_in = true WHERE id = ANY($1::uuid[])`,
     [scenario.optInResellers]
   )
   await ds.query(
-    `UPDATE users u SET last_lead_at = s.last
-       FROM (SELECT reseller_id, max(created_at) AS last FROM leads
+    `UPDATE users u SET last_order_at = s.last
+       FROM (SELECT reseller_id, max(created_at) AS last FROM orders
               WHERE reseller_id IS NOT NULL GROUP BY reseller_id) s
       WHERE u.id = s.reseller_id`
   )
 
   return {
     accounts: scenario.accounts.length,
-    leads: scenario.leads.length,
+    orders: scenario.orders.length,
     optIn: scenario.optInResellers.length
   }
 }

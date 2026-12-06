@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto'
 import { DataSource } from 'typeorm'
 import { migrations } from '@/shared/infra/database/migrations'
+import { RenameLeadsToOrders1789081500000 } from '@/shared/infra/database/migrations/1789081500000-RenameLeadsToOrders'
 import { MergeDuplicateProductModels1789080800000 } from '@/shared/infra/database/migrations/1789080800000-MergeDuplicateProductModels'
 
 /**
@@ -95,7 +96,10 @@ d('MergeDuplicateProductModels (Postgres real)', () => {
       ...conn,
       database: dbName,
       migrations: migrations.filter(
-        (mig) => mig !== MergeDuplicateProductModels1789080800000
+        (mig) =>
+          mig !== MergeDuplicateProductModels1789080800000 &&
+          // o teste usa o esquema antigo (leads): fica antes do rename
+          mig !== RenameLeadsToOrders1789081500000
       ),
       migrationsRun: false
     }).initialize()

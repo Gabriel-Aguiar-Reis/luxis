@@ -41,8 +41,8 @@ export class UserTypeOrmEntity {
   @Column('enum', { name: 'status', enum: UserStatus })
   status: UserStatus
 
-  @Column('boolean', { name: 'leads_opt_in', default: false })
-  leadsOptIn: boolean
+  @Column('boolean', { name: 'orders_opt_in', default: false })
+  ordersOptIn: boolean
 
   /** Coordenadas grosseiras derivadas do CEP (ou ajustadas pela administração). */
   @Column('numeric', {
@@ -63,6 +63,6 @@ export class UserTypeOrmEntity {
   })
   lng: number | null
 
-  @Column('timestamp', { name: 'last_lead_at', nullable: true })
-  lastLeadAt: Date | null
+  @Column('timestamp', { name: 'last_order_at', nullable: true })
+  lastOrderAt: Date | null
 }

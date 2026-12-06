@@ -20,7 +20,7 @@ import { makeWorld } from '../helpers/stock-fixtures'
 
 /**
  * Caracterização: peça em QUARANTINE, AT_SUPPLIER ou LOST nunca conta como
- * estoque/disponível. As consultas SQL (KPIs, catálogo, leads) são provadas em
+ * estoque/disponível. As consultas SQL (KPIs, catálogo, pedidos) são provadas em
  * test/integration/quality/status-isolation.spec.ts (Postgres real).
  */
 const NEW_STATES = [

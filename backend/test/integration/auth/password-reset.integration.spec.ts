@@ -109,10 +109,10 @@ class InMemoryUserRepository extends UserRepository {
     return user
   }
 
-  async updateLeadsOptIn(id: UUID, enabled: boolean): Promise<User> {
+  async updateOrdersOptIn(id: UUID, enabled: boolean): Promise<User> {
     const user = await this.findById(id)
     if (!user) throw new Error('User not found')
-    user.leadsOptIn = enabled
+    user.ordersOptIn = enabled
     return user
   }
 

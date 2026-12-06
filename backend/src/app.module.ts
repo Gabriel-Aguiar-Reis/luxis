@@ -50,11 +50,11 @@ import { SiteSettingsCaslRule } from '@/shared/infra/auth/casl/rules/site-settin
 import { CustomerAuthModule } from '@/modules/customer-auth/customer-auth.module'
 import { LOG_REDACT } from '@/shared/infra/logging/redact.config'
 import { CatalogModule } from '@/modules/catalog/catalog.module'
-import { LeadModule } from '@/modules/lead/lead.module'
+import { OrderModule } from '@/modules/order/order.module'
 import { QualityModule } from '@/modules/quality/quality.module'
 import { SpecsModule } from '@/modules/specs/specs.module'
 import { QualityCaslRule } from '@/shared/infra/auth/casl/rules/quality.rules'
-import { LeadCaslRule } from '@/shared/infra/auth/casl/rules/lead.rules'
+import { OrderCaslRule } from '@/shared/infra/auth/casl/rules/order.rules'
 import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.filter'
 
 @Module({
@@ -121,7 +121,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     forwardRef(() => SiteSettingsModule),
     CatalogModule,
     CustomerAuthModule,
-    forwardRef(() => LeadModule),
+    forwardRef(() => OrderModule),
     forwardRef(() => QualityModule),
     forwardRef(() => SpecsModule)
   ],
@@ -146,7 +146,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     ResellerKpiCaslRule,
     PasswordResetRequestCaslRule,
     SiteSettingsCaslRule,
-    LeadCaslRule,
+    OrderCaslRule,
     QualityCaslRule,
     {
       provide: 'CASL_RULE_BUILDERS',
@@ -167,7 +167,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         resellerKpiCaslRule: ResellerKpiCaslRule,
         passwordResetRequestRule: PasswordResetRequestCaslRule,
         siteSettingsRule: SiteSettingsCaslRule,
-        leadRule: LeadCaslRule,
+        orderRule: OrderCaslRule,
         qualityRule: QualityCaslRule
       ): CaslRuleBuilder[] => [
         saleRule,
@@ -186,7 +186,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         resellerKpiCaslRule,
         passwordResetRequestRule,
         siteSettingsRule,
-        leadRule,
+        orderRule,
         qualityRule
       ],
       inject: [
@@ -206,7 +206,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         ResellerKpiCaslRule,
         PasswordResetRequestCaslRule,
         SiteSettingsCaslRule,
-        LeadCaslRule,
+        OrderCaslRule,
         QualityCaslRule
       ]
     },

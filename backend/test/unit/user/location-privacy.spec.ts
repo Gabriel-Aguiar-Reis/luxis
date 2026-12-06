@@ -11,8 +11,8 @@ import { CatalogTypeOrmQueryRepository } from '@/modules/catalog/infrastructure/
 import { PublicCatalogController } from '@/modules/catalog/presentation/public-catalog.controller'
 import { PublicCategoriesController } from '@/modules/catalog/presentation/public-categories.controller'
 import { PublicSiteSettingsController } from '@/modules/site-settings/presentation/public-site-settings.controller'
-import { CreateLeadUseCase } from '@/modules/lead/application/use-cases/create-lead.use-case'
-import { PublicLeadController } from '@/modules/lead/presentation/public-lead.controller'
+import { CreateOrderUseCase } from '@/modules/order/application/use-cases/create-order.use-case'
+import { PublicOrderController } from '@/modules/order/presentation/public-order.controller'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
 import { Role } from '@/modules/user/domain/enums/user-role.enum'
 import { redactUserLocation } from '@/modules/user/application/user-location-privacy'
@@ -25,7 +25,7 @@ import {
   makeCatalogDataSource
 } from '../catalog/catalog-db'
 import { makeUser } from '../helpers/stock-fixtures'
-import { makeCustomer, makeLead, SETTINGS } from '../lead/lead-fixtures'
+import { makeCustomer, makeOrder, SETTINGS } from '../order/order-fixtures'
 import { makeDomainUser } from './user-fixtures'
 
 /** Chaves que nenhuma rota pública pode devolver (localização/endereço da revendedora). */
@@ -40,12 +40,12 @@ const FORBIDDEN_KEYS = [
   'lng',
   'latitude',
   'longitude',
-  'lastLeadAt',
-  'last_lead_at',
-  'leadsOptIn',
-  'leads_opt_in'
+  'lastOrderAt',
+  'last_order_at',
+  'ordersOptIn',
+  'orders_opt_in'
 ]
-const LOCATION_KEYS = ['lat', 'lng', 'leadsOptIn', 'lastLeadAt']
+const LOCATION_KEYS = ['lat', 'lng', 'ordersOptIn', 'lastOrderAt']
 
 const collectKeys = (value: unknown, acc = new Set<string>()): Set<string> => {
   if (Array.isArray(value)) {
@@ -102,10 +102,10 @@ describe('privacidade da localização da revendedora', () => {
         role: Role.RESELLER,
         residence: `${SECRET.street}, 1 - Centro, Cidade - SP, 01001000, Brasil`,
         status: UserStatus.ACTIVE,
-        leadsOptIn: true,
+        ordersOptIn: true,
         lat: SECRET.lat,
         lng: SECRET.lng,
-        lastLeadAt: new Date('2026-01-01T00:00:00Z')
+        lastOrderAt: new Date('2026-01-01T00:00:00Z')
       } as never)
       const cat = await addCategory(ds, 'Brincos')
       await addModel(ds, {
@@ -135,10 +135,10 @@ describe('privacidade da localização da revendedora', () => {
       return controller.get()
     }
 
-    /** Lead roteado para a revendedora da fixture: só code, waUrl e assignedTo saem. */
-    const leadResponse = async () => {
-      const controller = new PublicLeadController(
-        new CreateLeadUseCase(
+    /** Pedido roteado para a revendedora da fixture: só code, waUrl e assignedTo saem. */
+    const orderResponse = async () => {
+      const controller = new PublicOrderController(
+        new CreateOrderUseCase(
           { findByCognitoSub: async () => makeCustomer() } as never,
           {
             findBySlug: async () => ({ slug: 'brinco-um', name: 'Brinco' })
@@ -147,7 +147,7 @@ describe('privacidade da localização da revendedora', () => {
           {
             findModelIdBySlug: async () => 'model-1',
             routeAndCreate: async () => ({
-              lead: makeLead({ distanceKm: 3.7 }),
+              order: makeOrder({ distanceKm: 3.7 }),
               reused: false,
               resellerPhone: '11999999999'
             })
@@ -164,7 +164,7 @@ describe('privacidade da localização da revendedora', () => {
       detalhe: await catalog.getBySlug('brinco-um'),
       categorias: await categories.list(),
       configuracoes: await siteSettings(),
-      lead: await leadResponse()
+      order: await orderResponse()
     })
 
     it('nenhuma chave de endereço/localização aparece, em nenhum nível', async () => {
@@ -201,7 +201,7 @@ describe('privacidade da localização da revendedora', () => {
         'customer-profile.controller.ts',
         'public-catalog.controller.ts',
         'public-categories.controller.ts',
-        'public-lead.controller.ts',
+        'public-order.controller.ts',
         'public-site-settings.controller.ts'
       ])
     })
@@ -210,10 +210,10 @@ describe('privacidade da localização da revendedora', () => {
   describe('rotas internas de usuário', () => {
     const admin = makeUser(Role.ADMIN)
     const a = makeDomainUser(Role.RESELLER, {
-      leadsOptIn: true,
+      ordersOptIn: true,
       lat: -23.55,
       lng: -46.63,
-      lastLeadAt: new Date('2026-01-01T00:00:00Z')
+      lastOrderAt: new Date('2026-01-01T00:00:00Z')
     })
     const b = makeDomainUser(Role.RESELLER, { lat: -22.9, lng: -43.2 })
     const asPayload = (u: typeof a) =>
@@ -276,8 +276,8 @@ describe('privacidade da localização da revendedora', () => {
       expect(hasLocation(listed)).toEqual([
         'lat',
         'lng',
-        'leadsOptIn',
-        'lastLeadAt'
+        'ordersOptIn',
+        'lastOrderAt'
       ])
       expect(JSON.stringify(listed)).not.toContain(a.email.getValue())
 
@@ -336,7 +336,7 @@ describe('privacidade da localização da revendedora', () => {
     it('o próprio usuário vê a localização e o opt-in dele', async () => {
       const c = build()
       const out = json(await c.getOne(a.id, asPayload(a)))
-      expect(out).toMatchObject({ lat: -23.55, lng: -46.63, leadsOptIn: true })
+      expect(out).toMatchObject({ lat: -23.55, lng: -46.63, ordersOptIn: true })
     })
 
     it('admin vê tudo na listagem', async () => {

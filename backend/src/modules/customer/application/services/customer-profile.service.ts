@@ -50,7 +50,7 @@ export const PROFILE_CONFLICT_MESSAGE =
 export const MSG_DELETE_FAILED =
   'Não foi possível concluir a exclusão agora. Tente novamente em instantes.'
 
-/** Ponto de extensão da exportação (ex.: 2.8 contribui com `leads`). */
+/** Ponto de extensão da exportação (ex.: 2.8 contribui com `orders`). */
 export const CUSTOMER_EXPORT_CONTRIBUTORS = 'CustomerExportContributors'
 export interface ExportContributor {
   /** Chave no JSON da exportação. */
@@ -255,9 +255,9 @@ export class CustomerProfileService {
           updatedAt: customer.marketingConsentAt?.toISOString() ?? null
         }
       },
-      // Pedidos da cliente (leads): preenchidos pelo ExportContributor `leads`
-      // (lead-export.contributor.ts); vazio se o contribuidor não estiver ligado.
-      leads: []
+      // Pedidos da cliente (orders): preenchidos pelo ExportContributor `orders`
+      // (order-export.contributor.ts); vazio se o contribuidor não estiver ligado.
+      orders: []
     }
     if (customer.lat !== undefined && customer.lng !== undefined) {
       out.approximateLocation = {

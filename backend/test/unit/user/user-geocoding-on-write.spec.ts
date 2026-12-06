@@ -56,14 +56,14 @@ describe('geocodificação ao gravar a residência (falha nunca bloqueia)', () =
       expect(out).toMatchObject({ lat: -1.1, lng: -2.2 })
     })
 
-    it('mantém opt-in e last_lead_at ao reconstruir o usuário', async () => {
+    it('mantém opt-in e last_order_at ao reconstruir o usuário', async () => {
       const last = new Date('2026-01-01T00:00:00Z')
       const { useCase } = build(
-        makeDomainUser(Role.RESELLER, { leadsOptIn: true, lastLeadAt: last })
+        makeDomainUser(Role.RESELLER, { ordersOptIn: true, lastOrderAt: last })
       )
       const out = await useCase.execute('x' as never, { name: 'Joana' }, admin)
-      expect(out.leadsOptIn).toBe(true)
-      expect(out.lastLeadAt).toBe(last)
+      expect(out.ordersOptIn).toBe(true)
+      expect(out.lastOrderAt).toBe(last)
     })
 
     it('quem não é revendedora não é geocodificado; coordenadas antigas são limpas', async () => {

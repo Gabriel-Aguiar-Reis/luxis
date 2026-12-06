@@ -168,8 +168,9 @@ export class MeExportDto {
   approximateLocation?: MeExportLocationDto
 
   @ApiProperty({
-    description: 'Solicitações da cliente (preenchido quando existirem leads)',
+    description:
+      'Solicitações da cliente (preenchido quando existirem pedidos)',
     type: [Object]
   })
-  leads: unknown[]
+  orders: unknown[]
 }

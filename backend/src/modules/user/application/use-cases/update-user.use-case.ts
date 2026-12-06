@@ -88,10 +88,10 @@ export class UpdateUserUseCase {
       userData.role,
       residence ?? userData.residence,
       userData.status,
-      userData.leadsOptIn ?? false,
+      userData.ordersOptIn ?? false,
       lat,
       lng,
-      userData.lastLeadAt ?? null
+      userData.lastOrderAt ?? null
     )
     return await this.userRepo.update(userData)
   }

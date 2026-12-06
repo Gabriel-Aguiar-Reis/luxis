@@ -146,7 +146,7 @@ describe('AppConfigService', () => {
     const dev = config({ NODE_ENV: 'development' })
     expect(dev.getTrustProxyHops()).toBe(0)
     expect(dev.getSiteProxySecret()).toBeUndefined()
-    expect(dev.getLeadsPerCustomerPerDay()).toBe(20)
+    expect(dev.getOrdersPerCustomerPerDay()).toBe(20)
     expect(dev.getCepChangesPerCustomerPerDay()).toBe(5)
     expect(config({ NODE_ENV: 'production' }).getTrustProxyHops()).toBe(1)
     const custom = config({
@@ -156,7 +156,7 @@ describe('AppConfigService', () => {
       CEP_CHANGES_PER_CUSTOMER_PER_DAY: '0'
     })
     expect(custom.getTrustProxyHops()).toBe(2)
-    expect(custom.getLeadsPerCustomerPerDay()).toBe(7)
+    expect(custom.getOrdersPerCustomerPerDay()).toBe(7)
     // 0 não é limite válido: volta ao padrão
     expect(custom.getCepChangesPerCustomerPerDay()).toBe(5)
   })

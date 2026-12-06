@@ -142,7 +142,7 @@ d(
         [batchId, supplierId]
       )
       await ds.query(
-        `INSERT INTO users (id, name, surname, phone, email, password_hash, role, residence, status, leads_opt_in, lat, lng)
+        `INSERT INTO users (id, name, surname, phone, email, password_hash, role, residence, status, orders_opt_in, lat, lng)
        VALUES ($1, 'Rev', 'X', '11912345678', $2, 'x', 'RESELLER', 'Rua', 'ACTIVE', true, -23.5, -46.6)`,
         [resellerId, `${resellerId}@teste.local`]
       )
