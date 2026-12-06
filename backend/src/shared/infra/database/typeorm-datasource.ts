@@ -28,6 +28,10 @@ import * as dotenv from 'dotenv'
 import { BadRequestException } from '@nestjs/common'
 import { PasswordResetRequestTypeOrmEntity } from '@/shared/infra/persistence/typeorm/auth/password-reset-requests/password-reset-requests.typeorm.entity'
 import { OrderTypeOrmEntity } from '@/shared/infra/persistence/typeorm/order/order.typeorm.entity'
+import { CartRuleTypeOrmEntity } from '@/shared/infra/persistence/typeorm/cart-rule/cart-rule.typeorm.entity'
+import { CartRuleCustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/cart-rule/cart-rule-customer.typeorm.entity'
+import { CartRuleRedemptionTypeOrmEntity } from '@/shared/infra/persistence/typeorm/cart-rule/cart-rule-redemption.typeorm.entity'
+import { OrderAppliedRuleTypeOrmEntity } from '@/shared/infra/persistence/typeorm/cart-rule/order-applied-rule.typeorm.entity'
 import { PromotionTypeOrmEntity } from '@/shared/infra/persistence/typeorm/promotion/promotion.typeorm.entity'
 import { PromotionTargetTypeOrmEntity } from '@/shared/infra/persistence/typeorm/promotion/promotion-target.typeorm.entity'
 import { OrderItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/order/order-item.typeorm.entity'
@@ -68,6 +72,10 @@ const commonConfig = {
     OrderItemTypeOrmEntity,
     PromotionTypeOrmEntity,
     PromotionTargetTypeOrmEntity,
+    CartRuleTypeOrmEntity,
+    CartRuleCustomerTypeOrmEntity,
+    CartRuleRedemptionTypeOrmEntity,
+    OrderAppliedRuleTypeOrmEntity,
     QualityOccurrenceTypeOrmEntity,
     SupplierDispatchTypeOrmEntity,
     SupplierDispatchItemTypeOrmEntity,

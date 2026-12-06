@@ -107,6 +107,7 @@ d('Migração de especificações e conferência (Postgres real)', () => {
     }
     const weighed = await mk(false)
     const conferred = await mk(true)
+    await ds.undoLastMigration() // regras de carrinho
     await ds.undoLastMigration() // promoções
     await ds.undoLastMigration() // confirmação do pedido
     await ds.undoLastMigration() // vínculo venda-pedido

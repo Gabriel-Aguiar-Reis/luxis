@@ -5,6 +5,7 @@ import { CreateOrderItems1789081600000 } from '@/shared/infra/database/migration
 import { SaleOrderLink1789081700000 } from '@/shared/infra/database/migrations/1789081700000-SaleOrderLink'
 import { AddOrderConfirmationFields1789081800000 } from '@/shared/infra/database/migrations/1789081800000-AddOrderConfirmationFields'
 import { CreatePromotions1789081900000 } from '@/shared/infra/database/migrations/1789081900000-CreatePromotions'
+import { CreateCartRules1789082000000 } from '@/shared/infra/database/migrations/1789082000000-CreateCartRules'
 
 /**
  * Migração dos itens do pedido contra um Postgres REAL: pedidos antigos (um
@@ -54,7 +55,8 @@ d('CreateOrderItems (Postgres real)', () => {
           mig !== CreateOrderItems1789081600000 &&
           mig !== SaleOrderLink1789081700000 &&
           mig !== AddOrderConfirmationFields1789081800000 &&
-          mig !== CreatePromotions1789081900000
+          mig !== CreatePromotions1789081900000 &&
+          mig !== CreateCartRules1789082000000
       ),
       migrationsRun: false
     }).initialize()

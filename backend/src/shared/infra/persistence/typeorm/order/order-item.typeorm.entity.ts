@@ -74,4 +74,8 @@ export class OrderItemTypeOrmEntity {
   })
   @Column('uuid', { name: 'promotion_target_id', nullable: true })
   promotionTargetId: UUID | null
+
+  /** Desconto de regras de carrinho rateado neste item (total da linha, não por unidade). */
+  @Column('numeric', { name: 'discount', precision: 12, scale: 2, default: 0 })
+  discount: string
 }

@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto'
 import { DataSource } from 'typeorm'
 import { migrations } from '@/shared/infra/database/migrations'
 import { CreatePromotions1789081900000 } from '@/shared/infra/database/migrations/1789081900000-CreatePromotions'
+import { CreateCartRules1789082000000 } from '@/shared/infra/database/migrations/1789082000000-CreateCartRules'
 
 /**
  * Migração de promoções contra um Postgres REAL. Ative com:
@@ -87,7 +88,9 @@ d('CreatePromotions (Postgres real)', () => {
       ...conn,
       database: dbName,
       migrations: migrations.filter(
-        (mig) => mig !== CreatePromotions1789081900000
+        (mig) =>
+          mig !== CreatePromotions1789081900000 &&
+          mig !== CreateCartRules1789082000000
       ),
       migrationsRun: false
     }).initialize()

@@ -28,6 +28,7 @@ import { CreateQualityOccurrences1789080900000 } from './1789080900000-CreateQua
 import { DistinctAnonymizedCustomerPhone1789080700000 } from './1789080700000-DistinctAnonymizedCustomerPhone'
 import { CreateLeads1789080400000 } from './1789080400000-CreateLeads'
 import { CreatePromotions1789081900000 } from './1789081900000-CreatePromotions'
+import { CreateCartRules1789082000000 } from './1789082000000-CreateCartRules'
 
 export const migrations = [
   Init1749406833692,
@@ -59,5 +60,6 @@ export const migrations = [
   CreateOrderItems1789081600000,
   SaleOrderLink1789081700000,
   AddOrderConfirmationFields1789081800000,
-  CreatePromotions1789081900000
+  CreatePromotions1789081900000,
+  CreateCartRules1789082000000
 ]

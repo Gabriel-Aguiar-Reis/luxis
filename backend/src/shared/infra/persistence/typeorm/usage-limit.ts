@@ -2,17 +2,25 @@ import type { EntityManager } from 'typeorm'
 
 /**
  * Contador com limite, consumido de forma atômica. A promoção usa
- * `promotion_targets.units_consumed/unit_limit`; o cupom (2b) reaproveita.
+ * `promotion_targets.units_consumed/unit_limit`; a regra de carrinho usa
+ * `cart_rules.uses_consumed/max_uses`.
  */
-export type UsageSpec = {
-  table: 'promotion_targets'
-  counter: 'units_consumed'
-  limit: 'unit_limit'
-}
+export type UsageSpec =
+  | {
+      table: 'promotion_targets'
+      counter: 'units_consumed'
+      limit: 'unit_limit'
+    }
+  | {
+      table: 'cart_rules'
+      counter: 'uses_consumed'
+      limit: 'max_uses'
+    }
 
 // Nomes vão para o SQL: só entram os desta lista (nunca texto livre).
 const ALLOWED: Record<string, { counters: string[]; limits: string[] }> = {
-  promotion_targets: { counters: ['units_consumed'], limits: ['unit_limit'] }
+  promotion_targets: { counters: ['units_consumed'], limits: ['unit_limit'] },
+  cart_rules: { counters: ['uses_consumed'], limits: ['max_uses'] }
 }
 
 function assertSpec(spec: UsageSpec, id: string, amount: number): void {
