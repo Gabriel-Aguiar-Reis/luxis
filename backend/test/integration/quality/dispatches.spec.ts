@@ -83,7 +83,8 @@ d('Remessas ao fornecedor e conferência peça a peça (Postgres real)', () => {
        VALUES ($1, $2, $3, $4, $5, 30, $6)`,
       [
         id,
-        `1126A-BR-BGO-${String(serialSeq % 1000).padStart(3, '0')}`,
+        // 999 séries por letra de lote: nunca repete dentro do arquivo
+        `1126${String.fromCharCode(65 + (Math.floor(serialSeq / 999) % 26))}-BR-BGO-${String((serialSeq % 999) + 1).padStart(3, '0')}`,
         modelId,
         batch,
         unitCost,
@@ -588,10 +589,7 @@ d('Remessas ao fornecedor e conferência peça a peça (Postgres real)', () => {
         const summary = (await batchRepo.findSummaries()).find(
           (b) => b.id === batch
         )
-        const page = await batchRepo.findPage({
-          search: undefined
-        } as never)
-        return { summary, pageTotal: page.total }
+        return { summary }
       }
       const before = (await totalsOf()).summary
       expect(before).toMatchObject({ totalItems: 3, totalCost: '60.00' })
@@ -650,8 +648,12 @@ d('Remessas ao fornecedor e conferência peça a peça (Postgres real)', () => {
       )
     })
 
-    it('resolução simultânea do mesmo item: uma vence, a outra é 409', async () => {
+    it('resolução simultânea do mesmo item: uma vence, a outra é 409, e nasce exatamente UMA peça de troca', async () => {
       const s = await sent()
+      const [{ before }] = await ds.query(
+        `SELECT count(*)::int AS before FROM products WHERE batch_id=$1`,
+        [batchId]
+      )
       const results = await Promise.allSettled([
         resolve.execute(s.itemId, { outcome: QualityOutcome.EXCHANGED }),
         resolve.execute(s.itemId, { outcome: QualityOutcome.EXCHANGED })
@@ -660,17 +662,28 @@ d('Remessas ao fornecedor e conferência peça a peça (Postgres real)', () => {
       const failed = results.filter(
         (r): r is PromiseRejectedResult => r.status === 'rejected'
       )
+      expect(failed).toHaveLength(1)
       expect(failed[0].reason).toBeInstanceOf(ConflictException)
-      const [{ n }] = await ds.query(
-        `SELECT count(*)::int AS n FROM products WHERE batch_id=$1 AND id <> $2 AND created_at > now() - interval '1 minute' AND serial_number LIKE $3`,
-        [batchId, s.productId, '%']
+      const [{ after }] = await ds.query(
+        `SELECT count(*)::int AS after FROM products WHERE batch_id=$1`,
+        [batchId]
       )
-      expect(n).toBeGreaterThanOrEqual(1)
-      const [{ exch }] = await ds.query(
-        `SELECT count(*)::int AS exch FROM quality_occurrences WHERE id=$1 AND exchange_product_id IS NOT NULL`,
-        [s.occurrenceId]
+      expect(after).toBe(before + 1)
+      const occ = await occRow(s.occurrenceId)
+      expect(occ.exchange_product_id).not.toBeNull()
+      expect(occ.outcome).toBe(QualityOutcome.EXCHANGED)
+      expect(await statusOf(s.productId)).toBe(ProductStatus.LOST)
+      expect(await statusOf(occ.exchange_product_id)).toBe(
+        ProductStatus.IN_STOCK
       )
-      expect(exch).toBe(1)
+      expect(
+        (
+          await ds.query(
+            `SELECT count(*)::int AS n FROM quality_occurrences WHERE exchange_product_id=$1`,
+            [occ.exchange_product_id]
+          )
+        )[0].n
+      ).toBe(1)
     })
 
     it('item inexistente: 404; item de remessa não enviada/encerrada: 409', async () => {

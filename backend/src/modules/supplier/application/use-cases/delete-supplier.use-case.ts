@@ -22,32 +22,42 @@ export class DeleteSupplierUseCase {
       throw new NotFoundException('Supplier not found')
     }
 
-    // Histórico de qualidade (parte 2): remessas e ocorrências de peças dos lotes
-    // dele impedem a exclusão (as FKs são RESTRICT; aqui vira 409 claro).
-    const dispatches: unknown[] = await this.dataSource.query(
-      `SELECT 1 FROM supplier_dispatches WHERE supplier_id = $1 LIMIT 1`,
-      [id]
-    )
-    if (dispatches.length > 0) {
-      throw new ConflictException(
-        'Este fornecedor tem remessa de qualidade registrada; não pode ser excluído.'
+    await this.dataSource.transaction(async (manager) => {
+      // Trava a linha do fornecedor: abrir ocorrência / criar remessa em paralelo
+      // seguram FOR SHARE nela, então a checagem abaixo vê o que eles confirmaram.
+      const locked: unknown[] = await manager.query(
+        `SELECT 1 FROM suppliers WHERE id = $1 FOR UPDATE`,
+        [id]
       )
-    }
-    const occurrences: unknown[] = await this.dataSource.query(
-      `SELECT 1
-         FROM quality_occurrences o
-         JOIN products p ON p.id = o.product_id
-         JOIN batches b ON b.id = p.batch_id
-        WHERE b.supplier_id = $1
-        LIMIT 1`,
-      [id]
-    )
-    if (occurrences.length > 0) {
-      throw new ConflictException(
-        'Este fornecedor tem peça com ocorrência de qualidade registrada; não pode ser excluído.'
+      if (locked.length === 0) {
+        throw new NotFoundException('Supplier not found')
+      }
+      // Histórico de qualidade (parte 2): remessas e ocorrências de peças dos lotes
+      // dele impedem a exclusão (as FKs são RESTRICT; aqui vira 409 claro).
+      const dispatches: unknown[] = await manager.query(
+        `SELECT 1 FROM supplier_dispatches WHERE supplier_id = $1 LIMIT 1`,
+        [id]
       )
-    }
-
-    await this.supplierRepository.delete(id)
+      if (dispatches.length > 0) {
+        throw new ConflictException(
+          'Este fornecedor tem remessa de qualidade registrada; não pode ser excluído.'
+        )
+      }
+      const occurrences: unknown[] = await manager.query(
+        `SELECT 1
+           FROM quality_occurrences o
+           JOIN products p ON p.id = o.product_id
+           JOIN batches b ON b.id = p.batch_id
+          WHERE b.supplier_id = $1
+          LIMIT 1`,
+        [id]
+      )
+      if (occurrences.length > 0) {
+        throw new ConflictException(
+          'Este fornecedor tem peça com ocorrência de qualidade registrada; não pode ser excluído.'
+        )
+      }
+      await manager.query(`DELETE FROM suppliers WHERE id = $1`, [id])
+    })
   }
 }

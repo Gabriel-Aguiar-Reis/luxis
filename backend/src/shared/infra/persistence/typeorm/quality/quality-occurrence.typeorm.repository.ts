@@ -16,6 +16,7 @@ import {
   QualityOccurrenceRepository
 } from '@/modules/quality/domain/repositories/quality-occurrence.repository'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
+import { productStatusLabel } from '@/modules/product/domain/services/product-status-label'
 import { QualityOccurrenceTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/quality-occurrence.typeorm.entity'
 
 const OPEN_PRODUCT_INDEX = 'UQ_quality_occurrences_open_product'
@@ -50,21 +51,47 @@ export class QualityOccurrenceTypeOrmRepository
         const { status } = products[0]
         if (status !== ProductStatus.IN_STOCK) {
           throw new ConflictException(
-            `Só peças em estoque podem ser reservadas; situação atual: ${status}`
+            `Só peças em estoque podem ter ocorrência de qualidade; esta peça está ${productStatusLabel(status)}.`
           )
         }
         // Lote sem fornecedor (apagado): a peça não poderia ir em remessa nenhuma.
+        // FOR SHARE segura a linha do fornecedor até o fim da transação: apagar o
+        // fornecedor em paralelo espera (e então vê a ocorrência e recusa).
         const suppliers: unknown[] = await manager.query(
-          `SELECT 1
+          `SELECT s.id
              FROM products p
              JOIN batches b ON b.id = p.batch_id
              JOIN suppliers s ON s.id = b.supplier_id
-            WHERE p.id = $1`,
+            WHERE p.id = $1
+              FOR SHARE OF s`,
           [input.productId]
         )
         if (suppliers.length === 0) {
           throw new UnprocessableEntityException(
             'O fornecedor do lote não existe mais; não dá para enviar a peça em remessa.'
+          )
+        }
+        // Peça IN_STOCK já prometida: romaneio em andamento ou venda pendente.
+        const shipments: unknown[] = await manager.query(
+          `SELECT 1 FROM shipments
+            WHERE status IN ('PENDING', 'APPROVED') AND $1::uuid = ANY(product_ids)
+            LIMIT 1`,
+          [input.productId]
+        )
+        if (shipments.length > 0) {
+          throw new ConflictException(
+            'A peça está num romaneio em andamento; retire-a do romaneio antes de abrir a ocorrência.'
+          )
+        }
+        const sales: unknown[] = await manager.query(
+          `SELECT 1 FROM sales
+            WHERE status = 'PENDING' AND $1::uuid = ANY(product_ids)
+            LIMIT 1`,
+          [input.productId]
+        )
+        if (sales.length > 0) {
+          throw new ConflictException(
+            'A peça está numa venda pendente; cancele ou ajuste a venda antes de abrir a ocorrência.'
           )
         }
         if (input.returnId) {
@@ -126,7 +153,7 @@ export class QualityOccurrenceTypeOrmRepository
       )
       if (products[0]?.status !== ProductStatus.QUARANTINE) {
         throw new ConflictException(
-          `A peça já saiu da quarentena (situação atual: ${products[0]?.status}); a ocorrência não pode ser cancelada`
+          `A peça já saiu da quarentena (está ${productStatusLabel(products[0]?.status)}); a ocorrência não pode ser cancelada`
         )
       }
       await manager.query(`UPDATE products SET status = $2 WHERE id = $1`, [
@@ -166,7 +193,7 @@ export class QualityOccurrenceTypeOrmRepository
       )
       if (products[0]?.status !== ProductStatus.QUARANTINE) {
         throw new ConflictException(
-          `A peça não está em quarentena (situação atual: ${products[0]?.status}); a perda direta só vale antes do envio ao fornecedor`
+          `A peça não está em quarentena (está ${productStatusLabel(products[0]?.status)}); a perda direta só vale antes do envio ao fornecedor`
         )
       }
       await manager.query(

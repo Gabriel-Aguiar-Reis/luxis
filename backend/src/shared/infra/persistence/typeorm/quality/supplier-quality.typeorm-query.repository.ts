@@ -18,12 +18,14 @@ export class SupplierQualityTypeOrmQueryRepository
 
   /**
    * Uma consulta só (sem N+1). O primeiro envio é o menor `sent_at` dos itens
-   * da ocorrência. Atraso e demora saem do banco (`now()`); o custo é somado em
+   * da ocorrência. Fornecedor apagado (batches não tem FK) aparece como
+   * "Fornecedor removido", com o supplier_id do lote. Atraso e demora saem do banco (`now()`); o custo é somado em
    * TS pela função `occurrenceCost`, para a tabela fechada existir num lugar só.
    */
   async findRows(): Promise<SupplierQualityRow[]> {
     const rows: Record<string, unknown>[] = await this.dataSource.query(
-      `SELECT s.id AS supplier_id, s.name AS supplier_name,
+      `SELECT b.supplier_id AS supplier_id,
+              coalesce(s.name, 'Fornecedor removido') AS supplier_name,
               o.status, o.outcome, p.unit_cost, o.rebath_cost, o.refund_amount,
               (o.status = 'OPEN'
                  AND fs.first_sent_at IS NOT NULL
@@ -36,7 +38,7 @@ export class SupplierQualityTypeOrmQueryRepository
          FROM quality_occurrences o
          JOIN products p ON p.id = o.product_id
          JOIN batches b ON b.id = p.batch_id
-         JOIN suppliers s ON s.id = b.supplier_id
+         LEFT JOIN suppliers s ON s.id = b.supplier_id
          LEFT JOIN (
            SELECT occurrence_id, MIN(sent_at) AS first_sent_at
              FROM supplier_dispatch_items

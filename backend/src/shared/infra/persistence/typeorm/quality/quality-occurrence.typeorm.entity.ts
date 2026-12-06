@@ -12,6 +12,9 @@ import { ReturnTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/r
  * ocorrência OPEN por peça (índice único parcial).
  */
 @Entity('quality_occurrences')
+@Index('IDX_quality_occurrences_exchange_product_id', ['exchangeProductId'], {
+  where: '"exchange_product_id" IS NOT NULL'
+})
 @Index('IDX_quality_occurrences_product_id', ['productId'])
 @Index('IDX_quality_occurrences_status', ['status'])
 @Index('UQ_quality_occurrences_open_product', ['productId'], {

@@ -15,6 +15,7 @@ import { BatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/batch/bat
 import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product/product.typeorm.entity'
 import { ProductMapper } from '@/shared/infra/persistence/typeorm/product/mappers/product.mapper'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
+import { assertProductEditable } from '@/modules/product/domain/services/product-edit-rules'
 import {
   ProductCategorySummaryRowDto,
   ProductSummaryRowDto
@@ -282,13 +283,35 @@ export class ProductTypeOrmRepository implements ProductRepository {
     return ProductMapper.toDomain(savedEntity)
   }
 
+  /**
+   * Grava SÓ custo e preço (nunca o `status` lido antes), com a peça travada:
+   * uma ocorrência aberta entre a leitura e a gravação não é desfeita. As regras
+   * de edição (vendida / perdida) são conferidas de novo com a linha travada.
+   */
   async update(product: Product): Promise<Product> {
-    const entity = await this.repository.findOne({ where: { id: product.id } })
-    if (!entity) throw new NotFoundException('Product not found')
-    const updatedEntity = await this.repository.save(
-      ProductMapper.toTypeOrm(product)
-    )
-    return ProductMapper.toDomain(updatedEntity)
+    await this.repository.manager.transaction(async (manager) => {
+      const rows: { status: ProductStatus; unit_cost: string }[] =
+        await manager.query(
+          `SELECT status, unit_cost FROM products WHERE id = $1 FOR UPDATE`,
+          [product.id]
+        )
+      if (rows.length === 0) throw new NotFoundException('Product not found')
+      assertProductEditable(
+        {
+          status: rows[0].status,
+          serial: product.serialNumber.getValue(),
+          unitCost: rows[0].unit_cost
+        },
+        product.unitCost.getValue()
+      )
+      await manager.query(
+        `UPDATE products SET unit_cost = $2, sale_price = $3 WHERE id = $1`,
+        [product.id, product.unitCost.getValue(), product.salePrice.getValue()]
+      )
+    })
+    const updated = await this.repository.findOne({ where: { id: product.id } })
+    if (!updated) throw new NotFoundException('Product not found')
+    return ProductMapper.toDomain(updated)
   }
 
   async updateStatus(id: UUID, status: ProductStatus): Promise<Product> {

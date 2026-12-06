@@ -12,8 +12,12 @@ import { MigrationInterface, QueryRunner } from 'typeorm'
  * - supplier_dispatches / supplier_dispatch_items: remessa a um fornecedor; apagar
  *   a remessa apaga os itens, mas a ocorrência nunca é apagada por baixo (RESTRICT).
  *
- * `down` remove as tabelas e os tipos novos. Os valores acrescentados ao enum
- * de products ficam: o Postgres não remove valor de enum.
+ * `down` primeiro devolve a IN_STOCK as peças em QUARANTINE, AT_SUPPLIER ou LOST
+ * (o código anterior não conhece esses valores, que ficam no enum porque o
+ * Postgres não remove valor de enum) e depois remove as tabelas e os tipos
+ * novos. LOST volta a IN_STOCK por não existir estado equivalente: peças
+ * perdidas reaparecem no estoque e precisam de conferência manual depois de um
+ * rollback.
  */
 export class CreateQualityOccurrences1789080900000
   implements MigrationInterface
@@ -126,6 +130,14 @@ export class CreateQualityOccurrences1789080900000
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
+    // IN_STOCK existe desde a criação do enum; os estados novos só existem para
+    // o código desta parte. Casting para texto: o valor novo não pode ser
+    // comparado no mesmo contexto de transação em que foi criado, mas aqui o
+    // enum já está committed (migração anterior) e a comparação é segura.
+    await queryRunner.query(
+      `UPDATE "products" SET "status" = 'IN_STOCK'
+        WHERE "status"::text IN ('QUARANTINE', 'AT_SUPPLIER', 'LOST')`
+    )
     await queryRunner.query(`DROP TABLE "supplier_dispatch_items"`)
     await queryRunner.query(`DROP TABLE "supplier_dispatches"`)
     await queryRunner.query(`DROP TABLE "quality_occurrences"`)

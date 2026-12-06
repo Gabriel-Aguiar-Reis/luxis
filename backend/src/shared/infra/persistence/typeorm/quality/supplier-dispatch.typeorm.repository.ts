@@ -8,6 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm'
 import { randomUUID, UUID } from 'crypto'
 import { EntityManager, Repository } from 'typeorm'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
+import { productStatusLabel } from '@/modules/product/domain/services/product-status-label'
 import { SerialNumber } from '@/modules/product/domain/value-objects/serial-number.vo'
 import { DispatchStatus } from '@/modules/quality/domain/enums/dispatch-status.enum'
 import { OccurrenceStatus } from '@/modules/quality/domain/enums/occurrence-status.enum'
@@ -48,24 +49,28 @@ export class SupplierDispatchTypeOrmRepository
   ) {}
 
   async create(input: NewDispatch): Promise<void> {
-    const suppliers: unknown[] = await this.repository.manager.query(
-      `SELECT 1 FROM suppliers WHERE id = $1`,
-      [input.supplierId]
-    )
-    if (suppliers.length === 0) {
-      throw new NotFoundException('Fornecedor não encontrado')
-    }
-    await this.repository.manager.query(
-      `INSERT INTO supplier_dispatches (id, supplier_id, status, notes, created_by)
-       VALUES ($1, $2, $3, $4, $5)`,
-      [
-        input.id,
-        input.supplierId,
-        DispatchStatus.OPEN,
-        input.notes,
-        input.createdBy
-      ]
-    )
+    await this.repository.manager.transaction(async (manager) => {
+      // FOR SHARE: apagar o fornecedor em paralelo espera; se ele sumiu, 404
+      // (e não uma violação de FK vazando como 500).
+      const suppliers: unknown[] = await manager.query(
+        `SELECT 1 FROM suppliers WHERE id = $1 FOR SHARE`,
+        [input.supplierId]
+      )
+      if (suppliers.length === 0) {
+        throw new NotFoundException('Fornecedor não encontrado')
+      }
+      await manager.query(
+        `INSERT INTO supplier_dispatches (id, supplier_id, status, notes, created_by)
+         VALUES ($1, $2, $3, $4, $5)`,
+        [
+          input.id,
+          input.supplierId,
+          DispatchStatus.OPEN,
+          input.notes,
+          input.createdBy
+        ]
+      )
+    })
   }
 
   async addOccurrences(dispatchId: UUID, occurrenceIds: UUID[]): Promise<void> {
@@ -94,7 +99,7 @@ export class SupplierDispatchTypeOrmRepository
       )
       if (notOpen) {
         throw new ConflictException(
-          'Só ocorrências abertas (OPEN) podem entrar numa remessa'
+          'Só ocorrências abertas podem entrar numa remessa'
         )
       }
       const pieces = await this.lockPieces(
@@ -109,7 +114,7 @@ export class SupplierDispatchTypeOrmRepository
           piece?.status !== ProductStatus.AT_SUPPLIER
         ) {
           throw new ConflictException(
-            `A peça precisa estar em quarentena ou pendente no fornecedor; situação atual: ${piece?.status}`
+            `A peça precisa estar em quarentena ou no fornecedor; esta peça está ${productStatusLabel(piece?.status ?? '')}.`
           )
         }
       }
@@ -117,8 +122,8 @@ export class SupplierDispatchTypeOrmRepository
         `SELECT i.occurrence_id
            FROM supplier_dispatch_items i
            JOIN supplier_dispatches d ON d.id = i.dispatch_id
-          WHERE i.occurrence_id = ANY($1::uuid[]) AND d.status <> $2`,
-        [ids, DispatchStatus.CLOSED]
+          WHERE i.occurrence_id = ANY($1::uuid[]) AND d.status NOT IN ($2, $3)`,
+        [ids, DispatchStatus.CLOSED, DispatchStatus.CANCELLED]
       )
       if (busy.length > 0) {
         throw new ConflictException(
@@ -294,6 +299,9 @@ export class SupplierDispatchTypeOrmRepository
         [item.occurrenceId]
       )
       const occurrence = occurrences[0]
+      if (!occurrence) {
+        throw new NotFoundException('Ocorrência do item não encontrada')
+      }
       if (occurrence.status !== OccurrenceStatus.OPEN) {
         throw new ConflictException('Esta ocorrência já foi resolvida')
       }
@@ -302,13 +310,21 @@ export class SupplierDispatchTypeOrmRepository
           `SELECT returned_at, sent_at FROM supplier_dispatch_items WHERE id = $1 FOR UPDATE`,
           [itemId]
         )
-      if (locked[0]?.returned_at || !locked[0]?.sent_at) {
+      if (!locked[0]) {
+        throw new NotFoundException('Item da remessa não encontrado')
+      }
+      if (locked[0].returned_at) {
         throw new ConflictException('Este item já foi conferido')
+      }
+      if (!locked[0].sent_at) {
+        throw new ConflictException(
+          'Este item ainda não foi enviado ao fornecedor; envie a remessa antes de conferir'
+        )
       }
       const [piece] = await this.lockPieces(manager, [occurrence.product_id])
       if (piece?.status !== ProductStatus.AT_SUPPLIER) {
         throw new ConflictException(
-          `A peça não está no fornecedor; situação atual: ${piece?.status}`
+          `A peça não está no fornecedor; esta peça está ${productStatusLabel(piece?.status ?? '')}.`
         )
       }
       const normalized = normalizeResolution(
@@ -358,9 +374,13 @@ export class SupplierDispatchTypeOrmRepository
           exchangeProductId
         ]
       )
+      // O item conferido e também os itens antigos da MESMA ocorrência em
+      // remessas já fechadas (a peça voltou numa remessa de reenvio): nenhum
+      // deles segue "pendente" depois que a ocorrência foi resolvida.
       await manager.query(
-        `UPDATE supplier_dispatch_items SET returned_at = now() WHERE id = $1`,
-        [itemId]
+        `UPDATE supplier_dispatch_items SET returned_at = now()
+          WHERE occurrence_id = $1 AND sent_at IS NOT NULL AND returned_at IS NULL`,
+        [occurrence.id]
       )
       return occurrence.id
     })
