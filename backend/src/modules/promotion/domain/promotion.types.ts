@@ -28,3 +28,11 @@ export interface PriceResolution {
   endsAt: Date | null
   remaining: number | null
 }
+
+/** Estado calculado (nunca gravado): depende de `now`, de `ended_at` e do consumo. */
+export enum PromotionStatus {
+  SCHEDULED = 'SCHEDULED',
+  ACTIVE = 'ACTIVE',
+  ENDED = 'ENDED',
+  EXHAUSTED = 'EXHAUSTED'
+}

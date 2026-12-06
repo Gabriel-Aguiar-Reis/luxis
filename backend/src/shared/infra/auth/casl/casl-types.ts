@@ -5,6 +5,7 @@ import { Inventory } from '@/modules/inventory/domain/entities/inventory.entity'
 import { Order } from '@/modules/order/domain/entities/order.entity'
 import { OwnershipTransfer } from '@/modules/ownership-transfer/domain/entities/ownership-transfer.entity'
 import { PasswordResetRequest } from '@/modules/auth/domain/entities/password-reset-request.entity'
+import { Promotion } from '@/modules/promotion/domain/entities/promotion.entity'
 import { Product } from '@/modules/product/domain/entities/product.entity'
 import { ProductModel } from '@/modules/product-model/domain/entities/product-model.entity'
 import { QualityOccurrence } from '@/modules/quality/domain/entities/quality-occurrence.entity'
@@ -27,6 +28,7 @@ export type Subjects =
   | InferSubjects<typeof PasswordResetRequest>
   | InferSubjects<typeof Product>
   | InferSubjects<typeof ProductModel>
+  | InferSubjects<typeof Promotion>
   | InferSubjects<typeof QualityOccurrence>
   | InferSubjects<typeof Return>
   | InferSubjects<typeof Sale>

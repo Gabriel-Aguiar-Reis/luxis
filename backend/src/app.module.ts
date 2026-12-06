@@ -46,6 +46,7 @@ import { ResellerKpiModule } from '@/modules/kpi/reseller/reseller-kpi.module'
 import { InventoryCaslRule } from '@/shared/infra/auth/casl/rules/inventory.rules'
 import { PasswordResetRequestCaslRule } from '@/shared/infra/auth/casl/rules/password-reset-request.rules'
 import { SiteSettingsModule } from '@/modules/site-settings/site-settings.module'
+import { PromotionCaslRule } from '@/shared/infra/auth/casl/rules/promotion.rules'
 import { SiteSettingsCaslRule } from '@/shared/infra/auth/casl/rules/site-settings.rules'
 import { CustomerAuthModule } from '@/modules/customer-auth/customer-auth.module'
 import { LOG_REDACT } from '@/shared/infra/logging/redact.config'
@@ -147,6 +148,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     PasswordResetRequestCaslRule,
     SiteSettingsCaslRule,
     OrderCaslRule,
+    PromotionCaslRule,
     QualityCaslRule,
     {
       provide: 'CASL_RULE_BUILDERS',
@@ -168,6 +170,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         passwordResetRequestRule: PasswordResetRequestCaslRule,
         siteSettingsRule: SiteSettingsCaslRule,
         orderRule: OrderCaslRule,
+        promotionRule: PromotionCaslRule,
         qualityRule: QualityCaslRule
       ): CaslRuleBuilder[] => [
         saleRule,
@@ -187,6 +190,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         passwordResetRequestRule,
         siteSettingsRule,
         orderRule,
+        promotionRule,
         qualityRule
       ],
       inject: [
@@ -207,6 +211,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         PasswordResetRequestCaslRule,
         SiteSettingsCaslRule,
         OrderCaslRule,
+        PromotionCaslRule,
         QualityCaslRule
       ]
     },
