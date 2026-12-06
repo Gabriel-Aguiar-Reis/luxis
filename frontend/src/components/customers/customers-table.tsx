@@ -1,5 +1,6 @@
 'use client'
 
+import { formatCpfMask } from '@/lib/format-cpf'
 import { useMemo } from 'react'
 import { MessageCircle, Pencil, Phone, ShoppingBag, Users } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -233,7 +234,7 @@ export function CustomersTable({
           meta: { label: t('cpf') },
           cell: ({ getValue }) => (
             <span className="text-muted-foreground tabular">
-              {getValue() ?? '—'}
+              {formatCpfMask(getValue()) ?? '—'}
             </span>
           )
         }),
@@ -452,7 +453,10 @@ export function CustomersTable({
               {showSite && (
                 <>
                   <DetailField label={t('email')} value={row.email ?? '—'} />
-                  <DetailField label={t('cpf')} value={row.cpfMask ?? '—'} />
+                  <DetailField
+                    label={t('cpf')}
+                    value={formatCpfMask(row.cpfMask) ?? '—'}
+                  />
                   <DetailField
                     label={t('status')}
                     value={

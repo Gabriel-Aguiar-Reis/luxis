@@ -1,5 +1,6 @@
 'use client'
 
+import { formatCpfMask } from '@/lib/format-cpf'
 import { useCallback, useMemo, useState } from 'react'
 import { Inbox, PhoneCall, XCircle } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
@@ -149,7 +150,7 @@ export function AdminOrdersTable() {
             label: t('customer'),
             export: {
               value: (row: AdminOrderRow) =>
-                `${row.customer.name} ${row.customer.cpfMask ?? ''}`.trim()
+                `${row.customer.name} ${formatCpfMask(row.customer.cpfMask) ?? ''}`.trim()
             }
           },
           cell: ({ row }) => (
@@ -159,7 +160,7 @@ export function AdminOrdersTable() {
               </span>
               {row.original.customer.cpfMask && (
                 <span className="text-muted-foreground text-xs tabular">
-                  {row.original.customer.cpfMask}
+                  {formatCpfMask(row.original.customer.cpfMask)}
                 </span>
               )}
             </span>
@@ -277,7 +278,7 @@ export function AdminOrdersTable() {
                 {row.customer.cpfMask && (
                   <span className="text-muted-foreground tabular">
                     {' '}
-                    · {row.customer.cpfMask}
+                    · {formatCpfMask(row.customer.cpfMask)}
                   </span>
                 )}
               </div>
@@ -300,7 +301,7 @@ export function AdminOrdersTable() {
               <DetailSection title={t('request')}>
                 <DetailField
                   label={t('cpf')}
-                  value={row.customer.cpfMask ?? '—'}
+                  value={formatCpfMask(row.customer.cpfMask) ?? '—'}
                 />
                 <DetailField
                   label={t('email')}

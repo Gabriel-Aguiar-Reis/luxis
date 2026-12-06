@@ -131,7 +131,7 @@ describe('Clientes do admin', () => {
         status: true
       })
       expect(container.textContent).toContain('maria@example.com')
-      expect(container.textContent).toContain('***.***.***-25')
+      expect(container.textContent).toContain('•••.•••.•••-25')
       expect(container.textContent).not.toMatch(/\d{3}\.\d{3}\.\d{3}-\d{2}/)
       expect(container.textContent).not.toMatch(/\d{11}/)
     }
@@ -151,7 +151,7 @@ describe('Clientes do admin', () => {
       const { container } = render(<AdminCustomersPage />)
       expect(screen.getByText('adminOnly')).toBeTruthy()
       expect(container.textContent).not.toContain('maria@example.com')
-      expect(container.textContent).not.toContain('***.***.***-25')
+      expect(container.textContent).not.toContain('•••.•••.•••-25')
     }
   )
 
