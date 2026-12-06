@@ -41,16 +41,12 @@ export function ProductCard({
             </p>
             {/* Celular: preco com um "Detalhes" discreto ao lado. A partir de sm: botao e preco na mesma linha. */}
             <div className="mt-auto flex flex-wrap items-baseline gap-x-2 gap-y-1 sm:items-center sm:justify-between sm:gap-x-3 sm:gap-y-2">
-              {/* So indica que o cartao e clicavel: o link e o cartao todo (nao aninhar <button> em <a>). */}
-              <span
-                aria-hidden="true"
-                className={buttonClasses(
-                  'secondary',
-                  'sm',
-                  'hidden sm:inline-flex'
-                )}
-              >
-                Detalhes
+              {/* So indica que o cartao e clicavel: o link e o cartao todo (nao aninhar <button> em <a>).
+                  O wrapper esconde no celular: `hidden` na mesma classe do botao perde para o `inline-flex`. */}
+              <span aria-hidden="true" className="hidden sm:block">
+                <span className={buttonClasses('secondary', 'sm')}>
+                  Detalhes
+                </span>
               </span>
               <p className="whitespace-nowrap text-lg font-medium text-primary sm:order-2 sm:ml-auto">
                 {formatPrice(item.price)}
