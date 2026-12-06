@@ -9,4 +9,6 @@
 export interface SetProductModelPublicationDto {
   /** true publishes the model in the catalog, false unpublishes it */
   published: boolean;
+  /** Schedules the publication: the model appears on the site from this instant (ISO 8601, must be in the future). Only with published=true; omit to publish now. */
+  publishAt?: string;
 }

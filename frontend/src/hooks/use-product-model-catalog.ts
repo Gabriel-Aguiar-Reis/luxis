@@ -13,6 +13,8 @@ export type CatalogChanges = {
   /** Galeria na ordem final; omitir = não mexe. */
   images?: { url: string; alt?: string }[]
   published?: boolean
+  /** ISO futuro: agenda a publicação (só com `published: true`). */
+  publishAt?: string
   featured?: boolean
   sortOrder?: number
 }
@@ -44,7 +46,10 @@ export function useSaveProductModelCatalog() {
       if (changes.published !== undefined) {
         await publication.mutateAsync({
           id,
-          data: { published: changes.published }
+          data: {
+            published: changes.published,
+            ...(changes.publishAt ? { publishAt: changes.publishAt } : {})
+          }
         })
       }
       if (changes.featured !== undefined) {

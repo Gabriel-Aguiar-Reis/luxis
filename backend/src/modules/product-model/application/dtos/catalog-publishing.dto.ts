@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsDateString,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -24,6 +25,17 @@ export class SetProductModelPublicationDto {
   })
   @IsBoolean({ message: 'published deve ser verdadeiro ou falso.' })
   published: boolean
+
+  @ApiProperty({
+    description:
+      'Schedules the publication: the model appears on the site from this instant (ISO 8601, must be in the future). Only with published=true; omit to publish now.',
+    example: '2026-12-20T12:00:00.000Z',
+    type: String,
+    required: false
+  })
+  @IsOptional()
+  @IsDateString({}, { message: 'publishAt deve ser uma data ISO válida.' })
+  publishAt?: string
 }
 
 export class SetProductModelFeaturedDto {

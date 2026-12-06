@@ -1214,7 +1214,7 @@
         },
         "catalogOrder": {
           "title": "Ordem, destaques e peças fora do ar",
-          "description": "Arraste as peças para mudar a ordem; a página inicial mostra só 4 destaques. A aba Fora do site diz por que uma peça não aparece e leva direto para resolver."
+          "description": "Arraste as peças para mudar a ordem; a página inicial mostra só 4 destaques. A aba Fora do site diz por que uma peça não aparece (inclusive as agendadas para uma data futura) e leva direto para resolver."
         },
         "leads": {
           "title": "Leads: pedidos de clientes do site",
@@ -1518,11 +1518,21 @@
           ]
         },
         {
+          "title": "Agendar a publicação de uma peça",
+          "steps": [
+            "No menu, abra Catálogo e toque em Editar na peça (precisa ter ao menos uma foto). Atalho: na aba Fora do site, toque em Agendar na própria linha da peça.",
+            "Marque Publicado no catálogo e, em Quando publicar, escolha Agendar.",
+            "Escolha o Dia e a Hora em que a peça deve entrar no site. A data precisa ser no futuro.",
+            "Salve. A peça fica em Fora do site como Agendado e entra sozinha na data marcada.",
+            "Para mudar ou cancelar, abra Editar de novo: troque o dia e a hora, escolha Agora (publica já) ou desmarque Publicado."
+          ]
+        },
+        {
           "title": "Descobrir por que uma peça não aparece no site",
           "steps": [
             "No menu, abra Catálogo e vá na aba Fora do site.",
             "Procure a peça: embaixo do nome está o motivo (sem foto, sem peça disponível, categoria inativa, não publicada…).",
-            "Toque em Resolver no catálogo para corrigir, ou em Publicar agora quando só falta publicar."
+            "Toque em Resolver no catálogo para corrigir, em Publicar agora quando só falta publicar, ou em Agendar para escolher o dia e a hora em que ela entra no site."
           ]
         },
         {
@@ -2144,8 +2154,18 @@
           "body": [
             "1. Abra o Catálogo, toque em Editar na peça (ou use o botão Resolver na aba Fora do site).",
             "2. Adicione ao menos uma foto à galeria. A primeira foto é a principal.",
-            "3. Marque Publicado no catálogo e salve. Sem foto o sistema não deixa publicar.",
+            "3. Marque Publicado no catálogo. Em Quando publicar, deixe Agora para entrar no site ao salvar, ou escolha Agendar para marcar o dia e a hora.",
+            "4. Salve. Sem foto o sistema não deixa publicar.",
             "O site pode levar até 1 minuto para mostrar a mudança."
+          ]
+        },
+        {
+          "title": "Como agendar a publicação",
+          "body": [
+            "Agendar serve para preparar uma peça agora e deixar que ela entre no site sozinha, no dia e na hora que você marcar. Não precisa estar lá para publicar.",
+            "Até a data chegar, a peça fica na aba Fora do site com o motivo Agendado para (data). Na tabela do Catálogo ela aparece com a etiqueta Agendado.",
+            "A data precisa estar no futuro e a peça precisa ter foto. Para mudar a data, abra Editar e escolha outro dia ou hora. Para publicar antes, toque em Publicar agora na aba Fora do site ou escolha Agora no editor (em peça já publicada, a opção se chama Já publicado). Para cancelar o agendamento, desmarque Publicado.",
+            "Mesmo na data marcada, a peça só aparece se ainda tiver peça disponível, foto e categoria ativa."
           ]
         },
         {
@@ -2159,8 +2179,8 @@
         {
           "title": "O que faz uma peça sumir do site",
           "body": [
-            "A aba Fora do site lista cada peça que a cliente não vê e diz o motivo: Não publicado, Agendado (a data de publicação ainda não chegou), Sem foto, Sem peça disponível (a última peça foi vendida), Categoria inativa ou Modelo arquivado.",
-            "Cada linha tem um botão para resolver: Resolver no catálogo abre a edição, e Publicar agora aparece quando só falta publicar."
+            "A aba Fora do site lista cada peça que a cliente não vê e diz o motivo: Não publicado, Agendado (a data de publicação ainda não chegou; a peça entra sozinha nessa data), Sem foto, Sem peça disponível (a última peça foi vendida), Categoria inativa ou Modelo arquivado.",
+            "Cada linha tem botões para resolver: Resolver no catálogo abre a edição; Publicar agora e Agendar aparecem quando só falta publicar. Agendar abre uma janela para escolher o dia e a hora, e vira Reagendar numa peça que já está agendada."
           ]
         },
         {
@@ -3258,7 +3278,7 @@
       "catalog": {
         "title": "Catálogo",
         "description": "Publicação, destaque, ordem e fotos dos modelos no site",
-        "keywords": "catálogo site publicar publicação destaque vitrine fotos galeria ordem saúde"
+        "keywords": "catálogo site publicar publicação agendar agendamento agendada data hora destaque vitrine fotos galeria ordem saúde"
       },
       "batches": {
         "title": "Lotes",
@@ -4524,6 +4544,15 @@
     "publicationTitle": "Publicação",
     "published": "Publicado no catálogo",
     "publishedHint": "Clientes veem o modelo no site quando há foto e peça disponível.",
+    "when": "Quando publicar",
+    "whenNow": "Agora",
+    "whenSchedule": "Agendar",
+    "scheduleDate": "Dia",
+    "scheduleTime": "Hora",
+    "scheduleHint": "O modelo aparece no site sozinho nessa data e hora, se tiver foto e peça disponível.",
+    "whenLive": "Já publicado",
+    "scheduleNeedsDate": "Escolha o dia e a hora do agendamento.",
+    "schedulePast": "O agendamento precisa ser no futuro.",
     "publishNeedsPhoto": "Para publicar, adicione ao menos uma foto na galeria.",
     "featured": "Destaque",
     "featuredHint": "Aparece na vitrine da página inicial.",
@@ -4675,6 +4704,15 @@
       "edit": "Resolver no catálogo",
       "editNamed": "Resolver {name} no catálogo",
       "publishNow": "Publicar agora",
+      "scheduleShort": "Agendar",
+      "reschedule": "Reagendar",
+      "scheduleNamed": "Agendar a publicação de {name}",
+      "schedule": {
+        "title": "Agendar {name}",
+        "intro": "A peça entra no site sozinha no dia e na hora escolhidos, se ainda tiver foto e peça disponível.",
+        "confirm": "Agendar",
+        "cancel": "Cancelar"
+      },
       "publishNamed": "Publicar {name} agora",
       "reasons": {
         "archived": "Modelo arquivado",
@@ -4701,7 +4739,9 @@
       "featuredOff": "{name} saiu dos destaques.",
       "featuredError": "Não foi possível mudar o destaque. Voltamos como estava.",
       "published": "{name} foi publicada.",
-      "publishError": "Não foi possível publicar. Nada foi alterado."
+      "publishError": "Não foi possível publicar. Nada foi alterado.",
+      "scheduled": "{name} agendada para {date}.",
+      "scheduleError": "Não foi possível agendar. Nada foi alterado."
     },
     "site": {
       "address": "preciosas.com.br",

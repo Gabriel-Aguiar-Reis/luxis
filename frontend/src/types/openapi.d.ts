@@ -3545,6 +3545,11 @@ export interface components {
              * @example true
              */
             published: boolean;
+            /**
+             * @description Schedules the publication: the model appears on the site from this instant (ISO 8601, must be in the future). Only with published=true; omit to publish now.
+             * @example 2026-12-20T12:00:00.000Z
+             */
+            publishAt?: string;
         };
         SetProductModelFeaturedDto: {
             /**

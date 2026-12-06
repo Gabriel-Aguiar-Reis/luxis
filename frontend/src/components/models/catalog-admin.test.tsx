@@ -3,7 +3,13 @@ import { NextIntlClientProvider } from 'next-intl'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadMessages } from '@/lib/i18n/load-messages'
 import { ApiError } from '@/lib/api-client'
-import { CatalogDialog, catalogSchema } from './catalog-dialog'
+import {
+  CatalogDialog,
+  type CatalogFormValues,
+  catalogSchema,
+  publicationChange
+} from './catalog-dialog'
+import { scheduledAt } from '@/lib/catalog-schedule'
 import { CatalogGallery, moveImage } from './catalog-gallery'
 import { CatalogHealthReport } from './catalog-health'
 
@@ -120,7 +126,15 @@ describe('esquema do formulário', () => {
     needsPhoto: 'sem-foto',
     invalidOrder: 'ordem'
   })
-  const base = { published: true, featured: false, sortOrder: '0', images: [] }
+  const base = {
+    published: true,
+    when: 'now',
+    scheduleDate: '',
+    scheduleTime: '09:00',
+    featured: false,
+    sortOrder: '0',
+    images: []
+  }
 
   it('publicar sem foto é bloqueado', () => {
     const r = schema.safeParse(base)
@@ -152,7 +166,145 @@ describe('esquema do formulário', () => {
   })
 })
 
+describe('agendamento da publicação', () => {
+  const NOW = new Date('2026-12-06T12:00:00')
+  const schema = catalogSchema(
+    {
+      needsPhoto: 'sem-foto',
+      invalidOrder: 'ordem',
+      needsDate: 'sem-data',
+      pastDate: 'passado'
+    },
+    () => NOW
+  )
+  const base = {
+    published: true,
+    when: 'schedule',
+    scheduleDate: new Date('2026-12-10T00:00:00').toISOString(),
+    scheduleTime: '09:30',
+    featured: false,
+    sortOrder: '0',
+    images: [img(1)]
+  }
+  const values = (extra: Partial<CatalogFormValues> = {}) =>
+    ({ ...base, ...extra }) as CatalogFormValues
+  const unpublished = values({
+    published: false,
+    when: 'now',
+    scheduleDate: ''
+  })
+
+  it('combina dia e hora local', () => {
+    const at = scheduledAt(base)
+    expect(at?.getFullYear()).toBe(2026)
+    expect(at?.getDate()).toBe(10)
+    expect(at?.getHours()).toBe(9)
+    expect(at?.getMinutes()).toBe(30)
+    expect(scheduledAt({ scheduleDate: '', scheduleTime: '09:30' })).toBeNull()
+    expect(scheduledAt({ ...base, scheduleTime: '' })).toBeNull()
+  })
+
+  it('exige data e rejeita data passada', () => {
+    expect(schema.safeParse(base).success).toBe(true)
+    const noDate = schema.safeParse({ ...base, scheduleDate: '' })
+    expect(noDate.error?.issues[0]).toMatchObject({
+      message: 'sem-data',
+      path: ['scheduleDate']
+    })
+    const past = schema.safeParse({
+      ...base,
+      scheduleDate: new Date('2026-12-06T00:00:00').toISOString(),
+      scheduleTime: '08:00'
+    })
+    expect(past.error?.issues[0]).toMatchObject({ message: 'passado' })
+    // "Agora" ignora a data
+    expect(
+      schema.safeParse({ ...base, when: 'now', scheduleDate: '' }).success
+    ).toBe(true)
+  })
+
+  it('envia publishAt só ao agendar ou mudar a data', () => {
+    const out = publicationChange(values(), unpublished)
+    expect(out.published).toBe(true)
+    expect(out.publishAt).toBe(scheduledAt(base)?.toISOString())
+    // mesma data já agendada: nada a enviar
+    expect(publicationChange(values(), values())).toEqual({})
+    // nova data: reenvia
+    expect(
+      publicationChange(values({ scheduleTime: '10:00' }), values()).publishAt
+    ).toBeDefined()
+  })
+
+  it('agendada -> agora publica já; publicado -> agora não reenvia', () => {
+    expect(publicationChange(values({ when: 'now' }), values())).toEqual({
+      published: true
+    })
+    const live = values({ when: 'now', scheduleDate: '' })
+    expect(publicationChange(live, live)).toEqual({})
+    expect(publicationChange(unpublished, values())).toEqual({
+      published: false
+    })
+    expect(publicationChange(unpublished, unpublished)).toEqual({})
+  })
+})
+
 describe('diálogo de catálogo', () => {
+  it('agendar: mostra dia e hora e envia publishAt', async () => {
+    save.mockResolvedValue(undefined)
+    const future = new Date(Date.now() + 5 * 86_400_000)
+    future.setHours(9, 30, 0, 0)
+    await withIntl(
+      <CatalogDialog
+        model={model({ images: [{ url: 'https://x/1.jpg', position: 0 }] })}
+        isOpen
+        onClose={vi.fn()}
+      />
+    )
+    expect(screen.queryByText('Quando publicar')).not.toBeInTheDocument()
+    fireEvent.click(
+      screen.getByRole('checkbox', { name: /Publicado no catálogo/ })
+    )
+    fireEvent.click(screen.getByRole('radio', { name: 'Agendar' }))
+    expect(screen.getByLabelText('Hora')).toBeInTheDocument()
+    // sem dia escolhido, salvar é barrado
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    expect(
+      await screen.findByText('Escolha o dia e a hora do agendamento.')
+    ).toBeInTheDocument()
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('modelo já no ar mostra "Já publicado" no lugar de "Agora"', async () => {
+    await withIntl(
+      <CatalogDialog
+        model={model({
+          publishedAt: '2026-01-01T00:00:00Z',
+          images: [{ url: 'https://x/1.jpg', position: 0 }]
+        })}
+        isOpen
+        onClose={vi.fn()}
+      />
+    )
+    expect(screen.getByRole('radio', { name: 'Já publicado' })).toBeChecked()
+    expect(screen.queryByRole('radio', { name: 'Agora' })).toBeNull()
+  })
+
+  it('modelo já agendado abre em Agendar com a data', async () => {
+    const at = new Date(Date.now() + 5 * 86_400_000)
+    await withIntl(
+      <CatalogDialog
+        model={model({
+          publishedAt: at.toISOString(),
+          images: [{ url: 'https://x/1.jpg', position: 0 }]
+        })}
+        isOpen
+        onClose={vi.fn()}
+      />
+    )
+    expect(screen.getByRole('radio', { name: 'Agendar' })).toBeChecked()
+    expect(screen.getByLabelText('Hora')).toBeInTheDocument()
+  })
+
   it('sem foto: publicar fica desabilitado e explica o motivo', async () => {
     await withIntl(<CatalogDialog model={model()} isOpen onClose={vi.fn()} />)
     expect(

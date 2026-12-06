@@ -213,7 +213,11 @@ export class ProductModelController {
       `Setting catalog publication of product model ${id} - Requested by user ${user.id}`,
       'ProductModelController'
     )
-    return await this.setPublicationUseCase.execute(id, dto.published)
+    return await this.setPublicationUseCase.execute(
+      id,
+      dto.published,
+      dto.publishAt ? new Date(dto.publishAt) : undefined
+    )
   }
 
   @ApiOperation({

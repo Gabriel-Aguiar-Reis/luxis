@@ -1214,7 +1214,7 @@
         },
         "catalogOrder": {
           "title": "Order, highlights and pieces that are off",
-          "description": "Drag pieces to change the order; the home page shows only 4 highlights. The Off the site tab says why a piece is not shown and takes you straight to fixing it."
+          "description": "Drag pieces to change the order; the home page shows only 4 highlights. The Off the site tab says why a piece is not shown (including pieces scheduled for a future date) and takes you straight to fixing it."
         },
         "leads": {
           "title": "Leads: requests from website customers",
@@ -1518,11 +1518,21 @@
           ]
         },
         {
+          "title": "Schedule the publication of a piece",
+          "steps": [
+            "In the menu, open Catalog and tap Edit on the piece (it needs at least one photo). Shortcut: in the Off the site tab, tap Schedule on the piece's own row.",
+            "Turn on Published in the catalog and, under When to publish, choose Schedule.",
+            "Pick the Day and Time the piece should go on the website. The date must be in the future.",
+            "Save. The piece stays in Off the site as Scheduled and goes live by itself on the chosen date.",
+            "To change or cancel, open Edit again: change the day and time, choose Now (publishes right away) or turn off Published."
+          ]
+        },
+        {
           "title": "Find out why a piece is not on the website",
           "steps": [
             "In the menu, open Catalog and go to the Off the site tab.",
             "Find the piece: under the name is the reason (no photo, no piece available, inactive category, not published...).",
-            "Tap Fix in the catalog to correct it, or Publish now when publishing is the only thing missing."
+            "Tap Fix in the catalog to correct it, Publish now when publishing is the only thing missing, or Schedule to pick the day and time it goes on the website."
           ]
         },
         {
@@ -2144,8 +2154,18 @@
           "body": [
             "1. Open Catalog and tap Edit on the piece (or use the Fix button in the Off the site tab).",
             "2. Add at least one photo to the gallery. The first photo is the main one.",
-            "3. Turn on Published in the catalog and save. Without a photo the system will not let you publish.",
+            "3. Turn on Published in the catalog. Under When to publish, keep Now to go live when you save, or choose Schedule to pick the day and time.",
+            "4. Save. Without a photo the system will not let you publish.",
             "The website can take up to 1 minute to show the change."
+          ]
+        },
+        {
+          "title": "How to schedule a publication",
+          "body": [
+            "Scheduling lets you prepare a piece now and have it go on the website by itself, on the day and time you choose. You do not need to be there to publish.",
+            "Until the date arrives, the piece stays in the Off the site tab with the reason Scheduled for (date). In the Catalog table it shows the Scheduled badge.",
+            "The date must be in the future and the piece must have a photo. To change the date, open Edit and pick another day or time. To publish earlier, tap Publish now in the Off the site tab or choose Now in the editor (for a piece that is already published, the option is called Already published). To cancel the schedule, turn off Published.",
+            "Even on the chosen date, the piece only shows if it still has an available piece, a photo and an active category."
           ]
         },
         {
@@ -2159,8 +2179,8 @@
         {
           "title": "What makes a piece disappear from the website",
           "body": [
-            "The Off the site tab lists every piece customers cannot see and says why: Not published, Scheduled (the publication date has not arrived yet), No photo, No piece available (the last piece was sold), Inactive category or Archived model.",
-            "Each row has a button to fix it: Fix in the catalog opens the editor, and Publish now shows up when the only thing missing is publishing."
+            "The Off the site tab lists every piece customers cannot see and says why: Not published, Scheduled (the publication date has not arrived yet; the piece goes live by itself on that date), No photo, No piece available (the last piece was sold), Inactive category or Archived model.",
+            "Each row has buttons to fix it: Fix in the catalog opens the editor; Publish now and Schedule show up when the only thing missing is publishing. Schedule opens a window to pick the day and time, and becomes Reschedule on a piece that is already scheduled."
           ]
         },
         {
@@ -3253,7 +3273,7 @@
       "catalog": {
         "title": "Catalog",
         "description": "Publication, highlight, order and photos of the models on the website",
-        "keywords": "catalog site publish publication featured showcase photos gallery order health"
+        "keywords": "catalog site publish publication schedule scheduled scheduling date time featured showcase photos gallery order health"
       },
       "batches": {
         "title": "Batches",
@@ -4519,6 +4539,15 @@
     "publicationTitle": "Publishing",
     "published": "Published in the catalog",
     "publishedHint": "Customers see the model on the site when it has a photo and an available piece.",
+    "when": "When to publish",
+    "whenNow": "Now",
+    "whenSchedule": "Schedule",
+    "scheduleDate": "Day",
+    "scheduleTime": "Time",
+    "scheduleHint": "The model appears on the site by itself at that date and time, if it has a photo and an available piece.",
+    "whenLive": "Already published",
+    "scheduleNeedsDate": "Pick the day and time to schedule.",
+    "schedulePast": "The schedule must be in the future.",
     "publishNeedsPhoto": "To publish, add at least one photo to the gallery.",
     "featured": "Featured",
     "featuredHint": "Shown in the home page showcase.",
@@ -4670,6 +4699,15 @@
       "edit": "Fix in the catalog",
       "editNamed": "Fix {name} in the catalog",
       "publishNow": "Publish now",
+      "scheduleShort": "Schedule",
+      "reschedule": "Reschedule",
+      "scheduleNamed": "Schedule the publication of {name}",
+      "schedule": {
+        "title": "Schedule {name}",
+        "intro": "The piece goes on the website by itself on the chosen day and time, if it still has a photo and an available piece.",
+        "confirm": "Schedule",
+        "cancel": "Cancel"
+      },
       "publishNamed": "Publish {name} now",
       "reasons": {
         "archived": "Archived model",
@@ -4696,7 +4734,9 @@
       "featuredOff": "{name} is no longer featured.",
       "featuredError": "Could not change the highlight. Everything is back as it was.",
       "published": "{name} was published.",
-      "publishError": "Could not publish. Nothing was changed."
+      "publishError": "Could not publish. Nothing was changed.",
+      "scheduled": "{name} scheduled for {date}.",
+      "scheduleError": "Could not schedule. Nothing was changed."
     },
     "site": {
       "address": "preciosas.com.br",

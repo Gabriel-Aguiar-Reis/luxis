@@ -681,6 +681,60 @@ describe('aba Fora do site', () => {
     )
   })
 
+  it('"Agendar" só onde dá para publicar; "Reagendar" para a já agendada', async () => {
+    await renderPage()
+    openTab(/Fora do site/)
+    expect(
+      screen.queryByRole('button', {
+        name: 'Agendar a publicação de Anel Sem Foto'
+      })
+    ).toBeNull()
+    expect(
+      screen.queryByRole('button', {
+        name: 'Agendar a publicação de Anel Arquivado'
+      })
+    ).toBeNull()
+    const scheduled = screen.getByRole('button', {
+      name: 'Agendar a publicação de Brinco Agendado'
+    })
+    expect(scheduled.textContent).toBe('Reagendar')
+    expect(
+      screen.getByRole('button', {
+        name: 'Agendar a publicação de Pulseira Rascunho'
+      }).textContent
+    ).toBe('Agendar')
+  })
+
+  it('agendar pede o dia, recusa vazio e grava publishAt futuro', async () => {
+    await renderPage()
+    openTab(/Fora do site/)
+    fireEvent.click(
+      screen.getByRole('button', {
+        name: 'Agendar a publicação de Pulseira Rascunho'
+      })
+    )
+    const dialog = await screen.findByRole('dialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Agendar' }))
+    expect(
+      await within(dialog).findByText('Escolha o dia e a hora do agendamento.')
+    ).toBeTruthy()
+    expect(h.publication).not.toHaveBeenCalled()
+
+    fireEvent.click(within(dialog).getByText('Selecionar data'))
+    const days = await screen.findAllByRole('gridcell')
+    const future = days
+      .map((cell) => cell.querySelector('button:not([disabled])'))
+      .filter((b): b is HTMLButtonElement => b !== null)
+    // um dia do fim do mês visível pode já ter passado: tenta do último ao primeiro
+    fireEvent.click(future[future.length - 1])
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Agendar' }))
+    await waitFor(() => expect(h.publication).toHaveBeenCalledTimes(1))
+    const call = h.publication.mock.calls[0][0]
+    expect(call.id).toBe('draft')
+    expect(call.data.published).toBe(true)
+    expect(new Date(call.data.publishAt).getTime()).toBeGreaterThan(Date.now())
+  })
+
   it('"Resolver no catálogo" abre o diálogo; a aba Lista mantém a tabela', async () => {
     await renderPage()
     openTab(/Fora do site/)

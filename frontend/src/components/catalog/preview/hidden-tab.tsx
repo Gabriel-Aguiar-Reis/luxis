@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { CircleCheck, Pencil, Rocket } from 'lucide-react'
+import { CalendarClock, CircleCheck, Pencil, Rocket } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
 import { CatalogHealthReport } from '@/components/models/catalog-health'
@@ -9,6 +9,7 @@ import type { CatalogHealth } from '@/lib/catalog-health'
 import type { PreviewItem, SitePreview } from '@/lib/catalog-preview'
 import { useHideReasonLabel } from './hide-reasons'
 import { PieceImage } from './piece-grid'
+import { ScheduleDialog } from './schedule-dialog'
 
 /** Quantas peças a lista mostra de cada vez (o catálogo pode ter centenas fora do ar). */
 const PAGE = 50
@@ -19,6 +20,7 @@ type HiddenTabProps = {
   onEdit: (item: PreviewItem) => void
   onOpenModel: (id: string) => void
   onPublish: (item: PreviewItem) => void
+  onSchedule: (item: PreviewItem, at: Date) => Promise<boolean>
   isSaving?: boolean
 }
 
@@ -29,11 +31,13 @@ export function HiddenTab({
   onEdit,
   onOpenModel,
   onPublish,
+  onSchedule,
   isSaving
 }: HiddenTabProps) {
   const t = useTranslations('CatalogPage.hidden')
   const reasonLabel = useHideReasonLabel()
   const [limit, setLimit] = useState(PAGE)
+  const [scheduling, setScheduling] = useState<PreviewItem | null>(null)
 
   return (
     <div className="flex flex-col gap-3">
@@ -107,6 +111,24 @@ export function HiddenTab({
                       {t('publishNow')}
                     </Button>
                   )}
+                  {canPublish && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-11"
+                      disabled={isSaving}
+                      aria-label={t('scheduleNamed', { name: item.name })}
+                      onClick={() => setScheduling(item)}
+                    >
+                      <CalendarClock
+                        className="mr-2 size-4"
+                        aria-hidden="true"
+                      />
+                      {reasons.some((r) => r.code === 'scheduled')
+                        ? t('reschedule')
+                        : t('scheduleShort')}
+                    </Button>
+                  )}
                   <Button
                     type="button"
                     className="min-h-11"
@@ -122,6 +144,11 @@ export function HiddenTab({
           })}
         </ul>
       )}
+      <ScheduleDialog
+        item={scheduling}
+        onClose={() => setScheduling(null)}
+        onConfirm={onSchedule}
+      />
       {preview.hidden.length > limit && (
         <Button
           type="button"

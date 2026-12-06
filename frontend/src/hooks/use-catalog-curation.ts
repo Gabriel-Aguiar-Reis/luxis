@@ -9,7 +9,7 @@ import type { SortOrderChange } from '@/lib/catalog-preview'
 import { catalogErrorMessage } from '@/hooks/use-product-model-catalog'
 import { queryKeys } from '@/lib/query-keys'
 import { useQueryClient } from '@tanstack/react-query'
-import { useTranslations } from 'next-intl'
+import { useFormatter, useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
 type ModelsEnvelope = { data: ProductModel[]; status: number }
@@ -21,6 +21,7 @@ type ModelsEnvelope = { data: ProductModel[]; status: number }
  */
 export function useCatalogCuration() {
   const t = useTranslations('CatalogPage.toast')
+  const format = useFormatter()
   const queryClient = useQueryClient()
   const sortOrder = useSetProductModelSortOrder()
   const featured = useSetProductModelFeatured()
@@ -106,5 +107,30 @@ export function useCatalogCuration() {
     )
   }
 
-  return { reorder, setFeatured, publishNow, isSaving: pending > 0 }
+  /** Agenda a entrada no site para `at` (futuro); a peça fica "Agendado". */
+  function schedule(model: ProductModel, at: Date) {
+    return run(
+      new Map([[model.id, { publishedAt: at.toISOString() }]]),
+      () =>
+        publication.mutateAsync({
+          id: model.id,
+          data: { published: true, publishAt: at.toISOString() }
+        }),
+      {
+        ok: t('scheduled', {
+          name: model.name.value,
+          date: format.dateTime(at, { dateStyle: 'short', timeStyle: 'short' })
+        }),
+        error: t('scheduleError')
+      }
+    )
+  }
+
+  return {
+    reorder,
+    setFeatured,
+    publishNow,
+    schedule,
+    isSaving: pending > 0
+  }
 }

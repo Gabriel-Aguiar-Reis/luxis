@@ -133,7 +133,10 @@ export class ProductModel {
     return this.publishedAt !== null
   }
 
-  /** Publica no catálogo; exige ao menos uma imagem (evita peça sem foto). */
+  /**
+   * Publica no catálogo a partir de `now` (data futura = agendado); exige ao
+   * menos uma imagem (evita peça sem foto).
+   */
   publish(now: Date): void {
     if (this.images.length === 0) {
       throw new BadRequestException(

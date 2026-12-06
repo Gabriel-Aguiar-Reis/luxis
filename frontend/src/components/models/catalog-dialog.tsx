@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import imageCompression from 'browser-image-compression'
-import { Hash } from 'lucide-react'
+import { Clock, Hash } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useTranslations } from 'next-intl'
@@ -10,9 +10,12 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 import {
   FormCheckboxCard,
+  FormChoiceGroup,
+  FormDatePicker,
   FormField,
   FormFieldLayout,
   FormInput,
+  FormRow,
   FormShell
 } from '@/components/form'
 import {
@@ -25,6 +28,7 @@ import {
   useSaveProductModelCatalog
 } from '@/hooks/use-product-model-catalog'
 import type { ProductModel } from '@/lib/api-types'
+import { scheduledAt } from '@/lib/catalog-schedule'
 
 type CatalogDialogProps = {
   model?: ProductModel
@@ -32,21 +36,36 @@ type CatalogDialogProps = {
   onClose: () => void
 }
 
+export type PublishWhen = 'now' | 'schedule'
+
 export type CatalogFormValues = {
   published: boolean
+  /** Só vale com `published`: publicar já ou numa data futura. */
+  when: PublishWhen
+  /** Dia do agendamento (ISO) e hora local "HH:mm". */
+  scheduleDate: string
+  scheduleTime: string
   featured: boolean
   sortOrder: string
   images: GalleryImage[]
 }
 
-/** Esquema do formulário: publicar exige ao menos uma foto (R6). */
-export function catalogSchema(messages: {
-  needsPhoto: string
-  invalidOrder: string
-}) {
+/** Esquema do formulário: publicar exige ao menos uma foto (R6); agendar exige data futura. */
+export function catalogSchema(
+  messages: {
+    needsPhoto: string
+    invalidOrder: string
+    needsDate?: string
+    pastDate?: string
+  },
+  now: () => Date = () => new Date()
+) {
   return z
     .object({
       published: z.boolean(),
+      when: z.enum(['now', 'schedule']),
+      scheduleDate: z.string(),
+      scheduleTime: z.string(),
       featured: z.boolean(),
       sortOrder: z
         .string()
@@ -60,9 +79,44 @@ export function catalogSchema(messages: {
       message: messages.needsPhoto,
       path: ['published']
     })
+    .superRefine((v, ctx) => {
+      if (!v.published || v.when !== 'schedule') return
+      const at = scheduledAt(v)
+      if (!at) {
+        ctx.addIssue({
+          code: 'custom',
+          message: messages.needsDate ?? 'Escolha a data e a hora.',
+          path: ['scheduleDate']
+        })
+      } else if (at.getTime() <= now().getTime()) {
+        ctx.addIssue({
+          code: 'custom',
+          message: messages.pastDate ?? 'A data precisa estar no futuro.',
+          path: ['scheduleDate']
+        })
+      }
+    })
 }
 
-const valuesOf = (model?: ProductModel): CatalogFormValues => ({
+const pad = (n: number) => String(n).padStart(2, '0')
+
+const valuesOf = (
+  model?: ProductModel,
+  now: Date = new Date()
+): CatalogFormValues => {
+  const at = model?.publishedAt ? new Date(model.publishedAt) : null
+  const scheduled = at !== null && at.getTime() > now.getTime()
+  return {
+    ...baseValues(model),
+    when: scheduled ? 'schedule' : 'now',
+    scheduleDate: scheduled ? at.toISOString() : '',
+    scheduleTime: scheduled
+      ? `${pad(at.getHours())}:${pad(at.getMinutes())}`
+      : '09:00'
+  }
+}
+
+const baseValues = (model?: ProductModel) => ({
   published: Boolean(model?.publishedAt),
   featured: model?.isFeatured ?? false,
   sortOrder: String(model?.sortOrder ?? 0),
@@ -71,6 +125,33 @@ const valuesOf = (model?: ProductModel): CatalogFormValues => ({
     ...(image.alt ? { alt: image.alt } : {})
   }))
 })
+
+/**
+ * O que enviar da publicação: nada se não mudou; senão `published` (e
+ * `publishAt` quando agendada). Trocar "agendada" por "agora" reenvia
+ * `published: true` sem data, o que publica já.
+ */
+export function publicationChange(
+  values: CatalogFormValues,
+  before: CatalogFormValues
+): { published?: boolean; publishAt?: string } {
+  if (!values.published) {
+    return before.published ? { published: false } : {}
+  }
+  if (values.when === 'schedule') {
+    const at = scheduledAt(values)
+    const was = scheduledAt(before)
+    const same =
+      before.published &&
+      before.when === 'schedule' &&
+      at &&
+      was &&
+      at.getTime() === was.getTime()
+    return at && !same ? { published: true, publishAt: at.toISOString() } : {}
+  }
+  const wasPending = before.published && before.when === 'schedule'
+  return !before.published || wasPending ? { published: true } : {}
+}
 
 async function compressImage(file: File): Promise<File> {
   return imageCompression(file, {
@@ -90,7 +171,9 @@ export function CatalogDialog({ model, isOpen, onClose }: CatalogDialogProps) {
     resolver: zodResolver(
       catalogSchema({
         needsPhoto: t('publishNeedsPhoto'),
-        invalidOrder: t('invalidOrder')
+        invalidOrder: t('invalidOrder'),
+        needsDate: t('scheduleNeedsDate'),
+        pastDate: t('schedulePast')
       })
     ),
     defaultValues: valuesOf(model)
@@ -112,6 +195,11 @@ export function CatalogDialog({ model, isOpen, onClose }: CatalogDialogProps) {
 
   const images = form.watch('images')
   const noPhoto = images.length === 0
+  const published = form.watch('published')
+  const when = form.watch('when')
+  const initial = valuesOf(current)
+  // Já no ar (data passada): "Agora" soaria como nova publicação.
+  const live = initial.published && initial.when === 'now'
 
   async function uploadFiles(files: File[]) {
     setUploading(true)
@@ -137,9 +225,7 @@ export function CatalogDialog({ model, isOpen, onClose }: CatalogDialogProps) {
     try {
       await save(current.id, {
         ...(imagesChanged ? { images: values.images } : {}),
-        ...(values.published !== before.published
-          ? { published: values.published }
-          : {}),
+        ...publicationChange(values, before),
         ...(values.featured !== before.featured
           ? { featured: values.featured }
           : {}),
@@ -170,7 +256,7 @@ export function CatalogDialog({ model, isOpen, onClose }: CatalogDialogProps) {
         {
           id: 'publication',
           title: t('publicationTitle'),
-          fields: ['published', 'sortOrder'],
+          fields: ['published', 'scheduleDate', 'sortOrder'],
           content: (
             <>
               <FormField
@@ -188,6 +274,48 @@ export function CatalogDialog({ model, isOpen, onClose }: CatalogDialogProps) {
                   />
                 )}
               />
+              {published && (
+                <>
+                  <FormField
+                    control={form.control}
+                    name="when"
+                    label={t('when')}
+                    render={({ field }) => (
+                      <FormChoiceGroup
+                        {...field}
+                        options={[
+                          {
+                            value: 'now',
+                            label: live ? t('whenLive') : t('whenNow')
+                          },
+                          { value: 'schedule', label: t('whenSchedule') }
+                        ]}
+                      />
+                    )}
+                  />
+                  {when === 'schedule' && (
+                    <FormRow>
+                      <FormField
+                        control={form.control}
+                        name="scheduleDate"
+                        label={t('scheduleDate')}
+                        hint={t('scheduleHint')}
+                        render={({ field }) => (
+                          <FormDatePicker {...field} captionLayout="dropdown" />
+                        )}
+                      />
+                      <FormField
+                        control={form.control}
+                        name="scheduleTime"
+                        label={t('scheduleTime')}
+                        render={({ field }) => (
+                          <FormInput {...field} type="time" icon={Clock} />
+                        )}
+                      />
+                    </FormRow>
+                  )}
+                </>
+              )}
               <FormField
                 control={form.control}
                 name="featured"

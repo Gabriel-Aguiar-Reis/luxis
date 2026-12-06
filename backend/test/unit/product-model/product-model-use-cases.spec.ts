@@ -129,6 +129,43 @@ describe('casos de uso do catálogo', () => {
     expect((await uc.execute(ID, false)).publishedAt).toBeNull()
   })
 
+  it('agenda a publicação para uma data futura', async () => {
+    const m = model()
+    m.setImages([{ url: 'https://img.example.com/a.jpg' }])
+    const repo = repoWith(m)
+    const uc = new SetProductModelPublicationUseCase(repo as never)
+    const at = new Date(Date.now() + 3 * 24 * 3600 * 1000)
+    const out = await uc.execute(ID, true, at)
+    expect(out.publishedAt?.getTime()).toBe(at.getTime())
+    expect(repo.update).toHaveBeenCalledTimes(1)
+  })
+
+  it('agendar no passado ou sem publicar dá 400 e não grava', async () => {
+    const m = model()
+    m.setImages([{ url: 'https://img.example.com/a.jpg' }])
+    const repo = repoWith(m)
+    const uc = new SetProductModelPublicationUseCase(repo as never)
+    await expect(
+      uc.execute(ID, true, new Date(Date.now() - 1000))
+    ).rejects.toBeInstanceOf(BadRequestException)
+    await expect(
+      uc.execute(ID, false, new Date(Date.now() + 86_400_000))
+    ).rejects.toBeInstanceOf(BadRequestException)
+    expect(repo.update).not.toHaveBeenCalled()
+  })
+
+  it('agendar sem imagem dá 400 e não grava', async () => {
+    const repo = repoWith(model())
+    await expect(
+      new SetProductModelPublicationUseCase(repo as never).execute(
+        ID,
+        true,
+        new Date(Date.now() + 86_400_000)
+      )
+    ).rejects.toBeInstanceOf(BadRequestException)
+    expect(repo.update).not.toHaveBeenCalled()
+  })
+
   it('destaca e ordena', async () => {
     const repo = repoWith(model())
     const featured = await new SetProductModelFeaturedUseCase(

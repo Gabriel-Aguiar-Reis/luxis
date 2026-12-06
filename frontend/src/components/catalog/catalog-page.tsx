@@ -256,6 +256,7 @@ export function CatalogPage() {
               isSaving={curation.isSaving}
               onEdit={(item) => openModel(item.model)}
               onPublish={(item) => curation.publishNow(item.model)}
+              onSchedule={(item, at) => curation.schedule(item.model, at)}
               onOpenModel={(id) => {
                 const model = models?.find((item) => item.id === id)
                 if (model) openModel(model)
