@@ -95,6 +95,14 @@ Luxis é uma **solução empresarial completa** projetada especificamente para r
 - Gestão de fornecedores
 - Portfólio de clientes por revendedor
 
+### 🏷️ Promoções
+
+- Promoções de/por por peça: preço fixo por modelo ou percentual por modelo, categoria ou catálogo todo
+- Datas de início e fim (gravadas com fuso) e limite opcional de unidades por modelo
+- O preço é calculado no servidor e gravado no pedido; a promoção só é gasta quando o pedido é confirmado
+- A vitrine mostra o preço promocional, o selo, o timer e quantas peças restam
+- Cupom e regras de carrinho ficam para um projeto futuro
+
 ### 🖼️ Gestão de Imagens
 
 - Upload otimizado via Cloudinary

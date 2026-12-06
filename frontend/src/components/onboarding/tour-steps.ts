@@ -18,6 +18,7 @@ import {
   ShoppingBag,
   Sparkles,
   Store,
+  Tag,
   Truck,
   UserRound,
   Users
@@ -136,6 +137,8 @@ const STEPS: Record<TourRole, TourStep[]> = {
     // Catálogo do site (só ADMIN): dois passos apontando para o mesmo item do menu.
     menuStep('catalog', GalleryHorizontalEnd, '/home/catalog'),
     menuStep('catalogOrder', GalleryHorizontalEnd, '/home/catalog'),
+    // Promoções (só ADMIN): vem logo depois do Catálogo, como na sidebar.
+    menuStep('promotions', Tag, '/home/promotions'),
     menuStep('customers', UserRound, '/home/customers'),
     menuStep('siteSettings', Globe, '/home/site-settings'),
     search,

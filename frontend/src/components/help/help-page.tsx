@@ -113,7 +113,10 @@ export function HelpPage({ area }: HelpPageProps) {
   // Qualidade (peça reservada, remessa, desfechos) é só da administração.
   const statusGroups = (t.raw('status.groups') as StatusGroup[]).filter(
     (group) =>
-      !(group.id === 'order' && profile === 'assistant') &&
+      !(
+        (group.id === 'order' || group.id === 'promotion') &&
+        profile === 'assistant'
+      ) &&
       !(
         (group.id === 'quality' || group.id === 'specs') &&
         profile === 'reseller'

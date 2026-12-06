@@ -1235,6 +1235,10 @@
         "conference": {
           "title": "Combinado e conferência da chegada",
           "description": "No detalhe do lote, confira o que chegou (peso médio, milésimos e metal do laudo) contra o combinado com o fornecedor. O item sai Dentro do combinado, Fora do combinado ou Sem conferência, e dá para abrir ocorrência das peças fora. Em Modelos, compare fornecedores lado a lado."
+        },
+        "promotions": {
+          "title": "Promoções: preço de/por com data e limite",
+          "description": "Aqui você cria promoções para o site: escolha o modelo, a categoria ou o catálogo todo, o preço fixo ou o percentual, as datas e, por modelo, quantas peças valem. A promoção só é gasta quando o pedido é confirmado."
         }
       }
     },
@@ -1570,6 +1574,7 @@
             "O preço é recalculado com o preço de hoje. Se mudou desde o pedido, o aviso O preço mudou desde o pedido mostra o preço do pedido e o de agora.",
             "A venda usa o preço de agora. Só a administração pode escolher Manter o preço do pedido, e precisa informar o motivo (mínimo 5 caracteres).",
             "Informe forma de pagamento, parcelas e data e toque em Confirmar e criar venda. O pedido vira Confirmado e a venda nasce Aguardando confirmação: no estoque da revendedora, ou no estoque central se o pedido for da administração.",
+            "Se o pedido tinha preço de promoção, a confirmação gasta a promoção. Se a promoção acabou só por data, ela é estendida para esse pedido. Se o limite esgotou antes, o item volta ao preço atual e o aviso O preço mudou desde o pedido mostra a diferença; só a administração pode manter o preço do pedido.",
             "A comissão de quem cede uma peça para outra revendedora ainda não é calculada: fica em aberto."
           ]
         },
@@ -1654,6 +1659,26 @@
             "No detalhe do modelo, a comparação mostra lado a lado o combinado de cada fornecedor e o que de fato veio nos lotes conferidos.",
             "Em Qualidade, aba Fornecedores, veja por fornecedor quantos itens foram conferidos, quantos ficaram fora do combinado e o desvio médio de peso.",
             "Essas telas são só para a administração e o suporte: revendedoras não veem combinado, laudo nem conferência."
+          ]
+        },
+        {
+          "title": "Criar uma promoção",
+          "steps": [
+            "No menu, abra Promoções (só a administração vê esta página) e toque em Nova promoção.",
+            "Dê um nome e escolha o tipo: Preço fixo (só vale para um modelo) ou Percentual (vale para modelo, categoria ou catálogo todo).",
+            "Em Alvo, escolha o modelo, a categoria ou o catálogo todo e informe o valor: o preço em reais ou o desconto em %. A Prévia do preço mostra quanto o modelo escolhido fica; o preço final precisa ficar abaixo do preço atual e acima de zero.",
+            "Informe o Início e o Fim. O horário é o do seu navegador e fica gravado com o fuso.",
+            "Se quiser limitar, preencha o Limite de unidades (só por modelo). Vazio significa sem limite.",
+            "Toque em Criar promoção. Ela aparece na lista como Agendada ou Ativa, conforme as datas."
+          ]
+        },
+        {
+          "title": "Encerrar, duplicar ou editar uma promoção",
+          "steps": [
+            "Na lista de Promoções, toque na linha para ver o detalhe: o estado, a janela, os alvos e o consumo (consumidas, reservadas e limite).",
+            "Encerrar para a promoção na hora, no site e nos pedidos novos. Não dá para desfazer; para voltar, crie ou duplique outra.",
+            "Duplicar abre um formulário com os dados da promoção, sem datas. Nada é salvo até você confirmar.",
+            "Editar: antes de começar, tudo pode mudar. Depois de iniciada, só o nome, o fim e o aumento do limite (o limite nunca diminui). Encerrada, só o nome."
           ]
         }
       ],
@@ -1865,6 +1890,7 @@
             "Escolha as peças do seu estoque para cada item. Se alguma não vai, toque em Retirar: a venda sai parcial e o pedido mostra Retiradas.",
             "O preço é recalculado com o preço de hoje. Se mudou desde o pedido, o aviso O preço mudou desde o pedido mostra os dois valores. Só a administração pode manter o preço do pedido.",
             "Informe forma de pagamento, parcelas e data e toque em Confirmar e criar venda. O pedido vira Confirmado e a venda nasce Aguardando confirmação.",
+            "Pedido com promoção: o preço promocional vale na confirmação, mesmo se a data acabou. Se o limite esgotou antes, o item volta ao preço atual e só a administração pode manter o preço do pedido.",
             "A comissão de quem cede uma peça para outra revendedora ainda não é calculada: fica em aberto."
           ]
         }
@@ -2077,6 +2103,28 @@
               "meaning": "Nada foi registrado para comparar com o combinado. Nunca é tratado como dentro do combinado."
             }
           ]
+        },
+        {
+          "id": "promotion",
+          "title": "Promoção",
+          "items": [
+            {
+              "name": "Agendada",
+              "meaning": "A promoção ainda não começou. Ela só aparece no site depois do início."
+            },
+            {
+              "name": "Ativa",
+              "meaning": "A promoção está valendo: o site mostra o preço de/por e os pedidos novos nascem com o preço promocional."
+            },
+            {
+              "name": "Encerrada",
+              "meaning": "O fim passou ou a administração encerrou à mão. Pedidos já feitos com ela ainda podem ser confirmados pelo preço promocional (a promoção é estendida para eles)."
+            },
+            {
+              "name": "Esgotada",
+              "meaning": "Todas as unidades com limite foram gastas por pedidos confirmados. A peça volta ao preço normal."
+            }
+          ]
         }
       ]
     },
@@ -2130,6 +2178,14 @@
         {
           "q": "O que vai na mensagem do WhatsApp da cliente?",
           "a": "Só o código do pedido e o nome das peças. Valores nunca vão na mensagem: o preço fica gravado no pedido, no servidor, e a cliente não consegue mudá-lo."
+        },
+        {
+          "q": "O que acontece com a promoção quando o pedido é confirmado?",
+          "a": "É na confirmação que a promoção é gasta: cada unidade vendida conta no limite. Se a data acabou depois do pedido, a promoção é estendida para ele. Se o limite esgotou antes, a peça volta ao preço normal (preço base) e o diff da confirmação mostra a mudança; só a administração pode manter o preço do pedido, e nesse caso a unidade sai acima do limite e não é contada. Na confirmação parcial só contam as peças que saem na venda."
+        },
+        {
+          "q": "Quantas peças restam na promoção? Por que o número do site demora a mudar?",
+          "a": "Restam = limite menos consumidas menos reservadas. Reservadas são as peças dos pedidos Novos ou Contatados com a promoção; a reserva não expira sozinha, só sai quando o pedido é confirmado, perdido ou expirado. O número mostrado no site pode demorar cerca de 6 minutos para refletir mudanças (cache). Os pedidos que passam do que resta saem em duas linhas: a parte promocional e o excedente pelo preço normal."
         }
       ],
       "assistant": [
@@ -2182,6 +2238,10 @@
         {
           "q": "O que vai na mensagem do WhatsApp da cliente?",
           "a": "Só o código do pedido e o nome das peças. Valores nunca vão na mensagem: o preço fica gravado no pedido, no servidor, e a cliente não consegue mudá-lo."
+        },
+        {
+          "q": "Por que o pedido veio com preço promocional?",
+          "a": "A cliente fechou o carrinho durante uma promoção da administração e o servidor gravou o preço promocional no pedido. Você vê esse preço nos itens do pedido e na confirmação. Se a promoção esgotou antes de você confirmar, o preço volta ao normal e o aviso mostra a diferença."
         }
       ]
     },
@@ -2266,6 +2326,15 @@
             "O WhatsApp abre com uma mensagem pronta que leva só o ID (código) do pedido, sem valores.",
             "O mesmo carrinho da mesma cliente em 10 minutos devolve o pedido que já existe. Um carrinho diferente, antes de ela abrir o WhatsApp, expira o pedido Novo anterior e vale o novo.",
             "A revendedora, ou a administração, abre o pedido no Luxis, confere o que tem (Tenho ou Não tenho) e confirma: a confirmação cria a venda."
+          ]
+        },
+        {
+          "title": "Promoções na vitrine",
+          "body": [
+            "Uma promoção ativa aparece no card, na página da peça e no carrinho com o preço de/por, o selo e o prazo. Com limite, o site mostra quantas peças restam.",
+            "Quem está logada e informou a localização também vê quantas peças há na região (só a contagem, sem identificar ninguém).",
+            "O preço promocional é calculado no servidor e gravado no pedido; a promoção só é gasta quando a revendedora ou a administração confirma o pedido.",
+            "Cupom e regras de carrinho (compre X, leve Y) ainda não existem: são outro projeto."
           ]
         }
       ]

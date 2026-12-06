@@ -1235,6 +1235,10 @@
         "conference": {
           "title": "Agreement and arrival check",
           "description": "In the batch detail, check what arrived (average weight, plating and metal from the report) against the agreement with the supplier. The item comes out Within agreement, Out of agreement or Not checked, and you can open occurrences for the pieces out. In Models, compare suppliers side by side."
+        },
+        "promotions": {
+          "title": "Promotions: from/to price with dates and limit",
+          "description": "Create promotions for the website here: choose the model, the category or the whole catalog, the fixed price or the percentage, the dates and, per model, how many pieces qualify. A promotion is only used up when the order is confirmed."
         }
       }
     },
@@ -1570,6 +1574,7 @@
             "The price is recalculated at today's price. If it changed since the order, the notice The price changed since the order shows the order price and the current one.",
             "The sale uses the current price. Only the administration can choose Keep the order price, and must give the reason (at least 5 characters).",
             "Enter payment method, installments and date and tap Confirm and create sale. The order becomes Confirmed and the sale is created as Awaiting confirmation: in the reseller's stock, or in central stock if the order belongs to the administration.",
+            "If the order had a promotional price, confirming it uses up the promotion. If the promotion ended only by date, it is extended for that order. If the limit ran out first, the item goes back to the current price and the notice The price changed since the order shows the difference; only administrators can keep the order price.",
             "The commission of whoever yields a piece to another reseller is not calculated yet: it stays open."
           ]
         },
@@ -1654,6 +1659,26 @@
             "In the model detail, the comparison shows each supplier's agreement side by side with what actually came in the checked batches.",
             "In Quality, Suppliers tab, see per supplier how many items were checked, how many fell out of agreement and the average weight deviation.",
             "These screens are for administration and support only: resellers never see agreements, reports or checks."
+          ]
+        },
+        {
+          "title": "Create a promotion",
+          "steps": [
+            "In the menu, open Promotions (only administrators see this page) and tap New promotion.",
+            "Give it a name and choose the type: Fixed price (only for one model) or Percentage (works for a model, a category or the whole catalog).",
+            "Under Target, choose the model, the category or the whole catalog and enter the value: the price in reais or the discount in %. The price preview shows what the chosen model becomes; the final price must stay below the current price and above zero.",
+            "Enter the Start and the End. The time is your browser's and is stored with the time zone.",
+            "To cap it, fill in Unit limit (per model only). Empty means no limit.",
+            "Tap Create promotion. It shows in the list as Scheduled or Active, depending on the dates."
+          ]
+        },
+        {
+          "title": "End, duplicate or edit a promotion",
+          "steps": [
+            "In the Promotions list, tap the row for details: the status, the window, the targets and the usage (consumed, reserved and limit).",
+            "End stops the promotion right away, on the website and for new orders. It cannot be undone; to bring it back, create or duplicate another one.",
+            "Duplicate opens a form with the promotion's data, without dates. Nothing is saved until you confirm.",
+            "Edit: before it starts, anything can change. Once started, only the name, the end and a higher limit (the limit never goes down). Once ended, only the name."
           ]
         }
       ],
@@ -1865,6 +1890,7 @@
             "Choose the pieces from your stock for each item. If one is not going, tap Remove: the sale is partial and the order shows Removed.",
             "The price is recalculated at today's price. If it changed since the order, the notice The price changed since the order shows both amounts. Only the administration can keep the order price.",
             "Enter payment method, installments and date and tap Confirm and create sale. The order becomes Confirmed and the sale is created as Awaiting confirmation.",
+            "Order with a promotion: the promotional price holds at confirmation, even if the date has ended. If the limit ran out first, the item goes back to the current price and only administrators can keep the order price.",
             "The commission of whoever yields a piece to another reseller is not calculated yet: it stays open."
           ]
         }
@@ -2077,6 +2103,28 @@
               "meaning": "Nothing was recorded to compare with the agreement. It is never treated as within agreement."
             }
           ]
+        },
+        {
+          "id": "promotion",
+          "title": "Promotion",
+          "items": [
+            {
+              "name": "Scheduled",
+              "meaning": "The promotion has not started yet. It only shows on the website after the start."
+            },
+            {
+              "name": "Active",
+              "meaning": "The promotion is running: the website shows the from/to price and new orders get the promotional price."
+            },
+            {
+              "name": "Ended",
+              "meaning": "The end passed or an administrator ended it by hand. Orders already made with it can still be confirmed at the promotional price (the promotion is extended for them)."
+            },
+            {
+              "name": "Exhausted",
+              "meaning": "All units under a limit were used up by confirmed orders. The piece goes back to the normal price."
+            }
+          ]
         }
       ]
     },
@@ -2130,6 +2178,14 @@
         {
           "q": "What goes in the customer's WhatsApp message?",
           "a": "Only the order code and the piece names. Amounts never go in the message: the price is stored in the order, on the server, and the customer cannot change it."
+        },
+        {
+          "q": "What happens to the promotion when the order is confirmed?",
+          "a": "Confirmation is when the promotion is used up: each unit sold counts toward the limit. If the date ended after the order, the promotion is extended for it. If the limit ran out first, the piece goes back to the normal (base) price and the confirmation diff shows the change; only administrators can keep the order price, and then the unit goes above the limit and is not counted. In a partial confirmation only the pieces that leave in the sale count."
+        },
+        {
+          "q": "How many pieces are left? Why does the website number take time to change?",
+          "a": "Remaining = limit minus consumed minus reserved. Reserved are the pieces in New or Contacted orders with the promotion; a reservation does not expire by itself, it only goes away when the order is confirmed, lost or expired. The number shown on the website can take about 6 minutes to reflect changes (cache). Orders above what is left come out in two lines: the promotional part and the excess at the normal price."
         }
       ],
       "assistant": [
@@ -2182,6 +2238,10 @@
         {
           "q": "What goes in the customer's WhatsApp message?",
           "a": "Only the order code and the piece names. Amounts never go in the message: the price is stored in the order, on the server, and the customer cannot change it."
+        },
+        {
+          "q": "Why did the order come with a promotional price?",
+          "a": "The customer closed the cart during an administrator promotion and the server stored the promotional price in the order. You see that price in the order items and at confirmation. If the promotion ran out before you confirm, the price goes back to normal and the notice shows the difference."
         }
       ]
     },
@@ -2266,6 +2326,15 @@
             "WhatsApp opens with a ready message that carries only the order ID (code), with no amounts.",
             "The same cart from the same customer within 10 minutes returns the order that already exists. A different cart, before she opens WhatsApp, expires the previous New order and the new one stands.",
             "The reseller, or the administration, opens the order in Luxis, checks what she has (I have it or I don't have it) and confirms: confirmation creates the sale."
+          ]
+        },
+        {
+          "title": "Promotions on the storefront",
+          "body": [
+            "An active promotion shows on the card, on the piece page and in the cart with the from/to price, the badge and the deadline. With a limit, the website shows how many pieces are left.",
+            "A logged-in customer who shared a location also sees how many pieces are in the region (a count only, identifying no one).",
+            "The promotional price is computed on the server and stored in the order; the promotion is only used up when the reseller or an administrator confirms the order.",
+            "Coupons and cart rules (buy X, get Y) do not exist yet: they are another project."
           ]
         }
       ]

@@ -95,6 +95,14 @@ Luxis is a **complete business solution** designed specifically for resellers an
 - Supplier management
 - Customer portfolio by reseller
 
+### 🏷️ Promotions
+
+- From/to promotions per piece: fixed price per model or percentage per model, category or the whole catalog
+- Start and end dates (stored with time zone) and an optional unit limit per model
+- The price is computed on the server and stored in the order; the promotion is only used up when the order is confirmed
+- Storefront shows the promotional price, badge, timer and how many pieces are left
+- Coupons and cart rules are planned for a later project
+
 ### 🖼️ Image Management
 
 - Optimized upload via Cloudinary

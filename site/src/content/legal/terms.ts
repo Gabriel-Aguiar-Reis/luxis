@@ -33,7 +33,7 @@ export const termsSections: readonly LegalSection[] = [
     body: [
       'Você monta o carrinho com uma ou mais peças. Ao fechá-lo, o site cria um pedido com um código, escolhe uma revendedora e abre o WhatsApp com uma mensagem pronta que leva só o código do pedido, sem valores.',
       'A escolha considera a revendedora mais próxima do seu CEP que tenha a peça e aceite receber contatos. Se não houver, o contato vai para a administração da marca.',
-      'A revendedora recebe o seu nome e telefone e confere quais peças tem. O preço do pedido é o que o site mostrava quando você fechou o carrinho e é recalculado na confirmação. A combinação de pagamento, entrega e troca é feita diretamente com ela, pelo WhatsApp.',
+      'A revendedora recebe o seu nome e telefone e confere quais peças tem. O preço do pedido é o que o site mostrava quando você fechou o carrinho e é recalculado na confirmação. Em promoção, o preço promocional vale pelo prazo anunciado; se a data acabar antes da confirmação, o pedido mantém o preço promocional, mas, se o limite de peças da promoção se esgotar antes, vale o preço normal da peça. A combinação de pagamento, entrega e troca é feita diretamente com ela, pelo WhatsApp.',
       'Fotos, preços e disponibilidade do catálogo são informativos e podem mudar sem aviso. Um pedido de contato não garante a venda nem reserva a peça.'
     ]
   },

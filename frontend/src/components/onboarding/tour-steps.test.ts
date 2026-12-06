@@ -165,8 +165,32 @@ describe('passos do tour', () => {
     expect(getTourSteps('RESELLER').map((s) => s.id)).not.toContain('quality')
   })
 
+  it('ADMIN apresenta Promoções pelo item do menu, depois do Catálogo; os outros perfis não', () => {
+    const admin = getTourSteps('ADMIN')
+    const ids = admin.map((s) => s.id)
+    const step = admin.find((s) => s.id === 'promotions')
+    expect(step?.kind).toBe('spot')
+    expect(step?.inSidebar).toBe(true)
+    expect(step?.target?.at(-1)).toBe(
+      '[data-sidebar="menu-button"][href$="/home/promotions"]'
+    )
+    expect(ids.indexOf('promotions')).toBeGreaterThan(
+      ids.indexOf('catalogOrder')
+    )
+    expect(ids.indexOf('promotions')).toBeLessThan(ids.indexOf('search'))
+    for (const role of ['ASSISTANT', 'RESELLER'] as const) {
+      expect(getTourSteps(role).map((s) => s.id)).not.toContain('promotions')
+    }
+    for (const lang of [pt, en]) {
+      const text = (
+        lang.Onboarding.admin.steps as Record<string, { description: string }>
+      ).promotions.description
+      expect(text).toBeTruthy()
+    }
+  })
+
   it('número de passos por perfil (muda de propósito quando o tour muda)', () => {
-    expect(getTourSteps('ADMIN')).toHaveLength(17)
+    expect(getTourSteps('ADMIN')).toHaveLength(18)
     expect(getTourSteps('ASSISTANT')).toHaveLength(10)
     expect(getTourSteps('RESELLER')).toHaveLength(10)
   })

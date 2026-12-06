@@ -62,6 +62,7 @@ import { SendSupplierDispatchUseCase } from '@/modules/quality/application/use-c
 import { ResolveDispatchItemUseCase } from '@/modules/quality/application/use-cases/resolve-dispatch-item.use-case'
 import { CloseSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/close-supplier-dispatch.use-case'
 import { seedCatalog } from '@/shared/infra/database/seeds/catalog.seed'
+import { seedPromotions } from '@/shared/infra/database/seeds/promotion.seed'
 import { seedAccounts } from '@/shared/infra/database/seeds/accounts.seed'
 import { CpfHasher } from '@/shared/infra/crypto/cpf-hasher'
 import { createCpfVault } from '@/shared/infra/crypto/cpf-vault.factory'
@@ -844,6 +845,14 @@ async function run(app: AppContext) {
   })
   console.log(
     `  contas de clientes: ${accounts.accounts} · orders: ${accounts.orders} · revendedoras no roteamento: ${accounts.optIn}`
+  )
+
+  // ---- 11. Promoções de exemplo (ativa com limite, agendada, encerrada, percentual) ----
+  const promotions = await seedPromotions(ds)
+  console.log(
+    promotions.skipped
+      ? `  ${promotions.skipped}`
+      : `  promoções: ${promotions.promotions} (ativa e percentual agora, uma agendada, uma encerrada)`
   )
 
   await printSummary(ds)

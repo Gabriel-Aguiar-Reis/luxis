@@ -220,6 +220,43 @@ describe('Ajuda do carrinho e pedido', () => {
   })
 })
 
+describe('Ajuda das promoções', () => {
+  it('Administradora: criar, encerrar e duplicar, estados, consumo na confirmação e fallback', async () => {
+    await renderHelp('admin')
+    const create = openHowTo('Criar uma promoção')
+    expect(create).toMatch(/Preço fixo.*Percentual/)
+    expect(create).toMatch(/Limite de unidades/)
+    const manage = openHowTo('Encerrar, duplicar ou editar uma promoção')
+    expect(manage).toMatch(/Encerrar/)
+    expect(manage).toMatch(/Duplicar/)
+    expect(screen.getByText('Promoção')).toBeInTheDocument()
+    for (const name of ['Agendada', 'Ativa', 'Encerrada', 'Esgotada']) {
+      expect(screen.getByText(name), name).toBeTruthy()
+    }
+    expect(openHowTo('Confirmar um pedido')).toMatch(
+      /gasta a promoção.*estendida.*volta ao preço atual/
+    )
+    expect(
+      screen.getByRole('button', {
+        name: 'O que acontece com a promoção quando o pedido é confirmado?'
+      })
+    ).toBeTruthy()
+    expect(screen.getByText('Promoções na vitrine')).toBeInTheDocument()
+  })
+
+  it('Revendedora vê o preço promocional nos pedidos e não vê a página de promoções', async () => {
+    role = 'RESELLER'
+    await renderHelp('reseller')
+    expect(openHowTo('Confirmar um pedido')).toMatch(/preço promocional/)
+    expect(
+      screen.getByRole('button', {
+        name: 'Por que o pedido veio com preço promocional?'
+      })
+    ).toBeTruthy()
+    expect(screen.queryByText('Criar uma promoção')).toBeNull()
+  })
+})
+
 describe('Ajuda da parte 2: qualidade e rebanho', () => {
   it('Administradora: reservar, remessa, conferir e desfechos com o custo de cada um', async () => {
     await renderHelp('admin')

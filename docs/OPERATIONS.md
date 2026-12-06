@@ -247,6 +247,16 @@ Os alarmes publicam no SNS `luxis-alerts` (e-mail `alert_email`; confirme a assi
 
 Depois de resolvido, o alarme volta a OK sozinho (e avisa por e-mail).
 
+## Promocoes
+
+- **Nao ha rotina nem variavel de ambiente**: o estado (agendada, ativa, encerrada, esgotada) e calculado na leitura a partir das datas (`timestamptz`), de `ended_at` e do consumo. Nada vira "encerrada" por job.
+- **Consumo:** `promotion_targets.units_consumed` so sobe na confirmacao do pedido, junto da criacao da venda. Se a promocao acabou so por data entre o pedido e a confirmacao, ela e estendida para aquele pedido; se o limite esgotou, o item volta ao preco base e a administracao pode manter o preco do pedido (a unidade sai acima do limite e **nao e contada**).
+- **Reservas** sao os itens de pedidos `NEW` ou `CONTACTED` com a promocao. **Nao expiram sozinhas**: um pedido esquecido segura unidades ate ser confirmado, perdido ou expirado (14 dias sem andamento, rotina de pedidos). Se o `restam` parecer preso, confira os pedidos abertos daquela promocao.
+- **Cache da vitrine:** o `remaining` publico pode atrasar cerca de 6 minutos (cache de 60 s no servidor mais ate 5 min de CDN). Nao e defeito; o limite real e conferido na confirmacao.
+- **Encerrar** e definitivo (nao ha reabrir); para repetir, duplicar cria um rascunho sem datas.
+- **Diagnostico:** `SELECT p.name, t.unit_limit, t.units_consumed FROM promotions p JOIN promotion_targets t ON t.promotion_id = p.id;` e, para as reservas, `order_items` com `promotion_id` em pedidos `NEW`/`CONTACTED`. Consumo contado acima do limite nao deveria existir (a constraint `units_consumed <= unit_limit` barra).
+- Cupom e regras de carrinho (projeto 2b) ainda nao existem.
+
 ## Retencao de dados da cliente (LGPD)
 
 Contexto e prazos: `docs/LGPD.md` (rascunho, pendente de revisao juridica H4).
