@@ -1,10 +1,10 @@
 'use client'
 
-import { useCallback, useMemo } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Inbox, PhoneCall, XCircle } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import type { AdminOrderDto } from '@/api/model'
+import type { AdminOrderDto, OrderDetailDto } from '@/api/model'
 import {
   type DataTableAction,
   DataTable
@@ -14,6 +14,7 @@ import {
   DetailSection
 } from '@/components/data-table/detail-panel'
 import { createDataTableColumnHelper } from '@/components/data-table/features'
+import { ConfirmOrderDialog } from '@/components/orders/confirm-order-dialog'
 import { OrderDetailPanel } from '@/components/orders/order-detail-panel'
 import { OrderStatusChip } from '@/components/orders/order-status-chip'
 import { useOrdersPage, useUpdateOrderStatus } from '@/hooks/use-orders'
@@ -28,6 +29,7 @@ import {
   validNextStatuses
 } from '@/lib/orders'
 import { useFormatters } from '@/lib/use-formatters'
+import { useAuthStore } from '@/stores/use-auth-store'
 
 export type AdminOrderRow = AdminOrderDto & {
   /** Cliente, para busca/exportação. */
@@ -50,6 +52,8 @@ export function AdminOrdersTable() {
   const f = useFormatters()
   const locale = useLocale()
   const queryClient = useQueryClient()
+  const isAdmin = useAuthStore((state) => state.user?.role === 'ADMIN')
+  const [confirming, setConfirming] = useState<OrderDetailDto | null>(null)
   const update = useUpdateOrderStatus(queryClient)
   const { options: resellerOptions, onSearch: onResellerSearch } =
     useResellerFilter()
@@ -245,84 +249,93 @@ export function AdminOrdersTable() {
     }))
 
   return (
-    <DataTable
-      data={rows}
-      columns={columns}
-      getRowId={(row) => row.id}
-      storageKey="admin-orders"
-      exportFileName={t('exportFileName')}
-      isLoading={isLoading}
-      server={server}
-      searchPlaceholder={t('search')}
-      initialColumnVisibility={{ code: false }}
-      rowActions={rowActions}
-      detailLabel={(row) => `${t('overline')} #${row.code}`}
-      emptyState={
-        <div className="text-muted-foreground flex flex-col items-center gap-2 p-8 text-center text-sm">
-          <Inbox className="size-6" />
-          {t('empty')}
-        </div>
-      }
-      renderMobileItem={(row) => (
-        <div className="flex items-start gap-3">
-          <div className="min-w-0 flex-1">
-            <div className="truncate font-medium">{row.itemsSummary}</div>
-            <div className="truncate text-sm">
-              {row.customer.name}
-              {row.customer.cpfMask && (
-                <span className="text-muted-foreground tabular">
-                  {' '}
-                  · {row.customer.cpfMask}
-                </span>
-              )}
-            </div>
-            <div className="text-muted-foreground truncate text-xs">
-              {f.currency(row.total)} · {resellerLabel(row)} ·{' '}
-              {f.date(row.createdAt)}
-            </div>
+    <>
+      <DataTable
+        data={rows}
+        columns={columns}
+        getRowId={(row) => row.id}
+        storageKey="admin-orders"
+        exportFileName={t('exportFileName')}
+        isLoading={isLoading}
+        server={server}
+        searchPlaceholder={t('search')}
+        initialColumnVisibility={{ code: false }}
+        rowActions={rowActions}
+        detailLabel={(row) => `${t('overline')} #${row.code}`}
+        emptyState={
+          <div className="text-muted-foreground flex flex-col items-center gap-2 p-8 text-center text-sm">
+            <Inbox className="size-6" />
+            {t('empty')}
           </div>
-          <OrderStatusChip status={row.status} />
-        </div>
-      )}
-      renderDetail={(row, ctx) => (
-        <OrderDetailPanel
-          orderId={row.id}
-          onClose={ctx.close}
-          onNext={ctx.next}
-          onPrevious={ctx.previous}
-          // A confirmação (diálogo) entra na próxima etapa: sem ela não há botão.
-          onConfirm={undefined}
-          extra={
-            <DetailSection title={t('request')}>
-              <DetailField
-                label={t('cpf')}
-                value={row.customer.cpfMask ?? '—'}
-              />
-              <DetailField
-                label={t('email')}
-                value={row.customer.email ?? '—'}
-              />
-              <DetailField label={t('reseller')} value={resellerLabel(row)} />
-              <DetailField
-                label={t('assignment')}
-                value={t(`assignedBy.${row.assignedBy}`)}
-              />
-              <DetailField
-                label={t('distance')}
-                value={formatDistanceKm(row.distanceKm, locale)}
-              />
-              <DetailField
-                label={t('contactedAt')}
-                value={row.contactedAt ? f.dateTime(row.contactedAt) : '—'}
-              />
-              <DetailField
-                label={t('waOpenedAt')}
-                value={row.waOpenedAt ? f.dateTime(row.waOpenedAt) : '—'}
-              />
-            </DetailSection>
-          }
+        }
+        renderMobileItem={(row) => (
+          <div className="flex items-start gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-medium">{row.itemsSummary}</div>
+              <div className="truncate text-sm">
+                {row.customer.name}
+                {row.customer.cpfMask && (
+                  <span className="text-muted-foreground tabular">
+                    {' '}
+                    · {row.customer.cpfMask}
+                  </span>
+                )}
+              </div>
+              <div className="text-muted-foreground truncate text-xs">
+                {f.currency(row.total)} · {resellerLabel(row)} ·{' '}
+                {f.date(row.createdAt)}
+              </div>
+            </div>
+            <OrderStatusChip status={row.status} />
+          </div>
+        )}
+        renderDetail={(row, ctx) => (
+          <OrderDetailPanel
+            orderId={row.id}
+            onClose={ctx.close}
+            onNext={ctx.next}
+            onPrevious={ctx.previous}
+            onConfirm={setConfirming}
+            extra={
+              <DetailSection title={t('request')}>
+                <DetailField
+                  label={t('cpf')}
+                  value={row.customer.cpfMask ?? '—'}
+                />
+                <DetailField
+                  label={t('email')}
+                  value={row.customer.email ?? '—'}
+                />
+                <DetailField label={t('reseller')} value={resellerLabel(row)} />
+                <DetailField
+                  label={t('assignment')}
+                  value={t(`assignedBy.${row.assignedBy}`)}
+                />
+                <DetailField
+                  label={t('distance')}
+                  value={formatDistanceKm(row.distanceKm, locale)}
+                />
+                <DetailField
+                  label={t('contactedAt')}
+                  value={row.contactedAt ? f.dateTime(row.contactedAt) : '—'}
+                />
+                <DetailField
+                  label={t('waOpenedAt')}
+                  value={row.waOpenedAt ? f.dateTime(row.waOpenedAt) : '—'}
+                />
+              </DetailSection>
+            }
+          />
+        )}
+      />
+      {confirming && (
+        <ConfirmOrderDialog
+          order={confirming}
+          isAdmin={isAdmin}
+          open
+          onClose={() => setConfirming(null)}
         />
       )}
-    />
+    </>
   )
 }

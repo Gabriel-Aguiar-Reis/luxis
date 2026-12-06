@@ -4861,6 +4861,54 @@
     },
     "confirm": "Confirmar pedido"
   },
+  "ConfirmOrder": {
+    "title": "Confirmar pedido #{code}",
+    "description": "Escolha as peças que vão para a cliente. A venda é criada com elas.",
+    "sections": {
+      "items": "Peças do pedido",
+      "itemsShort": "Peças",
+      "payment": "Venda e pagamento",
+      "paymentShort": "Pagamento",
+      "price": "Preço aplicado",
+      "priceShort": "Preço"
+    },
+    "unit": "{count}× {price}",
+    "pieces": "{chosen} de {needed, plural, one {# peça} other {# peças}}",
+    "retire": "Retirar",
+    "retired": "Retiradas: {count}",
+    "retireLess": "Retirar menos de {name}",
+    "retireMore": "Retirar mais de {name}",
+    "pickerTitle": "Peças de {name}",
+    "pickerDescription": "Escolha as peças do modelo que vão para a cliente.",
+    "noStock": "Nenhuma peça deste modelo disponível",
+    "nothingLeft": "Todas as peças foram retiradas. Se nada será vendido, marque o pedido como Perdido.",
+    "priceDiff": {
+      "title": "O preço mudou desde o pedido",
+      "order": "Pedido {price}",
+      "current": "Agora {price}"
+    },
+    "previewLoading": "Conferindo os preços atuais...",
+    "previewError": "Não foi possível conferir os preços.",
+    "previewRetry": "Tentar de novo",
+    "totalLabel": "{count, plural, one {# peça} other {# peças}} · {total}",
+    "keepPrice": "Manter o preço do pedido",
+    "keepPriceHint": "A venda usa o preço combinado com a cliente, e não o preço atual do modelo.",
+    "keepPriceReason": "Motivo",
+    "keepPriceReasonPlaceholder": "Por que manter o preço do pedido",
+    "validation": {
+      "piecesCount": "Escolha exatamente {expected, plural, one {# peça} other {# peças}} deste item (escolhidas: {count}).",
+      "nothingLeft": "Não há peças para vender. Marque o pedido como Perdido.",
+      "reason": "Informe o motivo (mínimo 5 caracteres).",
+      "installments": "Informe as parcelas (mínimo 1).",
+      "interval": "Informe o intervalo em dias."
+    },
+    "submit": "Confirmar e criar venda",
+    "cancel": "Voltar",
+    "error": "Não foi possível confirmar o pedido.",
+    "toast": {
+      "success": "Pedido confirmado e venda criada"
+    }
+  },
   "AdminCustomers": {
     "adminOnly": "Só a administração e a assistente acessam todas as clientes."
   },

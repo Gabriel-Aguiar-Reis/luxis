@@ -124,6 +124,8 @@ export const queryKeys = {
     my: (params: unknown) => ['orders', 'my', params] as const,
     page: (params: unknown) => ['orders', 'page', params] as const,
     detail: (id: string) => ['orders', 'detail', id] as const,
+    confirmationPreview: (id: string) =>
+      ['orders', 'confirmation-preview', id] as const,
     kpiSummary: (params: unknown) => ['orders', 'kpi-summary', params] as const,
     kpiByReseller: (params: unknown) =>
       ['orders', 'kpi-by-reseller', params] as const

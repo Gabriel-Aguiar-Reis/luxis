@@ -10,7 +10,9 @@ import {
   useGetOrdersByReseller as useGetOrdersByResellerRaw
 } from '@/api/admins-kpis-orders/admins-kpis-orders'
 import {
+  useConfirmOrder as useConfirmOrderRaw,
   useGetOrder as useGetOrderRaw,
+  usePreviewOrderConfirmation as usePreviewOrderConfirmationRaw,
   useSetOrderItemAvailability as useSetOrderItemAvailabilityRaw,
   useGetOrdersPage as useGetOrdersPageRaw,
   useGetMyOrders as useGetMyOrdersRaw,
@@ -21,6 +23,7 @@ import type {
   GetOrderKpiSummaryParams,
   GetOrdersByResellerParams,
   GetOrdersPageParams,
+  OrderConfirmationPreviewDto,
   OrderDetailDto,
   GetMyOrdersParams,
   OrderKpiSummaryDto,
@@ -207,6 +210,65 @@ export function useSetOrderItemAvailability() {
       },
       onSettled: () =>
         queryClient.invalidateQueries({ queryKey: queryKeys.orders.all() })
+    }
+  })
+}
+
+/** Confere preço do pedido x preço atual, linha a linha (só enquanto o diálogo está aberto). */
+export function useOrderConfirmationPreview(
+  id: string | null | undefined,
+  enabled = true
+) {
+  const result = usePreviewOrderConfirmationRaw(id ?? '', {
+    query: {
+      enabled: enabled && !!id,
+      queryKey: queryKeys.orders.confirmationPreview(id ?? ''),
+      staleTime: 0
+    }
+  })
+  return {
+    ...result,
+    data: unwrapResponse<OrderConfirmationPreviewDto>(result.data)
+  }
+}
+
+/**
+ * Confirma o pedido e cria a venda. Ao fim recarrega pedidos, vendas, estoque
+ * e peças (a venda mexe em todos). Erro 409 (já confirmado, peça indisponível,
+ * preço mudou) também recarrega, e a mensagem do servidor fica com quem chamou.
+ */
+export function useConfirmOrder() {
+  const t = useTranslations('ConfirmOrder')
+  const queryClient = useQueryClient()
+  const refreshOrders = () =>
+    queryClient.invalidateQueries({ queryKey: queryKeys.orders.all() })
+
+  return useConfirmOrderRaw<Error & { status?: number }>({
+    mutation: {
+      onSuccess: async () => {
+        toast.success(t('toast.success'))
+        await Promise.all([
+          refreshOrders(),
+          queryClient.invalidateQueries({ queryKey: queryKeys.sales.all() }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.inventory.all()
+          }),
+          queryClient.invalidateQueries({ queryKey: queryKeys.products.all() }),
+          queryClient.invalidateQueries({
+            queryKey: queryKeys.sales.availableProducts()
+          })
+        ])
+      },
+      onError: async (error) => {
+        if (error.status === 409) {
+          await Promise.all([
+            refreshOrders(),
+            queryClient.invalidateQueries({
+              queryKey: queryKeys.sales.availableProducts()
+            })
+          ])
+        }
+      }
     }
   })
 }

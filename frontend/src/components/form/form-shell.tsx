@@ -93,6 +93,8 @@ export type FormShellProps<T extends FieldValues> = {
   /** `auto`: passo a passo no mobile quando há mais de uma seção. */
   wizard?: 'auto' | 'always' | 'never'
   isSubmitting?: boolean
+  /** Desabilita o botão de enviar (ex.: falta algo que o formulário não consegue corrigir). */
+  submitDisabled?: boolean
   /** Erro do envio (ex.: resposta da API), mostrado acima do rodapé. */
   error?: ReactNode
   /** Resumo no rodapé (ex.: "3 peças · R$ 450,00"). */
@@ -137,6 +139,7 @@ export function FormShell<T extends FieldValues>({
   cancelLabel,
   wizard = 'auto',
   isSubmitting: isSubmittingProp,
+  submitDisabled = false,
   error,
   footerSummary,
   isDirty: isDirtyProp,
@@ -452,6 +455,7 @@ export function FormShell<T extends FieldValues>({
             type="submit"
             size="lg"
             loading={isSubmitting}
+            disabled={submitDisabled}
             className={cn('min-w-28', isMobile && 'flex-[1.4]')}
           >
             {primaryLabel}

@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { MessageCircle, Phone, Inbox } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import type { ResellerOrderDto } from '@/api/model'
+import type { OrderDetailDto, ResellerOrderDto } from '@/api/model'
+import { ConfirmOrderDialog } from '@/components/orders/confirm-order-dialog'
 import { OrderDetailPanel } from '@/components/orders/order-detail-panel'
 import { OrderStatusChip } from '@/components/orders/order-status-chip'
 import { Button } from '@/components/ui/button'
@@ -288,6 +289,7 @@ export function MyOrdersPage() {
   })
   const update = useUpdateOrderStatus(queryClient)
   const [openId, setOpenId] = useState<string | null>(null)
+  const [confirming, setConfirming] = useState<OrderDetailDto | null>(null)
 
   return (
     <>
@@ -321,10 +323,22 @@ export function MyOrdersPage() {
             <OrderDetailPanel
               orderId={openId}
               onClose={() => setOpenId(null)}
+              onConfirm={(order) => {
+                setOpenId(null)
+                setConfirming(order)
+              }}
             />
           )}
         </SheetContent>
       </Sheet>
+      {confirming && (
+        <ConfirmOrderDialog
+          order={confirming}
+          isAdmin={false}
+          open
+          onClose={() => setConfirming(null)}
+        />
+      )}
     </>
   )
 }

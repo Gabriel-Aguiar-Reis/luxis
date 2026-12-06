@@ -4856,6 +4856,54 @@
     },
     "confirm": "Confirm order"
   },
+  "ConfirmOrder": {
+    "title": "Confirm order #{code}",
+    "description": "Choose the pieces that go to the customer. The sale is created with them.",
+    "sections": {
+      "items": "Order pieces",
+      "itemsShort": "Pieces",
+      "payment": "Sale and payment",
+      "paymentShort": "Payment",
+      "price": "Applied price",
+      "priceShort": "Price"
+    },
+    "unit": "{count}× {price}",
+    "pieces": "{chosen} of {needed, plural, one {# piece} other {# pieces}}",
+    "retire": "Remove",
+    "retired": "Removed: {count}",
+    "retireLess": "Remove fewer of {name}",
+    "retireMore": "Remove more of {name}",
+    "pickerTitle": "Pieces of {name}",
+    "pickerDescription": "Choose the pieces of this model that go to the customer.",
+    "noStock": "No piece of this model available",
+    "nothingLeft": "Every piece was removed. If nothing will be sold, mark the order as Lost.",
+    "priceDiff": {
+      "title": "The price changed since the order",
+      "order": "Order {price}",
+      "current": "Now {price}"
+    },
+    "previewLoading": "Checking current prices...",
+    "previewError": "Could not check the prices.",
+    "previewRetry": "Try again",
+    "totalLabel": "{count, plural, one {# piece} other {# pieces}} · {total}",
+    "keepPrice": "Keep the order price",
+    "keepPriceHint": "The sale uses the price agreed with the customer, not the model's current price.",
+    "keepPriceReason": "Reason",
+    "keepPriceReasonPlaceholder": "Why keep the order price",
+    "validation": {
+      "piecesCount": "Choose exactly {expected, plural, one {# piece} other {# pieces}} for this item (chosen: {count}).",
+      "nothingLeft": "There are no pieces to sell. Mark the order as Lost.",
+      "reason": "Enter the reason (at least 5 characters).",
+      "installments": "Enter the installments (at least 1).",
+      "interval": "Enter the interval in days."
+    },
+    "submit": "Confirm and create sale",
+    "cancel": "Back",
+    "error": "Could not confirm the order.",
+    "toast": {
+      "success": "Order confirmed and sale created"
+    }
+  },
   "AdminCustomers": {
     "adminOnly": "Only the administration and assistants can access all customers."
   },
