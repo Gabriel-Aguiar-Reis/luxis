@@ -59,3 +59,8 @@ STATUS: DONE
 ## Pendências humanas
 
 - Revisão jurídica (H4) dos termos, que agora citam preço promocional e o limite de peças, e da nota de LGPD sobre a contagem de peças na região.
+
+## Limites aceitos após a re-revisão da revisão final
+
+- A cotação do checkout ignora as reservas dos pedidos abertos da própria cliente na janela de reenvio; isso vale também para um pedido já aberto no WhatsApp, então uma cliente que muda o carrinho depois de abrir o WhatsApp pode reservar o dobro (reserva é só informativa; o consumo atômico na confirmação limita as unidades e o perdedor cai para o preço base).
+- Entre o CAS para CONFIRMED e o consumo, as unidades do pedido deixam de contar como reservadas sem ainda estarem consumidas (janela de milissegundos em que outra cotação vê "restam" a mais).
