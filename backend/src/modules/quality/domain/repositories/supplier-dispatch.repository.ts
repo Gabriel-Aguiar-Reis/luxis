@@ -41,7 +41,7 @@ export interface DispatchItemRow {
  * Cada comando roda numa transação. Ordem de travas (todos): remessa, depois
  * ocorrências, depois peças (igual ao cancelamento de ocorrência), para não
  * haver deadlock entre cancelar, enviar e resolver. `sent_at`, `returned_at` e
- * `closed_at` usam o relógio do banco (`now()`).
+ * `closed_at` usam o relógio do banco em UTC (`timezone('UTC', now())`, ver utc-now.ts).
  */
 export interface SupplierDispatchRepository {
   /** 404 se o fornecedor não existe. */

@@ -12,6 +12,7 @@ import { productStatusLabel } from '@/modules/product/domain/services/product-st
 import { SerialNumber } from '@/modules/product/domain/value-objects/serial-number.vo'
 import { DispatchStatus } from '@/modules/quality/domain/enums/dispatch-status.enum'
 import { OccurrenceStatus } from '@/modules/quality/domain/enums/occurrence-status.enum'
+import { UTC_NOW } from '@/shared/infra/persistence/typeorm/quality/utc-now'
 import { QualityOutcome } from '@/modules/quality/domain/enums/quality-outcome.enum'
 import {
   DispatchItemRow,
@@ -194,11 +195,11 @@ export class SupplierDispatchTypeOrmRepository
         [pieces.map((p) => p.id), ProductStatus.AT_SUPPLIER]
       )
       await manager.query(
-        `UPDATE supplier_dispatch_items SET sent_at = now() WHERE dispatch_id = $1`,
+        `UPDATE supplier_dispatch_items SET sent_at = ${UTC_NOW} WHERE dispatch_id = $1`,
         [dispatchId]
       )
       await manager.query(
-        `UPDATE supplier_dispatches SET status = $2, sent_at = now() WHERE id = $1`,
+        `UPDATE supplier_dispatches SET status = $2, sent_at = ${UTC_NOW} WHERE id = $1`,
         [dispatchId, DispatchStatus.SENT]
       )
     })
@@ -211,7 +212,7 @@ export class SupplierDispatchTypeOrmRepository
         throw new ConflictException('Só remessas enviadas podem ser fechadas')
       }
       await manager.query(
-        `UPDATE supplier_dispatches SET status = $2, closed_at = now() WHERE id = $1`,
+        `UPDATE supplier_dispatches SET status = $2, closed_at = ${UTC_NOW} WHERE id = $1`,
         [dispatchId, DispatchStatus.CLOSED]
       )
     })
@@ -271,7 +272,7 @@ export class SupplierDispatchTypeOrmRepository
         [dispatchId]
       )
       await manager.query(
-        `UPDATE supplier_dispatches SET status = $2, closed_at = now() WHERE id = $1`,
+        `UPDATE supplier_dispatches SET status = $2, closed_at = ${UTC_NOW} WHERE id = $1`,
         [dispatchId, DispatchStatus.CANCELLED]
       )
     })
@@ -363,7 +364,7 @@ export class SupplierDispatchTypeOrmRepository
       await manager.query(
         `UPDATE quality_occurrences
             SET status = $2, outcome = $3, rebath_cost = $4, refund_amount = $5,
-                exchange_product_id = $6, closed_at = now()
+                exchange_product_id = $6, closed_at = ${UTC_NOW}
           WHERE id = $1`,
         [
           occurrence.id,
@@ -378,7 +379,7 @@ export class SupplierDispatchTypeOrmRepository
       // remessas já fechadas (a peça voltou numa remessa de reenvio): nenhum
       // deles segue "pendente" depois que a ocorrência foi resolvida.
       await manager.query(
-        `UPDATE supplier_dispatch_items SET returned_at = now()
+        `UPDATE supplier_dispatch_items SET returned_at = ${UTC_NOW}
           WHERE occurrence_id = $1 AND sent_at IS NOT NULL AND returned_at IS NULL`,
         [occurrence.id]
       )

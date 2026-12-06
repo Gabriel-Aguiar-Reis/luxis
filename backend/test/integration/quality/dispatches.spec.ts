@@ -340,7 +340,7 @@ d('Remessas ao fornecedor e conferência peça a peça (Postgres real)', () => {
       expect(await statusOf(b.productId)).toBe(ProductStatus.AT_SUPPLIER)
       // sent_at vem do relógio do banco: diferença desprezível
       const [{ diff }] = await ds.query(
-        `SELECT abs(extract(epoch FROM (now() - sent_at))) AS diff FROM supplier_dispatches WHERE id=$1`,
+        `SELECT abs(extract(epoch FROM (timezone('UTC', now()) - sent_at))) AS diff FROM supplier_dispatches WHERE id=$1`,
         [id]
       )
       expect(Number(diff)).toBeLessThan(60)
@@ -743,7 +743,7 @@ d('Remessas ao fornecedor e conferência peça a peça (Postgres real)', () => {
       )
       // o primeiro envio foi há 20 dias
       await ds.query(
-        `UPDATE supplier_dispatch_items SET sent_at = now() - interval '20 days' WHERE dispatch_id=$1`,
+        `UPDATE supplier_dispatch_items SET sent_at = timezone('UTC', now()) - interval '20 days' WHERE dispatch_id=$1`,
         [first]
       )
       for (const o of occs.slice(0, 7)) {

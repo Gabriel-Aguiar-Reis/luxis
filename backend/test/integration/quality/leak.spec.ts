@@ -218,6 +218,13 @@ d(
       expect(json).toContain(serials.ASSIGNED_REBATHED)
       expect(json).toContain(serials.ASSIGNED_PLAIN)
       expectClean(res)
+      // contagem DENTRO dos itens: só as 2 peças ASSIGNED do inventário
+      // (as de QUARANTINE/AT_SUPPLIER/LOST que vazaram para lá não contam)
+      const pieces = res.flatMap((m) => m.products)
+      expect(pieces.map((p) => p.serialNumber).sort()).toEqual(
+        [serials.ASSIGNED_REBATHED, serials.ASSIGNED_PLAIN].sort()
+      )
+      expect(res.reduce((acc, m) => acc + m.quantity, 0)).toBe(2)
     })
 
     it('peças há mais tempo no inventário: limpo', async () => {
@@ -270,6 +277,10 @@ d(
       const slugs = items.map((i) => i.slug)
       expect(slugs).toContain('misto')
       expect(slugs).not.toContain('so-fora')
+      // o item do modelo misto não carrega contagem nem preço de peça fora do estoque
+      expect(
+        JSON.stringify(items.find((i) => i.slug === 'misto'))
+      ).not.toContain('999')
       expect(await repo.findBySlug('so-fora')).toBeNull()
       expect((await repo.featured(50)).map((i) => i.slug)).not.toContain(
         'so-fora'

@@ -7,6 +7,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm'
 import { UUID } from 'crypto'
 import { QueryFailedError, Repository } from 'typeorm'
+import { UTC_NOW } from '@/shared/infra/persistence/typeorm/quality/utc-now'
 import { QualityOutcome } from '@/modules/quality/domain/enums/quality-outcome.enum'
 import { OccurrenceStatus } from '@/modules/quality/domain/enums/occurrence-status.enum'
 import {
@@ -165,7 +166,7 @@ export class QualityOccurrenceTypeOrmRepository
         [id]
       )
       await manager.query(
-        `UPDATE quality_occurrences SET status = $2, closed_at = now() WHERE id = $1`,
+        `UPDATE quality_occurrences SET status = $2, closed_at = ${UTC_NOW} WHERE id = $1`,
         [id, OccurrenceStatus.CANCELLED]
       )
     })
@@ -206,7 +207,7 @@ export class QualityOccurrenceTypeOrmRepository
       ])
       await manager.query(
         `UPDATE quality_occurrences
-            SET status = $2, outcome = $3, rebath_cost = 0, closed_at = now()
+            SET status = $2, outcome = $3, rebath_cost = 0, closed_at = ${UTC_NOW}
           WHERE id = $1`,
         [id, OccurrenceStatus.CLOSED, QualityOutcome.UNRESOLVED_LOSS]
       )
@@ -239,7 +240,7 @@ export class QualityOccurrenceTypeOrmRepository
               o.reason, o.reason_note, o.origin, o.status, o.outcome,
               o.rebath_cost, o.refund_amount, p.unit_cost,
               o.opened_at, o.closed_at,
-              floor(extract(epoch FROM (coalesce(o.closed_at, now()) - fs.first_sent_at)) / 86400)::int AS days_at_supplier
+              floor(extract(epoch FROM (coalesce(o.closed_at, ${UTC_NOW}) - fs.first_sent_at)) / 86400)::int AS days_at_supplier
          FROM quality_occurrences o
          JOIN products p ON p.id = o.product_id
          JOIN product_models m ON m.id = p.model_id

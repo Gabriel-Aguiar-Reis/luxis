@@ -52,6 +52,11 @@ d('Resumo de qualidade por fornecedor (Postgres real)', () => {
     )
     return id
   }
+  const bySupplier = async (id: UUID) => {
+    const row = (await useCase.execute()).find((r) => r.supplierId === id)
+    if (!row) throw new Error(`fornecedor ${id} fora do resumo`)
+    return row
+  }
   /** Ocorrência direto no banco; `sentDaysAgo`/`resolvedAfterDays` em dias. */
   const occurrence = async (o: {
     batch: UUID
@@ -77,8 +82,8 @@ d('Resumo de qualidade por fornecedor (Postgres real)', () => {
          (id, product_id, reason, origin, status, outcome, rebath_cost, refund_amount, opened_by, closed_at)
        VALUES ($1, $2, 'DAMAGE', 'ARRIVAL', $3::quality_occurrences_status_enum, $4, $5, $6, $7,
                CASE WHEN $3::text = 'OPEN' THEN NULL
-                    WHEN $8::int IS NULL THEN now()
-                    ELSE now() - ($8::int - $9::int) * interval '1 day' END)`,
+                    WHEN $8::int IS NULL THEN timezone('UTC', now())
+                    ELSE timezone('UTC', now()) - ($8::int - $9::int) * interval '1 day' END)`,
       [
         id,
         productId,
@@ -93,15 +98,16 @@ d('Resumo de qualidade por fornecedor (Postgres real)', () => {
     )
     if (sent !== undefined) {
       const dispatchId = randomUUID()
-      const supplier =
-        o.batch === batchA ? supA : o.batch === batchB ? supB : supEmpty
+      const supplier = (
+        await ds.query(`SELECT supplier_id FROM batches WHERE id=$1`, [o.batch])
+      )[0].supplier_id
       await ds.query(
         `INSERT INTO supplier_dispatches (id, supplier_id, status, created_by) VALUES ($1, $2, 'SENT', $3)`,
         [dispatchId, supplier, user]
       )
       await ds.query(
         `INSERT INTO supplier_dispatch_items (id, dispatch_id, occurrence_id, sent_at)
-         VALUES ($1, $2, $3, now() - $4::int * interval '1 day')`,
+         VALUES ($1, $2, $3, timezone('UTC', now()) - $4::int * interval '1 day')`,
         [randomUUID(), dispatchId, id, sent]
       )
     }
@@ -153,8 +159,24 @@ d('Resumo de qualidade por fornecedor (Postgres real)', () => {
     expect(SUPPLIER_OVERDUE_DAYS).toBe(30)
   })
 
-  it('sem ocorrências: lista vazia', async () => {
-    expect(await useCase.execute()).toEqual([])
+  it('sem ocorrências: lista vazia (banco próprio, não depende da ordem dos testes)', async () => {
+    const empty = await createMigratedTempDb([
+      ProductTypeOrmEntity,
+      ReturnTypeOrmEntity,
+      SupplierTypeOrmEntity,
+      BatchTypeOrmEntity,
+      QualityOccurrenceTypeOrmEntity,
+      SupplierDispatchTypeOrmEntity,
+      SupplierDispatchItemTypeOrmEntity
+    ])
+    try {
+      const fresh = new GetSupplierQualitySummaryUseCase(
+        new SupplierQualityTypeOrmQueryRepository(empty.ds)
+      )
+      expect(await fresh.execute()).toEqual([])
+    } finally {
+      await empty.drop()
+    }
   })
 
   describe('conjunto conhecido', () => {
@@ -260,40 +282,59 @@ d('Resumo de qualidade por fornecedor (Postgres real)', () => {
     })
 
     it('atraso usa o relógio do banco: 31 dias atrasa, 29 não', async () => {
-      let a = (await useCase.execute())[0]
+      let a = await bySupplier(supA)
       expect(a.overdueCount).toBe(1)
       await ds.query(
-        `UPDATE supplier_dispatch_items SET sent_at = now() - interval '29 days' WHERE occurrence_id = $1`,
+        `UPDATE supplier_dispatch_items SET sent_at = timezone('UTC', now()) - interval '29 days' WHERE occurrence_id = $1`,
         [overdueOccurrence]
       )
-      a = (await useCase.execute())[0]
+      a = await bySupplier(supA)
       expect(a.overdueCount).toBe(0)
       await ds.query(
-        `UPDATE supplier_dispatch_items SET sent_at = now() - interval '31 days' WHERE occurrence_id = $1`,
+        `UPDATE supplier_dispatch_items SET sent_at = timezone('UTC', now()) - interval '31 days' WHERE occurrence_id = $1`,
         [overdueOccurrence]
       )
-      expect((await useCase.execute())[0].overdueCount).toBe(1)
+      expect((await bySupplier(supA)).overdueCount).toBe(1)
     })
 
     it('reenvio (2 linhas de item da mesma ocorrência) não infla contagem nem custo', async () => {
-      const before = (await useCase.execute())[1]
-      // Fornecedor B: ocorrência aberta enviada duas vezes (remessa fechada + nova).
+      // Fornecedor só deste teste: os números absolutos valem por construção,
+      // não por ordem de execução nem por dados de outros testes.
+      const supC = randomUUID() as UUID
+      const batchC = randomUUID() as UUID
+      await ds.query(
+        `INSERT INTO suppliers (id, name, phone) VALUES ($1, 'Fornecedor C', '11999999999')`,
+        [supC]
+      )
+      await ds.query(
+        `INSERT INTO batches (id, supplier_id, arrival_date) VALUES ($1, $2, '2026-11-13')`,
+        [batchC, supC]
+      )
+      const emptyRow = {
+        occurrences: 0,
+        openCount: 0,
+        overdueCount: 0,
+        totalCost: 0
+      }
+      const before =
+        (await useCase.execute()).find((r) => r.supplierId === supC) ?? emptyRow
+      // ocorrência aberta enviada duas vezes (remessa fechada + nova).
       const id = await occurrence({
-        batch: batchB,
+        batch: batchC,
         status: OccurrenceStatus.OPEN,
         sentDaysAgo: 40
       })
       const dispatchId = randomUUID()
       await ds.query(
         `INSERT INTO supplier_dispatches (id, supplier_id, status, created_by) VALUES ($1, $2, 'SENT', $3)`,
-        [dispatchId, supB, user]
+        [dispatchId, supC, user]
       )
       await ds.query(
         `INSERT INTO supplier_dispatch_items (id, dispatch_id, occurrence_id, sent_at)
-         VALUES ($1, $2, $3, now() - interval '5 days')`,
+         VALUES ($1, $2, $3, timezone('UTC', now()) - interval '5 days')`,
         [randomUUID(), dispatchId, id]
       )
-      const after = (await useCase.execute())[1]
+      const after = await bySupplier(supC)
       expect(after.occurrences).toBe(before.occurrences + 1)
       expect(after.openCount).toBe(before.openCount + 1)
       // atraso pelo PRIMEIRO envio (40 dias), contado uma vez
@@ -301,7 +342,7 @@ d('Resumo de qualidade por fornecedor (Postgres real)', () => {
       expect(after.totalCost).toBe(before.totalCost)
       // fechada com duas linhas: um desfecho, um custo, uma demora
       const closed = await occurrence({
-        batch: batchB,
+        batch: batchC,
         unitCost: 20,
         status: OccurrenceStatus.CLOSED,
         outcome: QualityOutcome.UNRESOLVED_LOSS,
@@ -310,17 +351,17 @@ d('Resumo de qualidade por fornecedor (Postgres real)', () => {
       })
       await ds.query(
         `INSERT INTO supplier_dispatch_items (id, dispatch_id, occurrence_id, sent_at)
-         VALUES ($1, $2, $3, now() - interval '2 days')`,
+         VALUES ($1, $2, $3, timezone('UTC', now()) - interval '2 days')`,
         [randomUUID(), dispatchId, closed]
       )
-      const final = (await useCase.execute())[1]
+      const final = await bySupplier(supC)
       expect(final.lostCount).toBe(1)
       expect(final.totalCost).toBe(20)
       expect(final.averageDaysToResolve).toBe(6)
     })
 
     it('ocorrência cancelada nunca soma (custo 999 ignorado)', async () => {
-      const a = (await useCase.execute())[0]
+      const a = await bySupplier(supA)
       expect(a.totalCost).toBe(28.5)
       expect(a.occurrences).toBe(8)
     })

@@ -15,6 +15,7 @@ import { CloseSupplierDispatchUseCase } from '@/modules/quality/application/use-
 import { CreateSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/create-supplier-dispatch.use-case'
 import { GetSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/get-supplier-dispatch.use-case'
 import { GetSupplierQualitySummaryUseCase } from '@/modules/quality/application/use-cases/get-supplier-quality-summary.use-case'
+import { ListQualityOccurrencesUseCase } from '@/modules/quality/application/use-cases/list-quality-occurrences.use-case'
 import { ListSupplierDispatchesUseCase } from '@/modules/quality/application/use-cases/list-supplier-dispatches.use-case'
 import { OpenQualityOccurrenceUseCase } from '@/modules/quality/application/use-cases/open-quality-occurrence.use-case'
 import { ResolveDispatchItemUseCase } from '@/modules/quality/application/use-cases/resolve-dispatch-item.use-case'
@@ -505,6 +506,86 @@ d('menores da parte 2 (Postgres real)', () => {
         )
       )
       expect(await statusOf(p)).toBe('QUARANTINE')
+    })
+  })
+
+  describe('T4: sent_at (timestamp sem fuso) não depende do TimeZone da sessão', () => {
+    /** Casos de uso ligados a UMA conexão com o TimeZone da sessão já ajustado. */
+    const session = async (zone: string) => {
+      const qr = ds.createQueryRunner()
+      await qr.connect()
+      await qr.query(`SET TIME ZONE '${zone}'`)
+      const occRepo = new QualityOccurrenceTypeOrmRepository(
+        qr.manager.getRepository(QualityOccurrenceTypeOrmEntity)
+      )
+      const dispatchRepo = new SupplierDispatchTypeOrmRepository(
+        qr.manager.getRepository(SupplierDispatchTypeOrmEntity)
+      )
+      const reader = new SupplierDispatchReader(dispatchRepo, occRepo)
+      return {
+        send: new SendSupplierDispatchUseCase(dispatchRepo, reader),
+        list: new ListQualityOccurrencesUseCase(occRepo),
+        summary: new GetSupplierQualitySummaryUseCase(
+          new SupplierQualityTypeOrmQueryRepository({
+            query: (sql: string, params?: unknown[]) => qr.query(sql, params)
+          } as never)
+        ),
+        release: () => qr.release()
+      }
+    }
+    const waiting = async (supplierId: UUID) => {
+      const b = await batch(supplierId)
+      const occ = await open(await product(b))
+      const dispatch = await create.execute({ supplierId }, user)
+      await add.execute(dispatch.id, { occurrenceIds: [occ.id] })
+      return { occurrenceId: occ.id, dispatchId: dispatch.id }
+    }
+
+    it('enviar numa sessão e ler em outra com fuso muito diferente: 0 dias, nunca negativo', async () => {
+      const s = await supplier()
+      const w = await waiting(s)
+      const writer = await session('Pacific/Kiritimati') // UTC+14
+      const reader = await session('Pacific/Pago_Pago') // UTC-11
+      try {
+        await writer.send.execute(w.dispatchId)
+        const row = (await reader.list.execute({ supplierId: s })).find(
+          (r) => r.id === w.occurrenceId
+        )
+        expect(row?.daysAtSupplier).toBe(0)
+      } finally {
+        await writer.release()
+        await reader.release()
+      }
+    })
+
+    it('atraso (> 30 dias) é o mesmo em qualquer fuso de leitura', async () => {
+      const s = await supplier()
+      const early = await waiting(s) // enviada há 29 dias e 23 horas (UTC)
+      const late = await waiting(s) // enviada há 30 dias e 1 hora (UTC)
+      const sender = await session('UTC')
+      await sender.send.execute(early.dispatchId)
+      await sender.send.execute(late.dispatchId)
+      await sender.release()
+      for (const [id, interval] of [
+        [early.dispatchId, '29 days 23 hours'],
+        [late.dispatchId, '30 days 1 hour']
+      ]) {
+        await ds.query(
+          `UPDATE supplier_dispatch_items SET sent_at = timezone('UTC', now()) - $2::interval WHERE dispatch_id = $1`,
+          [id, interval]
+        )
+      }
+      for (const zone of ['Pacific/Kiritimati', 'Pacific/Pago_Pago', 'UTC']) {
+        const reader = await session(zone)
+        try {
+          const row = (await reader.summary.execute()).find(
+            (r) => r.supplierId === s
+          )
+          expect([zone, row?.overdueCount]).toEqual([zone, 1])
+        } finally {
+          await reader.release()
+        }
+      }
     })
   })
 })

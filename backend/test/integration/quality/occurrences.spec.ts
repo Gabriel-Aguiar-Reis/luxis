@@ -307,7 +307,7 @@ d(
         )
         await ds.query(
           `INSERT INTO supplier_dispatch_items (id, dispatch_id, occurrence_id, sent_at)
-         VALUES ($1, $2, $3, now() - interval '10 days 1 hour')`,
+         VALUES ($1, $2, $3, timezone('UTC', now()) - interval '10 days 1 hour')`,
           [randomUUID(), dispatchId, id]
         )
         const dispatch2 = randomUUID()
@@ -318,7 +318,7 @@ d(
         )
         await ds.query(
           `INSERT INTO supplier_dispatch_items (id, dispatch_id, occurrence_id, sent_at)
-         VALUES ($1, $2, $3, now() - interval '2 days')`,
+         VALUES ($1, $2, $3, timezone('UTC', now()) - interval '2 days')`,
           [randomUUID(), dispatch2, id]
         )
         let row = (await list.execute({})).find((r) => r.id === id)
@@ -326,7 +326,7 @@ d(
         expect(row?.supplierCost).toBe(0)
 
         await ds.query(
-          `UPDATE quality_occurrences SET status='CLOSED', outcome=$2, refund_amount=4, closed_at=now() WHERE id=$1`,
+          `UPDATE quality_occurrences SET status='CLOSED', outcome=$2, refund_amount=4, closed_at=timezone('UTC', now()) WHERE id=$1`,
           [id, QualityOutcome.REFUNDED]
         )
         row = (await list.execute({})).find((r) => r.id === id)

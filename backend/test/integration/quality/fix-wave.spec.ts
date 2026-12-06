@@ -155,16 +155,16 @@ d('fix wave final de qualidade (Postgres real)', () => {
       const dispatch = randomUUID()
       await ds.query(
         `INSERT INTO supplier_dispatches (id, supplier_id, status, created_by, sent_at, closed_at)
-         VALUES ($1, $2, 'CLOSED', $3, now() - interval '100 days', now() - interval '80 days')`,
+         VALUES ($1, $2, 'CLOSED', $3, timezone('UTC', now()) - interval '100 days', timezone('UTC', now()) - interval '80 days')`,
         [dispatch, s, user]
       )
       await ds.query(
         `INSERT INTO supplier_dispatch_items (id, dispatch_id, occurrence_id, sent_at, returned_at)
-         VALUES ($1, $2, $3, now() - interval '100 days', now() - interval '80 days')`,
+         VALUES ($1, $2, $3, timezone('UTC', now()) - interval '100 days', timezone('UTC', now()) - interval '80 days')`,
         [randomUUID(), dispatch, created.id]
       )
       await ds.query(
-        `UPDATE quality_occurrences SET status='CLOSED', outcome='REBATHED', closed_at = now() - interval '80 days' WHERE id=$1`,
+        `UPDATE quality_occurrences SET status='CLOSED', outcome='REBATHED', closed_at = timezone('UTC', now()) - interval '80 days' WHERE id=$1`,
         [created.id]
       )
       const rows = await listOcc.execute({} as never)

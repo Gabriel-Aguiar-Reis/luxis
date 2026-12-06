@@ -3,6 +3,7 @@ import { InjectDataSource } from '@nestjs/typeorm'
 import { UUID } from 'crypto'
 import { DataSource } from 'typeorm'
 import { OccurrenceStatus } from '@/modules/quality/domain/enums/occurrence-status.enum'
+import { UTC_NOW } from '@/shared/infra/persistence/typeorm/quality/utc-now'
 import { QualityOutcome } from '@/modules/quality/domain/enums/quality-outcome.enum'
 import {
   SupplierQualityQueryRepository,
@@ -29,7 +30,7 @@ export class SupplierQualityTypeOrmQueryRepository
               o.status, o.outcome, p.unit_cost, o.rebath_cost, o.refund_amount,
               (o.status = 'OPEN'
                  AND fs.first_sent_at IS NOT NULL
-                 AND now() - fs.first_sent_at > $1::int * interval '1 day') AS overdue,
+                 AND ${UTC_NOW} - fs.first_sent_at > $1::int * interval '1 day') AS overdue,
               CASE WHEN o.status = 'CLOSED'
                         AND fs.first_sent_at IS NOT NULL
                         AND o.closed_at IS NOT NULL
