@@ -22,6 +22,7 @@ import {
   QualityOccurrenceDto,
   QualityOccurrenceQueryDto
 } from '@/modules/quality/application/dtos/quality-occurrence.dto'
+import { DiscardQualityOccurrenceUseCase } from '@/modules/quality/application/use-cases/discard-quality-occurrence.use-case'
 import { CancelQualityOccurrenceUseCase } from '@/modules/quality/application/use-cases/cancel-quality-occurrence.use-case'
 import { ListQualityOccurrencesUseCase } from '@/modules/quality/application/use-cases/list-quality-occurrences.use-case'
 import { OpenQualityOccurrenceUseCase } from '@/modules/quality/application/use-cases/open-quality-occurrence.use-case'
@@ -41,6 +42,7 @@ export class QualityOccurrenceController {
   constructor(
     private readonly openUseCase: OpenQualityOccurrenceUseCase,
     private readonly cancelUseCase: CancelQualityOccurrenceUseCase,
+    private readonly discardUseCase: DiscardQualityOccurrenceUseCase,
     private readonly listUseCase: ListQualityOccurrencesUseCase,
     private readonly logger: CustomLogger
   ) {}
@@ -88,6 +90,30 @@ export class QualityOccurrenceController {
       'QualityOccurrenceController'
     )
     await this.cancelUseCase.execute(id)
+  }
+
+  @ApiOperation({
+    summary: 'Direct loss without dispatch (piece becomes LOST)',
+    operationId: 'discardQualityOccurrence'
+  })
+  @ApiParam({ name: 'id', type: String })
+  @ApiResponse({ status: 201, type: QualityOccurrenceDto })
+  @ApiResponse({ status: 404, description: 'Occurrence not found' })
+  @ApiResponse({
+    status: 409,
+    description: 'Occurrence not open or piece not in quarantine'
+  })
+  @CheckPolicies(new ManageQualityPolicy())
+  @Post(':id/discard')
+  async discard(
+    @Param('id', ParseUUIDPipe) id: UUID,
+    @CurrentUser() user: UserPayload
+  ): Promise<QualityOccurrenceDto> {
+    this.logger.warn(
+      `Discarding quality occurrence ${id} as direct loss - Requested by user ${user.id}`,
+      'QualityOccurrenceController'
+    )
+    return await this.discardUseCase.execute(id)
   }
 
   @ApiOperation({

@@ -6,6 +6,7 @@ import {
 import { InjectRepository } from '@nestjs/typeorm'
 import { UUID } from 'crypto'
 import { QueryFailedError, Repository } from 'typeorm'
+import { QualityOutcome } from '@/modules/quality/domain/enums/quality-outcome.enum'
 import { OccurrenceStatus } from '@/modules/quality/domain/enums/occurrence-status.enum'
 import {
   NewOccurrence,
@@ -118,8 +119,54 @@ export class QualityOccurrenceTypeOrmRepository
         ProductStatus.IN_STOCK
       ])
       await manager.query(
+        `DELETE FROM supplier_dispatch_items WHERE occurrence_id = $1 AND sent_at IS NULL`,
+        [id]
+      )
+      await manager.query(
         `UPDATE quality_occurrences SET status = $2, closed_at = now() WHERE id = $1`,
         [id, OccurrenceStatus.CANCELLED]
+      )
+    })
+  }
+
+  async discard(id: UUID): Promise<void> {
+    await this.repository.manager.transaction(async (manager) => {
+      const occurrences: { status: OccurrenceStatus; product_id: UUID }[] =
+        await manager.query(
+          `SELECT status, product_id FROM quality_occurrences WHERE id = $1 FOR UPDATE`,
+          [id]
+        )
+      if (occurrences.length === 0) {
+        throw new NotFoundException('Ocorrência não encontrada')
+      }
+      const { status, product_id: productId } = occurrences[0]
+      if (status !== OccurrenceStatus.OPEN) {
+        throw new ConflictException(
+          'Só ocorrências abertas podem virar perda direta'
+        )
+      }
+      const products: { status: ProductStatus }[] = await manager.query(
+        `SELECT status FROM products WHERE id = $1 FOR UPDATE`,
+        [productId]
+      )
+      if (products[0]?.status !== ProductStatus.QUARANTINE) {
+        throw new ConflictException(
+          `A peça não está em quarentena (situação atual: ${products[0]?.status}); a perda direta só vale antes do envio ao fornecedor`
+        )
+      }
+      await manager.query(
+        `DELETE FROM supplier_dispatch_items WHERE occurrence_id = $1 AND sent_at IS NULL`,
+        [id]
+      )
+      await manager.query(`UPDATE products SET status = $2 WHERE id = $1`, [
+        productId,
+        ProductStatus.LOST
+      ])
+      await manager.query(
+        `UPDATE quality_occurrences
+            SET status = $2, outcome = $3, rebath_cost = 0, closed_at = now()
+          WHERE id = $1`,
+        [id, OccurrenceStatus.CLOSED, QualityOutcome.UNRESOLVED_LOSS]
       )
     })
   }
@@ -130,6 +177,10 @@ export class QualityOccurrenceTypeOrmRepository
     if (filter.id) {
       params.push(filter.id)
       where.push(`o.id = $${params.length}`)
+    }
+    if (filter.ids) {
+      params.push(filter.ids)
+      where.push(`o.id = ANY($${params.length}::uuid[])`)
     }
     if (filter.status) {
       params.push(filter.status)

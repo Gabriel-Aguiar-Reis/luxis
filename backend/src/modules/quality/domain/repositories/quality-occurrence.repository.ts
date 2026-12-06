@@ -16,6 +16,7 @@ export interface NewOccurrence {
 
 export interface OccurrenceListFilter {
   id?: UUID
+  ids?: UUID[]
   status?: OccurrenceStatus
   supplierId?: UUID
 }
@@ -58,5 +59,10 @@ export interface QualityOccurrenceRepository {
    * volta a `IN_STOCK` e a ocorrência vira `CANCELLED`.
    */
   cancel(id: UUID): Promise<void>
+  /**
+   * Perda direta, sem remessa: só OPEN com peça em QUARANTINE (409). Peça vai
+   * a LOST, ocorrência fecha com UNRESOLVED_LOSS e sai de remessa ainda OPEN.
+   */
+  discard(id: UUID): Promise<void>
   list(filter: OccurrenceListFilter): Promise<OccurrenceRow[]>
 }

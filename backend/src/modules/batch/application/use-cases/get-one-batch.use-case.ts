@@ -54,9 +54,13 @@ export class GetOneBatchUseCase {
       return item
     })
 
-    // Total de itens e custo
-    const totalItems = products.length
-    const totalCostValue = products.reduce(
+    // Total de itens e custo de compra: peças nascidas de troca ficam de fora
+    const exchangeBorn = await this.productRepository.findExchangeBornIds(
+      products.map((p) => p.id)
+    )
+    const purchased = products.filter((p) => !exchangeBorn.has(p.id))
+    const totalItems = purchased.length
+    const totalCostValue = purchased.reduce(
       (acc, p) => acc + Number(p.unitCost.getValue()),
       0
     )

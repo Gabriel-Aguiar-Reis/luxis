@@ -4,25 +4,53 @@ import { AppModule } from '@/app.module'
 import { CancelQualityOccurrenceUseCase } from '@/modules/quality/application/use-cases/cancel-quality-occurrence.use-case'
 import { ListQualityOccurrencesUseCase } from '@/modules/quality/application/use-cases/list-quality-occurrences.use-case'
 import { OpenQualityOccurrenceUseCase } from '@/modules/quality/application/use-cases/open-quality-occurrence.use-case'
+import { AddOccurrencesToDispatchUseCase } from '@/modules/quality/application/use-cases/add-occurrences-to-dispatch.use-case'
+import { CloseSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/close-supplier-dispatch.use-case'
+import { CreateSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/create-supplier-dispatch.use-case'
+import { DiscardQualityOccurrenceUseCase } from '@/modules/quality/application/use-cases/discard-quality-occurrence.use-case'
+import { GetSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/get-supplier-dispatch.use-case'
+import { ListSupplierDispatchesUseCase } from '@/modules/quality/application/use-cases/list-supplier-dispatches.use-case'
+import { ResolveDispatchItemUseCase } from '@/modules/quality/application/use-cases/resolve-dispatch-item.use-case'
+import { SendSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/send-supplier-dispatch.use-case'
+import { SupplierDispatchReader } from '@/modules/quality/application/use-cases/supplier-dispatch.reader'
+import { SupplierDispatchController } from '@/modules/quality/presentation/supplier-dispatch.controller'
 import { QualityOccurrenceController } from '@/modules/quality/presentation/quality-occurrence.controller'
 import { AppConfigService } from '@/shared/config/app-config.service'
 import { CaslAbilityFactory } from '@/shared/infra/auth/casl/casl-ability.factory'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
 import { QualityOccurrenceTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/quality-occurrence.typeorm.entity'
+import { SupplierDispatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/supplier-dispatch.typeorm.entity'
+import { SupplierDispatchTypeOrmRepository } from '@/shared/infra/persistence/typeorm/quality/supplier-dispatch.typeorm.repository'
 import { QualityOccurrenceTypeOrmRepository } from '@/shared/infra/persistence/typeorm/quality/quality-occurrence.typeorm.repository'
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([QualityOccurrenceTypeOrmEntity]),
+    TypeOrmModule.forFeature([
+      QualityOccurrenceTypeOrmEntity,
+      SupplierDispatchTypeOrmEntity
+    ]),
     forwardRef(() => AppModule)
   ],
-  controllers: [QualityOccurrenceController],
+  controllers: [QualityOccurrenceController, SupplierDispatchController],
   providers: [
     CustomLogger,
     AppConfigService,
     OpenQualityOccurrenceUseCase,
     CancelQualityOccurrenceUseCase,
     ListQualityOccurrencesUseCase,
+    DiscardQualityOccurrenceUseCase,
+    CreateSupplierDispatchUseCase,
+    AddOccurrencesToDispatchUseCase,
+    SendSupplierDispatchUseCase,
+    ResolveDispatchItemUseCase,
+    CloseSupplierDispatchUseCase,
+    GetSupplierDispatchUseCase,
+    ListSupplierDispatchesUseCase,
+    SupplierDispatchReader,
+    {
+      provide: 'SupplierDispatchRepository',
+      useClass: SupplierDispatchTypeOrmRepository
+    },
     {
       provide: 'QualityOccurrenceRepository',
       useClass: QualityOccurrenceTypeOrmRepository

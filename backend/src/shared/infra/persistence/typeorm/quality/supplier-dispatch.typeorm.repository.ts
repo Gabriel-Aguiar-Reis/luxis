@@ -1,0 +1,449 @@
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException
+} from '@nestjs/common'
+import { InjectRepository } from '@nestjs/typeorm'
+import { randomUUID, UUID } from 'crypto'
+import { EntityManager, Repository } from 'typeorm'
+import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
+import { DispatchStatus } from '@/modules/quality/domain/enums/dispatch-status.enum'
+import { OccurrenceStatus } from '@/modules/quality/domain/enums/occurrence-status.enum'
+import { QualityOutcome } from '@/modules/quality/domain/enums/quality-outcome.enum'
+import {
+  DispatchItemRow,
+  DispatchListFilter,
+  DispatchRow,
+  NewDispatch,
+  SupplierDispatchRepository
+} from '@/modules/quality/domain/repositories/supplier-dispatch.repository'
+import {
+  NormalizedResolution,
+  normalizeResolution
+} from '@/modules/quality/domain/services/resolution-rules'
+import { SupplierDispatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/supplier-dispatch.typeorm.entity'
+
+const SERIAL_PATTERN = /^([0-9]{4}[A-Z]-[A-Z]{2}-[A-Z]{2,4})-([0-9]{3})$/
+
+interface PieceRow {
+  id: UUID
+  status: ProductStatus
+  supplier_id: UUID
+  unit_cost: string
+  sale_price: string
+  serial_number: string
+  model_id: UUID
+  batch_id: UUID
+}
+
+@Injectable()
+export class SupplierDispatchTypeOrmRepository
+  implements SupplierDispatchRepository
+{
+  constructor(
+    @InjectRepository(SupplierDispatchTypeOrmEntity)
+    private readonly repository: Repository<SupplierDispatchTypeOrmEntity>
+  ) {}
+
+  async create(input: NewDispatch): Promise<void> {
+    const suppliers: unknown[] = await this.repository.manager.query(
+      `SELECT 1 FROM suppliers WHERE id = $1`,
+      [input.supplierId]
+    )
+    if (suppliers.length === 0) {
+      throw new NotFoundException('Fornecedor não encontrado')
+    }
+    await this.repository.manager.query(
+      `INSERT INTO supplier_dispatches (id, supplier_id, status, notes, created_by)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [
+        input.id,
+        input.supplierId,
+        DispatchStatus.OPEN,
+        input.notes,
+        input.createdBy
+      ]
+    )
+  }
+
+  async addOccurrences(dispatchId: UUID, occurrenceIds: UUID[]): Promise<void> {
+    const ids = [...new Set(occurrenceIds)].sort()
+    await this.repository.manager.transaction(async (manager) => {
+      const dispatch = await this.lockDispatch(manager, dispatchId)
+      if (dispatch.status !== DispatchStatus.OPEN) {
+        throw new ConflictException(
+          'Só remessas abertas (ainda não enviadas) recebem ocorrências'
+        )
+      }
+      const occurrences: {
+        id: UUID
+        status: OccurrenceStatus
+        product_id: UUID
+      }[] = await manager.query(
+        `SELECT id, status, product_id FROM quality_occurrences
+          WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE`,
+        [ids]
+      )
+      if (occurrences.length !== ids.length) {
+        throw new NotFoundException('Ocorrência não encontrada')
+      }
+      const notOpen = occurrences.find(
+        (o) => o.status !== OccurrenceStatus.OPEN
+      )
+      if (notOpen) {
+        throw new ConflictException(
+          'Só ocorrências abertas (OPEN) podem entrar numa remessa'
+        )
+      }
+      const pieces = await this.lockPieces(
+        manager,
+        occurrences.map((o) => o.product_id)
+      )
+      const pieceById = new Map(pieces.map((p) => [p.id, p]))
+      for (const o of occurrences) {
+        const piece = pieceById.get(o.product_id)
+        if (
+          piece?.status !== ProductStatus.QUARANTINE &&
+          piece?.status !== ProductStatus.AT_SUPPLIER
+        ) {
+          throw new ConflictException(
+            `A peça precisa estar em quarentena ou pendente no fornecedor; situação atual: ${piece?.status}`
+          )
+        }
+      }
+      const busy: { occurrence_id: UUID }[] = await manager.query(
+        `SELECT i.occurrence_id
+           FROM supplier_dispatch_items i
+           JOIN supplier_dispatches d ON d.id = i.dispatch_id
+          WHERE i.occurrence_id = ANY($1::uuid[]) AND d.status <> $2`,
+        [ids, DispatchStatus.CLOSED]
+      )
+      if (busy.length > 0) {
+        throw new ConflictException(
+          'A ocorrência já está numa remessa não encerrada'
+        )
+      }
+      if (pieces.some((p) => p.supplier_id !== dispatch.supplier_id)) {
+        throw new UnprocessableEntityException(
+          'Todas as peças da remessa precisam ser do fornecedor da remessa'
+        )
+      }
+      for (const id of ids) {
+        await manager.query(
+          `INSERT INTO supplier_dispatch_items (id, dispatch_id, occurrence_id)
+           VALUES ($1, $2, $3)`,
+          [randomUUID(), dispatchId, id]
+        )
+      }
+    })
+  }
+
+  async send(dispatchId: UUID): Promise<void> {
+    await this.repository.manager.transaction(async (manager) => {
+      const dispatch = await this.lockDispatch(manager, dispatchId)
+      if (dispatch.status !== DispatchStatus.OPEN) {
+        throw new ConflictException('Só remessas abertas podem ser enviadas')
+      }
+      const items: { occurrence_id: UUID }[] = await manager.query(
+        `SELECT occurrence_id FROM supplier_dispatch_items WHERE dispatch_id = $1`,
+        [dispatchId]
+      )
+      if (items.length === 0) {
+        throw new UnprocessableEntityException(
+          'Uma remessa vazia não pode ser enviada'
+        )
+      }
+      const occurrences: {
+        id: UUID
+        status: OccurrenceStatus
+        product_id: UUID
+      }[] = await manager.query(
+        `SELECT id, status, product_id FROM quality_occurrences
+          WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE`,
+        [items.map((i) => i.occurrence_id).sort()]
+      )
+      if (occurrences.some((o) => o.status !== OccurrenceStatus.OPEN)) {
+        throw new ConflictException(
+          'Há ocorrência da remessa que não está mais aberta'
+        )
+      }
+      const pieces = await this.lockPieces(
+        manager,
+        occurrences.map((o) => o.product_id)
+      )
+      if (
+        pieces.some(
+          (p) =>
+            p.status !== ProductStatus.QUARANTINE &&
+            p.status !== ProductStatus.AT_SUPPLIER
+        )
+      ) {
+        throw new ConflictException(
+          'Há peça da remessa que não está em quarentena nem pendente no fornecedor'
+        )
+      }
+      await manager.query(
+        `UPDATE products SET status = $2 WHERE id = ANY($1::uuid[])`,
+        [pieces.map((p) => p.id), ProductStatus.AT_SUPPLIER]
+      )
+      await manager.query(
+        `UPDATE supplier_dispatch_items SET sent_at = now() WHERE dispatch_id = $1`,
+        [dispatchId]
+      )
+      await manager.query(
+        `UPDATE supplier_dispatches SET status = $2, sent_at = now() WHERE id = $1`,
+        [dispatchId, DispatchStatus.SENT]
+      )
+    })
+  }
+
+  async close(dispatchId: UUID): Promise<void> {
+    await this.repository.manager.transaction(async (manager) => {
+      const dispatch = await this.lockDispatch(manager, dispatchId)
+      if (dispatch.status !== DispatchStatus.SENT) {
+        throw new ConflictException('Só remessas enviadas podem ser fechadas')
+      }
+      await manager.query(
+        `UPDATE supplier_dispatches SET status = $2, closed_at = now() WHERE id = $1`,
+        [dispatchId, DispatchStatus.CLOSED]
+      )
+    })
+  }
+
+  async resolveItem(
+    itemId: UUID,
+    resolution: NormalizedResolution
+  ): Promise<UUID> {
+    const item = await this.findItem(itemId)
+    if (!item) throw new NotFoundException('Item da remessa não encontrado')
+    return await this.repository.manager.transaction(async (manager) => {
+      const dispatch = await this.lockDispatch(manager, item.dispatchId)
+      if (dispatch.status !== DispatchStatus.SENT) {
+        throw new ConflictException(
+          'Só itens de remessas enviadas (e ainda não fechadas) podem ser conferidos'
+        )
+      }
+      const occurrences: {
+        id: UUID
+        status: OccurrenceStatus
+        product_id: UUID
+      }[] = await manager.query(
+        `SELECT id, status, product_id FROM quality_occurrences WHERE id = $1 FOR UPDATE`,
+        [item.occurrenceId]
+      )
+      const occurrence = occurrences[0]
+      if (occurrence.status !== OccurrenceStatus.OPEN) {
+        throw new ConflictException('Esta ocorrência já foi resolvida')
+      }
+      const locked: { returned_at: Date | null; sent_at: Date | null }[] =
+        await manager.query(
+          `SELECT returned_at, sent_at FROM supplier_dispatch_items WHERE id = $1 FOR UPDATE`,
+          [itemId]
+        )
+      if (locked[0]?.returned_at || !locked[0]?.sent_at) {
+        throw new ConflictException('Este item já foi conferido')
+      }
+      const [piece] = await this.lockPieces(manager, [occurrence.product_id])
+      if (piece?.status !== ProductStatus.AT_SUPPLIER) {
+        throw new ConflictException(
+          `A peça não está no fornecedor; situação atual: ${piece?.status}`
+        )
+      }
+      const normalized = normalizeResolution(
+        resolution,
+        Number(piece.unit_cost)
+      )
+      const finalStatus =
+        normalized.outcome === QualityOutcome.REBATHED
+          ? ProductStatus.IN_STOCK
+          : ProductStatus.LOST
+      await manager.query(`UPDATE products SET status = $2 WHERE id = $1`, [
+        piece.id,
+        finalStatus
+      ])
+      let exchangeProductId: UUID | null = null
+      if (normalized.outcome === QualityOutcome.EXCHANGED) {
+        exchangeProductId = randomUUID() as UUID
+        const serial = await this.nextExchangeSerial(
+          manager,
+          piece.serial_number
+        )
+        await manager.query(
+          `INSERT INTO products (id, serial_number, model_id, batch_id, unit_cost, sale_price, status)
+           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+          [
+            exchangeProductId,
+            serial,
+            piece.model_id,
+            piece.batch_id,
+            piece.unit_cost,
+            piece.sale_price,
+            ProductStatus.IN_STOCK
+          ]
+        )
+      }
+      await manager.query(
+        `UPDATE quality_occurrences
+            SET status = $2, outcome = $3, rebath_cost = $4, refund_amount = $5,
+                exchange_product_id = $6, closed_at = now()
+          WHERE id = $1`,
+        [
+          occurrence.id,
+          OccurrenceStatus.CLOSED,
+          normalized.outcome,
+          normalized.rebathCost,
+          normalized.refundAmount,
+          exchangeProductId
+        ]
+      )
+      await manager.query(
+        `UPDATE supplier_dispatch_items SET returned_at = now() WHERE id = $1`,
+        [itemId]
+      )
+      return occurrence.id
+    })
+  }
+
+  async list(filter: DispatchListFilter): Promise<DispatchRow[]> {
+    const where: string[] = []
+    const params: unknown[] = []
+    if (filter.id) {
+      params.push(filter.id)
+      where.push(`d.id = $${params.length}`)
+    }
+    if (filter.supplierId) {
+      params.push(filter.supplierId)
+      where.push(`d.supplier_id = $${params.length}`)
+    }
+    if (filter.status) {
+      params.push(filter.status)
+      where.push(`d.status = $${params.length}`)
+    }
+    const rows: Record<string, unknown>[] = await this.repository.manager.query(
+      `SELECT d.id, d.supplier_id, s.name AS supplier_name, d.status, d.notes,
+              d.created_at, d.sent_at, d.closed_at,
+              count(i.id)::int AS item_count,
+              count(i.returned_at)::int AS returned_count
+         FROM supplier_dispatches d
+         JOIN suppliers s ON s.id = d.supplier_id
+         LEFT JOIN supplier_dispatch_items i ON i.dispatch_id = d.id
+        ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+        GROUP BY d.id, s.name
+        ORDER BY d.created_at DESC, d.id`,
+      params
+    )
+    return rows.map((r) => ({
+      id: r.id as UUID,
+      supplierId: r.supplier_id as UUID,
+      supplierName: r.supplier_name as string,
+      status: r.status as DispatchStatus,
+      notes: (r.notes as string | null) ?? null,
+      createdAt: r.created_at as Date,
+      sentAt: (r.sent_at as Date | null) ?? null,
+      closedAt: (r.closed_at as Date | null) ?? null,
+      itemCount: Number(r.item_count),
+      returnedCount: Number(r.returned_count),
+      pendingCount: Number(r.item_count) - Number(r.returned_count)
+    }))
+  }
+
+  async listItems(dispatchId: UUID): Promise<DispatchItemRow[]> {
+    const rows: Record<string, unknown>[] = await this.repository.manager.query(
+      `SELECT id, dispatch_id, occurrence_id, sent_at, returned_at
+         FROM supplier_dispatch_items WHERE dispatch_id = $1
+        ORDER BY id`,
+      [dispatchId]
+    )
+    return rows.map(toItemRow)
+  }
+
+  async findItem(itemId: UUID): Promise<DispatchItemRow | null> {
+    const rows: Record<string, unknown>[] = await this.repository.manager.query(
+      `SELECT id, dispatch_id, occurrence_id, sent_at, returned_at
+         FROM supplier_dispatch_items WHERE id = $1`,
+      [itemId]
+    )
+    return rows.length ? toItemRow(rows[0]) : null
+  }
+
+  private async lockDispatch(
+    manager: EntityManager,
+    id: UUID
+  ): Promise<{ id: UUID; status: DispatchStatus; supplier_id: UUID }> {
+    const rows: { id: UUID; status: DispatchStatus; supplier_id: UUID }[] =
+      await manager.query(
+        `SELECT id, status, supplier_id FROM supplier_dispatches WHERE id = $1 FOR UPDATE`,
+        [id]
+      )
+    if (rows.length === 0) {
+      throw new NotFoundException('Remessa não encontrada')
+    }
+    return rows[0]
+  }
+
+  /** Trava as peças em ordem de id (depois das ocorrências) e traz o fornecedor do lote. */
+  private async lockPieces(
+    manager: EntityManager,
+    productIds: UUID[]
+  ): Promise<PieceRow[]> {
+    return await manager.query(
+      `SELECT p.id, p.status, b.supplier_id, p.unit_cost, p.sale_price,
+              p.serial_number, p.model_id, p.batch_id
+         FROM products p
+         JOIN batches b ON b.id = p.batch_id
+        WHERE p.id = ANY($1::uuid[])
+        ORDER BY p.id
+          FOR UPDATE OF p`,
+      [[...new Set(productIds)]]
+    )
+  }
+
+  /**
+   * Número de série da peça de troca: mesmo prefixo da original
+   * (mês/ano+lote-categoria-modelo) com o próximo sequencial livre. Serializado
+   * por prefixo com trava consultiva da transação. Série fora do padrão ganha
+   * o sufixo `-T<n>`.
+   */
+  private async nextExchangeSerial(
+    manager: EntityManager,
+    original: string
+  ): Promise<string> {
+    const match = SERIAL_PATTERN.exec(original)
+    const prefix = match ? match[1] : original
+    await manager.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [
+      `serial:${prefix}`
+    ])
+    const rows: { serial_number: string }[] = await manager.query(
+      `SELECT serial_number FROM products WHERE starts_with(serial_number, $1)`,
+      [`${prefix}-`]
+    )
+    if (!match) {
+      const used = new Set(rows.map((r) => r.serial_number))
+      let n = 1
+      while (used.has(`${original}-T${n}`)) n += 1
+      return `${original}-T${n}`
+    }
+    let max = 0
+    for (const r of rows) {
+      const m = SERIAL_PATTERN.exec(r.serial_number)
+      if (m && m[1] === prefix) max = Math.max(max, Number(m[2]))
+    }
+    if (max >= 999) {
+      throw new ConflictException(
+        'Acabaram os números de série livres deste lote/modelo'
+      )
+    }
+    return `${prefix}-${String(max + 1).padStart(3, '0')}`
+  }
+}
+
+function toItemRow(r: Record<string, unknown>): DispatchItemRow {
+  return {
+    id: r.id as UUID,
+    dispatchId: r.dispatch_id as UUID,
+    occurrenceId: r.occurrence_id as UUID,
+    sentAt: (r.sent_at as Date | null) ?? null,
+    returnedAt: (r.returned_at as Date | null) ?? null
+  }
+}

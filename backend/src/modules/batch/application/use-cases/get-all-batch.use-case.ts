@@ -49,6 +49,11 @@ export class GetAllBatchUseCase {
         : []
     const modelMap = new Map(models.map((m) => [m.id, m]))
 
+    // Peças nascidas de troca não entram nos totais de compra do lote.
+    const exchangeBorn = await this.productRepository.findExchangeBornIds(
+      allProducts.map((p) => p.id)
+    )
+
     const productsByBatch = new Map<UUID, Product[]>()
     for (const product of allProducts) {
       const list = productsByBatch.get(product.batchId) ?? []
@@ -75,7 +80,8 @@ export class GetAllBatchUseCase {
         return item
       })
 
-      const totalCostValue = products.reduce(
+      const purchased = products.filter((p) => !exchangeBorn.has(p.id))
+      const totalCostValue = purchased.reduce(
         (acc, p) => acc + Number(p.unitCost.getValue()),
         0
       )
@@ -86,7 +92,7 @@ export class GetAllBatchUseCase {
         supplierId: batch.supplierId,
         supplierName:
           supplierMap.get(batch.supplierId)?.name?.getValue?.() || '',
-        totalItems: products.length,
+        totalItems: purchased.length,
         totalCost: new Currency(totalCostValue.toFixed(2)),
         items
       }

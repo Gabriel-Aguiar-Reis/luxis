@@ -266,6 +266,16 @@ export class ProductTypeOrmRepository implements ProductRepository {
     return entities.map(ProductMapper.toDomain)
   }
 
+  async findExchangeBornIds(productIds: UUID[]): Promise<Set<UUID>> {
+    if (productIds.length === 0) return new Set()
+    const rows: { exchange_product_id: UUID }[] = await this.repository.query(
+      `SELECT DISTINCT exchange_product_id FROM quality_occurrences
+        WHERE exchange_product_id = ANY($1::uuid[])`,
+      [productIds]
+    )
+    return new Set(rows.map((r) => r.exchange_product_id))
+  }
+
   async create(product: Product): Promise<Product> {
     const entity = ProductMapper.toTypeOrm(product)
     const savedEntity = await this.repository.save(entity)
