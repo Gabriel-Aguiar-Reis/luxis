@@ -51,7 +51,7 @@ export class DeleteBatchUseCase {
       )
       if (conferred.length > 0) {
         throw new ConflictException(
-          'Não é possível excluir o lote: há conferência de especificações registrada.'
+          'Não é possível excluir o lote: este lote tem especificações registradas (combinado copiado ou conferência).'
         )
       }
 

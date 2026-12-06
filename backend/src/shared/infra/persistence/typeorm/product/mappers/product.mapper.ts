@@ -12,8 +12,7 @@ export class ProductMapper {
       entity.batchId,
       new Currency(entity.unitCost),
       new Currency(entity.salePrice),
-      entity.status,
-      entity.measuredWeightG ?? null
+      entity.status
     )
   }
 

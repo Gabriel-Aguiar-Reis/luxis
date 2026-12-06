@@ -17,6 +17,4 @@ export interface Product {
   unitCost: Currency;
   salePrice: Currency;
   status: ProductStatus;
-  /** @nullable */
-  measuredWeightG: string | null;
 }

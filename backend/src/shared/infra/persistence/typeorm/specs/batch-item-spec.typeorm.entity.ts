@@ -99,8 +99,8 @@ export class BatchItemSpecTypeOrmEntity {
   @Column('text', { name: 'report_ref', nullable: true })
   reportRef: string | null
 
-  @Column('timestamp', { name: 'conferred_at', default: () => 'now()' })
-  conferredAt: Date
+  @Column('timestamp', { name: 'conferred_at', nullable: true })
+  conferredAt: Date | null
 
   @Column('timestamp', { name: 'updated_at', default: () => 'now()' })
   updatedAt: Date

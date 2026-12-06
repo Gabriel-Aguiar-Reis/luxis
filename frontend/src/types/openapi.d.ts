@@ -2898,7 +2898,6 @@ export interface components {
             unitCost: components["schemas"]["Currency"];
             salePrice: components["schemas"]["Currency"];
             status: components["schemas"]["ProductStatus"];
-            measuredWeightG: string | null;
             /**
              * @description The name of the product model
              * @example iPhone 13
@@ -5058,7 +5057,6 @@ export interface components {
             unitCost: components["schemas"]["Currency"];
             salePrice: components["schemas"]["Currency"];
             status: components["schemas"]["ProductStatus"];
-            measuredWeightG: string | null;
         };
         GetInventoryByIdReturnDto: {
             /**

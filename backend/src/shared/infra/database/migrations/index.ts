@@ -19,6 +19,7 @@ import { AddCancelledToSupplierDispatchStatus1789081000000 } from './17890810000
 import { QualityExchangeIndexAndResolvedItems1789081100000 } from './1789081100000-QualityExchangeIndexAndResolvedItems'
 import { CreateSpecsAndConference1789081200000 } from './1789081200000-CreateSpecsAndConference'
 import { AddOutOfSpecQualityReason1789081300000 } from './1789081300000-AddOutOfSpecQualityReason'
+import { MakeBatchItemConferredAtNullable1789081400000 } from './1789081400000-MakeBatchItemConferredAtNullable'
 import { CreateQualityOccurrences1789080900000 } from './1789080900000-CreateQualityOccurrences'
 import { DistinctAnonymizedCustomerPhone1789080700000 } from './1789080700000-DistinctAnonymizedCustomerPhone'
 import { CreateLeads1789080400000 } from './1789080400000-CreateLeads'
@@ -47,5 +48,6 @@ export const migrations = [
   AddCancelledToSupplierDispatchStatus1789081000000,
   QualityExchangeIndexAndResolvedItems1789081100000,
   CreateSpecsAndConference1789081200000,
-  AddOutOfSpecQualityReason1789081300000
+  AddOutOfSpecQualityReason1789081300000,
+  MakeBatchItemConferredAtNullable1789081400000
 ]

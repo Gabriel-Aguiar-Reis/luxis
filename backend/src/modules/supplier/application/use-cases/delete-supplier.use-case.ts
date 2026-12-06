@@ -73,7 +73,7 @@ export class DeleteSupplierUseCase {
       )
       if (conferences.length > 0) {
         throw new ConflictException(
-          'Este fornecedor tem conferência de lote registrada; não pode ser excluído.'
+          'Este fornecedor tem lote com especificações registradas (combinado copiado ou conferência); não pode ser excluído.'
         )
       }
       await manager.query(`DELETE FROM suppliers WHERE id = $1`, [id])

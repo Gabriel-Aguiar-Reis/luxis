@@ -49,6 +49,7 @@ import {
 import { ProductResponseDto } from '@/modules/product/application/dtos/product-response.dto'
 import { ProductResponseMapper } from '@/modules/product/application/mappers/product-response.mapper'
 
+import { ProductMeasuredWeightReader } from '@/modules/product/application/services/product-measured-weight.reader'
 import { Role } from '@/modules/user/domain/enums/user-role.enum'
 
 /** Só a administração vê o peso próprio da peça (conferência de lote). */
@@ -68,6 +69,7 @@ export class ProductController {
     private readonly getOneProductUseCase: GetOneProductUseCase,
     private readonly deleteProductUseCase: DeleteProductUseCase,
     private readonly getAvailableProductsUseCase: GetAvailableProductsUseCase,
+    private readonly measuredWeights: ProductMeasuredWeightReader,
     private readonly logger: CustomLogger
   ) {}
 
@@ -96,8 +98,11 @@ export class ProductController {
       'ProductController'
     )
     const page = await this.getProductsPageUseCase.execute(query, user)
+    const weights = isStaff(user)
+      ? await this.measuredWeights.byIds(page.items.map((p) => p.id))
+      : undefined
     return {
-      items: ProductResponseMapper.toDtoList(page.items, isStaff(user)),
+      items: ProductResponseMapper.toDtoList(page.items, weights),
       total: page.total,
       page: query.page ?? 1,
       limit: query.limit ?? 50,
@@ -174,7 +179,10 @@ export class ProductController {
       'ProductController'
     )
     const products = await this.getAvailableProductsUseCase.execute()
-    return ProductResponseMapper.toDtoList(products, isStaff(user))
+    const weights = isStaff(user)
+      ? await this.measuredWeights.byIds(products.map((p) => p.id))
+      : undefined
+    return ProductResponseMapper.toDtoList(products, weights)
   }
 
   @ApiOperation({
@@ -202,7 +210,13 @@ export class ProductController {
       'ProductController'
     )
     const product = await this.getOneProductUseCase.execute(id, user)
-    return ProductResponseMapper.toDto(product, isStaff(user))
+    const weights = isStaff(user)
+      ? await this.measuredWeights.byIds([product.id])
+      : undefined
+    return ProductResponseMapper.toDto(
+      product,
+      weights ? (weights.get(product.id) ?? null) : undefined
+    )
   }
 
   @ApiOperation({ summary: 'Update a product', operationId: 'updateProduct' })
@@ -228,7 +242,13 @@ export class ProductController {
       'ProductController'
     )
     const product = await this.updateProductUseCase.execute(id, dto)
-    return ProductResponseMapper.toDto(product, isStaff(user))
+    const weights = isStaff(user)
+      ? await this.measuredWeights.byIds([product.id])
+      : undefined
+    return ProductResponseMapper.toDto(
+      product,
+      weights ? (weights.get(product.id) ?? null) : undefined
+    )
   }
 
   @ApiOperation({ summary: 'Delete a product', operationId: 'deleteProduct' })

@@ -169,7 +169,7 @@ d('Conferência do item do lote (Postgres real)', () => {
     ).toBeNull()
   })
 
-  it('peso por peça sem item registrado grava a cópia do combinado vigente (congela)', async () => {
+  it('pesar uma peça congela o combinado mas NÃO confere: conferred_at nulo, NOT_CONFERRED; apagar o lote dá 409 claro', async () => {
     const { batch, model, supplier } = await setup({ agreedWeightG: 2 })
     const [{ id }] = await ds.query(
       `SELECT id FROM products WHERE batch_id=$1 LIMIT 1`,
@@ -178,8 +178,74 @@ d('Conferência do item do lote (Postgres real)', () => {
     await uc.setWeight.execute(id, 1)
     await uc.upsertSpec.execute(model, supplier, { agreedWeightG: 9 })
     const item = await itemOf(batch, model)
-    expect(item.agreedWeightG).toBe(2)
-    expect(item.evaluation.status).toBe('OUT')
+    expect(item.agreedWeightG).toBe(2) // cópia congelada
+    expect(item.conferredAt).toBeNull()
+    expect(item.effectiveAvgWeightG).toBe(1)
+    expect(item.evaluation.status).toBe('NOT_CONFERRED')
+    const [row] = await ds.query(
+      `SELECT conferred_at FROM batch_item_specs WHERE batch_id=$1`,
+      [batch]
+    )
+    expect(row.conferred_at).toBeNull()
+    const del = new DeleteBatchUseCase(ds)
+    await expect(del.execute(batch as never)).rejects.toBeInstanceOf(
+      ConflictException
+    )
+    await expect(del.execute(batch as never)).rejects.toThrow(
+      /especificações registradas/
+    )
+    // agora o PUT com dado de conferência marca conferred_at e avalia
+    const conferred = await uc.upsertItem.execute(batch as never, model, {
+      measuredAvgWeightG: 1
+    })
+    expect(conferred.conferredAt).toBeInstanceOf(Date)
+    expect(conferred.evaluation.status).toBe('OUT')
+    // PUT só com combinado/tolerância não confere
+    const b2 = await setup({ agreedWeightG: 2 })
+    const only = await uc.upsertItem.execute(b2.batch as never, b2.model, {
+      weightTolerancePct: 1
+    })
+    expect(only.conferredAt).toBeNull()
+    expect(only.evaluation.status).toBe('NOT_CONFERRED')
+  })
+
+  it('média efetiva sem padrão do item usa só as peças pesadas', async () => {
+    const { batch, model } = await setup({ agreedWeightG: 2 })
+    const ids: { id: string }[] = await ds.query(
+      `SELECT id FROM products WHERE batch_id=$1`,
+      [batch]
+    )
+    await uc.setWeight.execute(ids[0].id as never, 3)
+    expect((await itemOf(batch, model)).effectiveAvgWeightG).toBe(3)
+    await uc.upsertItem.execute(batch as never, model, { reportRef: 'L1' })
+    expect((await itemOf(batch, model)).effectiveAvgWeightG).toBe(3)
+  })
+
+  it('modelo só com peças nascidas de troca: 422 em pt (não 500)', async () => {
+    const supplier = await addSupplier(ds)
+    const batch = await addBatch(ds, supplier)
+    const model = await addModel(ds)
+    const orig = await addProduct(ds, batch, model, 'LOST')
+    const born = await addProduct(ds, batch, model)
+    const other = await addModel(ds, 'Outro 2')
+    const otherBorn = await addProduct(ds, batch, other)
+    await ds.query(
+      `INSERT INTO quality_occurrences (id, product_id, reason, origin, status, exchange_product_id, opened_by)
+       VALUES ($1, $2, 'DAMAGE', 'ARRIVAL', 'CLOSED', $3, $4)`,
+      [randomUUID(), orig, otherBorn, randomUUID()]
+    )
+    await expect(
+      uc.upsertItem.execute(batch as never, other, { reportRef: 'x' })
+    ).rejects.toBeInstanceOf(UnprocessableEntityException)
+    await expect(
+      uc.upsertItem.execute(batch as never, other, { reportRef: 'x' })
+    ).rejects.toThrow(/peças contáveis/)
+    expect(await rows(batch)).toBe(0)
+    // pesar a peça de troca não cria linha
+    await uc.setWeight.execute(otherBorn, 1)
+    expect(await rows(batch)).toBe(0)
+    expect(born).toBeDefined()
+    expect(model).toBeDefined()
   })
 
   it('peso por peça: validação (negativo 422) e peça inexistente 404', async () => {
@@ -257,7 +323,9 @@ d('Conferência do item do lote (Postgres real)', () => {
     await expect(del.execute(a.batch as never)).rejects.toBeInstanceOf(
       ConflictException
     )
-    await expect(del.execute(a.batch as never)).rejects.toThrow(/conferência/)
+    await expect(del.execute(a.batch as never)).rejects.toThrow(
+      /especificações registradas/
+    )
     const b = await setup()
     await del.execute(b.batch as never)
     expect(await rows(b.batch)).toBe(0)

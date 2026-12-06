@@ -18,8 +18,6 @@ export interface GetBatchProductDto {
   unitCost: Currency;
   salePrice: Currency;
   status: ProductStatus;
-  /** @nullable */
-  measuredWeightG: string | null;
   /** The name of the product model */
   modelName: ModelName;
   /** The quantity of the product */

@@ -53,6 +53,8 @@ export async function addModel(ds: DataSource, name = 'Brinco Gota') {
   return id
 }
 
+let serialCounter = 0
+
 export async function addProduct(
   ds: DataSource,
   batchId: string,
@@ -64,7 +66,14 @@ export async function addProduct(
   await ds.query(
     `INSERT INTO products (id, serial_number, model_id, batch_id, unit_cost, sale_price, status, measured_weight_g)
      VALUES ($1, $2, $3, $4, 10, 30, $5, $6)`,
-    [id, `SN-${id.slice(0, 8)}`, modelId, batchId, status, measuredWeightG]
+    [
+      id,
+      `0126A-AA-AAA-${String(++serialCounter).padStart(3, '0')}`,
+      modelId,
+      batchId,
+      status,
+      measuredWeightG
+    ]
   )
   return id
 }

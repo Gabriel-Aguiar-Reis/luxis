@@ -1,33 +1,35 @@
-import { Product } from '@/modules/product/domain/entities/product.entity'
+import { randomUUID } from 'crypto'
 import { ProductResponseMapper } from '@/modules/product/application/mappers/product-response.mapper'
+import { Product } from '@/modules/product/domain/entities/product.entity'
 import { SerialNumber } from '@/modules/product/domain/value-objects/serial-number.vo'
 import { Currency } from '@/shared/common/value-object/currency.vo'
-import { randomUUID } from 'crypto'
 
-const product = (measured: string | null) =>
+const product = () =>
   new Product(
     randomUUID(),
     new SerialNumber('0424A-BR-BAB-001'),
     randomUUID(),
     randomUUID(),
     new Currency('10.00'),
-    new Currency('30.00'),
-    undefined,
-    measured
+    new Currency('30.00')
   )
 
 describe('Peso próprio da peça no DTO de peça', () => {
-  it('administração recebe measuredWeightG (null quando não há)', () => {
-    expect(ProductResponseMapper.toDto(product('2.350'), true)).toMatchObject({
-      measuredWeightG: '2.350'
-    })
+  it('o Product de domínio não tem o campo', () => {
+    expect('measuredWeightG' in product()).toBe(false)
+  })
+  it('staff recebe measuredWeightG vindo do leitor (null quando não há)', () => {
+    const p = product()
+    const w = new Map<string, string | null>([[p.id, '2.350']])
+    expect(ProductResponseMapper.toDtoList([p], w)[0].measuredWeightG).toBe(
+      '2.350'
+    )
     expect(
-      ProductResponseMapper.toDto(product(null), true).measuredWeightG
+      ProductResponseMapper.toDtoList([p], new Map())[0].measuredWeightG
     ).toBeNull()
   })
-  it('sem o flag (revendedora) o campo nem existe', () => {
-    const dto = ProductResponseMapper.toDto(product('2.350'))
+  it('sem o mapa (revendedora) o campo nem existe', () => {
+    const dto = ProductResponseMapper.toDto(product())
     expect('measuredWeightG' in dto).toBe(false)
-    expect(JSON.stringify(dto)).not.toContain('2.350')
   })
 })

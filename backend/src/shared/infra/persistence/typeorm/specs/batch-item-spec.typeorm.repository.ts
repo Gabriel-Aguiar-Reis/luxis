@@ -87,11 +87,13 @@ export class BatchItemSpecTypeOrmRepository implements BatchItemSpecRepository {
   ): Promise<BatchItemSpecRow> {
     return await this.dataSource.transaction(async (manager) => {
       await this.lockBatchSupplier(manager, batchId)
-      const inBatch: unknown[] = await manager.query(
-        `SELECT 1 FROM products WHERE batch_id = $1 AND model_id = $2 LIMIT 1`,
+      const countable: unknown[] = await manager.query(
+        `SELECT 1 FROM products p
+          WHERE p.batch_id = $1 AND p.model_id = $2 AND ${NOT_EXCHANGE_BORN('p')}
+          LIMIT 1`,
         [batchId, modelId]
       )
-      if (inBatch.length === 0) {
+      if (countable.length === 0) {
         const model: unknown[] = await manager.query(
           `SELECT 1 FROM product_models WHERE id = $1`,
           [modelId]
@@ -100,7 +102,7 @@ export class BatchItemSpecTypeOrmRepository implements BatchItemSpecRepository {
           throw new NotFoundException('Modelo não encontrado.')
         }
         throw new UnprocessableEntityException(
-          'Este modelo não tem peças neste lote.'
+          'Este modelo não tem peças contáveis neste lote (sem peça, ou só peças nascidas de troca).'
         )
       }
       await this.writeItem(manager, batchId, modelId, input, true)
@@ -117,15 +119,20 @@ export class BatchItemSpecTypeOrmRepository implements BatchItemSpecRepository {
     measuredWeightG: number | null
   ): Promise<void> {
     await this.dataSource.transaction(async (manager) => {
-      const found: { model_id: UUID; batch_id: UUID }[] = await manager.query(
-        `SELECT model_id, batch_id FROM products WHERE id = $1 FOR UPDATE`,
+      const found: {
+        model_id: UUID
+        batch_id: UUID
+        counts: boolean
+      }[] = await manager.query(
+        `SELECT model_id, batch_id, ${NOT_EXCHANGE_BORN('products')} AS counts
+           FROM products WHERE id = $1 FOR UPDATE`,
         [productId]
       )
       if (found.length === 0)
         throw new NotFoundException('Peça não encontrada.')
       const { model_id: modelId, batch_id: batchId } = found[0]
-      if (measuredWeightG !== null) {
-        // O primeiro ato de conferência congela o combinado vigente do item.
+      if (measuredWeightG !== null && found[0].counts) {
+        // Pesar congela o combinado vigente do item (sem marcá-lo como conferido).
         await this.lockBatchSupplier(manager, batchId)
         await this.writeItem(manager, batchId, modelId, {}, false)
       }
@@ -183,6 +190,8 @@ export class BatchItemSpecTypeOrmRepository implements BatchItemSpecRepository {
            declared_plating_milesimos = CASE WHEN $15::boolean THEN EXCLUDED.declared_plating_milesimos ELSE batch_item_specs.declared_plating_milesimos END,
            declared_base_metal = CASE WHEN $17::boolean THEN EXCLUDED.declared_base_metal ELSE batch_item_specs.declared_base_metal END,
            report_ref = CASE WHEN $19::boolean THEN EXCLUDED.report_ref ELSE batch_item_specs.report_ref END,
+           conferred_at = COALESCE(batch_item_specs.conferred_at,
+             CASE WHEN $20::boolean THEN ${UTC_NOW} END),
            updated_at = ${UTC_NOW}`
       : 'DO NOTHING'
     await manager.query(
@@ -200,7 +209,7 @@ export class BatchItemSpecTypeOrmRepository implements BatchItemSpecRepository {
               CASE WHEN $15::boolean THEN $14::numeric ELSE NULL END,
               CASE WHEN $17::boolean THEN $16::base_metal_enum ELSE NULL END,
               CASE WHEN $19::boolean THEN $18::text ELSE NULL END,
-              ${UTC_NOW}, ${UTC_NOW}
+              CASE WHEN $20::boolean THEN ${UTC_NOW} END, ${UTC_NOW}
          FROM batches b
          LEFT JOIN model_supplier_specs s
                 ON s.model_id = $3::uuid AND s.supplier_id = b.supplier_id
@@ -225,7 +234,14 @@ export class BatchItemSpecTypeOrmRepository implements BatchItemSpecRepository {
         input.declaredBaseMetal ?? null,
         has(input.declaredBaseMetal),
         input.reportRef ?? null,
-        has(input.reportRef)
+        has(input.reportRef),
+        // Só dado de conferência marca o item como conferido (conferred_at).
+        [
+          input.measuredAvgWeightG,
+          input.declaredPlatingMilesimos,
+          input.declaredBaseMetal,
+          input.reportRef
+        ].some((v) => v !== undefined && v !== null)
       ]
     )
   }

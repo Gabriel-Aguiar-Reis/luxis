@@ -10485,10 +10485,6 @@
               }
             ]
           },
-          "measuredWeightG": {
-            "type": "string",
-            "nullable": true
-          },
           "modelName": {
             "description": "The name of the product model",
             "example": "iPhone 13",
@@ -10517,7 +10513,6 @@
           "unitCost",
           "salePrice",
           "status",
-          "measuredWeightG",
           "modelName",
           "quantity",
           "exchangeBorn"
@@ -14838,10 +14833,6 @@
                 "$ref": "#/components/schemas/ProductStatus"
               }
             ]
-          },
-          "measuredWeightG": {
-            "type": "string",
-            "nullable": true
           }
         },
         "required": [
@@ -14851,8 +14842,7 @@
           "batchId",
           "unitCost",
           "salePrice",
-          "status",
-          "measuredWeightG"
+          "status"
         ]
       },
       "GetInventoryByIdReturnDto": {
