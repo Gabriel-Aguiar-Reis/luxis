@@ -98,4 +98,19 @@ describe('menu do admin: Clientes', () => {
       unmount()
     }
   })
+
+  it('só a administração vê Promoções apontando para /home/promotions', () => {
+    renderSidebar()
+    expect(
+      screen
+        .getByRole('link', { name: 'Promotions.title' })
+        .getAttribute('href')
+    ).toBe('/home/promotions')
+  })
+
+  it('assistente não vê Promoções', () => {
+    role = 'ASSISTANT'
+    renderSidebar()
+    expect(screen.queryByRole('link', { name: 'Promotions.title' })).toBeNull()
+  })
 })

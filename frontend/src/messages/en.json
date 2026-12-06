@@ -3332,6 +3332,11 @@
         "description": "Publication, highlight, order and photos of the models on the website",
         "keywords": "catalog site publish publication schedule scheduled scheduling date time featured showcase photos gallery order health"
       },
+      "promotions": {
+        "title": "Promotions",
+        "description": "Was/now pricing per model, category or the whole catalog, with dates and limits",
+        "keywords": "promotions discount fixed price percentage sale offer limit units schedule end duplicate"
+      },
       "batches": {
         "title": "Batches",
         "description": "View, create, edit and delete catalog batches",
@@ -3864,6 +3869,7 @@
     "empty": "This user has no products in the inventory",
     "product": "Product",
     "serial": "Serial no.",
+    "kind": "Type",
     "status": "Status",
     "price": "Price",
     "total": "{count, plural, one {Total: # product} other {Total: # products}}"
@@ -4963,6 +4969,134 @@
   },
   "AdminCustomers": {
     "adminOnly": "Only the administration and assistants can access all customers."
+  },
+  "Promotions": {
+    "title": "Promotions",
+    "adminOnly": "Only administrators can access promotions.",
+    "overline": "Promotion",
+    "new": "New promotion",
+    "search": "Search promotion",
+    "exportFileName": "promotions",
+    "empty": "No promotions yet. Create the first one to show was/now prices on the site.",
+    "name": "Name",
+    "status": "Status",
+    "window": "Window",
+    "targets": "Targets",
+    "usage": "Usage",
+    "usageHint": "consumed / reserved / limit",
+    "statuses": {
+      "SCHEDULED": "Scheduled",
+      "ACTIVE": "Active",
+      "ENDED": "Ended",
+      "EXHAUSTED": "Exhausted"
+    },
+    "kinds": {
+      "FIXED_PRICE": "Fixed price",
+      "PERCENT_OFF": "Percentage"
+    },
+    "allCatalog": "Whole catalog",
+    "noLimit": "No limit",
+    "edit": "Edit",
+    "end": "End",
+    "duplicate": "Duplicate",
+    "cancel": "Cancel",
+    "starts": "Starts",
+    "ends": "Ends",
+    "endedAt": "Ended on",
+    "targetsTitle": "Targets and usage",
+    "target": {
+      "basePrice": "Current price",
+      "value": "Value",
+      "consumed": "Consumed",
+      "reserved": "Reserved",
+      "remaining": "Remaining",
+      "limit": "Limit",
+      "unlimited": "no limit"
+    },
+    "endConfirm": {
+      "title": "End the promotion now?",
+      "description": "The promotion \"{name}\" stops applying right away, on the site and in new orders. This cannot be undone.",
+      "confirm": "End now"
+    },
+    "duplicateConfirm": {
+      "title": "Duplicate the promotion?",
+      "description": "Opens a form with the data from \"{name}\", without dates. Nothing is saved until you confirm.",
+      "confirm": "Duplicate promotion"
+    },
+    "toast": {
+      "created": "Promotion created.",
+      "updated": "Promotion updated.",
+      "ended": "Promotion ended.",
+      "error": "Could not finish. Try again."
+    },
+    "form": {
+      "createTitle": "New promotion",
+      "editTitle": "Edit promotion",
+      "description": "Was/now pricing with dates and, per model, a unit limit.",
+      "create": "Create promotion",
+      "save": "Save",
+      "cancel": "Cancel",
+      "sections": {
+        "basics": "Promotion details",
+        "targets": "Targets"
+      },
+      "short": {
+        "basics": "Details",
+        "targets": "Targets"
+      },
+      "name": "Name",
+      "namePlaceholder": "E.g.: Christmas earrings",
+      "kind": "Type",
+      "startsAt": "Start",
+      "endsAt": "End",
+      "scope": {
+        "label": "Target",
+        "MODEL": "Model",
+        "CATEGORY": "Category",
+        "ALL": "Whole catalog"
+      },
+      "model": "Model",
+      "modelPlaceholder": "Choose the model",
+      "modelSearch": "Search model",
+      "category": "Category",
+      "categoryPlaceholder": "Choose the category",
+      "categorySearch": "Search category",
+      "empty": "Nothing found",
+      "fixedValue": "Fixed price (R$)",
+      "percentValue": "Discount (%)",
+      "limit": "Unit limit",
+      "limitHint": "Empty = no limit. Per model only.",
+      "addTarget": "Add target",
+      "removeTarget": "Remove target",
+      "targetN": "Target {n}",
+      "preview": {
+        "label": "Price preview",
+        "result": "{base} becomes {final}",
+        "noEffect": "No effect: the final price must stay below {base} and above zero."
+      },
+      "kindHint": {
+        "FIXED_PRICE": "Fixed price applies to models only.",
+        "PERCENT_OFF": "Percentage applies to a model, a category or the whole catalog."
+      },
+      "locked": {
+        "started": "Promotion already started: only the name, the end and a higher limit can change.",
+        "ended": "Promotion ended: only the name can change."
+      },
+      "errors": {
+        "name": "Enter the name.",
+        "startsAt": "Enter the start.",
+        "endsAt": "Enter the end.",
+        "endsBeforeStart": "The end must be after the start.",
+        "model": "Choose the model.",
+        "category": "Choose the category.",
+        "value": "Enter a valid value, up to 2 decimals.",
+        "percent": "The discount must be between 0 and 100.",
+        "limit": "Use a whole number greater than zero.",
+        "targets": "Add at least one target.",
+        "fixedOnlyModel": "Fixed price applies to models only.",
+        "limitDecrease": "The limit can only go up (now {limit})."
+      }
+    }
   },
   "AdminOrders": {
     "title": "Orders",

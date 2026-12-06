@@ -3337,6 +3337,11 @@
         "description": "Publicação, destaque, ordem e fotos dos modelos no site",
         "keywords": "catálogo site publicar publicação agendar agendamento agendada data hora destaque vitrine fotos galeria ordem saúde"
       },
+      "promotions": {
+        "title": "Promoções",
+        "description": "Preço de/por por modelo, categoria ou catálogo todo, com datas e limite",
+        "keywords": "promoções desconto preço fixo percentual de por oferta limite unidades agendar encerrar duplicar vitrine"
+      },
       "batches": {
         "title": "Lotes",
         "description": "Visualize, crie, edite e exclua lotes do catálogo",
@@ -4968,6 +4973,135 @@
   },
   "AdminCustomers": {
     "adminOnly": "Só a administração e a assistente acessam todas as clientes."
+  },
+  "Promotions": {
+    "title": "Promoções",
+    "adminOnly": "Só a administradora acessa as promoções.",
+    "overline": "Promoção",
+    "new": "Nova promoção",
+    "search": "Buscar promoção",
+    "exportFileName": "promocoes",
+    "empty": "Nenhuma promoção ainda. Crie a primeira para mostrar de/por no site.",
+    "name": "Nome",
+    "kind": "Tipo",
+    "status": "Estado",
+    "window": "Janela",
+    "targets": "Alvos",
+    "usage": "Consumo",
+    "usageHint": "consumidas / reservadas / limite",
+    "statuses": {
+      "SCHEDULED": "Agendada",
+      "ACTIVE": "Ativa",
+      "ENDED": "Encerrada",
+      "EXHAUSTED": "Esgotada"
+    },
+    "kinds": {
+      "FIXED_PRICE": "Preço fixo",
+      "PERCENT_OFF": "Percentual"
+    },
+    "allCatalog": "Catálogo todo",
+    "noLimit": "Sem limite",
+    "edit": "Editar",
+    "end": "Encerrar",
+    "duplicate": "Duplicar",
+    "cancel": "Cancelar",
+    "starts": "Início",
+    "ends": "Fim",
+    "endedAt": "Encerrada em",
+    "targetsTitle": "Alvos e consumo",
+    "target": {
+      "basePrice": "Preço atual",
+      "value": "Valor",
+      "consumed": "Consumidas",
+      "reserved": "Reservadas",
+      "remaining": "Restam",
+      "limit": "Limite",
+      "unlimited": "sem limite"
+    },
+    "endConfirm": {
+      "title": "Encerrar a promoção agora?",
+      "description": "A promoção \"{name}\" deixa de valer na hora, no site e nos pedidos novos. Isso não pode ser desfeito.",
+      "confirm": "Encerrar agora"
+    },
+    "duplicateConfirm": {
+      "title": "Duplicar a promoção?",
+      "description": "Abre um formulário com os dados de \"{name}\", sem datas. Nada é salvo até você confirmar.",
+      "confirm": "Duplicar promoção"
+    },
+    "toast": {
+      "created": "Promoção criada.",
+      "updated": "Promoção atualizada.",
+      "ended": "Promoção encerrada.",
+      "error": "Não foi possível concluir. Tente de novo."
+    },
+    "form": {
+      "createTitle": "Nova promoção",
+      "editTitle": "Editar promoção",
+      "description": "Preço de/por com datas e, por modelo, um limite de unidades.",
+      "create": "Criar promoção",
+      "save": "Salvar",
+      "cancel": "Cancelar",
+      "sections": {
+        "basics": "Dados da promoção",
+        "targets": "Alvos"
+      },
+      "short": {
+        "basics": "Dados",
+        "targets": "Alvos"
+      },
+      "name": "Nome",
+      "namePlaceholder": "Ex.: Natal dos brincos",
+      "kind": "Tipo",
+      "startsAt": "Início",
+      "endsAt": "Fim",
+      "scope": {
+        "label": "Alvo",
+        "MODEL": "Modelo",
+        "CATEGORY": "Categoria",
+        "ALL": "Catálogo todo"
+      },
+      "model": "Modelo",
+      "modelPlaceholder": "Escolha o modelo",
+      "modelSearch": "Buscar modelo",
+      "category": "Categoria",
+      "categoryPlaceholder": "Escolha a categoria",
+      "categorySearch": "Buscar categoria",
+      "empty": "Nada encontrado",
+      "fixedValue": "Preço fixo (R$)",
+      "percentValue": "Desconto (%)",
+      "limit": "Limite de unidades",
+      "limitHint": "Vazio = sem limite. Só vale por modelo.",
+      "addTarget": "Adicionar alvo",
+      "removeTarget": "Remover alvo",
+      "targetN": "Alvo {n}",
+      "preview": {
+        "label": "Prévia do preço",
+        "result": "{base} fica {final}",
+        "noEffect": "Sem efeito: o preço final precisa ficar abaixo de {base} e acima de zero."
+      },
+      "kindHint": {
+        "FIXED_PRICE": "Preço fixo vale só para modelos.",
+        "PERCENT_OFF": "Percentual vale para modelo, categoria ou catálogo todo."
+      },
+      "locked": {
+        "started": "Promoção já iniciada: só o nome, o fim e o aumento do limite podem mudar.",
+        "ended": "Promoção encerrada: só o nome pode mudar."
+      },
+      "errors": {
+        "name": "Informe o nome.",
+        "startsAt": "Informe o início.",
+        "endsAt": "Informe o fim.",
+        "endsBeforeStart": "O fim precisa ser depois do início.",
+        "model": "Escolha o modelo.",
+        "category": "Escolha a categoria.",
+        "value": "Informe um valor válido, com até 2 casas.",
+        "percent": "O desconto deve ficar entre 0 e 100.",
+        "limit": "Use um número inteiro maior que zero.",
+        "targets": "Adicione ao menos um alvo.",
+        "fixedOnlyModel": "Preço fixo só vale para modelos.",
+        "limitDecrease": "O limite só pode aumentar (hoje é {limit})."
+      }
+    }
   },
   "AdminOrders": {
     "title": "Pedidos",

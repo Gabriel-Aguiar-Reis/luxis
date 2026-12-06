@@ -17,6 +17,7 @@ import {
   ShoppingBag,
   Sparkle,
   Store,
+  Tag,
   Truck,
   Undo2,
   UserRound,
@@ -84,6 +85,7 @@ export function AdminSidebar({
   const tModels = useTranslations('Admin-Models')
   const tOrders = useTranslations('AdminOrders')
   const tCatalog = useTranslations('CatalogPage')
+  const tPromotions = useTranslations('Promotions')
 
   const tResize = useTranslations('SidebarResize')
   const { logout } = useAuthStore()
@@ -120,6 +122,18 @@ export function AdminSidebar({
           url: '/home/catalog',
           icon: GalleryHorizontalEnd,
           isActive: pathname.includes('/home/catalog')
+        }
+      ]
+    : []
+
+  // Promoções: só ADMIN (a revendedora vê o preço promocional no catálogo e nos pedidos)
+  const promotionsItem: NavItem[] = isAdmin
+    ? [
+        {
+          title: tPromotions('title'),
+          url: '/home/promotions',
+          icon: Tag,
+          isActive: pathname.includes('/home/promotions')
         }
       ]
     : []
@@ -165,6 +179,7 @@ export function AdminSidebar({
           isActive: pathname.includes('/home/models')
         },
         ...catalogItem,
+        ...promotionsItem,
         {
           title: tBatches('title'),
           url: '/home/batches',

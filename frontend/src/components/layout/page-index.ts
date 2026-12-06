@@ -14,6 +14,7 @@ import {
   Repeat,
   ShieldAlert,
   RotateCcw,
+  Tag,
   ShoppingBag,
   ShoppingCart,
   Store,
@@ -63,6 +64,13 @@ export const PAGE_INDEX: Record<PageArea, PageEntry[]> = {
       id: 'catalog',
       href: '/home/catalog',
       icon: GalleryHorizontalEnd,
+      group: 'registers',
+      adminOnly: true
+    },
+    {
+      id: 'promotions',
+      href: '/home/promotions',
+      icon: Tag,
       group: 'registers',
       adminOnly: true
     },
