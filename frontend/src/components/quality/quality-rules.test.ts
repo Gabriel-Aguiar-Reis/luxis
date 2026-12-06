@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
+  parseMoney,
+  parseMoneyDetailed,
   NON_SELLABLE_STATUSES,
   PRODUCT_STATUSES,
   SUPPLIER_OVERDUE_DAYS,
@@ -25,6 +27,92 @@ describe('dias no fornecedor', () => {
     expect(formatDaysAtSupplier(1)).toEqual({ key: 'days', count: 1 })
     expect(formatDaysAtSupplier(12)).toEqual({ key: 'days', count: 12 })
     expect(formatDaysAtSupplier(null)).toEqual({ key: 'notSent', count: 0 })
+  })
+})
+
+describe('parseMoney (pt-BR)', () => {
+  it.each([
+    ['1.200', 1200],
+    ['1.200,50', 1200.5],
+    ['30,5', 30.5],
+    ['30.5', 30.5],
+    ['30.55', 30.55],
+    ['1200', 1200],
+    ['1200,5', 1200.5],
+    ['1.200.000', 1200000],
+    ['0', 0],
+    ['0,00', 0],
+    ['  7,5 ', 7.5]
+  ])('"%s" vira %s', (raw, value) => {
+    expect(parseMoneyDetailed(raw)).toEqual({ status: 'ok', value })
+    expect(parseMoney(raw)).toBe(value)
+  })
+
+  it('vazio não é inválido', () => {
+    expect(parseMoneyDetailed('')).toEqual({ status: 'empty' })
+    expect(parseMoneyDetailed('   ')).toEqual({ status: 'empty' })
+    expect(parseMoneyDetailed(undefined)).toEqual({ status: 'empty' })
+    expect(parseMoney('')).toBeUndefined()
+  })
+
+  it('mais de 2 casas decimais é recusado', () => {
+    expect(parseMoneyDetailed('30,555')).toEqual({ status: 'decimals' })
+    expect(parseMoneyDetailed('1234.567')).toEqual({ status: 'decimals' })
+    expect(parseMoneyDetailed('1.200,555')).toEqual({ status: 'decimals' })
+  })
+
+  it('negativo e texto inválido têm status próprio', () => {
+    expect(parseMoneyDetailed('-1')).toEqual({ status: 'negative' })
+    expect(parseMoneyDetailed('-1,50')).toEqual({ status: 'negative' })
+    for (const bad of ['abc', '1,2,3', '1.2.3', '30,', ',5', '-', '12a', '1 2'])
+      expect(parseMoneyDetailed(bad), bad).toEqual({ status: 'invalid' })
+    expect(parseMoney('abc')).toBeNaN()
+  })
+})
+
+describe('validateResolve: mensagens do valor digitado', () => {
+  const refund = (refundAmount: string) =>
+    validateResolve({ outcome: 'REFUNDED', refundAmount, unitCost: 2000 })
+
+  it('milhar e decimal corretos', () => {
+    expect(refund('1.200')).toEqual({
+      ok: true,
+      dto: { outcome: 'REFUNDED', refundAmount: 1200 }
+    })
+    expect(refund('1.200,50')).toEqual({
+      ok: true,
+      dto: { outcome: 'REFUNDED', refundAmount: 1200.5 }
+    })
+    expect(refund('30.5')).toEqual({
+      ok: true,
+      dto: { outcome: 'REFUNDED', refundAmount: 30.5 }
+    })
+  })
+
+  it('reembolso 0 é válido; vazio pede o valor', () => {
+    expect(refund('0')).toEqual({
+      ok: true,
+      dto: { outcome: 'REFUNDED', refundAmount: 0 }
+    })
+    expect(refund('')).toEqual({ ok: false, error: 'refundRequired' })
+  })
+
+  it('valor digitado mas inválido não usa refundRequired', () => {
+    expect(refund('abc')).toEqual({ ok: false, error: 'moneyInvalid' })
+    expect(refund('-1')).toEqual({ ok: false, error: 'moneyNegative' })
+    expect(refund('30,555')).toEqual({ ok: false, error: 'moneyDecimals' })
+  })
+
+  it('custo do rebanho: milhar, 3 casas e texto inválido', () => {
+    const rebath = (rebathCost: string) =>
+      validateResolve({ outcome: 'REBATHED', rebathCost, unitCost: 40 })
+    expect(rebath('1.200')).toEqual({
+      ok: true,
+      dto: { outcome: 'REBATHED', rebathCost: 1200 }
+    })
+    expect(rebath('7,555')).toEqual({ ok: false, error: 'moneyDecimals' })
+    expect(rebath('x')).toEqual({ ok: false, error: 'moneyInvalid' })
+    expect(rebath('-1')).toEqual({ ok: false, error: 'moneyNegative' })
   })
 })
 
@@ -64,7 +152,7 @@ describe('validateResolve', () => {
     ).toEqual({ ok: true, dto: { outcome: 'REBATHED', rebathCost: 7.5 } })
     expect(
       validateResolve({ outcome: 'REBATHED', rebathCost: '-1', unitCost: 40 })
-    ).toEqual({ ok: false, error: 'rebathInvalid' })
+    ).toEqual({ ok: false, error: 'moneyNegative' })
   })
 
   it('troca e sem resolução não mandam valores', () => {

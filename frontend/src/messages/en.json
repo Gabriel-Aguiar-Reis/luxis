@@ -2201,7 +2201,10 @@
     "errors": {
       "refundRequired": "Enter the refunded amount.",
       "refundTooHigh": "The refund cannot exceed the piece cost ({max}).",
-      "rebathInvalid": "Enter a valid rebathing cost (zero or more)."
+      "rebathInvalid": "Enter a valid rebathing cost (zero or more).",
+      "moneyInvalid": "Invalid amount. Use numbers only, for example 1,200.50 as 1.200,50.",
+      "moneyNegative": "The amount cannot be negative.",
+      "moneyDecimals": "Use at most 2 decimal places (cents)."
     },
     "submit": "Record outcome",
     "cancel": "Back"

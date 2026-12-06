@@ -37,7 +37,13 @@ export function pieceTotalCost(unitCost: number, supplierCost: number) {
   return Math.round((unitCost + supplierCost) * 100) / 100
 }
 
-export type ResolveError = 'refundRequired' | 'refundTooHigh' | 'rebathInvalid'
+export type ResolveError =
+  | 'refundRequired'
+  | 'refundTooHigh'
+  | 'rebathInvalid'
+  | 'moneyInvalid'
+  | 'moneyNegative'
+  | 'moneyDecimals'
 
 export type ResolveDraft = {
   outcome: QualityOutcome
@@ -58,33 +64,97 @@ export type ResolveResult =
     }
   | { ok: false; error: ResolveError }
 
-/** Aceita "7,5" e "7.5"; vazio vira `undefined`, texto inválido vira `NaN`. */
-export function parseMoney(raw: string | undefined) {
-  const text = (raw ?? '').trim().replace(',', '.')
-  if (!text) return undefined
-  return /^-?\d+(\.\d+)?$/.test(text) ? Number(text) : Number.NaN
+export type MoneyParse =
+  | { status: 'empty' }
+  | { status: 'ok'; value: number }
+  | { status: 'invalid' | 'negative' | 'decimals' }
+
+const THOUSANDS = /^\d{1,3}(\.\d{3})+$/
+
+/**
+ * Lê valor em reais no formato pt-BR. Com vírgula: pontos são milhar
+ * ("1.200,50"). Sem vírgula e com ponto: ponto é decimal se o trecho depois
+ * do último ponto tem 1 ou 2 dígitos ("30.5"); com 3 dígitos em grupos de
+ * milhar é milhar ("1.200"). Mais de 2 casas decimais e negativo são recusados.
+ */
+export function parseMoneyDetailed(raw: string | undefined): MoneyParse {
+  const text = (raw ?? '').trim()
+  if (!text) return { status: 'empty' }
+  const negative = text.startsWith('-')
+  const body = negative ? text.slice(1) : text
+
+  let integer: string
+  let fraction = ''
+  if (body.includes(',')) {
+    const parts = body.split(',')
+    if (parts.length !== 2 || !/^\d+$/.test(parts[1])) {
+      return { status: 'invalid' }
+    }
+    integer = parts[0]
+    fraction = parts[1]
+    if (!/^\d+$/.test(integer) && !THOUSANDS.test(integer)) {
+      return { status: 'invalid' }
+    }
+    integer = integer.replace(/\./g, '')
+  } else if (body.includes('.')) {
+    if (THOUSANDS.test(body)) {
+      integer = body.replace(/\./g, '')
+    } else {
+      const match = /^(\d+)\.(\d+)$/.exec(body)
+      if (!match) return { status: 'invalid' }
+      integer = match[1]
+      fraction = match[2]
+    }
+  } else if (/^\d+$/.test(body)) {
+    integer = body
+  } else {
+    return { status: 'invalid' }
+  }
+
+  if (negative) return { status: 'negative' }
+  if (fraction.length > 2) return { status: 'decimals' }
+  return {
+    status: 'ok',
+    value: Number(fraction ? `${integer}.${fraction}` : integer)
+  }
 }
+
+/** Valor em reais; vazio vira `undefined`, texto inválido vira `NaN`. */
+export function parseMoney(raw: string | undefined) {
+  const parsed = parseMoneyDetailed(raw)
+  if (parsed.status === 'empty') return undefined
+  return parsed.status === 'ok' ? parsed.value : Number.NaN
+}
+
+const MONEY_ERRORS: Record<'invalid' | 'negative' | 'decimals', ResolveError> =
+  {
+    invalid: 'moneyInvalid',
+    negative: 'moneyNegative',
+    decimals: 'moneyDecimals'
+  }
+const moneyError = (status: 'invalid' | 'negative' | 'decimals') =>
+  MONEY_ERRORS[status]
 
 /** Valida o desfecho de uma peça antes de enviar (o servidor valida de novo). */
 export function validateResolve(draft: ResolveDraft): ResolveResult {
   const { outcome, unitCost } = draft
   if (outcome === 'REFUNDED') {
-    const refund = parseMoney(draft.refundAmount)
-    if (refund === undefined || Number.isNaN(refund) || refund < 0) {
-      return { ok: false, error: 'refundRequired' }
+    const parsed = parseMoneyDetailed(draft.refundAmount)
+    if (parsed.status === 'empty') return { ok: false, error: 'refundRequired' }
+    if (parsed.status !== 'ok') {
+      return { ok: false, error: moneyError(parsed.status) }
     }
+    const refund = parsed.value
     if (refund > unitCost) return { ok: false, error: 'refundTooHigh' }
     return { ok: true, dto: { outcome, refundAmount: refund } }
   }
   if (outcome === 'REBATHED') {
-    const cost = parseMoney(draft.rebathCost)
-    if (cost !== undefined && (Number.isNaN(cost) || cost < 0)) {
-      return { ok: false, error: 'rebathInvalid' }
+    const parsed = parseMoneyDetailed(draft.rebathCost)
+    if (parsed.status === 'empty') return { ok: true, dto: { outcome } }
+    if (parsed.status !== 'ok') {
+      return { ok: false, error: moneyError(parsed.status) }
     }
-    return {
-      ok: true,
-      dto: cost === undefined ? { outcome } : { outcome, rebathCost: cost }
-    }
+    return { ok: true, dto: { outcome, rebathCost: parsed.value } }
   }
   return { ok: true, dto: { outcome } }
 }

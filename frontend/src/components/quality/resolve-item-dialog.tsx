@@ -135,7 +135,9 @@ export function ResolveItemDialog({
                 inputMode="decimal"
                 placeholder="0,00"
                 aria-invalid={
-                  error === 'refundRequired' || error === 'refundTooHigh'
+                  error === 'refundRequired' ||
+                  error === 'refundTooHigh' ||
+                  error?.startsWith('money')
                 }
                 value={refundAmount}
                 onChange={(event) => setRefundAmount(event.target.value)}
