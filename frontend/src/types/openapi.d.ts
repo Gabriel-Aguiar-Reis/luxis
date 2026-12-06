@@ -2275,6 +2275,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/v1/catalog/{slug}/region-stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Units of a catalog item held by resellers near the customer
+         * @description Cliente logada. Soma das peças disponíveis do modelo em revendedoras dentro do raio das Configurações a partir das coordenadas da cliente. Sem coordenadas, units = 0. Nunca devolve nomes de revendedoras.
+         */
+        get: operations["getPublicCatalogRegionStock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/v1/categories": {
         parameters: {
             query?: never;
@@ -2968,6 +2988,104 @@ export interface paths {
         get: operations["App_health"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/promotions/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List promotions (admin), filter by computed status and name */
+        get: operations["getPromotionsPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/promotions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Promotion detail with per-target consumed/reserved/remaining */
+        get: operations["getPromotion"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit a promotion
+         * @description Nome e término sempre (promoção encerrada à mão só aceita o nome). Início, tipo, alvos e valores só antes de começar. Depois de começar, `targets` deve repetir os mesmos alvos (por id) e valores, e o limite só pode aumentar (vazio = sem limite).
+         */
+        patch: operations["updatePromotion"];
+        trace?: never;
+    };
+    "/promotions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a promotion
+         * @description Preço fixo e limite de unidades só em alvo por modelo; percentual de 0 (exclusive) a 100; preço fixo abaixo do preço base atual; término depois do início. Falhas respondem 400 com mensagem em português.
+         */
+        post: operations["createPromotion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/promotions/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a promotion now
+         * @description Grava o encerramento (`endedAt`); a promoção sai da vitrine e das cotações. Já encerrada responde 409.
+         */
+        post: operations["endPromotion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/promotions/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft a copy of a promotion for the form
+         * @description Não grava nada: devolve o rascunho com nome "… (cópia)", alvos e valores iguais e datas vazias, para o formulário preencher e enviar em POST /promotions.
+         */
+        post: operations["duplicatePromotion"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5959,6 +6077,20 @@ export interface components {
              */
             businessName: string;
         };
+        PublicCatalogPromotionDto: {
+            /**
+             * @description Preço promocional (string decimal com 2 casas)
+             * @example 160.00
+             */
+            price: string;
+            /**
+             * Format: date-time
+             * @description Quando a promoção acaba
+             */
+            endsAt: string;
+            /** @description Unidades que ainda restam na promoção (limite - consumidas - reservadas); null = sem limite. Pode ter atraso de até a revalidação do cache da vitrine */
+            remaining: number | null;
+        };
         PublicCatalogCategoryDto: {
             /** Format: uuid */
             id: string;
@@ -5977,10 +6109,12 @@ export interface components {
             name: string;
             description: string | null;
             /**
-             * @description Preço sugerido como string decimal com 2 casas
+             * @description Preço base sugerido como string decimal com 2 casas (o "de" quando há promoção)
              * @example 89.90
              */
             price: string;
+            /** @description Promoção vigente do modelo, ou null */
+            promotion: components["schemas"]["PublicCatalogPromotionDto"] | null;
             category: components["schemas"]["PublicCatalogCategoryDto"];
             /** @description Ordenadas; a primeira é a principal */
             images: components["schemas"]["PublicCatalogImageDto"][];
@@ -5993,6 +6127,10 @@ export interface components {
             total: number;
             page: number;
             limit: number;
+        };
+        PublicRegionStockDto: {
+            /** @description Peças disponíveis deste modelo em revendedoras dentro do raio da cliente; 0 sem localização. Nunca traz nomes */
+            units: number;
         };
         CustomerSignUpDto: {
             /** @example cliente@example.com */
@@ -6584,6 +6722,129 @@ export interface components {
             itemsOutOfSpec: number;
             /** @description Ocorrências OUT_OF_SPEC não canceladas */
             outOfSpecOccurrences: number;
+        };
+        PromotionTargetDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            productModelId: string | null;
+            productModelName: string | null;
+            /** Format: uuid */
+            categoryId: string | null;
+            categoryName: string | null;
+            /** @description Preço base atual da peça (só alvo por peça) */
+            basePrice: string | null;
+            /** @example 160.00 */
+            value: string;
+            unitLimit: number | null;
+            consumed: number;
+            /** @description Unidades em pedidos abertos (NEW/CONTACTED) */
+            reserved: number;
+            /** @description limite - consumidas - reservadas (mínimo 0); null = sem limite */
+            remaining: number | null;
+        };
+        PromotionDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            kind: "FIXED_PRICE" | "PERCENT_OFF";
+            /** @enum {string} */
+            status: "SCHEDULED" | "ACTIVE" | "ENDED" | "EXHAUSTED";
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** Format: date-time */
+            endedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            targets: components["schemas"]["PromotionTargetDto"][];
+        };
+        PromotionPageDto: {
+            items: components["schemas"]["PromotionDto"][];
+            total: number;
+            page: number;
+            limit: number;
+        };
+        PromotionTargetInputDto: {
+            /** Format: uuid */
+            productModelId?: string;
+            /** Format: uuid */
+            categoryId?: string;
+            /**
+             * @description Preço fixo (só alvo por peça) ou percentual de desconto (até 100), com até 2 casas
+             * @example 160.00
+             */
+            value: string;
+            /** @description Limite de unidades; só em alvo por peça. Vazio = sem limite */
+            unitLimit?: number | null;
+        };
+        CreatePromotionDto: {
+            name: string;
+            /** @enum {string} */
+            kind: "FIXED_PRICE" | "PERCENT_OFF";
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            targets: components["schemas"]["PromotionTargetInputDto"][];
+        };
+        UpdatePromotionTargetDto: {
+            /** Format: uuid */
+            productModelId?: string;
+            /** Format: uuid */
+            categoryId?: string;
+            /**
+             * @description Preço fixo (só alvo por peça) ou percentual de desconto (até 100), com até 2 casas
+             * @example 160.00
+             */
+            value: string;
+            /** @description Limite de unidades; só em alvo por peça. Vazio = sem limite */
+            unitLimit?: number | null;
+            /**
+             * Format: uuid
+             * @description Id de um alvo existente (obrigatório para editar um já iniciado)
+             */
+            id?: string;
+        };
+        UpdatePromotionDto: {
+            name?: string;
+            /**
+             * @description Só antes de a promoção começar
+             * @enum {string}
+             */
+            kind?: "FIXED_PRICE" | "PERCENT_OFF";
+            /**
+             * Format: date-time
+             * @description Só antes de a promoção começar
+             */
+            startsAt?: string;
+            /**
+             * Format: date-time
+             * @description Sempre (exceto promoção encerrada à mão)
+             */
+            endsAt?: string;
+            /** @description Lista completa. Antes de começar troca alvos e valores; depois de começar só aceita os mesmos alvos (por id) com o mesmo valor e limite igual ou maior (vazio = sem limite) */
+            targets?: components["schemas"]["UpdatePromotionTargetDto"][];
+        };
+        PromotionDraftTargetDto: {
+            /** Format: uuid */
+            productModelId: string | null;
+            /** Format: uuid */
+            categoryId: string | null;
+            value: string;
+            unitLimit: number | null;
+        };
+        PromotionDraftDto: {
+            name: string;
+            /** @enum {string} */
+            kind: "FIXED_PRICE" | "PERCENT_OFF";
+            /** Format: date-time */
+            startsAt: string | null;
+            /** Format: date-time */
+            endsAt: string | null;
+            targets: components["schemas"]["PromotionDraftTargetDto"][];
         };
     };
     responses: never;
@@ -12857,6 +13118,41 @@ export interface operations {
             };
         };
     };
+    getPublicCatalogRegionStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicRegionStockDto"];
+                };
+            };
+            /** @description Not authenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not published or unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listPublicCategories: {
         parameters: {
             query?: never;
@@ -14372,6 +14668,289 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPromotionsPage: {
+        parameters: {
+            query?: {
+                status?: "SCHEDULED" | "ACTIVE" | "ENDED" | "EXHAUSTED";
+                /** @description Texto no nome da promoção */
+                q?: string;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionPageDto"];
+                };
+            };
+            /** @description Invalid filter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPromotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionDto"];
+                };
+            };
+            /** @description Invalid id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Promotion not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updatePromotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdatePromotionDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionDto"];
+                };
+            };
+            /** @description Invalid or not allowed change */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Promotion not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createPromotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePromotionDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionDto"];
+                };
+            };
+            /** @description Invalid promotion */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    endPromotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Promotion not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already ended */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    duplicatePromotion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PromotionDraftDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Promotion not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

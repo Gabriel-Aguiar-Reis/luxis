@@ -51,7 +51,8 @@ const item: PublicCatalogItemDto = {
     { url: 'https://res.cloudinary.com/demo/estrela.jpg', alt: 'Colar dourado' }
   ],
   available: true,
-  featured: false
+  featured: false,
+  promotion: null
 }
 
 const settingsOk = {

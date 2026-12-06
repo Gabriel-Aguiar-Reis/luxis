@@ -13,6 +13,7 @@ export * from './orders/orders';
 export * from './ownership-transfers/ownership-transfers';
 export * from './product-models/product-models';
 export * from './products/products';
+export * from './promotions/promotions';
 export * from './public/public';
 export * from './quality/quality';
 export * from './reseller-kpis-inventory/reseller-kpis-inventory';

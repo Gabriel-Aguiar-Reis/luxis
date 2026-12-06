@@ -7,14 +7,20 @@
  */
 import type { PublicCatalogCategoryDto } from './publicCatalogCategoryDto';
 import type { PublicCatalogImageDto } from './publicCatalogImageDto';
+import type { PublicCatalogPromotionDto } from './publicCatalogPromotionDto';
 
 export interface PublicCatalogItemDto {
   slug: string;
   name: string;
   /** @nullable */
   description: string | null;
-  /** Preço sugerido como string decimal com 2 casas */
+  /** Preço base sugerido como string decimal com 2 casas (o "de" quando há promoção) */
   price: string;
+  /**
+     * Promoção vigente do modelo, ou null
+     * @nullable
+     */
+  promotion: PublicCatalogPromotionDto | null;
   category: PublicCatalogCategoryDto;
   /** Ordenadas; a primeira é a principal */
   images: PublicCatalogImageDto[];

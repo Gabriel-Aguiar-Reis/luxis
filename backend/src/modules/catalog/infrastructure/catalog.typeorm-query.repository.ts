@@ -10,6 +10,11 @@ import {
   ModelPriceRow
 } from '@/modules/catalog/domain/repositories/catalog-query.repository'
 import { CategoryStatus } from '@/modules/category/domain/enums/category.enum'
+import {
+  geoParams,
+  HAVERSINE_KM_SQL,
+  RESELLER_IN_BOX_SQL
+} from '@/shared/infra/persistence/typeorm/geo-sql'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
 import { ProductModelStatus } from '@/modules/product-model/domain/enums/product-model-status.enum'
 import { CategoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/category/category.typeorm.entity'
@@ -135,6 +140,7 @@ export class CatalogTypeOrmQueryRepository implements CatalogQueryRepository {
       .orderBy('i.position', 'ASC')
       .getRawMany<{ model_id: string; url: string; alt: string | null }>()
     return rows.map((r) => ({
+      modelId: r.model_id as UUID,
       slug: r.slug,
       name: r.name,
       description: r.description,
@@ -230,6 +236,31 @@ export class CatalogTypeOrmQueryRepository implements CatalogQueryRepository {
         .where('pm.id IN (:...ids)', { ids })
         .getRawMany<RawPrice>()
     )
+  }
+
+  async regionStock(
+    modelId: UUID,
+    at: { lat: number; lng: number },
+    radiusKm: number
+  ): Promise<number> {
+    // Mesmos blocos do roteamento (caixa envolvente + Haversine, revendedora
+    // ativa com opt-in e coordenadas): $1..$8 vêm de geoParams.
+    const rows: { units: number }[] = await this.dataSource.query(
+      `SELECT COALESCE(SUM(h.units), 0)::int AS units FROM (
+         SELECT u.id, ${HAVERSINE_KM_SQL} AS distance_km
+           FROM users u
+          WHERE ${RESELLER_IN_BOX_SQL}
+       ) near
+       CROSS JOIN LATERAL (
+         SELECT COUNT(*)::int AS units
+           FROM inventory_products ip
+           JOIN products p ON p.id = ip.product_id
+          WHERE ip.reseller_id = near.id AND p.status = $10 AND p.model_id = $9::uuid
+       ) h
+       WHERE near.distance_km <= $11::float8`,
+      [...geoParams(at, radiusKm), modelId, ProductStatus.ASSIGNED, radiusKm]
+    )
+    return Number(rows[0]?.units ?? 0)
   }
 
   private toPriceRows(rows: RawPrice[]): ModelPriceRow[] {

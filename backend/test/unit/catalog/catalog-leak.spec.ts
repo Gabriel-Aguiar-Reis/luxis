@@ -14,6 +14,7 @@ import {
   addModel,
   makeCatalogDataSource
 } from './catalog-db'
+import { noPromotionPricing } from './no-promotions'
 
 /** R7: nenhuma resposta pública pode carregar dado interno. */
 const FORBIDDEN_KEYS = [
@@ -46,6 +47,7 @@ const ITEM_KEYS = [
   'images',
   'name',
   'price',
+  'promotion',
   'slug'
 ]
 
@@ -70,9 +72,9 @@ describe('catálogo público: vazamento (R7)', () => {
     ds = await makeCatalogDataSource()
     const repo = new CatalogTypeOrmQueryRepository(ds)
     controller = new PublicCatalogController(
-      new ListCatalogUseCase(repo),
-      new ListFeaturedCatalogUseCase(repo),
-      new GetCatalogItemUseCase(repo)
+      new ListCatalogUseCase(repo, noPromotionPricing as never),
+      new ListFeaturedCatalogUseCase(repo, noPromotionPricing as never),
+      new GetCatalogItemUseCase(repo, noPromotionPricing as never)
     )
     categoriesController = new PublicCategoriesController(
       new ListPublicCategoriesUseCase(repo)

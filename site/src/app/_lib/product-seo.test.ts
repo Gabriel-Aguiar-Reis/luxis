@@ -17,7 +17,8 @@ const item: PublicCatalogItemDto = {
     { url: 'https://res.cloudinary.com/demo/b.jpg', alt: 'Colar 2' }
   ],
   available: true,
-  featured: false
+  featured: false,
+  promotion: null
 }
 
 describe('buildProductJsonLd', () => {

@@ -15,6 +15,7 @@ import { CategoryStatus } from '@/modules/category/domain/enums/category.enum'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
 import { ProductModelStatus } from '@/modules/product-model/domain/enums/product-model-status.enum'
 import { addCategory, addModel, makeCatalogDataSource } from './catalog-db'
+import { noPromotionPricing } from './no-promotions'
 
 describe('catálogo público: regras de visibilidade', () => {
   let ds: DataSource
@@ -27,9 +28,9 @@ describe('catálogo público: regras de visibilidade', () => {
   beforeEach(async () => {
     ds = await makeCatalogDataSource()
     const repo = new CatalogTypeOrmQueryRepository(ds)
-    list = new ListCatalogUseCase(repo)
-    featured = new ListFeaturedCatalogUseCase(repo)
-    getOne = new GetCatalogItemUseCase(repo)
+    list = new ListCatalogUseCase(repo, noPromotionPricing as never)
+    featured = new ListFeaturedCatalogUseCase(repo, noPromotionPricing as never)
+    getOne = new GetCatalogItemUseCase(repo, noPromotionPricing as never)
     categories = new ListPublicCategoriesUseCase(repo)
     cat = await addCategory(ds, 'Brincos')
   })

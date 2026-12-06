@@ -5,6 +5,7 @@ import { GetCatalogItemUseCase } from '@/modules/catalog/application/use-cases/g
 import { CatalogTypeOrmQueryRepository } from '@/modules/catalog/infrastructure/catalog.typeorm-query.repository'
 import { ProductModelMergeTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-merge.typeorm.entity'
 import { addCategory, addModel, makeCatalogDataSource } from './catalog-db'
+import { noPromotionPricing } from './no-promotions'
 
 describe('catálogo público: slug antigo de modelo unido', () => {
   let ds: DataSource
@@ -21,7 +22,10 @@ describe('catálogo público: slug antigo de modelo unido', () => {
 
   beforeEach(async () => {
     ds = await makeCatalogDataSource()
-    getOne = new GetCatalogItemUseCase(new CatalogTypeOrmQueryRepository(ds))
+    getOne = new GetCatalogItemUseCase(
+      new CatalogTypeOrmQueryRepository(ds),
+      noPromotionPricing as never
+    )
     cat = await addCategory(ds, 'Anéis')
   })
   afterEach(async () => {

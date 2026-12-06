@@ -2,6 +2,8 @@ import type { UUID } from 'crypto'
 
 /** Linha de leitura do catálogo: já só com os campos que podem ficar públicos. */
 export interface CatalogItemRow {
+  /** Interno: serve para resolver a promoção; o DTO público não o expõe. */
+  modelId: UUID
   slug: string
   name: string
   description: string | null
@@ -42,6 +44,16 @@ export interface CatalogQueryRepository {
   findVisibleByModelIds(ids: UUID[]): Promise<ModelPriceRow[]>
   /** Preço dos modelos pelos ids, sem olhar visibilidade (ex.: arquivados). */
   findPricesByModelIds(ids: UUID[]): Promise<ModelPriceRow[]>
+  /**
+   * Peças disponíveis (ASSIGNED) do modelo em revendedoras dentro de `radiusKm`
+   * de `at`, pela mesma regra de distância e elegibilidade do roteamento de
+   * pedidos. Só a soma: nunca quem as tem.
+   */
+  regionStock(
+    modelId: UUID,
+    at: { lat: number; lng: number },
+    radiusKm: number
+  ): Promise<number>
 }
 
 export const CATALOG_QUERY_REPOSITORY = 'CatalogQueryRepository'

@@ -164,7 +164,8 @@ const preview = (
       quantity: 2,
       orderUnitPrice: '30.00',
       currentUnitPrice: '35.00',
-      changed: true
+      changed: true,
+      limitExhausted: false
     },
     {
       itemId: 'i2',
@@ -172,7 +173,8 @@ const preview = (
       quantity: 1,
       orderUnitPrice: '50.00',
       currentUnitPrice: '50.00',
-      changed: false
+      changed: false,
+      limitExhausted: false
     }
   ],
   orderTotal: '110.00',

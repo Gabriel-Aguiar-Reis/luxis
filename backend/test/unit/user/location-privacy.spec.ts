@@ -8,6 +8,8 @@ import { ListCatalogUseCase } from '@/modules/catalog/application/use-cases/list
 import { ListFeaturedCatalogUseCase } from '@/modules/catalog/application/use-cases/list-featured-catalog.use-case'
 import { ListPublicCategoriesUseCase } from '@/modules/catalog/application/use-cases/list-public-categories.use-case'
 import { CatalogTypeOrmQueryRepository } from '@/modules/catalog/infrastructure/catalog.typeorm-query.repository'
+import { GetRegionStockUseCase } from '@/modules/catalog/application/use-cases/get-region-stock.use-case'
+import { PublicCatalogRegionController } from '@/modules/catalog/presentation/public-catalog-region.controller'
 import { PublicCatalogController } from '@/modules/catalog/presentation/public-catalog.controller'
 import { PublicCategoriesController } from '@/modules/catalog/presentation/public-categories.controller'
 import { PublicSiteSettingsController } from '@/modules/site-settings/presentation/public-site-settings.controller'
@@ -27,6 +29,7 @@ import {
 import { makeUser } from '../helpers/stock-fixtures'
 import { makeCustomer, makeOrder, SETTINGS } from '../order/order-fixtures'
 import { makeDomainUser } from './user-fixtures'
+import { noPromotionPricing } from '../catalog/no-promotions'
 
 /** Chaves que nenhuma rota pública pode devolver (localização/endereço da revendedora). */
 const FORBIDDEN_KEYS = [
@@ -84,9 +87,9 @@ describe('privacidade da localização da revendedora', () => {
       ds = await makeCatalogDataSource([UserTypeOrmEntity])
       const repo = new CatalogTypeOrmQueryRepository(ds)
       catalog = new PublicCatalogController(
-        new ListCatalogUseCase(repo),
-        new ListFeaturedCatalogUseCase(repo),
-        new GetCatalogItemUseCase(repo)
+        new ListCatalogUseCase(repo, noPromotionPricing as never),
+        new ListFeaturedCatalogUseCase(repo, noPromotionPricing as never),
+        new GetCatalogItemUseCase(repo, noPromotionPricing as never)
       )
       categories = new PublicCategoriesController(
         new ListPublicCategoriesUseCase(repo)
@@ -168,13 +171,30 @@ describe('privacidade da localização da revendedora', () => {
       )
     }
 
+    /** Estoque na região: só `{ units }`, com a consulta de distância trocada por um número. */
+    const regionResponse = async () => {
+      const repo = new CatalogTypeOrmQueryRepository(ds)
+      const controller = new PublicCatalogRegionController(
+        new GetRegionStockUseCase(
+          { findByCognitoSub: async () => makeCustomer() } as never,
+          { get: async () => SETTINGS } as never,
+          {
+            findBySlug: (slug: string) => repo.findBySlug(slug),
+            regionStock: async () => 3
+          } as never
+        )
+      )
+      return controller.regionStock('brinco-um', { sub: 'sub-1' } as never)
+    }
+
     const responses = async () => ({
       lista: await catalog.list({ page: 1, limit: 12 }),
       destaques: await catalog.featured({ limit: 8 }),
       detalhe: await catalog.getBySlug('brinco-um'),
       categorias: await categories.list(),
       configuracoes: await siteSettings(),
-      order: await orderResponse()
+      order: await orderResponse(),
+      estoqueRegiao: await regionResponse()
     })
 
     it('nenhuma chave de endereço/localização aparece, em nenhum nível', async () => {
@@ -209,6 +229,7 @@ describe('privacidade da localização da revendedora', () => {
       expect(publicControllers).toEqual([
         'customer-auth.controller.ts',
         'customer-profile.controller.ts',
+        'public-catalog-region.controller.ts',
         'public-catalog.controller.ts',
         'public-categories.controller.ts',
         'public-order.controller.ts',

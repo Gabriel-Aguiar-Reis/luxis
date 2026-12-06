@@ -44,6 +44,7 @@ import type {
   PublicCatalogItemDto,
   PublicCatalogPageDto,
   PublicOrderDto,
+  PublicRegionStockDto,
   PublicSiteSettingsDto
 } from '../model';
 
@@ -995,6 +996,131 @@ export function useGetPublicCatalogItem<TData = Awaited<ReturnType<typeof getPub
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetPublicCatalogItemQueryOptions(slug,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type getPublicCatalogRegionStockResponse200 = {
+  data: PublicRegionStockDto
+  status: 200
+}
+
+export type getPublicCatalogRegionStockResponse401 = {
+  data: void
+  status: 401
+}
+
+export type getPublicCatalogRegionStockResponse404 = {
+  data: void
+  status: 404
+}
+
+export type getPublicCatalogRegionStockResponseSuccess = (getPublicCatalogRegionStockResponse200) & {
+  headers: Headers;
+};
+export type getPublicCatalogRegionStockResponseError = (getPublicCatalogRegionStockResponse401 | getPublicCatalogRegionStockResponse404) & {
+  headers: Headers;
+};
+
+export type getPublicCatalogRegionStockResponse = (getPublicCatalogRegionStockResponseSuccess | getPublicCatalogRegionStockResponseError)
+
+export const getGetPublicCatalogRegionStockUrl = (slug: string,) => {
+
+
+
+
+  return `/public/v1/catalog/${slug}/region-stock`
+}
+
+/**
+ * Cliente logada. Soma das peças disponíveis do modelo em revendedoras dentro do raio das Configurações a partir das coordenadas da cliente. Sem coordenadas, units = 0. Nunca devolve nomes de revendedoras.
+ * @summary Units of a catalog item held by resellers near the customer
+ */
+export const getPublicCatalogRegionStock = async (slug: string, options?: Parameters<typeof customInstance>[1]): Promise<getPublicCatalogRegionStockResponse> => {
+
+  return customInstance<getPublicCatalogRegionStockResponse>(getGetPublicCatalogRegionStockUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicCatalogRegionStockQueryKey = (slug: string,) => {
+    return [
+    `/public/v1/catalog/${slug}/region-stock`
+    ] as const;
+    }
+
+
+export const getGetPublicCatalogRegionStockQueryOptions = <TData = Awaited<ReturnType<typeof getPublicCatalogRegionStock>>, TError = ErrorType<void>>(slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicCatalogRegionStock>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicCatalogRegionStockQueryKey(slug);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicCatalogRegionStock>>> = ({ signal }) => getPublicCatalogRegionStock(slug, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: slug !== null && slug !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicCatalogRegionStock>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicCatalogRegionStockQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicCatalogRegionStock>>>
+export type GetPublicCatalogRegionStockQueryError = ErrorType<void>
+
+
+export function useGetPublicCatalogRegionStock<TData = Awaited<ReturnType<typeof getPublicCatalogRegionStock>>, TError = ErrorType<void>>(
+ slug: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicCatalogRegionStock>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicCatalogRegionStock>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicCatalogRegionStock>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicCatalogRegionStock<TData = Awaited<ReturnType<typeof getPublicCatalogRegionStock>>, TError = ErrorType<void>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicCatalogRegionStock>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicCatalogRegionStock>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicCatalogRegionStock>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicCatalogRegionStock<TData = Awaited<ReturnType<typeof getPublicCatalogRegionStock>>, TError = ErrorType<void>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicCatalogRegionStock>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Units of a catalog item held by resellers near the customer
+ */
+
+export function useGetPublicCatalogRegionStock<TData = Awaited<ReturnType<typeof getPublicCatalogRegionStock>>, TError = ErrorType<void>>(
+ slug: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicCatalogRegionStock>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicCatalogRegionStockQueryOptions(slug,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

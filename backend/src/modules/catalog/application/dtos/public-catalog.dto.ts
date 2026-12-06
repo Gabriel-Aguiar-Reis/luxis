@@ -21,6 +21,30 @@ export class PublicCatalogCategoryDto {
   name: string
 }
 
+export class PublicCatalogPromotionDto {
+  @ApiProperty({
+    type: String,
+    description: 'Preço promocional (string decimal com 2 casas)',
+    example: '160.00'
+  })
+  price: string
+
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    description: 'Quando a promoção acaba'
+  })
+  endsAt: string
+
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      'Unidades que ainda restam na promoção (limite - consumidas - reservadas); null = sem limite. Pode ter atraso de até a revalidação do cache da vitrine'
+  })
+  remaining: number | null
+}
+
 export class PublicCatalogItemDto {
   @ApiProperty({ type: String, example: 'brinco-perola' })
   slug: string
@@ -33,10 +57,18 @@ export class PublicCatalogItemDto {
 
   @ApiProperty({
     type: String,
-    description: 'Preço sugerido como string decimal com 2 casas',
+    description:
+      'Preço base sugerido como string decimal com 2 casas (o "de" quando há promoção)',
     example: '89.90'
   })
   price: string
+
+  @ApiProperty({
+    type: PublicCatalogPromotionDto,
+    nullable: true,
+    description: 'Promoção vigente do modelo, ou null'
+  })
+  promotion: PublicCatalogPromotionDto | null
 
   @ApiProperty({ type: PublicCatalogCategoryDto })
   category: PublicCatalogCategoryDto
@@ -70,4 +102,13 @@ export class PublicCatalogPageDto {
 
   @ApiProperty({ type: Number })
   limit: number
+}
+
+export class PublicRegionStockDto {
+  @ApiProperty({
+    type: Number,
+    description:
+      'Peças disponíveis deste modelo em revendedoras dentro do raio da cliente; 0 sem localização. Nunca traz nomes'
+  })
+  units: number
 }

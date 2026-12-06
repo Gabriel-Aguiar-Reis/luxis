@@ -25,6 +25,7 @@ import type {
   PublicCatalogItemDto,
   PublicCatalogPageDto,
   PublicOrderDto,
+  PublicRegionStockDto,
   PublicSiteSettingsDto
 } from '../model';
 
@@ -456,6 +457,61 @@ export const getPublicCatalogItem = async (slug: string, options?: RequestInit):
 
   const data: getPublicCatalogItemResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as getPublicCatalogItemResponse
+}
+
+
+export type getPublicCatalogRegionStockResponse200 = {
+  data: PublicRegionStockDto
+  status: 200
+}
+
+export type getPublicCatalogRegionStockResponse401 = {
+  data: void
+  status: 401
+}
+
+export type getPublicCatalogRegionStockResponse404 = {
+  data: void
+  status: 404
+}
+
+export type getPublicCatalogRegionStockResponseSuccess = (getPublicCatalogRegionStockResponse200) & {
+  headers: Headers;
+};
+export type getPublicCatalogRegionStockResponseError = (getPublicCatalogRegionStockResponse401 | getPublicCatalogRegionStockResponse404) & {
+  headers: Headers;
+};
+
+export type getPublicCatalogRegionStockResponse = (getPublicCatalogRegionStockResponseSuccess | getPublicCatalogRegionStockResponseError)
+
+export const getGetPublicCatalogRegionStockUrl = (slug: string,) => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/catalog/${slug}/region-stock`
+}
+
+/**
+ * Cliente logada. Soma das peças disponíveis do modelo em revendedoras dentro do raio das Configurações a partir das coordenadas da cliente. Sem coordenadas, units = 0. Nunca devolve nomes de revendedoras.
+ * @summary Units of a catalog item held by resellers near the customer
+ */
+export const getPublicCatalogRegionStock = async (slug: string, options?: RequestInit): Promise<getPublicCatalogRegionStockResponse> => {
+
+  const res = await fetch(getGetPublicCatalogRegionStockUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getPublicCatalogRegionStockResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getPublicCatalogRegionStockResponse
 }
 
 

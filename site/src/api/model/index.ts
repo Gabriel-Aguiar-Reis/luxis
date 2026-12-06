@@ -35,6 +35,8 @@ export * from './publicCatalogCategoryDto';
 export * from './publicCatalogImageDto';
 export * from './publicCatalogItemDto';
 export * from './publicCatalogPageDto';
+export * from './publicCatalogPromotionDto';
 export * from './publicOrderDto';
 export * from './publicOrderDtoAssignedTo';
+export * from './publicRegionStockDto';
 export * from './publicSiteSettingsDto';
