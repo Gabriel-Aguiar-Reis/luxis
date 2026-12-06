@@ -16,7 +16,7 @@ import {
 import { Test } from '@nestjs/testing'
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
 import { randomUUID } from 'crypto'
-import { CATALOG_QUERY_REPOSITORY } from '@/modules/catalog/domain/repositories/catalog-query.repository'
+import { PRICING_SERVICE } from '@/modules/pricing/domain/pricing.types'
 import { CustomerAuthModule } from '@/modules/customer-auth/customer-auth.module'
 import { CreateOrderUseCase } from '@/modules/order/application/use-cases/create-order.use-case'
 import { GetOrderPageUseCase } from '@/modules/order/application/use-cases/get-order-page.use-case'
@@ -54,7 +54,15 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
   let customerStatusActive = true
 
   const orders = {
-    findModelIdBySlug: jest.fn().mockResolvedValue('model-1'),
+    findModelsBySlugs: jest
+      .fn()
+      .mockImplementation(async (slugs: string[]) =>
+        slugs
+          .filter((slug) =>
+            ['brinco-lua', 'anel-sol', 'colar-mar'].includes(slug)
+          )
+          .map((slug) => ({ slug, modelId: `model-${slug}`, name: slug }))
+      ),
     routeAndCreate: jest.fn().mockImplementation(async () => ({
       order,
       reused: false,
@@ -86,7 +94,7 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
     })
 
   beforeAll(async () => {
-    const config = makeConfig({ env: 'production' })
+    const config = makeConfig({ env: 'production', ordersPerDay: 1000 })
     // o ConfigModule simulado do harness entrega esta configuração
     ;(globalThis as any).__customerAuthTestConfig = config
     cognito = new FakeCognitoAdapter()
@@ -118,10 +126,19 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
           }
         },
         {
-          provide: CATALOG_QUERY_REPOSITORY,
+          provide: PRICING_SERVICE,
           useValue: {
-            findBySlug: async (slug: string) =>
-              slug === 'brinco-lua' ? { slug, name: 'Brinco Lua' } : null
+            // 'colar-mar' fica sem preço; os demais custam 10,00 (preço só do servidor)
+            quoteForCheckout: async (
+              lines: { productModelId: string; quantity: number }[]
+            ) => ({
+              lines: lines
+                .filter((l) => l.productModelId !== 'model-colar-mar')
+                .map((l) => ({ ...l, unitPrice: '10.00' })),
+              unavailable: lines
+                .filter((l) => l.productModelId === 'model-colar-mar')
+                .map((l) => l.productModelId)
+            })
           }
         },
         {
@@ -161,55 +178,57 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
   })
 
   const customerToken = () => cognito.issueAccessToken('sub-1', 'c@example.com')
+  const CART = { items: [{ slug: 'brinco-lua', quantity: 1 }] }
+  // cada POST sai de um IP diferente: o limite de 20/min da rota não interfere
+  let nextIp = 1
   const post = (
     payload: unknown,
     headers: Record<string, string> = {},
     url = '/public/v1/orders'
-  ) => app.inject({ method: 'POST', url, payload: payload as never, headers })
+  ) =>
+    app.inject({
+      method: 'POST',
+      url,
+      payload: payload as never,
+      headers: { 'x-forwarded-for': `10.1.0.${nextIp++}`, ...headers }
+    })
 
   describe('POST /public/v1/orders', () => {
     it('sem credencial: 401', async () => {
-      const res = await post({ slug: 'brinco-lua' }, { origin: SITE_ORIGIN })
+      const res = await post(CART, { origin: SITE_ORIGIN })
       expect(res.statusCode).toBe(401)
       expect(orders.routeAndCreate).not.toHaveBeenCalled()
     })
 
     it('token interno (admin/revendedora) não vale como cliente: 401', async () => {
-      const res = await post(
-        { slug: 'brinco-lua' },
-        {
-          origin: SITE_ORIGIN,
-          authorization: `Bearer ${internal(Role.ADMIN)}`
-        }
-      )
+      const res = await post(CART, {
+        origin: SITE_ORIGIN,
+        authorization: `Bearer ${internal(Role.ADMIN)}`
+      })
       expect(res.statusCode).toBe(401)
     })
 
     it('cookie de sessão sem Origin (CSRF): 403', async () => {
-      const res = await post(
-        { slug: 'brinco-lua' },
-        { cookie: `luxis_session=${customerToken()}` }
-      )
+      const res = await post(CART, {
+        cookie: `luxis_session=${customerToken()}`
+      })
       expect(res.statusCode).toBe(403)
       expect(orders.routeAndCreate).not.toHaveBeenCalled()
     })
 
     it('cookie com Origin de fora da lista: 403', async () => {
-      const res = await post(
-        { slug: 'brinco-lua' },
-        {
-          cookie: `luxis_session=${customerToken()}`,
-          origin: 'https://malicioso.example.net'
-        }
-      )
+      const res = await post(CART, {
+        cookie: `luxis_session=${customerToken()}`,
+        origin: 'https://malicioso.example.net'
+      })
       expect(res.statusCode).toBe(403)
     })
 
     it('cookie + Origin do site: 201 só com code, waUrl e assignedTo', async () => {
-      const res = await post(
-        { slug: 'brinco-lua' },
-        { cookie: `luxis_session=${customerToken()}`, origin: SITE_ORIGIN }
-      )
+      const res = await post(CART, {
+        cookie: `luxis_session=${customerToken()}`,
+        origin: SITE_ORIGIN
+      })
       expect(res.statusCode).toBe(201)
       const body = JSON.parse(res.body)
       expect(Object.keys(body).sort()).toEqual(['assignedTo', 'code', 'waUrl'])
@@ -229,41 +248,99 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
     })
 
     it('Bearer (app) dispensa Origin: 201', async () => {
-      const res = await post(
-        { slug: 'brinco-lua' },
-        { authorization: `Bearer ${customerToken()}` }
-      )
+      const res = await post(CART, {
+        authorization: `Bearer ${customerToken()}`
+      })
       expect(res.statusCode).toBe(201)
     })
 
     it('perfil incompleto: 409 com error PROFILE_INCOMPLETE e mensagem genérica', async () => {
       customerStatusActive = false
-      const res = await post(
-        { slug: 'brinco-lua' },
-        { authorization: `Bearer ${customerToken()}` }
-      )
+      const res = await post(CART, {
+        authorization: `Bearer ${customerToken()}`
+      })
       expect(res.statusCode).toBe(409)
       const body = JSON.parse(res.body)
       expect(body.error).toBe('PROFILE_INCOMPLETE')
       expect(body.message).toBe('Complete seu cadastro para continuar.')
     })
 
-    it('peça fora do catálogo: 404', async () => {
+    it('item sem modelo ou sem preço: 409 ITEMS_UNAVAILABLE com unavailableSlugs no corpo', async () => {
       const res = await post(
-        { slug: 'nao-existe' },
+        {
+          items: [
+            { slug: 'brinco-lua', quantity: 1 },
+            { slug: 'nao-existe', quantity: 1 },
+            { slug: 'colar-mar', quantity: 2 }
+          ]
+        },
         { authorization: `Bearer ${customerToken()}` }
       )
-      expect(res.statusCode).toBe(404)
+      expect(res.statusCode).toBe(409)
+      const body = JSON.parse(res.body)
+      expect(body.error).toBe('ITEMS_UNAVAILABLE')
+      expect(body.message).toEqual(expect.any(String))
+      expect(body.unavailableSlugs).toEqual(['nao-existe', 'colar-mar'])
+      expect(orders.routeAndCreate).not.toHaveBeenCalled()
     })
 
+    it('preço no corpo é recusado (400): o preço gravado é o do servidor', async () => {
+      const auth = { authorization: `Bearer ${customerToken()}` }
+      for (const payload of [
+        { items: [{ slug: 'brinco-lua', quantity: 1, unitPrice: '0.01' }] },
+        { items: [{ slug: 'brinco-lua', quantity: 1, price: 1 }] },
+        { ...CART, total: 1 }
+      ]) {
+        const res = await post(payload, auth)
+        expect(res.statusCode).toBe(400)
+      }
+      expect(orders.routeAndCreate).not.toHaveBeenCalled()
+      const ok = await post(CART, auth)
+      expect(ok.statusCode).toBe(201)
+      expect(orders.routeAndCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          lines: [
+            {
+              productModelId: 'model-brinco-lua',
+              quantity: 1,
+              unitPrice: '10.00'
+            }
+          ]
+        })
+      )
+    })
+
+    const item = (over: Record<string, unknown> = {}) => ({
+      slug: 'brinco-lua',
+      quantity: 1,
+      ...over
+    })
     it.each([
       [{}],
-      [{ slug: '' }],
-      [{ slug: 'Tem Espaço' }],
-      [{ slug: 'a'.repeat(81) }],
-      [{ slug: 123 }],
-      [{ slug: 'brinco-lua', resellerId: randomUUID() }],
-      [{ slug: 'brinco-lua', modelId: randomUUID() }]
+      [{ items: [] }],
+      [{ items: 'brinco-lua' }],
+      [{ slug: 'brinco-lua' }],
+      [{ items: [item({ slug: '' })] }],
+      [{ items: [item({ slug: 'Tem Espaço' })] }],
+      [{ items: [item({ slug: 'a'.repeat(81) })] }],
+      [{ items: [item({ slug: 123 })] }],
+      [{ items: [item({ quantity: 0 })] }],
+      [{ items: [item({ quantity: -1 })] }],
+      [{ items: [item({ quantity: 1.5 })] }],
+      [{ items: [item({ quantity: 21 })] }],
+      [{ items: [item({ quantity: '2' })] }],
+      [{ items: [{ slug: 'brinco-lua' }] }],
+      [{ items: [item({ resellerId: randomUUID() })] }],
+      [{ items: [item()], modelId: randomUUID() }],
+      [
+        {
+          items: Array.from({ length: 21 }, (_, i) =>
+            item({ slug: `peca-${i}` })
+          )
+        }
+      ],
+      // repetido soma antes do limite: 15 + 6 = 21
+      [{ items: [item({ quantity: 15 }), item({ quantity: 6 })] }]
     ])(
       'corpo inválido %j: 400 (nada vai para o roteamento)',
       async (payload) => {

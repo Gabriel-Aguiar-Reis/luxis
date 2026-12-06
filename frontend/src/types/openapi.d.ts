@@ -2456,7 +2456,7 @@ export interface paths {
         put?: never;
         /**
          * Request contact about a catalog item (creates the order and routes it)
-         * @description Idempotente por cliente + peça em 10 minutos. Exige perfil completo (409 PROFILE_INCOMPLETE).
+         * @description Carrinho com 1 a 20 itens; o preço é sempre o do servidor. Idempotente por cliente + carrinho em 10 minutos; carrinho alterado expira o pedido anterior ainda sem WhatsApp aberto. Exige perfil completo (409 PROFILE_INCOMPLETE).
          */
         post: operations["createPublicOrder"];
         delete?: never;
@@ -5965,12 +5965,18 @@ export interface components {
             /** @example true */
             authenticated: boolean;
         };
-        CreateOrderDto: {
+        CreateOrderItemDto: {
             /**
              * @description Slug da peça no catálogo público
              * @example brinco-ouro-perola
              */
             slug: string;
+            /** @example 1 */
+            quantity: number;
+        };
+        CreateOrderDto: {
+            /** @description Carrinho: o preço nunca vem do cliente, o servidor cota cada item. */
+            items: components["schemas"]["CreateOrderItemDto"][];
         };
         PublicOrderDto: {
             /**
@@ -12933,6 +12939,13 @@ export interface operations {
                     "application/json": components["schemas"]["PublicOrderDto"];
                 };
             };
+            /** @description Invalid cart */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Not authenticated */
             401: {
                 headers: {
@@ -12954,7 +12967,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description PROFILE_INCOMPLETE */
+            /** @description PROFILE_INCOMPLETE ou ITEMS_UNAVAILABLE (unavailableSlugs) */
             409: {
                 headers: {
                     [name: string]: unknown;

@@ -1072,6 +1072,11 @@ export type createPublicOrderResponse201 = {
   status: 201
 }
 
+export type createPublicOrderResponse400 = {
+  data: void
+  status: 400
+}
+
 export type createPublicOrderResponse401 = {
   data: void
   status: 401
@@ -1100,7 +1105,7 @@ export type createPublicOrderResponse429 = {
 export type createPublicOrderResponseSuccess = (createPublicOrderResponse201) & {
   headers: Headers;
 };
-export type createPublicOrderResponseError = (createPublicOrderResponse401 | createPublicOrderResponse403 | createPublicOrderResponse404 | createPublicOrderResponse409 | createPublicOrderResponse429) & {
+export type createPublicOrderResponseError = (createPublicOrderResponse400 | createPublicOrderResponse401 | createPublicOrderResponse403 | createPublicOrderResponse404 | createPublicOrderResponse409 | createPublicOrderResponse429) & {
   headers: Headers;
 };
 
@@ -1115,7 +1120,7 @@ export const getCreatePublicOrderUrl = () => {
 }
 
 /**
- * Idempotente por cliente + peça em 10 minutos. Exige perfil completo (409 PROFILE_INCOMPLETE).
+ * Carrinho com 1 a 20 itens; o preço é sempre o do servidor. Idempotente por cliente + carrinho em 10 minutos; carrinho alterado expira o pedido anterior ainda sem WhatsApp aberto. Exige perfil completo (409 PROFILE_INCOMPLETE).
  * @summary Request contact about a catalog item (creates the order and routes it)
  */
 export const createPublicOrder = async (createOrderDto: CreateOrderDto, options?: RequestInit): Promise<createPublicOrderResponse> => {

@@ -1,6 +1,7 @@
-import { ConflictException, NotFoundException } from '@nestjs/common'
+import { BadRequestException, ConflictException } from '@nestjs/common'
 import {
   CreateOrderUseCase,
+  ItemsUnavailableException,
   ORDER_IDEMPOTENCY_WINDOW_MS,
   ProfileIncompleteException
 } from '@/modules/order/application/use-cases/create-order.use-case'
@@ -36,11 +37,15 @@ const FORBIDDEN_KEYS = [
 describe('CreateOrderUseCase', () => {
   const principal = { sub: 'sub-1', email: 'x@example.com' }
 
+  const ONE = [{ slug: 'brinco', quantity: 1 }]
+
   const build = (
     over: {
       customer?: ReturnType<typeof makeCustomer> | null
-      visible?: boolean
-      modelId?: string | null
+      /** slugs que existem como modelo (padrão: brinco e anel) */
+      known?: string[]
+      /** ids de modelo que a cotação recusa */
+      unavailable?: string[]
       routed?: {
         reused?: boolean
         order?: ReturnType<typeof makeOrder>
@@ -56,18 +61,18 @@ describe('CreateOrderUseCase', () => {
           over.customer === undefined ? makeCustomer() : over.customer
         )
     }
-    const catalog = {
-      findBySlug: jest
-        .fn()
-        .mockResolvedValue(
-          over.visible === false ? null : { slug: 'brinco', name: 'Brinco Lua' }
-        )
+    const MODELS: Record<string, { modelId: string; name: string }> = {
+      brinco: { modelId: 'model-brinco', name: 'Brinco Lua' },
+      anel: { modelId: 'model-anel', name: 'Anel Sol' }
     }
+    const known = over.known ?? ['brinco', 'anel']
     const orders = {
-      findModelIdBySlug: jest
+      findModelsBySlugs: jest
         .fn()
-        .mockResolvedValue(
-          over.modelId === undefined ? 'model-1' : over.modelId
+        .mockImplementation(async (slugs: string[]) =>
+          slugs
+            .filter((slug) => known.includes(slug) && MODELS[slug])
+            .map((slug) => ({ slug, ...MODELS[slug] }))
         ),
       routeAndCreate: jest.fn().mockResolvedValue({
         order: over.routed?.order ?? makeOrder({ code: 'K7M2QX' }),
@@ -78,20 +83,37 @@ describe('CreateOrderUseCase', () => {
             : over.routed.resellerPhone
       })
     }
+    const pricing = {
+      // o preço é só do servidor: 10,00 por modelo, e `unavailable` conforme o teste
+      quoteForCheckout: jest
+        .fn()
+        .mockImplementation(
+          async (lines: { productModelId: string; quantity: number }[]) => ({
+            lines: lines
+              .filter(
+                (l) => !(over.unavailable ?? []).includes(l.productModelId)
+              )
+              .map((l) => ({ ...l, unitPrice: '10.00' })),
+            unavailable: (over.unavailable ?? []).filter((id) =>
+              lines.some((l) => l.productModelId === id)
+            )
+          })
+        )
+    }
     const settings = { ...SETTINGS, ...over.settings }
     const siteSettings = { get: jest.fn().mockResolvedValue(settings) }
     const useCase = new CreateOrderUseCase(
       customers as never,
-      catalog as never,
       siteSettings as never,
-      orders as never
+      orders as never,
+      pricing as never
     )
-    return { useCase, customers, catalog, orders, siteSettings }
+    return { useCase, customers, orders, pricing, siteSettings }
   }
 
   it('cliente sem perfil criado: 409 PROFILE_INCOMPLETE com mensagem genérica', async () => {
     const { useCase, orders } = build({ customer: null })
-    const err = await useCase.execute(principal, 'brinco').catch((e) => e)
+    const err = await useCase.execute(principal, ONE).catch((e) => e)
     expect(err).toBeInstanceOf(ProfileIncompleteException)
     expect(err).toBeInstanceOf(ConflictException)
     expect(err.getStatus()).toBe(409)
@@ -107,39 +129,120 @@ describe('CreateOrderUseCase', () => {
     CustomerStatus.DELETED
   ])('cliente com status %s: 409 com a MESMA mensagem', async (status) => {
     const { useCase, orders } = build({ customer: makeCustomer({ status }) })
-    const err = await useCase.execute(principal, 'brinco').catch((e) => e)
+    const err = await useCase.execute(principal, ONE).catch((e) => e)
     expect(err).toBeInstanceOf(ProfileIncompleteException)
     expect(err.message).toBe('Complete seu cadastro para continuar.')
     expect(orders.routeAndCreate).not.toHaveBeenCalled()
   })
 
-  it('modelo não visível no catálogo: 404, sem criar order', async () => {
-    const { useCase, orders, catalog } = build({ visible: false })
-    await expect(useCase.execute(principal, 'sumiu')).rejects.toBeInstanceOf(
-      NotFoundException
+  it('o perfil é checado antes da cotação (não revela peça a quem não completou o cadastro)', async () => {
+    const { useCase, orders, pricing } = build({ customer: null })
+    await useCase.execute(principal, ONE).catch(() => undefined)
+    expect(orders.findModelsBySlugs).not.toHaveBeenCalled()
+    expect(pricing.quoteForCheckout).not.toHaveBeenCalled()
+  })
+
+  it('preço enviado no corpo é ignorado (corpo com unitPrice não altera o preço gravado)', async () => {
+    const { useCase, orders } = build()
+    const body = [
+      { slug: 'brinco', quantity: 2, unitPrice: '0.01', price: 1 }
+    ] as never
+    await useCase.execute(principal, body)
+    expect(orders.routeAndCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lines: [
+          { productModelId: 'model-brinco', quantity: 2, unitPrice: '10.00' }
+        ]
+      })
     )
-    expect(catalog.findBySlug).toHaveBeenCalledWith('sumiu')
+  })
+
+  it('slug repetido é somado antes do limite de 20', async () => {
+    const { useCase, orders } = build()
+    await useCase.execute(principal, [
+      { slug: 'brinco', quantity: 10 },
+      { slug: 'anel', quantity: 1 },
+      { slug: 'brinco', quantity: 10 }
+    ])
+    expect(orders.routeAndCreate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        lines: [
+          { productModelId: 'model-brinco', quantity: 20, unitPrice: '10.00' },
+          { productModelId: 'model-anel', quantity: 1, unitPrice: '10.00' }
+        ]
+      })
+    )
+    const over = build()
+    const err = await over.useCase
+      .execute(principal, [
+        { slug: 'brinco', quantity: 15 },
+        { slug: 'brinco', quantity: 6 }
+      ])
+      .catch((e) => e)
+    expect(err).toBeInstanceOf(BadRequestException)
+    expect(over.orders.routeAndCreate).not.toHaveBeenCalled()
+  })
+
+  it.each([0, -1, 1.5, 21])('quantidade %s dá 400', async (quantity) => {
+    const { useCase, orders } = build()
+    const err = await useCase
+      .execute(principal, [{ slug: 'brinco', quantity }])
+      .catch((e) => e)
+    expect(err).toBeInstanceOf(BadRequestException)
+    expect(err.getStatus()).toBe(400)
     expect(orders.routeAndCreate).not.toHaveBeenCalled()
   })
 
-  it('o perfil é checado antes do catálogo (não revela peça a quem não completou o cadastro)', async () => {
-    const { useCase, catalog } = build({ customer: null })
-    await useCase.execute(principal, 'brinco').catch(() => undefined)
-    expect(catalog.findBySlug).not.toHaveBeenCalled()
+  it('mais de 20 itens dá 400', async () => {
+    const { useCase, orders } = build()
+    const items = Array.from({ length: 21 }, (_, i) => ({
+      slug: `peca-${i}`,
+      quantity: 1
+    }))
+    const err = await useCase.execute(principal, items).catch((e) => e)
+    expect(err).toBeInstanceOf(BadRequestException)
+    expect(orders.routeAndCreate).not.toHaveBeenCalled()
+  })
+
+  it('modelo fora do catálogo ou com preço 0 dá 409 ITEMS_UNAVAILABLE com unavailableSlugs', async () => {
+    const { useCase, orders } = build({
+      known: ['brinco'],
+      unavailable: ['model-brinco']
+    })
+    const err = await useCase
+      .execute(principal, [
+        { slug: 'brinco', quantity: 1 },
+        { slug: 'sumiu', quantity: 1 }
+      ])
+      .catch((e) => e)
+    expect(err).toBeInstanceOf(ItemsUnavailableException)
+    expect(err).toBeInstanceOf(ConflictException)
+    expect(err.getStatus()).toBe(409)
+    expect(err.name).toBe('ITEMS_UNAVAILABLE')
+    expect(err.unavailableSlugs).toEqual(['brinco', 'sumiu'])
+    expect(orders.routeAndCreate).not.toHaveBeenCalled()
+  })
+
+  it('slug sem modelo sozinho também é indisponível', async () => {
+    const { useCase } = build({ known: [] })
+    const err = await useCase.execute(principal, ONE).catch((e) => e)
+    expect(err.unavailableSlugs).toEqual(['brinco'])
   })
 
   it('revendedora escolhida: wa.me com o telefone dela (DDI 55) e assignedTo RESELLER', async () => {
     const { useCase, orders } = build()
-    const res = await useCase.execute(principal, 'brinco')
+    const res = await useCase.execute(principal, ONE)
     expect(res.assignedTo).toBe('RESELLER')
     expect(res.code).toBe('K7M2QX')
     expect(res.waUrl.startsWith('https://wa.me/5521988887777?text=')).toBe(true)
     const text = decodeURIComponent(res.waUrl.split('?text=')[1])
-    expect(text).toContain('*Brinco Lua*')
+    expect(text).toContain('1x Brinco Lua')
     expect(text).toContain('K7M2QX')
     expect(orders.routeAndCreate).toHaveBeenCalledWith({
       customerId: expect.any(String),
-      productModelId: 'model-1',
+      lines: [
+        { productModelId: 'model-brinco', quantity: 1, unitPrice: '10.00' }
+      ],
       customerCoords: { lat: -23.55, lng: -46.63 },
       radiusKm: 30,
       tieBandKm: 1,
@@ -150,7 +253,7 @@ describe('CreateOrderUseCase', () => {
 
   it('a mensagem não leva dado pessoal da cliente', async () => {
     const { useCase } = build()
-    const res = await useCase.execute(principal, 'brinco')
+    const res = await useCase.execute(principal, ONE)
     const text = decodeURIComponent(res.waUrl.split('?text=')[1])
     for (const dado of [
       'Maria',
@@ -170,14 +273,14 @@ describe('CreateOrderUseCase', () => {
         resellerPhone: null
       }
     })
-    const res = await useCase.execute(principal, 'brinco')
+    const res = await useCase.execute(principal, ONE)
     expect(res.assignedTo).toBe('ADMIN')
     expect(res.waUrl.startsWith('https://wa.me/5511900000000?text=')).toBe(true)
   })
 
   it('telefone da revendedora inválido: cai para a administração', async () => {
     const { useCase } = build({ routed: { resellerPhone: '12345' } })
-    const res = await useCase.execute(principal, 'brinco')
+    const res = await useCase.execute(principal, ONE)
     expect(res.assignedTo).toBe('ADMIN')
     expect(res.waUrl.startsWith('https://wa.me/5511900000000?')).toBe(true)
   })
@@ -186,7 +289,7 @@ describe('CreateOrderUseCase', () => {
     const { useCase, orders } = build({
       customer: makeCustomer({ lat: null, lng: null })
     })
-    await useCase.execute(principal, 'brinco')
+    await useCase.execute(principal, ONE)
     expect(orders.routeAndCreate).toHaveBeenCalledWith(
       expect.objectContaining({ customerCoords: null })
     )
@@ -196,7 +299,7 @@ describe('CreateOrderUseCase', () => {
     const { useCase, orders } = build({
       customer: makeCustomer({ lat: 0, lng: 0 })
     })
-    await useCase.execute(principal, 'brinco')
+    await useCase.execute(principal, ONE)
     expect(orders.routeAndCreate).toHaveBeenCalledWith(
       expect.objectContaining({ customerCoords: { lat: 0, lng: 0 } })
     )
@@ -204,13 +307,13 @@ describe('CreateOrderUseCase', () => {
 
   it('raio, faixa e WhatsApp são lidos do banco a CADA pedido (sem cache)', async () => {
     const { useCase, orders, siteSettings } = build()
-    await useCase.execute(principal, 'brinco')
+    await useCase.execute(principal, ONE)
     siteSettings.get.mockResolvedValue({
       adminWhatsapp: '5511911111111',
       radiusKm: 80,
       tieBandKm: 2.5
     })
-    await useCase.execute(principal, 'brinco')
+    await useCase.execute(principal, ONE)
     expect(siteSettings.get).toHaveBeenCalledTimes(2)
     expect(orders.routeAndCreate).toHaveBeenLastCalledWith(
       expect.objectContaining({ radiusKm: 80, tieBandKm: 2.5 })
@@ -222,11 +325,11 @@ describe('CreateOrderUseCase', () => {
     const { useCase } = build({
       routed: { order, reused: false, resellerPhone: '(21) 98888-7777' }
     })
-    const first = await useCase.execute(principal, 'brinco')
+    const first = await useCase.execute(principal, ONE)
     const again = build({
       routed: { order, reused: true, resellerPhone: '(21) 98888-7777' }
     })
-    const second = await again.useCase.execute(principal, 'brinco')
+    const second = await again.useCase.execute(principal, ONE)
     expect(second).toEqual(first)
   })
 
@@ -239,7 +342,7 @@ describe('CreateOrderUseCase', () => {
       }
     ]) {
       const { useCase } = build({ routed })
-      const res = await useCase.execute(principal, 'brinco')
+      const res = await useCase.execute(principal, ONE)
       const json = JSON.parse(JSON.stringify(res))
       expect(Object.keys(json).sort()).toEqual(['assignedTo', 'code', 'waUrl'])
       const keys = collectKeys(json)
@@ -249,7 +352,7 @@ describe('CreateOrderUseCase', () => {
 
   it('o número cru da revendedora só aparece dentro do waUrl', async () => {
     const { useCase } = build()
-    const res = await useCase.execute(principal, 'brinco')
+    const res = await useCase.execute(principal, ONE)
     const { waUrl, ...resto } = JSON.parse(JSON.stringify(res))
     expect(waUrl).toContain('5521988887777')
     expect(JSON.stringify(resto)).not.toContain('88887777')

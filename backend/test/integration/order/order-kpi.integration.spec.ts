@@ -49,7 +49,7 @@ d('KPIs de orders (Postgres real)', () => {
     )
     const created = at(createdOffset)
     await ds.query(
-      `INSERT INTO orders (id, code, customer_id, product_model_id, reseller_id, assigned_by,
+      `INSERT INTO orders (id, code, customer_id, items_key, reseller_id, assigned_by,
                           status, contacted_at, created_at, updated_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $9)`,
       [
@@ -60,7 +60,7 @@ d('KPIs de orders (Postgres real)', () => {
             'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]
         ).join(''),
         await customer(),
-        modelId,
+        modelId.replace(/-/g, ''),
         resellerId,
         resellerId ? 'NEAREST' : 'FALLBACK_ADMIN',
         status,

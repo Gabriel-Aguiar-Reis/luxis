@@ -6,18 +6,19 @@ import { OrderSort } from '@/modules/order/domain/services/order-search'
 
 export interface RouteOrderCommand {
   customerId: UUID
-  productModelId: UUID
+  /** Itens já cotados pelo servidor (modelos distintos, preço do servidor). */
+  lines: { productModelId: UUID; quantity: number; unitPrice: string }[]
   /** Coordenadas (grosseiras) da cliente; null = sem CEP, vai para a administração. */
   customerCoords: { lat: number; lng: number } | null
   radiusKm: number
   tieBandKm: number
-  /** Janela de idempotência por cliente + modelo. */
+  /** Janela de idempotência e de substituição por cliente + carrinho. */
   idempotencyWindowMs: number
 }
 
 export interface RoutedOrder {
   order: Order
-  /** true = já existia um pedido recente da mesma cliente para o mesmo modelo. */
+  /** true = já existia um pedido recente da mesma cliente com o mesmo carrinho. */
   reused: boolean
   /** Telefone cadastrado da revendedora do pedido (null para a administração). */
   resellerPhone: string | null
@@ -68,12 +69,16 @@ export interface AdminOrderFilter {
 export abstract class OrderRepository {
   /**
    * Idempotência + roteamento + criação numa única transação (ver ADR-3):
-   * devolve o pedido recente da mesma cliente/modelo, ou escolhe a revendedora,
-   * trava a linha dela, grava o pedido e move `last_order_at`.
+   * devolve o pedido recente da mesma cliente/carrinho, ou escolhe a revendedora
+   * por cobertura do carrinho, trava a linha dela, grava o pedido com os itens,
+   * move `last_order_at` e expira os NEW sem wa_opened_at de outro carrinho da
+   * mesma cliente na janela.
    */
   abstract routeAndCreate(command: RouteOrderCommand): Promise<RoutedOrder>
-  /** Id interno do modelo pelo slug (a visibilidade já foi checada no catálogo). */
-  abstract findModelIdBySlug(slug: string): Promise<UUID | null>
+  /** Modelos pelos slugs (slug sem modelo simplesmente não volta). */
+  abstract findModelsBySlugs(
+    slugs: string[]
+  ): Promise<{ slug: string; modelId: UUID; name: string }[]>
   abstract findById(id: string): Promise<Order | null>
   /** Muda o status só se ainda estiver em `from`; null se perdeu a corrida. */
   abstract transition(

@@ -12,16 +12,19 @@ import {
   RouteCandidate,
   pickReseller
 } from '@/modules/order/domain/services/order-routing'
-import {
-  buildWaUrl,
-  normalizeWhatsapp
-} from '@/modules/order/domain/services/order-whatsapp'
+import { normalizeWhatsapp } from '@/modules/order/domain/services/order-whatsapp'
 
 const cand = (
   id: string,
   distanceKm: number,
   lastOrderAt: Date | null = null
-): RouteCandidate => ({ id, distanceKm, lastOrderAt, phone: '11987654321' })
+): RouteCandidate => ({
+  id,
+  distanceKm,
+  lastOrderAt,
+  phone: '11987654321',
+  coverage: 1
+})
 
 describe('pickReseller (função pura de escolha)', () => {
   it('sem candidata devolve null', () => {
@@ -130,20 +133,6 @@ describe('normalizeWhatsapp', () => {
     undefined
   ])('inválido (%s) devolve null', (input) => {
     expect(normalizeWhatsapp(input as string)).toBeNull()
-  })
-})
-
-describe('buildWaUrl', () => {
-  it('monta wa.me com mensagem codificada com nome da peça e código', () => {
-    const url = buildWaUrl('5511987654321', 'Brinco Ouro & Pérola', 'AB23CD')
-    expect(url.startsWith('https://wa.me/5511987654321?text=')).toBe(true)
-    const text = decodeURIComponent(url.split('?text=')[1])
-    expect(text).toBe(
-      'Olá! Tenho interesse na peça *Brinco Ouro & Pérola* (código AB23CD). Pedido feito pelo site.'
-    )
-    // o "&" do nome não pode quebrar a query
-    expect(url.split('?')).toHaveLength(2)
-    expect(url).not.toContain(' ')
   })
 })
 

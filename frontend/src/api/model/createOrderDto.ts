@@ -5,11 +5,13 @@
  * System API for Luxis
  * OpenAPI spec version: 1.0
  */
+import type { CreateOrderItemDto } from './createOrderItemDto';
 
 export interface CreateOrderDto {
   /**
-     * Slug da peça no catálogo público
-     * @maxLength 80
+     * Carrinho: o preço nunca vem do cliente, o servidor cota cada item.
+     * @minItems 1
+     * @maxItems 20
      */
-  slug: string;
+  items: CreateOrderItemDto[];
 }

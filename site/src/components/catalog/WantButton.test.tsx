@@ -85,7 +85,9 @@ describe('WantButton (CTA "Quero esta peça")', () => {
     expect((await screen.findByRole('status')).textContent).toBe(
       'Pedido enviado: código ABC123'
     )
-    expect(api.createOrder).toHaveBeenCalledWith({ slug: 'colar-aurora' })
+    expect(api.createOrder).toHaveBeenCalledWith({
+      items: [{ slug: 'colar-aurora', quantity: 1 }]
+    })
 
     const link = screen.getByRole('link', { name: 'Abrir o WhatsApp' })
     expect(link.getAttribute('href')).toBe(WA)

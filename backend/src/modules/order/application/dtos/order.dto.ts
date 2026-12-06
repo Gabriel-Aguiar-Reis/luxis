@@ -1,6 +1,9 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform, Type } from 'class-transformer'
 import {
+  ArrayMaxSize,
+  ArrayMinSize,
+  IsArray,
   IsDate,
   IsEnum,
   IsIn,
@@ -11,7 +14,8 @@ import {
   Matches,
   Max,
   MaxLength,
-  Min
+  Min,
+  ValidateNested
 } from 'class-validator'
 import { OrderAssignedBy } from '@/modules/order/domain/enums/order-assigned-by.enum'
 import { OrderStatus } from '@/modules/order/domain/enums/order-status.enum'
@@ -20,6 +24,10 @@ import {
   ORDER_SORTS,
   OrderSort
 } from '@/modules/order/domain/services/order-search'
+
+/** Limites do carrinho: itens distintos e quantidade por item. */
+export const MAX_ORDER_ITEMS = 20
+export const MAX_ORDER_ITEM_QUANTITY = 20
 
 /** Padrão do slug do catálogo (minúsculas, dígitos e hífens). */
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
@@ -31,7 +39,7 @@ export const SETTABLE_ORDER_STATUSES = [
   OrderStatus.LOST
 ] as const
 
-export class CreateOrderDto {
+export class CreateOrderItemDto {
   @ApiProperty({
     description: 'Slug da peça no catálogo público',
     example: 'brinco-ouro-perola',
@@ -41,6 +49,28 @@ export class CreateOrderDto {
   @MaxLength(80)
   @Matches(SLUG_PATTERN, { message: 'slug inválido' })
   slug: string
+
+  @ApiProperty({ type: 'integer', minimum: 1, maximum: 20, example: 1 })
+  @IsInt()
+  @Min(1)
+  @Max(MAX_ORDER_ITEM_QUANTITY)
+  quantity: number
+}
+
+export class CreateOrderDto {
+  @ApiProperty({
+    type: () => [CreateOrderItemDto],
+    minItems: 1,
+    maxItems: MAX_ORDER_ITEMS,
+    description:
+      'Carrinho: o preço nunca vem do cliente, o servidor cota cada item.'
+  })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(MAX_ORDER_ITEMS)
+  @ValidateNested({ each: true })
+  @Type(() => CreateOrderItemDto)
+  items: CreateOrderItemDto[]
 }
 
 /** Resposta pública do pedido: NADA além disto (o número só vai dentro do waUrl). */

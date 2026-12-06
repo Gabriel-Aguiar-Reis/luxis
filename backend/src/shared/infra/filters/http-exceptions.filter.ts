@@ -27,6 +27,8 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     let status = HttpStatus.INTERNAL_SERVER_ERROR
     let message = 'Internal server error'
     let error = 'Internal Server Error'
+    // 409 ITEMS_UNAVAILABLE: quais slugs saíram do carrinho (não é dado pessoal)
+    let unavailableSlugs: string[] | undefined
 
     if (exception instanceof HttpException) {
       status = exception.getStatus()
@@ -36,6 +38,11 @@ export class GlobalExceptionFilter implements ExceptionFilter {
           ? exceptionResponse
           : exceptionResponse['message'] || exception.message
       error = exception.name
+      const extra =
+        typeof exceptionResponse === 'object'
+          ? (exceptionResponse as Record<string, unknown>)['unavailableSlugs']
+          : undefined
+      if (Array.isArray(extra)) unavailableSlugs = extra.map(String)
     } else if (exception instanceof Error) {
       // Erro não-HTTP (banco, SDK, bug): em produção a mensagem real não sai
       // na resposta (pode citar tabela, coluna, valor); ela vai só para o log.
@@ -53,7 +60,8 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       message,
       error,
       timestamp: new Date().toISOString(),
-      path
+      path,
+      ...(unavailableSlugs ? { unavailableSlugs } : {})
     }
 
     if (!this.appConfigService.isProduction()) {

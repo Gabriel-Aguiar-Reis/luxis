@@ -6,6 +6,8 @@ export interface RouteCandidate {
   distanceKm: number
   lastOrderAt: Date | null
   phone: string
+  /** Unidades do carrinho que ela cobre: soma de min(qtd pedida, peças dela). */
+  coverage: number
 }
 
 export interface RouteChoice {
@@ -43,4 +45,20 @@ export function pickReseller(
     assignedBy:
       tied.length > 1 ? OrderAssignedBy.ROUND_ROBIN : OrderAssignedBy.NEAREST
   }
+}
+
+/**
+ * Escolha por cobertura do carrinho: só a(s) de maior cobertura disputam, e
+ * dentro desse grupo vale a escolha de sempre (mais próxima, faixa, rodízio).
+ */
+export function pickResellerByCoverage(
+  candidates: RouteCandidate[],
+  tieBandKm: number
+): RouteChoice | null {
+  if (candidates.length === 0) return null
+  const top = Math.max(...candidates.map((c) => c.coverage))
+  return pickReseller(
+    candidates.filter((c) => c.coverage === top),
+    tieBandKm
+  )
 }

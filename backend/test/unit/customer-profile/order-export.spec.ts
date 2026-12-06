@@ -8,7 +8,7 @@ describe('exportação LGPD: orders da própria cliente', () => {
     const query = jest.fn().mockResolvedValue([
       {
         code: 'ABC234',
-        product: 'Colar Estrela',
+        items: [{ name: 'Colar Estrela', quantity: 2, unitPrice: '120.00' }],
         status: 'CONTACTED',
         created_at: new Date('2026-12-01T10:00:00Z'),
         contacted_at: '2026-12-01T11:00:00Z',
@@ -25,7 +25,7 @@ describe('exportação LGPD: orders da própria cliente', () => {
     expect(out).toEqual([
       {
         code: 'ABC234',
-        product: 'Colar Estrela',
+        items: [{ name: 'Colar Estrela', quantity: 2, unitPrice: '120.00' }],
         status: 'CONTACTED',
         createdAt: '2026-12-01T10:00:00.000Z',
         contactedAt: '2026-12-01T11:00:00.000Z',

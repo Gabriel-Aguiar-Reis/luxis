@@ -48,7 +48,7 @@ export function WantButton({ slug }: { slug: string }) {
       return toLogin()
     }
 
-    const result = await createOrder({ slug })
+    const result = await createOrder({ items: [{ slug, quantity: 1 }] })
     if (result.ok && result.data) {
       return setPhase({ name: 'done', order: result.data })
     }

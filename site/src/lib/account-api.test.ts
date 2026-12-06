@@ -49,7 +49,9 @@ describe('account-api', () => {
     fetchMock.mockResolvedValueOnce(
       json(409, { error: 'PROFILE_INCOMPLETE', message: 'x' })
     )
-    const conflict = await createOrder({ slug: 'colar' })
+    const conflict = await createOrder({
+      items: [{ slug: 'colar', quantity: 1 }]
+    })
     expect(conflict).toMatchObject({
       ok: false,
       status: 409,

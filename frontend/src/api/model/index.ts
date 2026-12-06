@@ -32,6 +32,7 @@ export * from './createBatchDto';
 export * from './createCategoryDto';
 export * from './createCustomerDto';
 export * from './createOrderDto';
+export * from './createOrderItemDto';
 export * from './createOwnershipTransferDto';
 export * from './createProductModelDto';
 export * from './createReturnContestationDto';

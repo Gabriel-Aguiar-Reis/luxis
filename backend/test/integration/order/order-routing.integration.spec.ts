@@ -33,7 +33,7 @@ d('roteamento de orders (Postgres real)', () => {
     over: Partial<RouteOrderCommand> = {}
   ): RouteOrderCommand => ({
     customerId,
-    productModelId,
+    lines: [{ productModelId, quantity: 1, unitPrice: '10.00' }],
     customerCoords: CENTRO,
     radiusKm: 30,
     tieBandKm: 1,
@@ -388,7 +388,7 @@ d('roteamento de orders (Postgres real)', () => {
       expect(resultados.every((r) => r.order.resellerId === rev)).toBe(true)
       const rows = await ds.query(
         `SELECT MAX(created_at) AS ultimo, COUNT(*) AS n FROM orders
-         WHERE product_model_id = $1`,
+         WHERE id IN (SELECT order_id FROM order_items WHERE product_model_id = $1)`,
         [modelo]
       )
       expect(Number(rows[0].n)).toBe(8)

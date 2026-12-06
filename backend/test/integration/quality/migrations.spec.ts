@@ -44,6 +44,7 @@ d(
     })
 
     it('a correção marca como conferido o item antigo de ocorrência já resolvida (e só ele)', async () => {
+      await ds.undoLastMigration() // itens do pedido
       await ds.undoLastMigration() // leads → orders
       await ds.undoLastMigration() // conferred_at nulo (parte 2b)
       await ds.undoLastMigration() // OUT_OF_SPEC (sem down)
@@ -112,6 +113,7 @@ d(
         l: await piece('LOST'),
         sold: await piece('SOLD')
       }
+      await ds.undoLastMigration() // itens do pedido
       await ds.undoLastMigration() // leads → orders
       await ds.undoLastMigration() // conferred_at nulo (parte 2b)
       await ds.undoLastMigration() // OUT_OF_SPEC (sem down)

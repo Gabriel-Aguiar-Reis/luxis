@@ -4,7 +4,7 @@ import type { ExportContributor } from '@/modules/customer/application/services/
 
 export interface ExportedOrder {
   code: string
-  product: string
+  items: { name: string; quantity: number; unitPrice: string }[]
   status: string
   createdAt: string
   contactedAt: string | null
@@ -13,7 +13,7 @@ export interface ExportedOrder {
 
 interface OrderRow {
   code: string
-  product: string
+  items: { name: string; quantity: number; unitPrice: string }[]
   status: string
   created_at: Date | string
   contacted_at: Date | string | null
@@ -25,7 +25,7 @@ const iso = (v: Date | string | null): string | null =>
 
 /**
  * Pedidos da cliente (orders) na exportação LGPD. É dado DELA: código, peça,
- * andamento e datas. A revendedora que recebeu (id, nome, WhatsApp) e a
+ * itens (nome, quantidade e preço unitário), andamento e datas. A revendedora que recebeu (id, nome, WhatsApp) e a
  * distância são internas e NÃO entram. SQL direto para o módulo do cliente
  * não depender do módulo de pedidos.
  */
@@ -35,16 +35,25 @@ export const createOrderExportContributor = (
   key: 'orders',
   async contribute(customerId: UUID): Promise<ExportedOrder[]> {
     const rows: OrderRow[] = await dataSource.query(
-      `SELECT l.code, pm.name AS product, l.status, l.created_at, l.contacted_at, l.wa_opened_at
+      `SELECT l.code, l.status, l.created_at, l.contacted_at, l.wa_opened_at,
+              COALESCE((
+                SELECT json_agg(json_build_object(
+                         'name', pm.name,
+                         'quantity', oi.quantity,
+                         'unitPrice', to_char(oi.unit_price, 'FM999999990.00')
+                       ) ORDER BY pm.name)
+                  FROM order_items oi
+                  JOIN product_models pm ON pm.id = oi.product_model_id
+                 WHERE oi.order_id = l.id
+              ), '[]'::json) AS items
          FROM orders l
-         JOIN product_models pm ON pm.id = l.product_model_id
         WHERE l.customer_id = $1
         ORDER BY l.created_at DESC`,
       [customerId]
     )
     return rows.map((r) => ({
       code: r.code,
-      product: r.product,
+      items: r.items,
       status: r.status,
       createdAt: iso(r.created_at) as string,
       contactedAt: iso(r.contacted_at),

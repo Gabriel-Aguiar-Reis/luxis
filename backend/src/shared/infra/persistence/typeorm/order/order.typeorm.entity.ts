@@ -8,7 +8,6 @@ import {
   PrimaryColumn
 } from 'typeorm'
 import { CustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer/customer.typeorm.entity'
-import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
 import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.typeorm.entity'
 
 /** numeric volta como string do driver. */
@@ -35,9 +34,9 @@ const distanceTransformer = {
 @Index('IDX_orders_reseller_status', ['resellerId', 'status'])
 @Index('IDX_orders_customer_id', ['customerId'])
 @Index('IDX_orders_created_at', ['createdAt'])
-@Index('IDX_orders_customer_model_created', [
+@Index('IDX_orders_customer_items_created', [
   'customerId',
-  'productModelId',
+  'itemsKey',
   'createdAt'
 ])
 export class OrderTypeOrmEntity {
@@ -53,13 +52,6 @@ export class OrderTypeOrmEntity {
   })
   @Column('uuid', { name: 'customer_id' })
   customerId: UUID
-
-  @ForeignKey(() => ProductModelTypeOrmEntity, {
-    name: 'FK_orders_product_model',
-    onDelete: 'CASCADE'
-  })
-  @Column('uuid', { name: 'product_model_id' })
-  productModelId: UUID
 
   @ForeignKey(() => UserTypeOrmEntity, {
     name: 'FK_orders_reseller',
@@ -88,6 +80,14 @@ export class OrderTypeOrmEntity {
 
   @Column('timestamp', { name: 'contacted_at', nullable: true })
   contactedAt: Date | null
+
+  /** md5 do carrinho (ver `orderItemsKey`): idempotência e substituição. */
+  @Column('varchar', { name: 'items_key', length: 32 })
+  itemsKey: string
+
+  /** true = pedido que existia antes dos itens (um modelo, quantidade 1). */
+  @Column('boolean', { name: 'migrated', default: false })
+  migrated: boolean
 
   @Column('timestamp', { name: 'created_at', default: () => 'now()' })
   createdAt: Date

@@ -14,6 +14,7 @@ import { UpdateOrderStatusUseCase } from '@/modules/order/application/use-cases/
 import { ORDER_REPOSITORY } from '@/modules/order/domain/repositories/order.repository'
 import { OrderController } from '@/modules/order/presentation/order.controller'
 import { PublicOrderController } from '@/modules/order/presentation/public-order.controller'
+import { PricingModule } from '@/modules/pricing/pricing.module'
 import { AppConfigService } from '@/shared/config/app-config.service'
 import { CaslAbilityFactory } from '@/shared/infra/auth/casl/casl-ability.factory'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
@@ -39,6 +40,8 @@ import { SiteSettingsTypeOrmRepository } from '@/shared/infra/persistence/typeor
     ]),
     // guards de cliente (Cognito) e Origin
     CustomerAuthModule,
+    // cotação de preço do carrinho (único ponto que calcula preço)
+    PricingModule,
     forwardRef(() => AppModule)
   ],
   controllers: [PublicOrderController, OrderController],

@@ -7,6 +7,7 @@
  */
 
 export * from './createOrderDto';
+export * from './createOrderItemDto';
 export * from './customerAcceptedMessageDto';
 export * from './customerAuthSessionDto';
 export * from './customerConfirmDto';

@@ -270,7 +270,13 @@ d('Estados novos da peça: consultas de estoque (Postgres real)', () => {
         )
         const r = await repo.routeAndCreate({
           customerId: customerId as never,
-          productModelId: productModelId as never,
+          lines: [
+            {
+              productModelId: productModelId as never,
+              quantity: 1,
+              unitPrice: '10.00'
+            }
+          ],
           customerCoords: { lat: -23.5, lng: -46.6 },
           radiusKm: 50,
           tieBandKm: 1,

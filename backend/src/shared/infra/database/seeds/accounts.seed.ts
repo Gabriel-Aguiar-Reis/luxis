@@ -478,9 +478,9 @@ export async function seedAccounts(deps: {
   for (const l of scenario.orders) {
     await ds.query(
       `INSERT INTO orders
-         (id, code, customer_id, product_model_id, reseller_id, assigned_by,
+         (id, code, customer_id, items_key, reseller_id, assigned_by,
           distance_km, status, wa_opened_at, contacted_at, created_at, updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11)`,
+       VALUES ($1,$2,$3,md5($4::text || ':1'),$5,$6,$7,$8,$9,$10,$11,$11)`,
       [
         l.id,
         l.code,
@@ -494,6 +494,13 @@ export async function seedAccounts(deps: {
         l.contactedAt,
         l.createdAt
       ]
+    )
+    // um item de quantidade 1 com o preço sugerido do modelo (como a migração)
+    await ds.query(
+      `INSERT INTO order_items (id, order_id, product_model_id, quantity, unit_price)
+       SELECT uuid_generate_v4(), $1, pm.id, 1, pm.suggested_price
+         FROM product_models pm WHERE pm.id = $2`,
+      [l.id, l.productModelId]
     )
   }
 

@@ -140,22 +140,32 @@ describe('privacidade da localização da revendedora', () => {
       const controller = new PublicOrderController(
         new CreateOrderUseCase(
           { findByCognitoSub: async () => makeCustomer() } as never,
-          {
-            findBySlug: async () => ({ slug: 'brinco-um', name: 'Brinco' })
-          } as never,
           { get: async () => SETTINGS } as never,
           {
-            findModelIdBySlug: async () => 'model-1',
+            findModelsBySlugs: async () => [
+              { slug: 'brinco-um', modelId: 'model-1', name: 'Brinco' }
+            ],
             routeAndCreate: async () => ({
               order: makeOrder({ distanceKm: 3.7 }),
               reused: false,
               resellerPhone: '11999999999'
             })
+          } as never,
+          {
+            quoteForCheckout: async () => ({
+              lines: [
+                { productModelId: 'model-1', quantity: 1, unitPrice: '10.00' }
+              ],
+              unavailable: []
+            })
           } as never
         ),
         {} as never
       )
-      return controller.create({ slug: 'brinco-um' }, { sub: 'sub-1' })
+      return controller.create(
+        { items: [{ slug: 'brinco-um', quantity: 1 }] },
+        { sub: 'sub-1' }
+      )
     }
 
     const responses = async () => ({

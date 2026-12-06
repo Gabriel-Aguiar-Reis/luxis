@@ -17,15 +17,23 @@ export function normalizeWhatsapp(
   return digits.startsWith('55') ? digits : null
 }
 
+/** Itens que aparecem por nome na mensagem; o resto vira "e mais N". */
+const MAX_LISTED_ITEMS = 5
+
 /**
- * URL do WhatsApp com a mensagem pronta. O texto leva só o nome da peça e o
- * código do pedido: nenhum dado pessoal da cliente.
+ * URL do WhatsApp com a mensagem pronta. O texto leva só o código do pedido e
+ * "Nx Nome" por item (sem preço nem dado pessoal da cliente).
  */
 export function buildWaUrl(
   number: string,
-  productName: string,
+  lines: { name: string; quantity: number }[],
   code: string
 ): string {
-  const text = `Olá! Tenho interesse na peça *${productName}* (código ${code}). Pedido feito pelo site.`
+  const listed = lines
+    .slice(0, MAX_LISTED_ITEMS)
+    .map((l) => `${l.quantity}x ${l.name}`)
+  const extra = lines.length - MAX_LISTED_ITEMS
+  if (extra > 0) listed.push(`e mais ${extra}`)
+  const text = `Olá! Tenho interesse nestas peças (código ${code}):\n${listed.join('\n')}\nPedido feito pelo site.`
   return `https://wa.me/${number}?text=${encodeURIComponent(text)}`
 }

@@ -2,7 +2,9 @@ import { Injectable } from '@nestjs/common'
 import { InjectDataSource } from '@nestjs/typeorm'
 import { randomUUID, UUID } from 'crypto'
 import { DataSource, EntityManager } from 'typeorm'
+import { OrderItem } from '@/modules/order/domain/entities/order-item.entity'
 import { Order } from '@/modules/order/domain/entities/order.entity'
+import { OrderItemAvailability } from '@/modules/order/domain/enums/order-item-availability.enum'
 import { OrderAssignedBy } from '@/modules/order/domain/enums/order-assigned-by.enum'
 import { OrderStatus } from '@/modules/order/domain/enums/order-status.enum'
 import {
@@ -14,8 +16,9 @@ import {
   RoutedOrder
 } from '@/modules/order/domain/repositories/order.repository'
 import { generateOrderCode } from '@/modules/order/domain/services/order-code'
+import { orderItemsKey } from '@/modules/order/domain/services/order-idempotency'
 import {
-  pickReseller,
+  pickResellerByCoverage,
   RouteCandidate
 } from '@/modules/order/domain/services/order-routing'
 import { toLikePattern } from '@/modules/order/domain/services/order-search'
@@ -35,7 +38,6 @@ interface OrderRow {
   id: UUID
   code: string
   customer_id: UUID
-  product_model_id: UUID
   reseller_id: UUID | null
   assigned_by: string
   distance_km: string | null
@@ -44,18 +46,43 @@ interface OrderRow {
   contacted_at: Date | null
   created_at: Date
   updated_at: Date
+  migrated: boolean
 }
 
-const ORDER_COLUMNS = `l.id, l.code, l.customer_id, l.product_model_id, l.reseller_id,
-  l.assigned_by, l.distance_km, l.status, l.wa_opened_at, l.contacted_at,
-  l.created_at, l.updated_at`
+interface ItemRow {
+  id: UUID
+  order_id: UUID
+  product_model_id: UUID
+  quantity: number
+  unit_price: string
+  availability: string
+  retired_quantity: number
+}
 
-const toOrder = (r: OrderRow): Order =>
+const ORDER_COLUMNS = `l.id, l.code, l.customer_id, l.reseller_id,
+  l.assigned_by, l.distance_km, l.status, l.wa_opened_at, l.contacted_at,
+  l.created_at, l.updated_at, l.migrated`
+
+/** Nomes dos itens do pedido numa string só (listas do admin e da revendedora). */
+const PRODUCT_NAMES_SQL = `(SELECT string_agg(pm2.name, ', ' ORDER BY pm2.name)
+    FROM order_items oi JOIN product_models pm2 ON pm2.id = oi.product_model_id
+   WHERE oi.order_id = l.id)`
+
+const toItem = (r: ItemRow): OrderItem =>
+  new OrderItem(
+    r.id,
+    r.product_model_id,
+    r.quantity,
+    Number(r.unit_price).toFixed(2),
+    r.availability as OrderItemAvailability,
+    r.retired_quantity
+  )
+
+const toOrder = (r: OrderRow, items: OrderItem[] = []): Order =>
   new Order(
     r.id,
     r.code,
     r.customer_id,
-    r.product_model_id,
     r.reseller_id,
     r.assigned_by as OrderAssignedBy,
     r.distance_km === null ? null : Number(r.distance_km),
@@ -63,7 +90,9 @@ const toOrder = (r: OrderRow): Order =>
     r.wa_opened_at,
     r.contacted_at,
     r.created_at,
-    r.updated_at
+    r.updated_at,
+    items,
+    r.migrated
   )
 
 /**
@@ -88,13 +117,14 @@ export class OrderTypeOrmRepository implements OrderRepository {
         ROUTING_LOCK_KEY
       ])
 
-      const existing = await this.findRecent(manager, command)
+      const itemsKey = orderItemsKey(command.lines)
+      const existing = await this.findRecent(manager, command, itemsKey)
       if (existing) return { ...existing, reused: true }
 
       const candidates = command.customerCoords
         ? await this.findCandidates(manager, command, command.customerCoords)
         : []
-      let choice = pickReseller(candidates, command.tieBandKm)
+      let choice = pickResellerByCoverage(candidates, command.tieBandKm)
       // telefone que não vira número de WhatsApp: a administração atende
       if (choice && !normalizeWhatsapp(choice.candidate.phone)) choice = null
 
@@ -107,24 +137,51 @@ export class OrderTypeOrmRepository implements OrderRepository {
 
       // o instante vem depois do lock: a marca nunca anda para trás
       const now = new Date()
+      // carrinho alterado: o NEW anterior da cliente, ainda sem WhatsApp aberto, expira
+      await manager.query(
+        `UPDATE orders SET status = 'EXPIRED', updated_at = $4
+          WHERE customer_id = $1 AND status = 'NEW' AND wa_opened_at IS NULL
+            AND created_at >= $3 AND items_key <> $2`,
+        [
+          command.customerId,
+          itemsKey,
+          new Date(now.getTime() - command.idempotencyWindowMs),
+          now
+        ]
+      )
       const code = await this.uniqueCode(manager)
       const rows: OrderRow[] = await manager.query(
-        `INSERT INTO orders (id, code, customer_id, product_model_id, reseller_id,
+        `INSERT INTO orders (id, code, customer_id, reseller_id, items_key,
                             assigned_by, distance_km, status, created_at, updated_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, 'NEW', $8, $8)
-         RETURNING id, code, customer_id, product_model_id, reseller_id, assigned_by,
-                   distance_km, status, wa_opened_at, contacted_at, created_at, updated_at`,
+         RETURNING id, code, customer_id, reseller_id, assigned_by,
+                   distance_km, status, wa_opened_at, contacted_at, created_at,
+                   updated_at, migrated`,
         [
           randomUUID(),
           code,
           command.customerId,
-          command.productModelId,
           choice?.candidate.id ?? null,
+          itemsKey,
           choice?.assignedBy ?? OrderAssignedBy.FALLBACK_ADMIN,
           choice ? choice.candidate.distanceKm.toFixed(2) : null,
           now
         ]
       )
+      const orderId = rows[0].id
+      for (const line of command.lines) {
+        await manager.query(
+          `INSERT INTO order_items (id, order_id, product_model_id, quantity, unit_price)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [
+            randomUUID(),
+            orderId,
+            line.productModelId,
+            line.quantity,
+            line.unitPrice
+          ]
+        )
+      }
       if (choice) {
         await manager.query(
           `UPDATE users SET last_order_at = $2 WHERE id = $1`,
@@ -132,7 +189,7 @@ export class OrderTypeOrmRepository implements OrderRepository {
         )
       }
       return {
-        order: toOrder(rows[0]),
+        order: toOrder(rows[0], await this.loadItems(manager, orderId)),
         reused: false,
         resellerPhone: choice?.candidate.phone ?? null
       }
@@ -141,24 +198,42 @@ export class OrderTypeOrmRepository implements OrderRepository {
 
   private async findRecent(
     manager: EntityManager,
-    command: RouteOrderCommand
+    command: RouteOrderCommand,
+    itemsKey: string
   ): Promise<Omit<RoutedOrder, 'reused'> | null> {
     const since = new Date(Date.now() - command.idempotencyWindowMs)
     const rows: (OrderRow & { reseller_phone: string | null })[] =
       await manager.query(
         `SELECT ${ORDER_COLUMNS}, u.phone AS reseller_phone
          FROM orders l LEFT JOIN users u ON u.id = l.reseller_id
-         WHERE l.customer_id = $1 AND l.product_model_id = $2 AND l.created_at >= $3
+         WHERE l.customer_id = $1 AND l.items_key = $2 AND l.created_at >= $3
+           AND l.status <> 'EXPIRED'
          ORDER BY l.created_at DESC LIMIT 1`,
-        [command.customerId, command.productModelId, since]
+        [command.customerId, itemsKey, since]
       )
     if (rows.length === 0) return null
-    return { order: toOrder(rows[0]), resellerPhone: rows[0].reseller_phone }
+    return {
+      order: toOrder(rows[0], await this.loadItems(manager, rows[0].id)),
+      resellerPhone: rows[0].reseller_phone
+    }
+  }
+
+  private async loadItems(
+    manager: Pick<EntityManager, 'query'>,
+    orderId: string
+  ): Promise<OrderItem[]> {
+    const rows: ItemRow[] = await manager.query(
+      `SELECT id, order_id, product_model_id, quantity, unit_price, availability, retired_quantity
+         FROM order_items WHERE order_id = $1 ORDER BY id`,
+      [orderId]
+    )
+    return rows.map(toItem)
   }
 
   /**
-   * Candidatas: revendedora ativa, com opt-in e coordenadas, com ≥ 1 peça do
-   * modelo ASSIGNED no inventário DELA (não vendida), dentro do raio. A caixa
+   * Candidatas: revendedora ativa, com opt-in e coordenadas, dentro do raio e
+   * com cobertura > 0, onde cobertura = soma, por modelo do carrinho, de
+   * min(quantidade pedida, peças ASSIGNED dela, não vendidas). A caixa
    * envolvente (BETWEEN em lat/lng) reduz as linhas; depois vem o Haversine em
    * SQL (asin(sqrt) com LEAST(1, ...) para não estourar por arredondamento).
    * `radius_km` e `tie_band_km` chegam lidos do banco a cada pedido.
@@ -174,26 +249,31 @@ export class OrderTypeOrmRepository implements OrderRepository {
       phone: string
       last_order_at: Date | null
       distance_km: number
+      coverage: number
     }[] = await manager.query(
-      `SELECT c.id, c.phone, c.last_order_at, c.distance_km FROM (
+      `SELECT c.id, c.phone, c.last_order_at, c.distance_km, c.coverage FROM (
          SELECT u.id, u.phone, u.last_order_at,
                 2 * 6371 * asin(LEAST(1, sqrt(
                   power(sin(radians(u.lat::float8 - $1::float8) / 2), 2) +
                   cos(radians($1::float8)) * cos(radians(u.lat::float8)) *
                   power(sin(radians(u.lng::float8 - $2::float8) / 2), 2)
-                ))) AS distance_km
+                ))) AS distance_km,
+                (SELECT COALESCE(SUM(LEAST(w.qty, h.n)), 0)::int
+                   FROM jsonb_to_recordset($9::jsonb) AS w(model_id uuid, qty int)
+                   CROSS JOIN LATERAL (
+                     SELECT COUNT(*)::int AS n
+                       FROM inventory_products ip
+                       JOIN products p ON p.id = ip.product_id
+                      WHERE ip.reseller_id = u.id AND p.model_id = w.model_id
+                        AND p.status = $10
+                   ) h) AS coverage
          FROM users u
          WHERE u.role = $3 AND u.status = $4 AND u.orders_opt_in = true
            AND u.lat IS NOT NULL AND u.lng IS NOT NULL
            AND u.lat BETWEEN $5::float8 AND $6::float8
            AND u.lng BETWEEN $7::float8 AND $8::float8
-           AND EXISTS (
-             SELECT 1 FROM inventory_products ip
-             JOIN products p ON p.id = ip.product_id
-             WHERE ip.reseller_id = u.id AND p.model_id = $9 AND p.status = $10
-           )
        ) c
-       WHERE c.distance_km <= $11::float8
+       WHERE c.distance_km <= $11::float8 AND c.coverage > 0
        ORDER BY c.distance_km, c.id
        LIMIT ${MAX_CANDIDATES}`,
       [
@@ -205,7 +285,12 @@ export class OrderTypeOrmRepository implements OrderRepository {
         box.maxLat,
         box.minLng,
         box.maxLng,
-        command.productModelId,
+        JSON.stringify(
+          command.lines.map((l) => ({
+            model_id: l.productModelId,
+            qty: l.quantity
+          }))
+        ),
         ProductStatus.ASSIGNED,
         command.radiusKm
       ]
@@ -214,7 +299,8 @@ export class OrderTypeOrmRepository implements OrderRepository {
       id: r.id,
       phone: r.phone,
       lastOrderAt: r.last_order_at,
-      distanceKm: Number(r.distance_km)
+      distanceKm: Number(r.distance_km),
+      coverage: Number(r.coverage)
     }))
   }
 
@@ -231,12 +317,16 @@ export class OrderTypeOrmRepository implements OrderRepository {
     throw new Error('Não foi possível gerar um código de pedido único')
   }
 
-  async findModelIdBySlug(slug: string): Promise<UUID | null> {
-    const rows: { id: UUID }[] = await this.dataSource.query(
-      `SELECT id FROM product_models WHERE slug = $1 LIMIT 1`,
-      [slug]
-    )
-    return rows[0]?.id ?? null
+  async findModelsBySlugs(
+    slugs: string[]
+  ): Promise<{ slug: string; modelId: UUID; name: string }[]> {
+    if (slugs.length === 0) return []
+    const rows: { slug: string; id: UUID; name: string }[] =
+      await this.dataSource.query(
+        `SELECT slug, id, name FROM product_models WHERE slug = ANY($1::text[])`,
+        [slugs]
+      )
+    return rows.map((r) => ({ slug: r.slug, modelId: r.id, name: r.name }))
   }
 
   async findById(id: string): Promise<Order | null> {
@@ -244,7 +334,9 @@ export class OrderTypeOrmRepository implements OrderRepository {
       `SELECT ${ORDER_COLUMNS} FROM orders l WHERE l.id = $1`,
       [id]
     )
-    return rows[0] ? toOrder(rows[0]) : null
+    return rows[0]
+      ? toOrder(rows[0], await this.loadItems(this.dataSource, rows[0].id))
+      : null
   }
 
   async transition(
@@ -307,10 +399,9 @@ export class OrderTypeOrmRepository implements OrderRepository {
       customer_name: string
       customer_phone: string | null
     }[] = await this.dataSource.query(
-      `SELECT l.id, l.code, pm.name AS product_name, l.status, l.created_at,
+      `SELECT l.id, l.code, ${PRODUCT_NAMES_SQL} AS product_name, l.status, l.created_at,
               c.name AS customer_name, c.phone AS customer_phone
          FROM orders l
-         JOIN product_models pm ON pm.id = l.product_model_id
          JOIN customers c ON c.id = l.customer_id
         WHERE l.reseller_id = $1 ${statusClause}
         ORDER BY l.created_at DESC, l.id
@@ -349,7 +440,7 @@ export class OrderTypeOrmRepository implements OrderRepository {
       params.push(pattern)
       const n = `$${params.length}`
       where.push(
-        `(l.code ILIKE ${n} ESCAPE '\\' OR pm.name ILIKE ${n} ESCAPE '\\' OR c.name ILIKE ${n} ESCAPE '\\')`
+        `(l.code ILIKE ${n} ESCAPE '\\' OR EXISTS (SELECT 1 FROM order_items oi JOIN product_models pm ON pm.id = oi.product_model_id WHERE oi.order_id = l.id AND pm.name ILIKE ${n} ESCAPE '\\') OR c.name ILIKE ${n} ESCAPE '\\')`
       )
     }
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : ''
@@ -363,7 +454,6 @@ export class OrderTypeOrmRepository implements OrderRepository {
     const total: { n: string }[] = await this.dataSource.query(
       `SELECT COUNT(*) AS n
          FROM orders l
-         JOIN product_models pm ON pm.id = l.product_model_id
          JOIN customers c ON c.id = l.customer_id
          ${clause}`,
       params
@@ -385,14 +475,13 @@ export class OrderTypeOrmRepository implements OrderRepository {
       customer_email: string | null
       customer_cpf_mask: string | null
     }[] = await this.dataSource.query(
-      `SELECT l.id, l.code, pm.name AS product_name, l.status, l.reseller_id,
+      `SELECT l.id, l.code, ${PRODUCT_NAMES_SQL} AS product_name, l.status, l.reseller_id,
               l.assigned_by, l.distance_km,
               NULLIF(TRIM(CONCAT(u.name, ' ', u.surname)), '') AS reseller_name,
               l.created_at, l.contacted_at, l.wa_opened_at,
               c.id AS customer_id, c.name AS customer_name,
               c.email AS customer_email, c.cpf_mask AS customer_cpf_mask
          FROM orders l
-         JOIN product_models pm ON pm.id = l.product_model_id
          JOIN customers c ON c.id = l.customer_id
          LEFT JOIN users u ON u.id = l.reseller_id
          ${clause}

@@ -9139,7 +9139,7 @@
     },
     "/public/v1/orders": {
       "post": {
-        "description": "Idempotente por cliente + peça em 10 minutos. Exige perfil completo (409 PROFILE_INCOMPLETE).",
+        "description": "Carrinho com 1 a 20 itens; o preço é sempre o do servidor. Idempotente por cliente + carrinho em 10 minutos; carrinho alterado expira o pedido anterior ainda sem WhatsApp aberto. Exige perfil completo (409 PROFILE_INCOMPLETE).",
         "operationId": "createPublicOrder",
         "parameters": [],
         "requestBody": {
@@ -9163,6 +9163,9 @@
               }
             }
           },
+          "400": {
+            "description": "Invalid cart"
+          },
           "401": {
             "description": "Not authenticated"
           },
@@ -9173,7 +9176,7 @@
             "description": "Item not published or unavailable"
           },
           "409": {
-            "description": "PROFILE_INCOMPLETE"
+            "description": "PROFILE_INCOMPLETE ou ITEMS_UNAVAILABLE (unavailableSlugs)"
           },
           "429": {
             "description": "Too many requests (daily limit)"
@@ -16400,7 +16403,7 @@
           "authenticated"
         ]
       },
-      "CreateOrderDto": {
+      "CreateOrderItemDto": {
         "type": "object",
         "properties": {
           "slug": {
@@ -16408,10 +16411,34 @@
             "description": "Slug da peça no catálogo público",
             "example": "brinco-ouro-perola",
             "maxLength": 80
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20,
+            "example": 1
           }
         },
         "required": [
-          "slug"
+          "slug",
+          "quantity"
+        ]
+      },
+      "CreateOrderDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "minItems": 1,
+            "maxItems": 20,
+            "description": "Carrinho: o preço nunca vem do cliente, o servidor cota cada item.",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateOrderItemDto"
+            }
+          }
+        },
+        "required": [
+          "items"
         ]
       },
       "PublicOrderDto": {
