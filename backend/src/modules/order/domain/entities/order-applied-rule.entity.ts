@@ -12,6 +12,10 @@ export class OrderAppliedRule {
     /** Desconto total da regra no pedido, com 2 casas. */
     public readonly discount: string,
     /** Nulo quando a regra foi apagada depois (FK SET NULL): não dá para recalcular. */
-    public readonly ruleId: UUID | null = null
+    public readonly ruleId: UUID | null = null,
+    /** Id da linha em `order_applied_rules`. */
+    public readonly id: string | null = null,
+    /** Desconto da regra na venda (gravado na confirmação); nulo antes dela. */
+    public readonly confirmedDiscount: string | null = null
   ) {}
 }

@@ -78,4 +78,13 @@ export class OrderItemTypeOrmEntity {
   /** Desconto de regras de carrinho rateado neste item (total da linha, não por unidade). */
   @Column('numeric', { name: 'discount', precision: 12, scale: 2, default: 0 })
   discount: string
+
+  /** Desconto da venda (só as peças vendidas), gravado na confirmação; nulo antes dela. */
+  @Column('numeric', {
+    name: 'confirmed_discount',
+    precision: 12,
+    scale: 2,
+    nullable: true
+  })
+  confirmedDiscount: string | null
 }

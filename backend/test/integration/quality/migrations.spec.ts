@@ -44,6 +44,7 @@ d(
     })
 
     it('a correção marca como conferido o item antigo de ocorrência já resolvida (e só ele)', async () => {
+      await ds.undoLastMigration() // desconto confirmado
       await ds.undoLastMigration() // regras de carrinho
       await ds.undoLastMigration() // promoções
       await ds.undoLastMigration() // confirmação do pedido
@@ -117,6 +118,7 @@ d(
         l: await piece('LOST'),
         sold: await piece('SOLD')
       }
+      await ds.undoLastMigration() // desconto confirmado
       await ds.undoLastMigration() // regras de carrinho
       await ds.undoLastMigration() // promoções
       await ds.undoLastMigration() // confirmação do pedido

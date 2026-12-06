@@ -3,6 +3,7 @@ import {
   OrderDetailDto,
   OrderNearbyHolderDto
 } from '@/modules/order/application/dtos/order.dto'
+import { OrderStatus } from '@/modules/order/domain/enums/order-status.enum'
 import { OrderItemAvailability } from '@/modules/order/domain/enums/order-item-availability.enum'
 import {
   ORDER_REPOSITORY,
@@ -65,10 +66,15 @@ export class GetOrderUseCase {
       }
     }
 
+    // confirmado com desfecho gravado: vale o desconto da venda e só as peças
+    // que saíram; senão, o do pedido
+    const sold = order.status === OrderStatus.CONFIRMED
     let totalCents = 0
     const items = order.items.map((i) => {
-      const discountCents = toCents(i.discount)
-      const lineCents = toCents(i.unitPrice) * i.quantity - discountCents
+      const confirmed = sold && i.confirmedDiscount !== null
+      const discount = confirmed ? (i.confirmedDiscount as string) : i.discount
+      const units = confirmed ? i.quantity - i.retiredQuantity : i.quantity
+      const lineCents = toCents(i.unitPrice) * units - toCents(discount)
       totalCents += lineCents
       return {
         id: i.id,
@@ -76,7 +82,7 @@ export class GetOrderUseCase {
         name: detail.itemNames[i.productModelId] ?? '',
         quantity: i.quantity,
         unitPrice: i.unitPrice,
-        discount: i.discount,
+        discount,
         lineTotal: fromCents(lineCents),
         basePrice: i.basePrice,
         promotion:
@@ -106,11 +112,15 @@ export class GetOrderUseCase {
       assignedTo: order.resellerId ? 'RESELLER' : 'ADMIN',
       total: fromCents(totalCents),
       items,
-      appliedRules: order.appliedRules.map((r) => ({
-        name: r.name,
-        code: r.code,
-        discount: r.discount
-      }))
+      appliedRules: order.appliedRules.flatMap((r) => {
+        if (!sold || r.confirmedDiscount === null) {
+          return [{ name: r.name, code: r.code, discount: r.discount }]
+        }
+        // regra perdida na confirmação (desconto 0) não aparece como aplicada
+        return toCents(r.confirmedDiscount) > 0
+          ? [{ name: r.name, code: r.code, discount: r.confirmedDiscount }]
+          : []
+      })
     }
   }
 }

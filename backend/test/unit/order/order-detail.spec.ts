@@ -1,3 +1,4 @@
+import { OrderStatus } from '@/modules/order/domain/enums/order-status.enum'
 import { randomUUID, UUID } from 'crypto'
 import { NotFoundException } from '@nestjs/common'
 import { GetOrderUseCase } from '@/modules/order/application/use-cases/get-order.use-case'
@@ -337,6 +338,44 @@ describe('detalhe do pedido e conferência por item', () => {
       expect(dto.appliedRules).toEqual([
         { code: 'XPTO', name: 'XPTO 15%', discount: '3.00' },
         { code: null, name: 'Compre 2', discount: '0.00' }
+      ])
+    })
+
+    it('CONFIRMED com desfecho gravado: usa o desconto da venda, só as peças vendidas e esconde a regra perdida', async () => {
+      const sold = new OrderItem(
+        randomUUID() as UUID,
+        brinco,
+        3,
+        '10.00',
+        A.UNKNOWN,
+        1,
+        null,
+        null,
+        null,
+        '3.00',
+        '1.00'
+      )
+      const { order, get, orders } = build({ items: [sold] })
+      const record = await orders.findDetail(order.id)
+      orders.findDetail.mockResolvedValueOnce({
+        ...record,
+        order: makeOrder({
+          ...order,
+          status: OrderStatus.CONFIRMED,
+          items: [sold],
+          appliedRules: [
+            new OrderAppliedRule('A', 'Fica', '2.00', null, 'r1', '1.00'),
+            new OrderAppliedRule('B', 'Perdida', '1.00', null, 'r2', '0.00')
+          ]
+        })
+      })
+      const dto = await get.execute(admin, order.id)
+      expect(dto.items[0].discount).toBe('1.00')
+      // 2 peças vendidas × 10,00 − 1,00
+      expect(dto.items[0].lineTotal).toBe('19.00')
+      expect(dto.total).toBe('19.00')
+      expect(dto.appliedRules).toEqual([
+        { code: 'A', name: 'Fica', discount: '1.00' }
       ])
     })
 

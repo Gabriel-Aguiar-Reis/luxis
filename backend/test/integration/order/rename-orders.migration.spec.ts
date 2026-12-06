@@ -6,6 +6,7 @@ import { SaleOrderLink1789081700000 } from '@/shared/infra/database/migrations/1
 import { AddOrderConfirmationFields1789081800000 } from '@/shared/infra/database/migrations/1789081800000-AddOrderConfirmationFields'
 import { CreatePromotions1789081900000 } from '@/shared/infra/database/migrations/1789081900000-CreatePromotions'
 import { CreateCartRules1789082000000 } from '@/shared/infra/database/migrations/1789082000000-CreateCartRules'
+import { AddConfirmedDiscount1789082100000 } from '@/shared/infra/database/migrations/1789082100000-AddConfirmedDiscount'
 import { RenameLeadsToOrders1789081500000 } from '@/shared/infra/database/migrations/1789081500000-RenameLeadsToOrders'
 
 /**
@@ -83,7 +84,8 @@ d('RenameLeadsToOrders (Postgres real)', () => {
           mig !== SaleOrderLink1789081700000 &&
           mig !== AddOrderConfirmationFields1789081800000 &&
           mig !== CreatePromotions1789081900000 &&
-          mig !== CreateCartRules1789082000000
+          mig !== CreateCartRules1789082000000 &&
+          mig !== AddConfirmedDiscount1789082100000
       ),
       migrationsRun: false
     }).initialize()

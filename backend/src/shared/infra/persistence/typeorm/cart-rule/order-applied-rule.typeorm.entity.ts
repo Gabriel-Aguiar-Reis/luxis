@@ -32,4 +32,13 @@ export class OrderAppliedRuleTypeOrmEntity {
 
   @Column('numeric', { name: 'total_discount', precision: 12, scale: 2 })
   totalDiscount: string
+
+  /** Desconto da regra na venda, gravado na confirmação; nulo antes dela. */
+  @Column('numeric', {
+    name: 'confirmed_discount',
+    precision: 12,
+    scale: 2,
+    nullable: true
+  })
+  confirmedDiscount: string | null
 }

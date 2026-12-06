@@ -67,6 +67,7 @@ interface ItemRow {
   promotion_id: UUID | null
   promotion_target_id: UUID | null
   discount: string
+  confirmed_discount: string | null
 }
 
 const ORDER_COLUMNS = `l.id, l.code, l.customer_id, l.reseller_id,
@@ -83,7 +84,14 @@ const ITEM_COUNT_SQL = `(SELECT COUNT(*)::int FROM order_items oi WHERE oi.order
 const ITEMS_SUMMARY_SQL = `(SELECT string_agg(oi.quantity || 'x ' || pm2.name, ', ' ORDER BY pm2.name)
     FROM order_items oi JOIN product_models pm2 ON pm2.id = oi.product_model_id
    WHERE oi.order_id = l.id)`
-const ORDER_TOTAL_SQL = `(SELECT COALESCE(SUM(oi.quantity * oi.unit_price - oi.discount), 0)
+/**
+ * Total do pedido: confirmado com desfecho gravado usa o desconto da venda e
+ * só as peças que saíram; os demais, o desconto do pedido.
+ */
+const ORDER_TOTAL_SQL = `(SELECT COALESCE(SUM(
+      CASE WHEN l.status = 'CONFIRMED' AND oi.confirmed_discount IS NOT NULL
+           THEN (oi.quantity - oi.retired_quantity) * oi.unit_price - oi.confirmed_discount
+           ELSE oi.quantity * oi.unit_price - oi.discount END), 0)
     FROM order_items oi WHERE oi.order_id = l.id)`
 const SUMMARY_COLUMNS_SQL = `${PRODUCT_NAMES_SQL} AS product_name, ${ITEM_COUNT_SQL} AS item_count,
        ${ITEMS_SUMMARY_SQL} AS items_summary, ${ORDER_TOTAL_SQL} AS order_total`
@@ -113,7 +121,10 @@ const toItem = (r: ItemRow): OrderItem =>
     r.base_price === null ? null : Number(r.base_price).toFixed(2),
     r.promotion_id,
     r.promotion_target_id,
-    Number(r.discount ?? 0).toFixed(2)
+    Number(r.discount ?? 0).toFixed(2),
+    r.confirmed_discount === null || r.confirmed_discount === undefined
+      ? null
+      : Number(r.confirmed_discount).toFixed(2)
   )
 
 const toOrder = (
@@ -297,7 +308,7 @@ export class OrderTypeOrmRepository implements OrderRepository {
   ): Promise<OrderItem[]> {
     const rows: ItemRow[] = await manager.query(
       `SELECT id, order_id, product_model_id, quantity, unit_price, availability, retired_quantity,
-              base_price, promotion_id, promotion_target_id, discount
+              base_price, promotion_id, promotion_target_id, discount, confirmed_discount
          FROM order_items WHERE order_id = $1 ORDER BY id`,
       [orderId]
     )
@@ -313,8 +324,10 @@ export class OrderTypeOrmRepository implements OrderRepository {
       name: string
       total_discount: string
       rule_id: UUID | null
+      id: string
+      confirmed_discount: string | null
     }[] = await manager.query(
-      `SELECT code, name, total_discount, rule_id FROM order_applied_rules
+      `SELECT id, code, name, total_discount, rule_id, confirmed_discount FROM order_applied_rules
           WHERE order_id = $1 ORDER BY name, id`,
       [orderId]
     )
@@ -324,7 +337,11 @@ export class OrderTypeOrmRepository implements OrderRepository {
           r.code,
           r.name,
           Number(r.total_discount).toFixed(2),
-          r.rule_id
+          r.rule_id,
+          r.id,
+          r.confirmed_discount === null
+            ? null
+            : Number(r.confirmed_discount).toFixed(2)
         )
     )
   }
@@ -453,7 +470,7 @@ export class OrderTypeOrmRepository implements OrderRepository {
     })[] = await this.dataSource.query(
       `SELECT oi.id, oi.order_id, oi.product_model_id, oi.quantity, oi.unit_price,
                 oi.availability, oi.retired_quantity, oi.base_price, oi.promotion_id,
-                oi.promotion_target_id, oi.discount, pm.name AS model_name, pr.name AS promotion_name
+                oi.promotion_target_id, oi.discount, oi.confirmed_discount, pm.name AS model_name, pr.name AS promotion_name
            FROM order_items oi JOIN product_models pm ON pm.id = oi.product_model_id
            LEFT JOIN promotions pr ON pr.id = oi.promotion_id
           WHERE oi.order_id = $1
@@ -628,7 +645,36 @@ export class OrderTypeOrmRepository implements OrderRepository {
       )
       if (this.affected(result) === 0) return false
       await this.writeRetired(manager, id, retiredBefore)
+      await manager.query(
+        `UPDATE order_items SET confirmed_discount = NULL WHERE order_id = $1`,
+        [id]
+      )
+      await manager.query(
+        `UPDATE order_applied_rules SET confirmed_discount = NULL WHERE order_id = $1`,
+        [id]
+      )
       return true
+    })
+  }
+
+  async saveConfirmedOutcome(
+    id: string,
+    items: { itemId: string; discount: string }[],
+    rules: { id: string; discount: string }[]
+  ): Promise<void> {
+    await this.dataSource.transaction(async (manager) => {
+      for (const i of items) {
+        await manager.query(
+          `UPDATE order_items SET confirmed_discount = $3 WHERE id = $2 AND order_id = $1`,
+          [id, i.itemId, i.discount]
+        )
+      }
+      for (const r of rules) {
+        await manager.query(
+          `UPDATE order_applied_rules SET confirmed_discount = $3 WHERE id = $2 AND order_id = $1`,
+          [id, r.id, r.discount]
+        )
+      }
     })
   }
 

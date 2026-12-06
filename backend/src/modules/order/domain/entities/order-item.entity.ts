@@ -18,6 +18,8 @@ export class OrderItem {
     public readonly promotionId: UUID | null,
     public readonly promotionTargetId: UUID | null,
     /** Desconto das regras de carrinho nesta linha (todas somadas), com 2 casas. */
-    public readonly discount: string = '0.00'
+    public readonly discount: string = '0.00',
+    /** Desconto da venda nesta linha (só peças vendidas), gravado na confirmação; nulo antes dela. */
+    public readonly confirmedDiscount: string | null = null
   ) {}
 }
