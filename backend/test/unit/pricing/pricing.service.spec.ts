@@ -1,4 +1,5 @@
 import type { CatalogQueryRepository } from '@/modules/catalog/domain/repositories/catalog-query.repository'
+import type { PromotionRepository } from '@/modules/promotion/domain/repositories/promotion.repository'
 import { PricingService } from '@/modules/pricing/application/services/pricing.service'
 
 const A = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
@@ -13,13 +14,20 @@ function makeService(
     findVisibleByModelIds: async (ids: string[]) =>
       ids
         .filter((id) => id in visible)
-        .map((id) => ({ modelId: id, suggestedPrice: visible[id] })),
+        .map((id) => ({
+          modelId: id,
+          categoryId: C,
+          suggestedPrice: visible[id]
+        })),
     findPricesByModelIds: async (ids: string[]) =>
       ids
         .filter((id) => id in all)
-        .map((id) => ({ modelId: id, suggestedPrice: all[id] }))
+        .map((id) => ({ modelId: id, categoryId: C, suggestedPrice: all[id] }))
   } as unknown as CatalogQueryRepository
-  return new PricingService(repo)
+  const promotions = {
+    findCandidates: async () => []
+  } as unknown as PromotionRepository
+  return new PricingService(repo, promotions)
 }
 
 describe('PricingService', () => {
@@ -29,7 +37,14 @@ describe('PricingService', () => {
         { productModelId: A, quantity: 3 }
       ])
       expect(q.lines).toEqual([
-        { productModelId: A, quantity: 3, unitPrice: '99.90' }
+        {
+          productModelId: A,
+          quantity: 3,
+          unitPrice: '99.90',
+          basePrice: '99.90',
+          promotionId: null,
+          promotionTargetId: null
+        }
       ])
       expect(q.unavailable).toEqual([])
     })

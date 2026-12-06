@@ -8,6 +8,10 @@ export interface CartLine {
 /** `unitPrice` em string com duas casas (ex.: "160.00"). */
 export interface QuotedLine extends CartLine {
   unitPrice: string
+  /** Preço do modelo sem promoção. */
+  basePrice: string
+  promotionId: UUID | null
+  promotionTargetId: UUID | null
 }
 
 export interface CheckoutQuote {

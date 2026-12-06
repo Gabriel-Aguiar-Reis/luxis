@@ -51,6 +51,7 @@ interface RawItem {
 
 interface RawPrice {
   model_id: string
+  category_id: string
   suggested_price: string
 }
 
@@ -211,6 +212,7 @@ export class CatalogTypeOrmQueryRepository implements CatalogQueryRepository {
       await this.visibleModels()
         .andWhere('pm.id IN (:...ids)', { ids })
         .select('pm.id', 'model_id')
+        .addSelect('pm.category_id', 'category_id')
         .addSelect('pm.suggested_price', 'suggested_price')
         .getRawMany<RawPrice>()
     )
@@ -222,6 +224,7 @@ export class CatalogTypeOrmQueryRepository implements CatalogQueryRepository {
       await this.dataSource
         .createQueryBuilder()
         .select('pm.id', 'model_id')
+        .addSelect('pm.category_id', 'category_id')
         .addSelect('pm.suggested_price', 'suggested_price')
         .from(ProductModelTypeOrmEntity, 'pm')
         .where('pm.id IN (:...ids)', { ids })
@@ -232,6 +235,7 @@ export class CatalogTypeOrmQueryRepository implements CatalogQueryRepository {
   private toPriceRows(rows: RawPrice[]): ModelPriceRow[] {
     return rows.map((r) => ({
       modelId: r.model_id as UUID,
+      categoryId: r.category_id as UUID,
       suggestedPrice: String(r.suggested_price)
     }))
   }

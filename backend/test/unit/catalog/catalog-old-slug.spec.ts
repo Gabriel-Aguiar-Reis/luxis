@@ -96,7 +96,11 @@ describe('catálogo: preços por id de modelo', () => {
     })
     const rows = await repo.findVisibleByModelIds([ok, draft, noStock])
     expect(rows).toEqual([
-      { modelId: ok, suggestedPrice: expect.stringMatching(/^10(\.00)?$/) }
+      {
+        modelId: ok,
+        categoryId: cat,
+        suggestedPrice: expect.stringMatching(/^10(\.00)?$/)
+      }
     ])
     expect(await repo.findVisibleByModelIds([])).toEqual([])
   })
@@ -109,7 +113,11 @@ describe('catálogo: preços por id de modelo', () => {
       publishedAt: null
     })
     expect(await repo.findPricesByModelIds([draft, randomUUID()])).toEqual([
-      { modelId: draft, suggestedPrice: expect.stringMatching(/^20(\.00)?$/) }
+      {
+        modelId: draft,
+        categoryId: cat,
+        suggestedPrice: expect.stringMatching(/^20(\.00)?$/)
+      }
     ])
   })
 })
