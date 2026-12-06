@@ -169,4 +169,13 @@ export class ProductModelTypeOrmRepository implements ProductModelRepository {
   async delete(id: UUID): Promise<void> {
     await this.repository.delete(id)
   }
+
+  async hasSpecs(id: UUID): Promise<boolean> {
+    const rows: unknown[] = await this.repository.query(
+      `SELECT 1 WHERE EXISTS (SELECT 1 FROM model_supplier_specs WHERE model_id = $1)
+              OR EXISTS (SELECT 1 FROM batch_item_specs WHERE model_id = $1)`,
+      [id]
+    )
+    return rows.length > 0
+  }
 }

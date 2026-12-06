@@ -247,4 +247,34 @@ d('Comparação de fornecedores e resumo da conferência (Postgres real)', () =>
       })
     })
   })
+  describe('item conferido sem peças contáveis (M4)', () => {
+    it('fica fora da comparação e do resumo por fornecedor', async () => {
+      const uc = buildSpecsUseCases(ds)
+      const sup = await addSupplier(ds, 'Fornecedor F')
+      const m = await addModel(ds, 'Colar F')
+      await uc.upsertSpec.execute(m, sup, { agreedBaseMetal: 'BRASS' as never })
+      const b = await addBatch(ds, sup)
+      const [born] = await pieces(b, m, 1)
+      // conferido com metal errado (OUT) enquanto a única peça ainda conta...
+      const item = await uc.upsertItem.execute(b as never, m, {
+        declaredBaseMetal: 'ZAMAC' as never
+      })
+      expect(item.evaluation.status).toBe('OUT')
+      // ...e depois ela vira peça de troca (fora do item): sobram 0 contáveis
+      const otherBatch = await addBatch(ds, supD)
+      const [orig] = await pieces(otherBatch, otherModel, 1)
+      await ds.query(
+        `INSERT INTO quality_occurrences (id, product_id, reason, origin, status, exchange_product_id, opened_by)
+         VALUES ($1, $2, 'DAMAGE', 'ARRIVAL', 'CLOSED', $3, $4)`,
+        [randomUUID(), orig, born, randomUUID()]
+      )
+      const row = (await comparison.execute(m)).find(
+        (r) => r.supplierId === sup
+      )
+      expect(row).toMatchObject({ itemsConferred: 0, itemsOutOfSpec: 0 })
+      const fRow = (await summary.execute()).find((r) => r.supplierId === sup)
+      expect(fRow?.itemsConferred ?? 0).toBe(0)
+      expect(fRow?.itemsOutOfSpec ?? 0).toBe(0)
+    })
+  })
 })

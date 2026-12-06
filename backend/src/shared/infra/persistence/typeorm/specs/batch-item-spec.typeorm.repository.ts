@@ -118,6 +118,23 @@ export class BatchItemSpecTypeOrmRepository implements BatchItemSpecRepository {
         `UPDATE products SET measured_weight_g = $2 WHERE id = $1`,
         [productId, measuredWeightG]
       )
+      if (measuredWeightG === null) {
+        // Última peça pesada saiu e o item nunca foi conferido: a linha só
+        // guardava a cópia do combinado e travaria apagar lote/fornecedor.
+        await manager.query(
+          `DELETE FROM batch_item_specs i
+            WHERE i.batch_id = $1 AND i.model_id = $2
+              AND i.conferred_at IS NULL
+              AND i.measured_avg_weight_g IS NULL
+              AND i.declared_plating_milesimos IS NULL
+              AND i.declared_base_metal IS NULL
+              AND i.report_ref IS NULL
+              AND NOT EXISTS (SELECT 1 FROM products p
+                               WHERE p.batch_id = i.batch_id AND p.model_id = i.model_id
+                                 AND p.measured_weight_g IS NOT NULL)`,
+          [batchId, modelId]
+        )
+      }
     })
   }
 

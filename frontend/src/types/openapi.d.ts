@@ -2947,6 +2947,11 @@ export interface components {
              * @example false
              */
             exchangeBorn: boolean;
+            /**
+             * @description Peso próprio da peça em gramas. As rotas de lote são só de administração/suporte (ReadBatchPolicy); revendedora nunca recebe.
+             * @example 2.350
+             */
+            measuredWeightG?: string | null;
         };
         GetBatchDto: {
             /**

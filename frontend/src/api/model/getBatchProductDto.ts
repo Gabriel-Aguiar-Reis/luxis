@@ -24,4 +24,9 @@ export interface GetBatchProductDto {
   quantity: number;
   /** Peça nascida de troca com o fornecedor: aparece na lista mas não entra em totalItems nem em totalCost (que são de compra) */
   exchangeBorn: boolean;
+  /**
+     * Peso próprio da peça em gramas. As rotas de lote são só de administração/suporte (ReadBatchPolicy); revendedora nunca recebe.
+     * @nullable
+     */
+  measuredWeightG?: string | null;
 }

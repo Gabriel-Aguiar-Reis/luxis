@@ -330,4 +330,71 @@ d('Conferência do item do lote (Postgres real)', () => {
     await del.execute(b.batch as never)
     expect(await rows(b.batch)).toBe(0)
   })
+  describe('remover o último peso próprio (M1)', () => {
+    const firstPieces = async (batch: string, n: number) =>
+      (
+        await ds.query(
+          `SELECT id FROM products WHERE batch_id=$1 ORDER BY serial_number LIMIT $2`,
+          [batch, n]
+        )
+      ).map((r: { id: string }) => r.id)
+    const rows = async (batch: string) =>
+      Number(
+        (
+          await ds.query(
+            `SELECT count(*) n FROM batch_item_specs WHERE batch_id=$1`,
+            [batch]
+          )
+        )[0].n
+      )
+
+    it('pesar e depois remover apaga a linha sem conferência; o lote volta a poder ser apagado', async () => {
+      const { batch } = await setup({ agreedWeightG: 2 })
+      const [id] = await firstPieces(batch, 1)
+      await uc.setWeight.execute(id, 1.5)
+      expect(await rows(batch)).toBe(1)
+      await uc.setWeight.execute(id, null)
+      expect(await rows(batch)).toBe(0)
+      await expect(
+        new DeleteBatchUseCase(ds).execute(batch as never)
+      ).resolves.not.toThrow()
+    })
+
+    it('com outra peça ainda pesada, a linha fica', async () => {
+      const { batch } = await setup({ agreedWeightG: 2 })
+      const [a, b] = await firstPieces(batch, 2)
+      await uc.setWeight.execute(a, 1.5)
+      await uc.setWeight.execute(b, 1.6)
+      await uc.setWeight.execute(a, null)
+      expect(await rows(batch)).toBe(1)
+    })
+
+    it('item com conferência não perde a linha ao remover o peso', async () => {
+      const { batch, model } = await setup({ agreedWeightG: 2 })
+      const [a] = await firstPieces(batch, 1)
+      await uc.setWeight.execute(a, 1.5)
+      await uc.upsertItem.execute(batch as never, model, {
+        measuredAvgWeightG: 1.9
+      })
+      await uc.setWeight.execute(a, null)
+      expect(await rows(batch)).toBe(1)
+    })
+  })
+
+  it('peso por peça 0 g é recusado com 422 (negativo também); 0,001 passa e null remove', async () => {
+    const { batch } = await setup({ agreedWeightG: 2 })
+    const [{ id }] = await ds.query(
+      `SELECT id FROM products WHERE batch_id=$1 LIMIT 1`,
+      [batch]
+    )
+    await expect(uc.setWeight.execute(id, 0)).rejects.toBeInstanceOf(
+      UnprocessableEntityException
+    )
+    await expect(uc.setWeight.execute(id, 0)).rejects.toThrow(/maior que 0/)
+    await expect(uc.setWeight.execute(id, -1)).rejects.toBeInstanceOf(
+      UnprocessableEntityException
+    )
+    await uc.setWeight.execute(id, 0.001)
+    await uc.setWeight.execute(id, null)
+  })
 })

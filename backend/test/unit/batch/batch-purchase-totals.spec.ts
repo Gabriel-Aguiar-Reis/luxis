@@ -35,6 +35,9 @@ describe('totais de compra do lote com peças nascidas de troca', () => {
     findManyByIds: jest.fn().mockResolvedValue([supplier]),
     findById: jest.fn().mockResolvedValue(supplier)
   }
+  const measuredWeights = {
+    byIds: jest.fn().mockResolvedValue(new Map([['p1', '2.500']]))
+  }
   const modelRepository = { findManyByIds: jest.fn().mockResolvedValue(models) }
 
   it('lista: totalItems e totalCost ignoram a peça de troca, que segue na lista de itens', async () => {
@@ -42,7 +45,8 @@ describe('totais de compra do lote com peças nascidas de troca', () => {
       batchRepository as never,
       productRepository as never,
       supplierRepository as never,
-      modelRepository as never
+      modelRepository as never,
+      measuredWeights as never
     )
     const [dto] = await useCase.execute()
     expect(dto.totalItems).toBe(2)
@@ -59,7 +63,8 @@ describe('totais de compra do lote com peças nascidas de troca', () => {
       batchRepository as never,
       productRepository as never,
       supplierRepository as never,
-      modelRepository as never
+      modelRepository as never,
+      measuredWeights as never
     )
     const dto = await useCase.execute('b1' as never)
     expect(dto.totalItems).toBe(2)
@@ -72,7 +77,8 @@ describe('totais de compra do lote com peças nascidas de troca', () => {
       batchRepository as never,
       productRepository as never,
       supplierRepository as never,
-      modelRepository as never
+      modelRepository as never,
+      measuredWeights as never
     )
     const dto = await useCase.execute('b1' as never)
     expect(dto.items.map((i) => [i.id, i.exchangeBorn])).toEqual([
@@ -80,5 +86,30 @@ describe('totais de compra do lote com peças nascidas de troca', () => {
       ['p2', false],
       ['p3', true]
     ])
+  })
+
+  it('detalhe e lista: measuredWeightG só nas peças com peso próprio (staff)', async () => {
+    const one = new GetOneBatchUseCase(
+      batchRepository as never,
+      productRepository as never,
+      supplierRepository as never,
+      modelRepository as never,
+      measuredWeights as never
+    )
+    const dto = await one.execute('b1' as never)
+    expect(dto.items.map((i) => [i.id, i.measuredWeightG ?? null])).toEqual([
+      ['p1', '2.500'],
+      ['p2', null],
+      ['p3', null]
+    ])
+    const all = new GetAllBatchUseCase(
+      batchRepository as never,
+      productRepository as never,
+      supplierRepository as never,
+      modelRepository as never,
+      measuredWeights as never
+    )
+    const [list] = await all.execute()
+    expect(list.items.find((i) => String(i.id) === 'p1')?.measuredWeightG).toBe('2.500')
   })
 })

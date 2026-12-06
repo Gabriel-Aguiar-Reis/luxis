@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto'
 import { DataSource } from 'typeorm'
 import { createMigratedTempDb, pgEnabled } from '../helpers/migrated-temp-db'
+import { addBatch, addModel, addSupplier } from './specs-fixture'
 import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product/product.typeorm.entity'
 
 /**
@@ -83,5 +84,43 @@ d('Migração de especificações e conferência (Postgres real)', () => {
       id
     ])
     expect(await get()).toBe('9.123')
+  })
+  it('down de conferred_at nulo: linha só pesada some, a conferida fica; up de novo funciona (M5)', async () => {
+    const supplier = await addSupplier(ds, 'F')
+    const model = await addModel(ds, 'M')
+    const mk = async (hasData: boolean) => {
+      const batch = await addBatch(ds, supplier)
+      await ds.query(
+        `INSERT INTO batch_item_specs (id, batch_id, model_id, supplier_id, weight_tolerance_pct,
+                                       declared_base_metal, conferred_at)
+         VALUES ($1, $2, $3, $4, 5, $5, $6)`,
+        [
+          randomUUID(),
+          batch,
+          model,
+          supplier,
+          hasData ? 'BRASS' : null,
+          hasData ? new Date() : null
+        ]
+      )
+      return batch
+    }
+    const weighed = await mk(false)
+    const conferred = await mk(true)
+    await ds.undoLastMigration()
+    const left = (
+      await ds.query(`SELECT batch_id, conferred_at FROM batch_item_specs`)
+    ).map((r: { batch_id: string }) => r.batch_id)
+    expect(left).toContain(conferred)
+    expect(left).not.toContain(weighed)
+    const col = await ds.query(
+      `SELECT is_nullable FROM information_schema.columns WHERE table_name='batch_item_specs' AND column_name='conferred_at'`
+    )
+    expect(col[0].is_nullable).toBe('NO')
+    await ds.runMigrations()
+    const col2 = await ds.query(
+      `SELECT is_nullable FROM information_schema.columns WHERE table_name='batch_item_specs' AND column_name='conferred_at'`
+    )
+    expect(col2[0].is_nullable).toBe('YES')
   })
 })

@@ -1,5 +1,15 @@
+import 'reflect-metadata'
+import { METHOD_METADATA } from '@nestjs/common/constants'
+import { AbilityBuilder, createMongoAbility } from '@casl/ability'
 import { readFileSync } from 'fs'
 import { join } from 'path'
+import { BatchController } from '@/modules/batch/presentation/batch.controller'
+import { Batch } from '@/modules/batch/domain/entities/batch.entity'
+import { Role } from '@/modules/user/domain/enums/user-role.enum'
+import { BatchCaslRule } from '@/shared/infra/auth/casl/rules/batch.rules'
+import { CHECK_POLICIES_KEY } from '@/shared/infra/auth/decorators/check-policies.decorator'
+import { Actions } from '@/shared/infra/auth/enums/actions.enum'
+import { ReadBatchPolicy } from '@/shared/infra/auth/policies/batch/read-batch.policy'
 
 /**
  * Peso por peça, combinado e conferência só existem nas rotas de /specs e no
@@ -39,8 +49,8 @@ const QUALITY_SUMMARY_KEYS = [
   'itemsConferred',
   'itemsOutOfSpec'
 ]
-/** Rotas de staff de peça que expõem measuredWeightG (somente ele). */
-const STAFF_PRODUCT_PATHS = /^\/products(\/|$)/
+/** Rotas de staff de peça que expõem measuredWeightG (somente ele): produtos e lotes. */
+const STAFF_PRODUCT_PATHS = /^\/(products|batches)(\/|$)/
 
 const refName = (ref: string) => ref.split('/').pop() as string
 
@@ -116,5 +126,27 @@ describe('Vazamento de especificações fora de /specs', () => {
     for (const k of ['agreedWeightG', 'reportRef', 'measuredWeightG']) {
       expect(keys.has(k)).toBe(true)
     }
+  })
+
+  it('as rotas de GET de /batches (que trazem o peso da peça) só passam por ReadBatchPolicy, e a revendedora não lê lote', () => {
+    const proto = BatchController.prototype as unknown as Record<string, object>
+    const gets = Object.getOwnPropertyNames(proto).filter(
+      (n) =>
+        n !== 'constructor' &&
+        typeof proto[n] === 'function' &&
+        Reflect.getMetadata(METHOD_METADATA, proto[n]) === 0 // RequestMethod.GET
+    )
+    expect(gets.length).toBeGreaterThan(0)
+    for (const name of gets) {
+      const policies = Reflect.getMetadata(CHECK_POLICIES_KEY, proto[name])
+      expect(policies?.[0]).toBeInstanceOf(ReadBatchPolicy)
+    }
+    const build = (role: Role) => {
+      const builder = new AbilityBuilder(createMongoAbility)
+      new BatchCaslRule().buildFor({ role } as never, builder as never)
+      return builder.build()
+    }
+    expect(build(Role.RESELLER).can(Actions.Read, Batch)).toBe(false)
+    expect(build(Role.ASSISTANT).can(Actions.Read, Batch)).toBe(true)
   })
 })

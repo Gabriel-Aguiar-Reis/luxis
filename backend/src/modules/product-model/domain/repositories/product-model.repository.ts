@@ -7,6 +7,8 @@ export abstract class ProductModelRepository {
   abstract create(model: ProductModel): Promise<ProductModel>
   abstract update(model: ProductModel): Promise<ProductModel>
   abstract delete(id: UUID): Promise<void>
+  /** Há combinado por fornecedor ou conferência de lote para o modelo (FKs RESTRICT impedem apagá-lo). */
+  abstract hasSpecs(id: UUID): Promise<boolean>
   /** Slug já usado por outro modelo (`ignoreId` exclui o próprio). */
   abstract existsBySlug(slug: string, ignoreId?: UUID): Promise<boolean>
   abstract findManyByIds(ids: UUID[]): Promise<ProductModel[]>

@@ -23,7 +23,8 @@ export class ItemConferenceTypeOrmQueryRepository
   /**
    * Itens conferidos com contagem e peso médio efetivo (peso da peça, senão o
    * padrão do item). O fornecedor é o da cópia (`batch_item_specs.supplier_id`,
-   * FK RESTRICT: sempre existe). Combinado = a cópia do lote.
+   * FK RESTRICT: sempre existe). Combinado = a cópia do lote. Item sem peças
+   * contáveis (só peças de troca) fica de fora, como no detalhe do lote.
    */
   async findConferredItems(modelId?: UUID): Promise<ConferredItemRow[]> {
     const rows: Record<string, unknown>[] = await this.dataSource.query(
@@ -44,6 +45,7 @@ export class ItemConferenceTypeOrmQueryRepository
         WHERE i.conferred_at IS NOT NULL
           AND ($1::uuid IS NULL OR i.model_id = $1)
         GROUP BY i.id, su.id, m.id
+       HAVING COUNT(p.id) > 0
         ORDER BY su.name, i.batch_id`,
       [modelId ?? null]
     )
