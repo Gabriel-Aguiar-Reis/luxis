@@ -9,10 +9,12 @@ import { useGetCategories } from '@/hooks/use-categories'
 import {
   type UpdateModelDto,
   useChangeProductModel,
-  useGetModels
+  useGetModels,
+  useModelPrices
 } from '@/hooks/use-product-models'
 import { useProductsSummary } from '@/hooks/use-products'
 import { ModelsTable } from '@/components/models/models-table'
+import { priceRangeOf } from '@/components/models/model-prices'
 import { ModelDialog } from '@/components/models/model-dialog'
 import { ModelDeleteDialog } from '@/components/models/model-delete-dialog'
 import { CatalogDialog } from '@/components/models/catalog-dialog'
@@ -59,6 +61,9 @@ export function ModelsPage() {
     refetch: refetchModels
   } = useGetModels()
   const { data: summary, isLoading: isLoadingSummary } = useProductsSummary()
+  // Detalhe de preços (com lote e fornecedor): só admin e assistente; a revendedora nem pede.
+  const canSeePrices = role === 'ADMIN' || role === 'ASSISTANT'
+  const { data: prices } = useModelPrices(canSeePrices)
 
   const { mutate: changeProductModel } = useChangeProductModel(queryClient)
 
@@ -131,6 +136,7 @@ export function ModelsPage() {
               models={models ?? EMPTY}
               categories={categories ?? EMPTY}
               summary={summary ?? EMPTY}
+              prices={canSeePrices ? (prices ?? EMPTY) : undefined}
               isLoading={isLoading}
               emptyState={
                 <EmptyState
@@ -164,6 +170,9 @@ export function ModelsPage() {
       <ModelDialog
         model={selectedModel}
         categories={categories ?? EMPTY}
+        priceRange={priceRangeOf(
+          prices?.find((p) => p.modelId === selectedModel?.id)
+        )}
         isOpen={isDialogOpen}
         onClose={() => setIsDialogOpen(false)}
         onSave={(id: string, dto: UpdateModelDto) =>

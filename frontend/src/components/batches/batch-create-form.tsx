@@ -488,6 +488,7 @@ export function BatchCreateForm() {
           open={showNewModelDialog}
           onClose={() => setShowNewModelDialog(false)}
           categories={categories}
+          existingModels={models}
           onAdd={(entry) => {
             setEntries([...form.getValues('entries'), entry])
             setShowNewModelDialog(false)

@@ -440,7 +440,7 @@
     "photo": "Foto",
     "name": "Nome",
     "categoryName": "Nome da categoria",
-    "suggestedPrice": "Preço sugerido",
+    "suggestedPrice": "Preço de tabela",
     "status": "Status",
     "actions": "Ações",
     "noPhoto": "Sem foto",
@@ -477,7 +477,13 @@
       "all": "Todos"
     },
     "category": "Categoria",
-    "catalog": "Catálogo"
+    "catalog": "Catálogo",
+    "priceRange": "Faixa das peças",
+    "prices": "Preços das peças",
+    "pricesAside": "Qtd.",
+    "noPriceLines": "Nenhuma peça deste modelo ainda.",
+    "noStockPrices": "Sem estoque: mostrando os preços de todas as peças.",
+    "priceLineSubtitle": "Lotes {batches} · {suppliers} · chegada {date}"
   },
   "ModelsPage": {
     "emptyTitle": "Nenhum modelo encontrado!",
@@ -540,7 +546,7 @@
     "title": "Editar modelo de produto",
     "description": "Edite os detalhes do modelo selecionado.",
     "name": "Nome *",
-    "suggestedPrice": "Preço sugerido (R$) *",
+    "suggestedPrice": "Preço de tabela (R$) *",
     "category": "Categoria",
     "descriptionField": "Descrição",
     "status": "Status",
@@ -560,7 +566,8 @@
       "ACTIVE": "Ativo",
       "USED": "Usado",
       "ARCHIVED": "Arquivado"
-    }
+    },
+    "priceOutOfRange": "Fora da faixa atual das peças ({range}). Você pode salvar mesmo assim."
   },
   "NewModelDialog": {
     "title": "Novo modelo",
@@ -570,14 +577,16 @@
     "searchCategory": "Buscar categoria...",
     "noCategoriesFound": "Nenhuma categoria encontrada.",
     "createNewCategory": "Criar nova categoria",
-    "suggestedPrice": "Preço sugerido *",
+    "suggestedPrice": "Preço de tabela *",
     "suggestedPricePlaceholder": "123,45",
     "optionalImage": "Imagem (opcional)",
     "imagePreviewAlt": "preview",
     "uploadImageError": "Erro ao fazer upload da imagem",
     "requiredFieldsError": "Preencha todos os campos obrigatórios",
     "cancel": "Cancelar",
-    "add": "Adicionar"
+    "add": "Adicionar",
+    "existingModel": "Já existe um modelo com este nome nesta categoria.",
+    "useExisting": "Usar o existente"
   },
   "ShipmentCreateDialog": {
     "title": "Novo romaneio",

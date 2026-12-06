@@ -92,7 +92,8 @@ export const queryKeys = {
     all: () => ['password-reset-requests'] as const
   },
   productModels: {
-    all: () => ['product-models'] as const
+    all: () => ['product-models'] as const,
+    prices: () => ['product-models', 'prices'] as const
   },
   profile: {
     current: () => ['profile'] as const

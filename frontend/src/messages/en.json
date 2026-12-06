@@ -440,7 +440,7 @@
     "photo": "Photo",
     "name": "Name",
     "categoryName": "Category name",
-    "suggestedPrice": "Suggested price",
+    "suggestedPrice": "List price",
     "status": "Status",
     "actions": "Actions",
     "noPhoto": "No photo",
@@ -477,7 +477,13 @@
       "all": "All"
     },
     "category": "Category",
-    "catalog": "Catalog"
+    "catalog": "Catalog",
+    "priceRange": "Price range (pieces)",
+    "prices": "Piece prices",
+    "pricesAside": "Qty.",
+    "noPriceLines": "No pieces of this model yet.",
+    "noStockPrices": "Out of stock: showing the prices of all pieces.",
+    "priceLineSubtitle": "Batches {batches} · {suppliers} · arrived {date}"
   },
   "ModelsPage": {
     "emptyTitle": "No models found!",
@@ -540,7 +546,7 @@
     "title": "Edit product model",
     "description": "Edit the selected model details.",
     "name": "Name *",
-    "suggestedPrice": "Suggested price (R$) *",
+    "suggestedPrice": "List price (R$) *",
     "category": "Category",
     "descriptionField": "Description",
     "status": "Status",
@@ -560,7 +566,8 @@
       "ACTIVE": "Active",
       "USED": "Used",
       "ARCHIVED": "Archived"
-    }
+    },
+    "priceOutOfRange": "Outside the current range of the pieces ({range}). You can still save."
   },
   "NewModelDialog": {
     "title": "New model",
@@ -570,14 +577,16 @@
     "searchCategory": "Search category...",
     "noCategoriesFound": "No categories found.",
     "createNewCategory": "Create new category",
-    "suggestedPrice": "Suggested price *",
+    "suggestedPrice": "List price *",
     "suggestedPricePlaceholder": "123.45",
     "optionalImage": "Image (optional)",
     "imagePreviewAlt": "preview",
     "uploadImageError": "Error uploading image",
     "requiredFieldsError": "Fill in all required fields",
     "cancel": "Cancel",
-    "add": "Add"
+    "add": "Add",
+    "existingModel": "A model with this name already exists in this category.",
+    "useExisting": "Use the existing one"
   },
   "ShipmentCreateDialog": {
     "title": "New shipment",

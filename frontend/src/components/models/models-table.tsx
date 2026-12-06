@@ -10,6 +10,7 @@ import {
   Trash2
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import type { ModelPricesDto } from '@/api/model'
 import type {
   Category,
   ProductModel,
@@ -45,11 +46,19 @@ import {
   IconAction
 } from '@/components/data-table/detail-panel'
 import { useRegisterCommandRecords } from '@/components/layout/command-menu'
+import {
+  ModelPriceLines,
+  priceRangeLabel,
+  priceRangeOf
+} from '@/components/models/model-prices'
 
 export type ModelRow = ProductModel & {
   modelName: string
   categoryName: string
   price: number
+  /** Menor preço de venda das peças (faixa); 0 quando o modelo não tem peça. */
+  rangeMin: number
+  priceDetail?: ModelPricesDto
   productCount: number
   inStockCount: number
   assignedCount: number
@@ -61,6 +70,8 @@ type ModelsTableProps = {
   models: ProductModel[]
   categories: Category[]
   summary: ProductSummaryRow[]
+  /** Preços por modelo (só admin/assistente); sem isso a faixa e o detalhe não aparecem. */
+  prices?: ModelPricesDto[]
   isLoading?: boolean
   emptyState?: React.ReactNode
   onEdit?: (model: ProductModel) => void
@@ -125,6 +136,7 @@ export function ModelsTable({
   models,
   categories,
   summary,
+  prices,
   isLoading,
   emptyState,
   onEdit,
@@ -140,10 +152,14 @@ export function ModelsTable({
       categories.map((category) => [category.id, category.name.value])
     )
     const counts = modelCountsFromSummary(summary)
+    const priceById = new Map((prices ?? []).map((p) => [p.modelId, p]))
     return models.map((model) => {
       const own = counts.get(model.id)
+      const priceDetail = priceById.get(model.id)
       return {
         ...model,
+        priceDetail,
+        rangeMin: priceDetail?.minPrice ?? 0,
         modelName: model.name.value,
         categoryName: categoryNames.get(model.categoryId) ?? '—',
         price: Number(model.suggestedPrice.value) || 0,
@@ -154,7 +170,7 @@ export function ModelsTable({
         stockValue: own?.stockCost ?? 0
       }
     })
-  }, [models, categories, summary])
+  }, [models, categories, summary, prices])
 
   useRegisterCommandRecords(
     rows.length
@@ -213,6 +229,31 @@ export function ModelsTable({
             <span className="font-medium">{f.currency(getValue())}</span>
           )
         }),
+        ...(prices
+          ? [
+              helper.accessor('rangeMin', {
+                id: 'priceRange',
+                header: t('priceRange'),
+                size: 170,
+                meta: {
+                  label: t('priceRange'),
+                  align: 'end',
+                  export: {
+                    value: (row: ModelRow) =>
+                      priceRangeLabel(priceRangeOf(row.priceDetail), f.currency)
+                  }
+                },
+                cell: ({ row }) => (
+                  <span className="text-muted-foreground">
+                    {priceRangeLabel(
+                      priceRangeOf(row.original.priceDetail),
+                      f.currency
+                    )}
+                  </span>
+                )
+              })
+            ]
+          : []),
         helper.accessor('inStockCount', {
           header: t('inStock'),
           size: 120,
@@ -288,7 +329,7 @@ export function ModelsTable({
           }
         })
       ]),
-    [t, f]
+    [t, f, prices]
   )
 
   const rowActions = (row: ModelRow): DataTableAction[] => [
@@ -488,6 +529,14 @@ export function ModelsTable({
                 />
               )}
             </DetailSection>
+            {row.priceDetail && (
+              <DetailSection
+                title={t('prices')}
+                aside={<span>{t('qty')}</span>}
+              >
+                <ModelPriceLines data={row.priceDetail} />
+              </DetailSection>
+            )}
             <DetailSection
               title={t('piecesByStatus')}
               aside={<span>{t('qty')}</span>}

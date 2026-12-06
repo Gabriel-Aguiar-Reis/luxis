@@ -4,6 +4,10 @@ import { useEffect, useMemo, useState } from 'react'
 import imageCompression from 'browser-image-compression'
 import { FileText, Tag } from 'lucide-react'
 import { useForm } from 'react-hook-form'
+import {
+  PriceOutOfRangeWarning,
+  type PriceRange
+} from '@/components/models/model-prices'
 import { useTranslations } from 'next-intl'
 import {
   FormChoiceGroup,
@@ -29,6 +33,8 @@ type ModelDialogProps = {
   isOpen: boolean
   onClose: () => void
   onSave: (id: string, dto: UpdateModelDto) => void | Promise<void>
+  /** Faixa atual das peças (admin/assistente): o preço de tabela fora dela só avisa. */
+  priceRange?: PriceRange | null
 }
 
 type ModelFormValues = {
@@ -67,7 +73,8 @@ export function ModelDialog({
   categories,
   isOpen,
   onClose,
-  onSave
+  onSave,
+  priceRange = null
 }: ModelDialogProps) {
   const t = useTranslations('ModelDialog')
   const form = useForm<ModelFormValues>({ defaultValues: valuesOf(model) })
@@ -202,6 +209,10 @@ export function ModelDialog({
                     }
                   />
                 )}
+              />
+              <PriceOutOfRangeWarning
+                value={form.watch('suggestedPrice')}
+                range={priceRange}
               />
               <FormFieldLayout label={t('category')}>
                 {(ids) => (
