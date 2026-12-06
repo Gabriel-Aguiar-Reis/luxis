@@ -31,6 +31,9 @@ vi.mock('next/navigation', () => ({
   notFound: () => {
     throw notFoundError
   },
+  permanentRedirect: (to: string) => {
+    throw new Error(`NEXT_REDIRECT:${to}`)
+  },
   // O CTA "Quero esta peça" (client) usa o roteador.
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() })
 }))
@@ -196,6 +199,16 @@ describe('/catalogo/[slug]', () => {
     )
     expect(ld['@type']).toBe('Product')
     expect(ld.offers.priceCurrency).toBe('BRL')
+  })
+
+  it('link antigo de modelo unido redireciona (308) para o slug canônico', async () => {
+    api.getPublicCatalogItem.mockResolvedValue({ status: 200, data: item })
+    const { default: ProductPage } = await import(
+      './[locale]/catalogo/[slug]/page'
+    )
+    await expect(ProductPage(props('colar-estrela-2'))).rejects.toThrow(
+      'NEXT_REDIRECT:/catalogo/colar-estrela'
+    )
   })
 
   it('sem WhatsApp oferece o Instagram', async () => {

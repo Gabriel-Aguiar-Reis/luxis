@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { notFound } from 'next/navigation'
+import { notFound, permanentRedirect } from 'next/navigation'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { cache } from 'react'
 import { ProductView } from '@/components/catalog/ProductView'
@@ -66,6 +66,9 @@ export default async function ProductPage({ params }: Props) {
     getSiteSettings()
   ])
   if (result.state === 'not-found') notFound()
+  // Link antigo de um modelo unido a outro: a API responde com o slug canônico.
+  if (result.state === 'found' && result.item.slug !== slug)
+    permanentRedirect(productPath(result.item.slug))
 
   if (result.state === 'error') {
     const t = await getTranslations({ locale, namespace: 'Product' })

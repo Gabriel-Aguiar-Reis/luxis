@@ -11,6 +11,7 @@ import { CategoryStatus } from '@/modules/category/domain/enums/category.enum'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
 import { ProductModelStatus } from '@/modules/product-model/domain/enums/product-model-status.enum'
 import { CategoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/category/category.typeorm.entity'
+import { ProductModelMergeTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-merge.typeorm.entity'
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
 
 /**
@@ -173,8 +174,24 @@ export class CatalogTypeOrmQueryRepository implements CatalogQueryRepository {
   }
 
   async findBySlug(slug: string): Promise<CatalogItemRow | null> {
+    const bySlug = await this.findVisibleBy('pm.slug = :slug', { slug })
+    if (bySlug) return bySlug
+    // Link antigo de um modelo unido a outro: resolve para o que sobrou (o item
+    // traz o slug canônico, e o site redireciona). Só vale se o sobrevivente
+    // estiver visível; o slug vivo sempre tem prioridade (checado acima).
+    const merge = await this.dataSource
+      .getRepository(ProductModelMergeTypeOrmEntity)
+      .findOne({ where: { oldSlug: slug }, order: { mergedAt: 'DESC' } })
+    if (!merge) return null
+    return this.findVisibleBy('pm.id = :keptId', { keptId: merge.keptId })
+  }
+
+  private async findVisibleBy(
+    condition: string,
+    params: Record<string, unknown>
+  ): Promise<CatalogItemRow | null> {
     const rows = await this.selectItem(
-      this.visibleModels().andWhere('pm.slug = :slug', { slug })
+      this.visibleModels().andWhere(condition, params)
     )
       .limit(1)
       .getRawMany<RawItem>()
