@@ -194,6 +194,80 @@ describe('Ajuda da Fase 2: leads, clientes e configurações do site', () => {
   })
 })
 
+describe('Ajuda da parte 2: qualidade e rebanho', () => {
+  it('Administradora: reservar, remessa, conferir e desfechos com o custo de cada um', async () => {
+    await renderHelp('admin')
+    const reserve = openHowTo('Reservar uma peça com problema')
+    expect(reserve).toMatch(/Registrar problema/)
+    expect(reserve).toMatch(/sai do estoque vendável/)
+    const dispatch = openHowTo('Enviar peças ao fornecedor (remessa)')
+    expect(dispatch).toMatch(/um único fornecedor/)
+    expect(dispatch).toMatch(/Marcar como enviada/)
+    const resolve = openHowTo('Conferir o que voltou e fechar a remessa')
+    expect(resolve).toMatch(/peça a peça/)
+    expect(resolve).toMatch(/Rebanhada.*custo informado, padrão 0/)
+    expect(resolve).toMatch(/Trocada.*custo 0/)
+    expect(resolve).toMatch(
+      /Reembolsada.*custo da peça menos o valor devolvido/
+    )
+    expect(resolve).toMatch(/Sem resolução.*custo da peça/)
+    expect(resolve).toMatch(/30 dias/)
+    expect(resolve).toMatch(/seguem no fornecedor/)
+  })
+
+  it('Suporte também vê os passos de qualidade', async () => {
+    role = 'ASSISTANT'
+    await renderHelp('admin')
+    expect(openHowTo('Reservar uma peça com problema')).toMatch(
+      /Registrar problema/
+    )
+    expect(openHowTo('Conferir o que voltou e fechar a remessa')).toMatch(
+      /custo da peça menos o valor devolvido/
+    )
+  })
+
+  it('Status: reservada, com o fornecedor, perdida, desfechos e custos', async () => {
+    await renderHelp('admin')
+    expect(
+      screen.getByText('Qualidade (peça com problema e remessa)')
+    ).toBeTruthy()
+    for (const name of [
+      'Reservada',
+      'Com o fornecedor',
+      'Perdida',
+      'Rebanhada',
+      'Trocada',
+      'Reembolsada',
+      'Sem resolução'
+    ]) {
+      expect(screen.getAllByText(name).length, name).toBeGreaterThan(0)
+    }
+    expect(screen.getByText('Reembolsada').closest('div')?.textContent).toMatch(
+      /custo da peça menos o valor devolvido/
+    )
+  })
+
+  it('FAQ: peça reservada não aparece para venda e o prazo de 30 dias', async () => {
+    await renderHelp('admin')
+    expect(
+      screen.getByRole('button', {
+        name: 'Reservei uma peça e ela sumiu do estoque'
+      })
+    ).toBeTruthy()
+  })
+
+  it('Revendedora não vê nada de qualidade', async () => {
+    role = 'RESELLER'
+    await renderHelp('reseller')
+    expect(
+      screen.queryByText('Qualidade (peça com problema e remessa)')
+    ).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'Reservar uma peça com problema' })
+    ).toBeNull()
+  })
+})
+
 describe('mensagens pt e en', () => {
   const shape = (value: unknown): unknown =>
     Array.isArray(value)

@@ -1212,6 +1212,10 @@
         "siteSettings": {
           "title": "Configurações do site",
           "description": "WhatsApp da administração, raio de atendimento e faixa de empate. Pedidos sem revendedora caem no WhatsApp daqui, então use o número real."
+        },
+        "quality": {
+          "title": "Qualidade: peças com problema e fornecedor",
+          "description": "Quando uma peça chega ou volta com defeito, registre o problema: ela fica reservada e sai do estoque vendável. Depois monte a remessa de um fornecedor, envie e confira peça a peça o que voltou. Cada desfecho tem o seu custo (rebanho, troca, reembolso ou perda)."
         }
       }
     },
@@ -1250,6 +1254,10 @@
           "title": "Tudo pronto!",
           "description": "Quer ver o fluxo completo antes de começar? A Ajuda reúne tudo em um lugar.",
           "cta": "Abrir a Ajuda"
+        },
+        "quality": {
+          "title": "Qualidade: peças com problema e fornecedor",
+          "description": "Quando uma peça chega ou volta com defeito, registre o problema: ela fica reservada e sai do estoque vendável. Depois monte a remessa de um fornecedor, envie e confira peça a peça o que voltou. Cada desfecho tem o seu custo (rebanho, troca, reembolso ou perda)."
         }
       }
     },
@@ -1530,6 +1538,36 @@
             "A Faixa de empate (km) divide os pedidos em rodízio entre revendedoras quase à mesma distância. Com 0 o rodízio fica desligado.",
             "Toque em Salvar alterações."
           ]
+        },
+        {
+          "title": "Reservar uma peça com problema",
+          "steps": [
+            "Abra Produtos (ou o detalhe do lote) e encontre a peça em estoque.",
+            "Toque em Registrar problema, escolha o motivo (avaria, escurecimento, tom diferente ou outro, com um detalhe) e a origem (conferência na chegada ou descoberto depois).",
+            "Toque em Reservar peça. A peça fica Reservada e sai do estoque vendável: não entra em romaneio, venda nem no catálogo do site.",
+            "Foi engano? Em Qualidade, na aba Ocorrências, toque em Devolver ao estoque. Não tem custo. Só peça em estoque pode ser reservada."
+          ]
+        },
+        {
+          "title": "Enviar peças ao fornecedor (remessa)",
+          "steps": [
+            "No menu, abra Qualidade, vá na aba Remessas e toque em Nova remessa.",
+            "Escolha o fornecedor e as peças reservadas dele. Uma remessa é de um único fornecedor.",
+            "Salve. A remessa fica Em montagem: ainda dá para incluir ou tirar peças, ou cancelá-la.",
+            "Quando as peças saírem, toque em Marcar como enviada. As peças passam a Com o fornecedor e a contagem de dias começa."
+          ]
+        },
+        {
+          "title": "Conferir o que voltou e fechar a remessa",
+          "steps": [
+            "Abra a remessa enviada (Qualidade, aba Remessas) e confira peça a peça: em cada uma, toque em Conferir e escolha o que o fornecedor fez.",
+            "Rebanhada: a peça volta ao estoque; custo informado, padrão 0.",
+            "Trocada: entra uma peça nova do mesmo modelo e lote, e a original sai sem contar como perda; custo 0.",
+            "Reembolsada: o fornecedor devolveu dinheiro (no máximo o custo da peça); custo da peça menos o valor devolvido. Reembolso total custa 0.",
+            "Sem resolução: o fornecedor ficou com a peça; custo da peça (perda integral).",
+            "Ao tocar em Encerrar remessa, o que não voltou fica pendente: as peças seguem no fornecedor e podem ir em uma nova remessa, sem zerar a contagem. Pendente há mais de 30 dias aparece como Atrasada.",
+            "Em Qualidade, aba Fornecedores, veja por fornecedor as pendências, os desfechos e o custo total."
+          ]
         }
       ],
       "assistant": [
@@ -1583,6 +1621,36 @@
             "No menu, abra Clientes.",
             "A página é só para consulta: o suporte vê todas as clientes, mas não edita nem registra venda por aqui.",
             "A coluna Origem diz se a cliente tem conta no site ou foi cadastrada pela revendedora."
+          ]
+        },
+        {
+          "title": "Reservar uma peça com problema",
+          "steps": [
+            "Abra Produtos (ou o detalhe do lote) e encontre a peça em estoque.",
+            "Toque em Registrar problema, escolha o motivo (avaria, escurecimento, tom diferente ou outro, com um detalhe) e a origem (conferência na chegada ou descoberto depois).",
+            "Toque em Reservar peça. A peça fica Reservada e sai do estoque vendável: não entra em romaneio, venda nem no catálogo do site.",
+            "Foi engano? Em Qualidade, na aba Ocorrências, toque em Devolver ao estoque. Não tem custo. Só peça em estoque pode ser reservada."
+          ]
+        },
+        {
+          "title": "Enviar peças ao fornecedor (remessa)",
+          "steps": [
+            "No menu, abra Qualidade, vá na aba Remessas e toque em Nova remessa.",
+            "Escolha o fornecedor e as peças reservadas dele. Uma remessa é de um único fornecedor.",
+            "Salve. A remessa fica Em montagem: ainda dá para incluir ou tirar peças, ou cancelá-la.",
+            "Quando as peças saírem, toque em Marcar como enviada. As peças passam a Com o fornecedor e a contagem de dias começa."
+          ]
+        },
+        {
+          "title": "Conferir o que voltou e fechar a remessa",
+          "steps": [
+            "Abra a remessa enviada (Qualidade, aba Remessas) e confira peça a peça: em cada uma, toque em Conferir e escolha o que o fornecedor fez.",
+            "Rebanhada: a peça volta ao estoque; custo informado, padrão 0.",
+            "Trocada: entra uma peça nova do mesmo modelo e lote, e a original sai sem contar como perda; custo 0.",
+            "Reembolsada: o fornecedor devolveu dinheiro (no máximo o custo da peça); custo da peça menos o valor devolvido. Reembolso total custa 0.",
+            "Sem resolução: o fornecedor ficou com a peça; custo da peça (perda integral).",
+            "Ao tocar em Encerrar remessa, o que não voltou fica pendente: as peças seguem no fornecedor e podem ir em uma nova remessa, sem zerar a contagem. Pendente há mais de 30 dias aparece como Atrasada.",
+            "Em Qualidade, aba Fornecedores, veja por fornecedor as pendências, os desfechos e o custo total."
           ]
         }
       ],
@@ -1813,6 +1881,40 @@
               "meaning": "O lead ficou Novo, sem andamento, por mais de 14 dias e o sistema o marcou sozinho (rotina diária). É um status final: não dá para mudar. Leads com mais de 24 meses são apagados."
             }
           ]
+        },
+        {
+          "id": "quality",
+          "title": "Qualidade (peça com problema e remessa)",
+          "items": [
+            {
+              "name": "Reservada",
+              "meaning": "A peça teve um problema registrado e saiu do estoque vendável. Não entra em romaneio, venda nem no site."
+            },
+            {
+              "name": "Com o fornecedor",
+              "meaning": "A peça foi enviada numa remessa e espera o desfecho. Os dias contam do primeiro envio; mais de 30 dias é Atrasada."
+            },
+            {
+              "name": "Perdida",
+              "meaning": "A peça não volta ao estoque (reembolso, perda ou a original de uma troca). Continua cadastrada para o histórico."
+            },
+            {
+              "name": "Rebanhada",
+              "meaning": "A peça voltou ao estoque. Custo com o fornecedor: o custo do rebanho informado (padrão 0)."
+            },
+            {
+              "name": "Trocada",
+              "meaning": "O fornecedor mandou outra peça no lugar. Custo 0: a original fica Perdida sem contar como perda."
+            },
+            {
+              "name": "Reembolsada",
+              "meaning": "O fornecedor devolveu parte ou todo o valor. Custo: custo da peça menos o valor devolvido (reembolso total custa 0)."
+            },
+            {
+              "name": "Sem resolução",
+              "meaning": "O fornecedor ficou com a peça e não devolveu nada. Custo: o custo da peça inteiro."
+            }
+          ]
         }
       ]
     },
@@ -1854,6 +1956,10 @@
         {
           "q": "Para quem vai o pedido de uma cliente do site?",
           "a": "Para a revendedora mais próxima que ativou o recebimento, tem a peça no estoque e mora dentro do raio de atendimento. Se não houver nenhuma, o pedido vai para a administração, no WhatsApp das Configurações do site. Veja cada caso em Leads."
+        },
+        {
+          "q": "Reservei uma peça e ela sumiu do estoque",
+          "a": "É o esperado: peça Reservada fica fora do estoque vendável (romaneio, venda e site) até o desfecho. Ela volta se você cancelar a ocorrência em Qualidade ou se o fornecedor fizer o rebanho. Peça trocada, reembolsada ou sem resolução fica como Perdida."
         }
       ],
       "assistant": [
@@ -1868,6 +1974,10 @@
         {
           "q": "A revendedora diz que a peça não aparece no estoque dela",
           "a": "Confira em Romaneios se o envio está como Entregue. Enquanto estiver Pendente ou Aprovado, a peça ainda não entrou no estoque dela."
+        },
+        {
+          "q": "Reservei uma peça e ela sumiu do estoque",
+          "a": "É o esperado: peça Reservada fica fora do estoque vendável (romaneio, venda e site) até o desfecho. Ela volta se você cancelar a ocorrência em Qualidade ou se o fornecedor fizer o rebanho. Peça trocada, reembolsada ou sem resolução fica como Perdida."
         }
       ],
       "reseller": [

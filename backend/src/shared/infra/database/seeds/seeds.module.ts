@@ -80,6 +80,18 @@ import { CustomerCreatedHandler } from '@/modules/customer-portfolio/application
 import { OwnershipTransferDispatchedHandler } from '@/modules/inventory/application/handlers/ownership-transfer-dispatched.handler'
 import { ReturnConfirmedHandler } from '@/modules/inventory/application/handlers/return-confirmed.handler'
 
+import { OpenQualityOccurrenceUseCase } from '@/modules/quality/application/use-cases/open-quality-occurrence.use-case'
+import { CancelQualityOccurrenceUseCase } from '@/modules/quality/application/use-cases/cancel-quality-occurrence.use-case'
+import { DiscardQualityOccurrenceUseCase } from '@/modules/quality/application/use-cases/discard-quality-occurrence.use-case'
+import { CreateSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/create-supplier-dispatch.use-case'
+import { AddOccurrencesToDispatchUseCase } from '@/modules/quality/application/use-cases/add-occurrences-to-dispatch.use-case'
+import { SendSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/send-supplier-dispatch.use-case'
+import { ResolveDispatchItemUseCase } from '@/modules/quality/application/use-cases/resolve-dispatch-item.use-case'
+import { CloseSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/close-supplier-dispatch.use-case'
+import { SupplierDispatchReader } from '@/modules/quality/application/use-cases/supplier-dispatch.reader'
+import { QualityOccurrenceTypeOrmRepository } from '@/shared/infra/persistence/typeorm/quality/quality-occurrence.typeorm.repository'
+import { SupplierDispatchTypeOrmRepository } from '@/shared/infra/persistence/typeorm/quality/supplier-dispatch.typeorm.repository'
+
 @Module({
   imports: [
     GeocodingModule,
@@ -189,6 +201,23 @@ import { ReturnConfirmedHandler } from '@/modules/inventory/application/handlers
     {
       provide: 'InventoryOwnershipVerifier',
       useClass: InventoryOwnershipVerifierService
+    },
+    OpenQualityOccurrenceUseCase,
+    CancelQualityOccurrenceUseCase,
+    DiscardQualityOccurrenceUseCase,
+    CreateSupplierDispatchUseCase,
+    AddOccurrencesToDispatchUseCase,
+    SendSupplierDispatchUseCase,
+    ResolveDispatchItemUseCase,
+    CloseSupplierDispatchUseCase,
+    SupplierDispatchReader,
+    {
+      provide: 'QualityOccurrenceRepository',
+      useClass: QualityOccurrenceTypeOrmRepository
+    },
+    {
+      provide: 'SupplierDispatchRepository',
+      useClass: SupplierDispatchTypeOrmRepository
     },
     ShipmentDispatchedHandler,
     CustomerCreatedHandler,

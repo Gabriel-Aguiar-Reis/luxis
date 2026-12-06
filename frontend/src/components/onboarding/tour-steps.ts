@@ -13,6 +13,7 @@ import {
   PackageOpen,
   PartyPopper,
   Search,
+  ShieldAlert,
   ShoppingBag,
   Sparkles,
   Store,
@@ -122,6 +123,8 @@ const STEPS: Record<TourRole, TourStep[]> = {
     kpis,
     menuStep('suppliers', Store, '/home/suppliers'),
     menuStep('batches', PackageOpen, '/home/batches'),
+    // Qualidade (ADMIN e ASSISTANT): fica no menu depois de Produtos, junto dos cadastros.
+    menuStep('quality', ShieldAlert, '/home/quality'),
     menuStep('shipments', Truck, '/home/shipments'),
     menuStep('sales', ShoppingBag, '/home/sales'),
     menuStep('returns', ArrowLeftRight, '/home/returns', '/home/transfers'),
@@ -139,6 +142,7 @@ const STEPS: Record<TourRole, TourStep[]> = {
   ASSISTANT: [
     { id: 'welcome', kind: 'intro', icon: Sparkles },
     menuStep('models', FileBox, '/home/models'),
+    menuStep('quality', ShieldAlert, '/home/quality'),
     menuStep('shipments', Truck, '/home/shipments'),
     menuStep('returns', ArrowLeftRight, '/home/returns', '/home/transfers'),
     search,

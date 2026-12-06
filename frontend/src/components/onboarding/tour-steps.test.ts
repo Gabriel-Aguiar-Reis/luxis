@@ -144,6 +144,50 @@ describe('passos do tour', () => {
     expect(steps.customers.description).toMatch(/consulta/)
   })
 
+  it('Qualidade: ADMIN e ASSISTANT têm o passo (item do menu); a revendedora não', () => {
+    for (const role of ['ADMIN', 'ASSISTANT'] as const) {
+      const step = getTourSteps(role).find((s) => s.id === 'quality')
+      expect(step?.kind, role).toBe('spot')
+      expect(step?.inSidebar, role).toBe(true)
+      expect(step?.target, role).toEqual([
+        '[data-tour-id="nav-quality"]',
+        '[data-tour="nav-quality"]',
+        '[data-sidebar="menu-button"][href$="/home/quality"]'
+      ])
+    }
+    const admin = getTourSteps('ADMIN').map((s) => s.id)
+    expect(admin.indexOf('quality')).toBeGreaterThan(admin.indexOf('batches'))
+    expect(admin.indexOf('quality')).toBeLessThan(admin.indexOf('shipments'))
+    const assistant = getTourSteps('ASSISTANT').map((s) => s.id)
+    expect(assistant.indexOf('quality')).toBeLessThan(
+      assistant.indexOf('shipments')
+    )
+    expect(getTourSteps('RESELLER').map((s) => s.id)).not.toContain('quality')
+  })
+
+  it('número de passos por perfil (muda de propósito quando o tour muda)', () => {
+    expect(getTourSteps('ADMIN')).toHaveLength(16)
+    expect(getTourSteps('ASSISTANT')).toHaveLength(9)
+    expect(getTourSteps('RESELLER')).toHaveLength(10)
+  })
+
+  it('o texto do tour de Qualidade explica reserva, remessa, desfechos e custo (pt e en)', () => {
+    for (const role of ['admin', 'assistant'] as const) {
+      const step = (
+        pt.Onboarding[role].steps as Record<string, { description: string }>
+      ).quality
+      expect(step.description).toMatch(/reserva/)
+      expect(step.description).toMatch(/remessa/)
+      expect(step.description).toMatch(/fornecedor/)
+      expect(step.description).toMatch(/custo/)
+      const english = (
+        en.Onboarding[role].steps as Record<string, { description: string }>
+      ).quality
+      expect(english.description).toMatch(/reserv/i)
+      expect(english.description).toMatch(/cost/i)
+    }
+  })
+
   it('passo opcional sai do tour quando o alvo não existe', () => {
     const steps = getTourSteps('ADMIN')
     const without = availableTourSteps(steps, () => false)

@@ -48,6 +48,15 @@ import { ReturnStatus } from '@/modules/return/domain/enums/return-status.enum'
 import { OwnershipTransferStatus } from '@/modules/ownership-transfer/domain/enums/ownership-transfer-status.enum'
 import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
 import { bulkFactor, seedBulk } from '@/shared/infra/database/seeds/bulk.seed'
+import { seedQuality } from '@/shared/infra/database/seeds/quality.seed'
+import { OpenQualityOccurrenceUseCase } from '@/modules/quality/application/use-cases/open-quality-occurrence.use-case'
+import { CancelQualityOccurrenceUseCase } from '@/modules/quality/application/use-cases/cancel-quality-occurrence.use-case'
+import { DiscardQualityOccurrenceUseCase } from '@/modules/quality/application/use-cases/discard-quality-occurrence.use-case'
+import { CreateSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/create-supplier-dispatch.use-case'
+import { AddOccurrencesToDispatchUseCase } from '@/modules/quality/application/use-cases/add-occurrences-to-dispatch.use-case'
+import { SendSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/send-supplier-dispatch.use-case'
+import { ResolveDispatchItemUseCase } from '@/modules/quality/application/use-cases/resolve-dispatch-item.use-case'
+import { CloseSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/close-supplier-dispatch.use-case'
 import { seedCatalog } from '@/shared/infra/database/seeds/catalog.seed'
 import { seedAccounts } from '@/shared/infra/database/seeds/accounts.seed'
 import { CpfHasher } from '@/shared/infra/crypto/cpf-hasher'
@@ -769,6 +778,27 @@ async function run(app: AppContext) {
     )
   }
 
+  // ---- 8b. Qualidade: ocorrências e remessas ao fornecedor (parte 2) ----------
+  // Pelos casos de uso reais; só as datas são ajustadas por SQL. O fornecedor
+  // 2 (Atelier Cristal) fica sem ocorrências de propósito.
+  const quality = await seedQuality({
+    ds,
+    userId: admin.id,
+    supplierIds,
+    daysAgo,
+    openOccurrence: app.get(OpenQualityOccurrenceUseCase),
+    cancelOccurrence: app.get(CancelQualityOccurrenceUseCase),
+    discardOccurrence: app.get(DiscardQualityOccurrenceUseCase),
+    createDispatch: app.get(CreateSupplierDispatchUseCase),
+    addOccurrences: app.get(AddOccurrencesToDispatchUseCase),
+    sendDispatch: app.get(SendSupplierDispatchUseCase),
+    resolveItem: app.get(ResolveDispatchItemUseCase),
+    closeDispatch: app.get(CloseSupplierDispatchUseCase)
+  })
+  console.log(
+    `  qualidade: ${quality.occurrences} ocorrências em ${quality.dispatches} remessas (+ avulsas)`
+  )
+
   // ---- 9. Catálogo de exemplo (publicados, destaques, galerias) ---------------
   // Imagens placeholder; as fotos reais da marca (H6) substituem.
   await seedCatalog({
@@ -849,6 +879,14 @@ async function printSummary(ds: DataSource) {
     [
       'Leads',
       `SELECT status || '/' || assigned_by k, count(*) n FROM leads GROUP BY 1 ORDER BY 1`
+    ],
+    [
+      'Ocorrências de qualidade',
+      `SELECT status || '/' || coalesce(outcome::text, '-') k, count(*) n FROM quality_occurrences GROUP BY 1 ORDER BY 1`
+    ],
+    [
+      'Remessas ao fornecedor',
+      `SELECT status k, count(*) n FROM supplier_dispatches GROUP BY 1 ORDER BY 1`
     ],
     [
       'Cadastros',

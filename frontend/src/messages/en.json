@@ -1212,6 +1212,10 @@
         "siteSettings": {
           "title": "Site settings",
           "description": "The administration WhatsApp, service radius and tie band. Requests with no reseller go to the WhatsApp set here, so use the real number."
+        },
+        "quality": {
+          "title": "Quality: faulty pieces and suppliers",
+          "description": "When a piece arrives or comes back faulty, log the problem: it is reserved and leaves sellable stock. Then build a supplier dispatch, send it and check piece by piece what came back. Each outcome has its own cost (rebathing, exchange, refund or loss)."
         }
       }
     },
@@ -1250,6 +1254,10 @@
           "title": "All set!",
           "description": "Want to see the full flow before you start? Help has everything in one place.",
           "cta": "Open Help"
+        },
+        "quality": {
+          "title": "Quality: faulty pieces and suppliers",
+          "description": "When a piece arrives or comes back faulty, log the problem: it is reserved and leaves sellable stock. Then build a supplier dispatch, send it and check piece by piece what came back. Each outcome has its own cost (rebathing, exchange, refund or loss)."
         }
       }
     },
@@ -1530,6 +1538,36 @@
             "The Tie band (km) splits requests in rotation among resellers at almost the same distance. With 0 the rotation is off.",
             "Tap Save changes."
           ]
+        },
+        {
+          "title": "Reserve a faulty piece",
+          "steps": [
+            "Open Products (or the batch detail) and find the piece in stock.",
+            "Tap Report a problem, choose the reason (damage, tarnish, tone mismatch or other, with a note) and the origin (checked on arrival or found later).",
+            "Tap Reserve piece. The piece becomes Reserved and leaves sellable stock: it cannot go in a waybill, a sale or the site catalog.",
+            "Was it a mistake? In Quality, on the Occurrences tab, tap Return to stock. There is no cost. Only pieces in stock can be reserved."
+          ]
+        },
+        {
+          "title": "Send pieces to the supplier (dispatch)",
+          "steps": [
+            "In the menu, open Quality, go to the Dispatches tab and tap New dispatch.",
+            "Choose the supplier and its reserved pieces. A dispatch belongs to a single supplier.",
+            "Save. The dispatch is Being assembled: you can still add or remove pieces, or cancel it.",
+            "When the pieces leave, tap Mark as sent. The pieces become At supplier and the day count starts."
+          ]
+        },
+        {
+          "title": "Check what came back and close the dispatch",
+          "steps": [
+            "Open the sent dispatch (Quality, Dispatches tab) and check piece by piece: for each one, tap Check and choose what the supplier did.",
+            "Rebathed: the piece returns to stock; the cost is the informed cost, default 0.",
+            "Exchanged: a new piece of the same model and batch comes in, and the original leaves without counting as a loss; cost 0.",
+            "Refunded: the supplier gave money back (at most the piece cost); the cost is the piece cost minus the amount returned. A full refund costs 0.",
+            "Unresolved: the supplier kept the piece; the cost is the whole piece cost (full loss).",
+            "When you tap Close dispatch, whatever did not come back stays pending: the pieces stay at the supplier and can go in a new dispatch without resetting the count. Pending for more than 30 days shows as Overdue.",
+            "In Quality, on the Suppliers tab, see pending items, outcomes and total cost per supplier."
+          ]
         }
       ],
       "assistant": [
@@ -1583,6 +1621,36 @@
             "In the menu, open Customers.",
             "The page is read-only: support sees all customers, but does not edit or register sales from here.",
             "The Origin column tells whether the customer has a website account or was registered by the reseller."
+          ]
+        },
+        {
+          "title": "Reserve a faulty piece",
+          "steps": [
+            "Open Products (or the batch detail) and find the piece in stock.",
+            "Tap Report a problem, choose the reason (damage, tarnish, tone mismatch or other, with a note) and the origin (checked on arrival or found later).",
+            "Tap Reserve piece. The piece becomes Reserved and leaves sellable stock: it cannot go in a waybill, a sale or the site catalog.",
+            "Was it a mistake? In Quality, on the Occurrences tab, tap Return to stock. There is no cost. Only pieces in stock can be reserved."
+          ]
+        },
+        {
+          "title": "Send pieces to the supplier (dispatch)",
+          "steps": [
+            "In the menu, open Quality, go to the Dispatches tab and tap New dispatch.",
+            "Choose the supplier and its reserved pieces. A dispatch belongs to a single supplier.",
+            "Save. The dispatch is Being assembled: you can still add or remove pieces, or cancel it.",
+            "When the pieces leave, tap Mark as sent. The pieces become At supplier and the day count starts."
+          ]
+        },
+        {
+          "title": "Check what came back and close the dispatch",
+          "steps": [
+            "Open the sent dispatch (Quality, Dispatches tab) and check piece by piece: for each one, tap Check and choose what the supplier did.",
+            "Rebathed: the piece returns to stock; the cost is the informed cost, default 0.",
+            "Exchanged: a new piece of the same model and batch comes in, and the original leaves without counting as a loss; cost 0.",
+            "Refunded: the supplier gave money back (at most the piece cost); the cost is the piece cost minus the amount returned. A full refund costs 0.",
+            "Unresolved: the supplier kept the piece; the cost is the whole piece cost (full loss).",
+            "When you tap Close dispatch, whatever did not come back stays pending: the pieces stay at the supplier and can go in a new dispatch without resetting the count. Pending for more than 30 days shows as Overdue.",
+            "In Quality, on the Suppliers tab, see pending items, outcomes and total cost per supplier."
           ]
         }
       ],
@@ -1813,6 +1881,40 @@
               "meaning": "The lead stayed New, with no progress, for more than 14 days and the system marked it on its own (daily routine). It is a final status: it cannot be changed. Leads older than 24 months are deleted."
             }
           ]
+        },
+        {
+          "id": "quality",
+          "title": "Quality (faulty piece and dispatch)",
+          "items": [
+            {
+              "name": "Reserved",
+              "meaning": "The piece had a problem logged and left sellable stock. It cannot go in a waybill, a sale or the site."
+            },
+            {
+              "name": "At supplier",
+              "meaning": "The piece was sent in a dispatch and awaits an outcome. Days count from the first shipment; over 30 days is Overdue."
+            },
+            {
+              "name": "Lost",
+              "meaning": "The piece does not return to stock (refund, loss or the original of an exchange). It stays on record for history."
+            },
+            {
+              "name": "Rebathed",
+              "meaning": "The piece returned to stock. Supplier cost: the informed rebathing cost (default 0)."
+            },
+            {
+              "name": "Exchanged",
+              "meaning": "The supplier sent another piece instead. Cost 0: the original becomes Lost without counting as a loss."
+            },
+            {
+              "name": "Refunded",
+              "meaning": "The supplier returned part or all of the value. Cost: piece cost minus the amount returned (a full refund costs 0)."
+            },
+            {
+              "name": "Unresolved",
+              "meaning": "The supplier kept the piece and returned nothing. Cost: the whole piece cost."
+            }
+          ]
         }
       ]
     },
@@ -1854,6 +1956,10 @@
         {
           "q": "Who gets the request from a website customer?",
           "a": "The nearest reseller who turned on receiving, has the piece in stock and lives inside the service radius. If there is none, the request goes to the administration, on the WhatsApp from Website settings. See each case in Leads."
+        },
+        {
+          "q": "I reserved a piece and it vanished from stock",
+          "a": "That is expected: a Reserved piece stays out of sellable stock (waybill, sale and site) until the outcome. It returns if you cancel the occurrence in Quality or if the supplier rebathes it. Exchanged, refunded or unresolved pieces become Lost."
         }
       ],
       "assistant": [
@@ -1868,6 +1974,10 @@
         {
           "q": "The reseller says the piece does not show in her stock",
           "a": "Check in Shipments whether the shipment is Delivered. While Pending or Approved, the piece has not entered her stock yet."
+        },
+        {
+          "q": "I reserved a piece and it vanished from stock",
+          "a": "That is expected: a Reserved piece stays out of sellable stock (waybill, sale and site) until the outcome. It returns if you cancel the occurrence in Quality or if the supplier rebathes it. Exchanged, refunded or unresolved pieces become Lost."
         }
       ],
       "reseller": [
