@@ -33,6 +33,22 @@ const result = {
 }
 
 describe('OutOfSpecDialog', () => {
+  it('lista as peças que falharam por erro inesperado, sem esconder as abertas', async () => {
+    const onSubmit = vi.fn().mockResolvedValue({
+      opened: [{ id: 'o1' }],
+      skipped: [],
+      failed: [
+        { productId: 'p9', serialNumber: 'AN-009', message: 'Erro inesperado.' }
+      ]
+    })
+    setup(onSubmit)
+    open()
+    await waitFor(() => expect(screen.getByText('1 peça aberta')).toBeTruthy())
+    expect(screen.getByText('1 peça falhou')).toBeTruthy()
+    expect(screen.getByText('AN-009')).toBeTruthy()
+    expect(screen.getByText('Erro inesperado.')).toBeTruthy()
+  })
+
   it('a descrição não trata o total do item como estoque', () => {
     setup(vi.fn())
     expect(

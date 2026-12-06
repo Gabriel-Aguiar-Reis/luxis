@@ -963,6 +963,7 @@
       "weightError": "Falha ao salvar o peso: {message}",
       "openSuccess": "Ocorrências abertas.",
       "openError": "Falha ao abrir as ocorrências: {message}",
+      "openPartial": "Algumas peças falharam ao abrir; veja a lista.",
       "openNone": "Nenhuma peça pôde ser aberta; veja os motivos."
     },
     "quality": {
@@ -2339,6 +2340,7 @@
       "resultTitle": "Ocorrências abertas",
       "resultDescription": "Veja abaixo o que aconteceu com as peças do item.",
       "opened": "{count, plural, one {# peça aberta} other {# peças abertas}}",
+      "failed": "{count, plural, one {# peça falhou} other {# peças falharam}}",
       "skipped": "{count, plural, one {# peça ignorada} other {# peças ignoradas}}"
     },
     "skipReasons": {

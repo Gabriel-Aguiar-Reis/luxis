@@ -963,6 +963,7 @@
       "weightError": "Failed to save the weight: {message}",
       "openSuccess": "Occurrences opened.",
       "openError": "Failed to open the occurrences: {message}",
+      "openPartial": "Some pieces failed to open; see the list.",
       "openNone": "No piece could be opened; see the reasons."
     },
     "quality": {
@@ -2339,6 +2340,7 @@
       "resultTitle": "Occurrences opened",
       "resultDescription": "See below what happened to the item's pieces.",
       "opened": "{count, plural, one {# piece opened} other {# pieces opened}}",
+      "failed": "{count, plural, one {# piece failed} other {# pieces failed}}",
       "skipped": "{count, plural, one {# piece skipped} other {# pieces skipped}}"
     },
     "skipReasons": {

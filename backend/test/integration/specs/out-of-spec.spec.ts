@@ -1,8 +1,4 @@
-import {
-  ConflictException,
-  InternalServerErrorException,
-  NotFoundException
-} from '@nestjs/common'
+import { ConflictException, NotFoundException } from '@nestjs/common'
 import { randomUUID, UUID } from 'crypto'
 import { DataSource } from 'typeorm'
 import { createMigratedTempDb, pgEnabled } from '../helpers/migrated-temp-db'
@@ -247,7 +243,7 @@ d('Ocorrência fora do combinado pelo item (Postgres real)', () => {
     )
   })
 
-  it('erro inesperado numa peça não derruba as outras (elas ficam abertas) e é relançado ao fim', async () => {
+  it('erro inesperado numa peça não derruba as outras: devolve opened e skipped parciais e a falha em failed (sem 500)', async () => {
     const s = await scenario()
     const broken = new OpenOutOfSpecOccurrencesUseCase(
       new BatchItemSpecTypeOrmRepository(ds),
@@ -261,9 +257,11 @@ d('Ocorrência fora do combinado pelo item (Postgres real)', () => {
         }
       } as never
     )
-    await expect(broken.execute(s.batch, s.model, {}, user)).rejects.toThrow(
-      InternalServerErrorException
-    )
+    const res = await broken.execute(s.batch, s.model, {}, user)
+    expect(res.opened.map((o) => o.productId)).toEqual([s.inStock2])
+    expect(res.failed.map((f) => f.productId)).toEqual([s.inStock1])
+    expect(res.failed[0].message).toMatch(/Erro inesperado/)
+    expect(res.skipped.map((x) => x.productId)).toContain(s.alreadyOpen)
     expect(await statusOf(s.inStock2)).toBe('QUARANTINE')
     expect(await statusOf(s.inStock1)).toBe('IN_STOCK')
   })

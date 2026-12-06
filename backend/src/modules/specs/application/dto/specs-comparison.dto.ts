@@ -51,9 +51,22 @@ export class SkippedPieceDto {
   reason: OpenBlocker
 }
 
+export class FailedPieceDto {
+  @ApiProperty() productId: UUID
+  @ApiProperty() serialNumber: string
+  @ApiProperty({ description: 'Mensagem em pt da falha inesperada' })
+  message: string
+}
+
 export class OpenOutOfSpecOccurrencesResultDto {
   @ApiProperty({ type: [QualityOccurrenceDto] })
   opened: QualityOccurrenceDto[]
   @ApiProperty({ type: [SkippedPieceDto] })
   skipped: SkippedPieceDto[]
+  @ApiProperty({
+    type: [FailedPieceDto],
+    description:
+      'Peças em que o `open` falhou por erro inesperado; as demais seguem em `opened`/`skipped`'
+  })
+  failed: FailedPieceDto[]
 }

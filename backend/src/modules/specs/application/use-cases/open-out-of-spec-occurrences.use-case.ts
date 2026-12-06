@@ -2,7 +2,6 @@ import {
   ConflictException,
   Inject,
   Injectable,
-  InternalServerErrorException,
   NotFoundException
 } from '@nestjs/common'
 import { UUID } from 'crypto'
@@ -12,6 +11,7 @@ import { QualityOrigin } from '@/modules/quality/domain/enums/quality-origin.enu
 import { QualityReason } from '@/modules/quality/domain/enums/quality-reason.enum'
 import { blockerOf } from '@/modules/quality/domain/services/open-blockers'
 import {
+  FailedPieceDto,
   OpenOutOfSpecOccurrencesDto,
   OpenOutOfSpecOccurrencesResultDto,
   SkippedPieceDto
@@ -34,8 +34,9 @@ export class OpenOutOfSpecOccurrencesUseCase {
    * Abre uma ocorrência OUT_OF_SPEC (origem ARRIVAL) por peça livre do item
    * fora do combinado. Uma transação por peça (o `open` de sempre): erro numa
    * peça não derruba as outras. Peça que o `open` recusaria vai em `skipped`
-   * com o motivo (mesma fonte das guardas); só erro inesperado é relançado,
-   * depois de processar todas.
+   * com o motivo (mesma fonte das guardas); erro inesperado numa peça vai em
+   * `failed` e o resultado parcial (`opened` e `skipped`) é devolvido assim
+   * mesmo, para não esconder as ocorrências que já foram abertas.
    */
   async execute(
     batchId: UUID,
@@ -54,7 +55,7 @@ export class OpenOutOfSpecOccurrencesUseCase {
     }
     const opened: QualityOccurrenceDto[] = []
     const skipped: SkippedPieceDto[] = []
-    let unexpected: unknown = null
+    const failed: FailedPieceDto[] = []
     for (const piece of await this.pieces.listItemPieces(batchId, modelId)) {
       if (piece.blocker) {
         skipped.push({
@@ -88,15 +89,15 @@ export class OpenOutOfSpecOccurrencesUseCase {
             reason: blocker
           })
         } else {
-          unexpected ??= error
+          failed.push({
+            productId: piece.productId,
+            serialNumber: piece.serialNumber,
+            message:
+              'Erro inesperado ao abrir a ocorrência desta peça; confira a lista de ocorrências e tente de novo.'
+          })
         }
       }
     }
-    if (unexpected !== null) {
-      throw new InternalServerErrorException(
-        'Algumas peças podem ter sido abertas, mas uma delas falhou; confira a lista de ocorrências.'
-      )
-    }
-    return { opened, skipped }
+    return { opened, skipped, failed }
   }
 }

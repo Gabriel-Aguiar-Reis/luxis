@@ -117,8 +117,16 @@ export function useOpenOutOfSpecOccurrences() {
     mutation: {
       ...feedback,
       onSuccess: async (response) => {
-        const opened = (response?.data as { opened?: unknown[] } | undefined)
-          ?.opened
+        const data = response?.data as
+          | { opened?: unknown[]; failed?: unknown[] }
+          | undefined
+        const opened = data?.opened
+        // Falha inesperada em alguma peça: o resultado é parcial, e o diálogo lista quais.
+        if (Array.isArray(data?.failed) && data.failed.length > 0) {
+          toast.warning(t('openPartial'))
+          await invalidateQuality(queryClient)
+          return
+        }
         // Nenhuma peça abriu (todas ignoradas): aviso neutro, não o de sucesso.
         if (Array.isArray(opened) && opened.length === 0) {
           toast.warning(t('openNone'))

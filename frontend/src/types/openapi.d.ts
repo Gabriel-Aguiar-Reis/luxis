@@ -6285,9 +6285,17 @@ export interface components {
             serialNumber: string;
             reason: components["schemas"]["OutOfSpecSkipReason"];
         };
+        FailedPieceDto: {
+            productId: string;
+            serialNumber: string;
+            /** @description Mensagem em pt da falha inesperada */
+            message: string;
+        };
         OpenOutOfSpecOccurrencesResultDto: {
             opened: components["schemas"]["QualityOccurrenceDto"][];
             skipped: components["schemas"]["SkippedPieceDto"][];
+            /** @description Peças em que o `open` falhou por erro inesperado; as demais seguem em `opened`/`skipped` */
+            failed: components["schemas"]["FailedPieceDto"][];
         };
         ModelSupplierComparisonDto: {
             supplierId: string;

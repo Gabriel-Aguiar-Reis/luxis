@@ -96,6 +96,28 @@ export function OutOfSpecDialog({
                   </ul>
                 </div>
               )}
+              {(result.failed ?? []).length > 0 && (
+                <div className="space-y-1.5" role="alert">
+                  <p className="font-medium text-destructive">
+                    {t('failed', { count: result.failed.length })}
+                  </p>
+                  <ul className="divide-y rounded-md border border-destructive/40">
+                    {result.failed.map((piece) => (
+                      <li
+                        key={piece.productId}
+                        className="flex flex-wrap items-baseline justify-between gap-x-3 px-3 py-1.5"
+                      >
+                        <span className="font-medium tabular">
+                          {piece.serialNumber}
+                        </span>
+                        <span className="text-muted-foreground text-xs">
+                          {piece.message}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
             <DialogFooter>
               <Button type="button" onClick={close}>

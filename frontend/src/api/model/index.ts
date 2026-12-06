@@ -61,6 +61,7 @@ export * from './decideItemsDto';
 export * from './description';
 export * from './dispatchStatus';
 export * from './email';
+export * from './failedPieceDto';
 export * from './federativeUnit';
 export * from './getAllReturnDto';
 export * from './getAllReturnDtoStatus';

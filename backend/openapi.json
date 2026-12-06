@@ -17525,6 +17525,26 @@
           "reason"
         ]
       },
+      "FailedPieceDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "serialNumber": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string",
+            "description": "Mensagem em pt da falha inesperada"
+          }
+        },
+        "required": [
+          "productId",
+          "serialNumber",
+          "message"
+        ]
+      },
       "OpenOutOfSpecOccurrencesResultDto": {
         "type": "object",
         "properties": {
@@ -17539,11 +17559,19 @@
             "items": {
               "$ref": "#/components/schemas/SkippedPieceDto"
             }
+          },
+          "failed": {
+            "description": "Peças em que o `open` falhou por erro inesperado; as demais seguem em `opened`/`skipped`",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FailedPieceDto"
+            }
           }
         },
         "required": [
           "opened",
-          "skipped"
+          "skipped",
+          "failed"
         ]
       },
       "ModelSupplierComparisonDto": {

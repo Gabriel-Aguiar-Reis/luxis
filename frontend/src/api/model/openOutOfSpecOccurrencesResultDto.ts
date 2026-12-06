@@ -5,10 +5,13 @@
  * System API for Luxis
  * OpenAPI spec version: 1.0
  */
+import type { FailedPieceDto } from './failedPieceDto';
 import type { QualityOccurrenceDto } from './qualityOccurrenceDto';
 import type { SkippedPieceDto } from './skippedPieceDto';
 
 export interface OpenOutOfSpecOccurrencesResultDto {
   opened: QualityOccurrenceDto[];
   skipped: SkippedPieceDto[];
+  /** Peças em que o `open` falhou por erro inesperado; as demais seguem em `opened`/`skipped` */
+  failed: FailedPieceDto[];
 }

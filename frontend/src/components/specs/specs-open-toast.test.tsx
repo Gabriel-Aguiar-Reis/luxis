@@ -66,6 +66,16 @@ describe('aviso ao abrir ocorrências fora do combinado', () => {
     expect(spy).toHaveBeenCalled()
   })
 
+  it('com falha inesperada em alguma peça avisa que o resultado é parcial, mesmo com abertas', async () => {
+    result.value = { opened: [{}], skipped: [], failed: [{}] } as never
+    const spy = await run()
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(toast.warning).toHaveBeenCalledWith(
+      'Algumas peças falharam ao abrir; veja a lista.'
+    )
+    expect(spy).toHaveBeenCalled()
+  })
+
   it('com ao menos uma aberta mantém o aviso de sucesso', async () => {
     result.value = { opened: [{}], skipped: [] }
     await run()
