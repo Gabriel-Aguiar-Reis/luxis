@@ -6,7 +6,10 @@ import type {
   PromotionCandidate,
   PromotionKind
 } from '@/modules/promotion/domain/promotion.types'
-import type { PromotionRepository } from '@/modules/promotion/domain/repositories/promotion.repository'
+import type {
+  PromotionRepository,
+  TargetUsage
+} from '@/modules/promotion/domain/repositories/promotion.repository'
 import {
   consumeUsage,
   releaseUsage,
@@ -77,6 +80,38 @@ export class PromotionTypeOrmRepository implements PromotionRepository {
       createdAt: new Date(r.created_at),
       productModelId: r.product_model_id as UUID | null,
       categoryId: r.category_id as UUID | null,
+      unitLimit: r.unit_limit,
+      unitsConsumed: r.units_consumed,
+      reserved: r.reserved
+    }))
+  }
+
+  async findTargetUsage(
+    targetIds: UUID[],
+    excludeOrderId?: string
+  ): Promise<TargetUsage[]> {
+    if (targetIds.length === 0) return []
+    const rows = (await this.dataSource.query(
+      `SELECT t.id AS target_id, t.unit_limit, t.units_consumed,
+              COALESCE((
+                SELECT SUM(oi.quantity - oi.retired_quantity)
+                  FROM order_items oi
+                  JOIN orders o ON o.id = oi.order_id
+                 WHERE oi.promotion_target_id = t.id
+                   AND o.status IN ('NEW', 'CONTACTED')
+                   AND ($2::uuid IS NULL OR o.id <> $2::uuid)
+              ), 0)::int AS reserved
+         FROM promotion_targets t
+        WHERE t.id = ANY($1::uuid[])`,
+      [targetIds, excludeOrderId ?? null]
+    )) as {
+      target_id: string
+      unit_limit: number | null
+      units_consumed: number
+      reserved: number
+    }[]
+    return rows.map((r) => ({
+      targetId: r.target_id as UUID,
       unitLimit: r.unit_limit,
       unitsConsumed: r.units_consumed,
       reserved: r.reserved

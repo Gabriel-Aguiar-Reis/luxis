@@ -20,6 +20,10 @@ import {
 } from '@/modules/order/domain/repositories/order.repository'
 import { PricingService } from '@/modules/pricing/application/services/pricing.service'
 import { PRICING_SERVICE } from '@/modules/pricing/domain/pricing.types'
+import {
+  PROMOTION_REPOSITORY,
+  PromotionRepository
+} from '@/modules/promotion/domain/repositories/promotion.repository'
 import { CreateSaleDto } from '@/modules/sale/application/dtos/create-sale.dto'
 import { CreateSaleUseCase } from '@/modules/sale/application/use-cases/create/create-sale.use-case'
 import { Role } from '@/modules/user/domain/enums/user-role.enum'
@@ -37,7 +41,9 @@ export class ConfirmOrderUseCase {
     @Inject(PRICING_SERVICE)
     private readonly pricing: PricingService,
     private readonly createSale: CreateSaleUseCase,
-    private readonly updateStatus: UpdateOrderStatusUseCase
+    private readonly updateStatus: UpdateOrderStatusUseCase,
+    @Inject(PROMOTION_REPOSITORY)
+    private readonly promotions: PromotionRepository
   ) {}
 
   /**
@@ -49,6 +55,14 @@ export class ConfirmOrderUseCase {
    * 409. Se a venda falhar, o status e as retiradas voltam ao que eram e o erro
    * sobe (a cliente que já entrou na carteira em NEW → CONTACTED fica, e o
    * pedido volta para CONTACTED).
+   *
+   * Promoção: por item com `promotionTargetId` e limite, consome
+   * `quantidade − retiradas` ANTES do swap (UPDATE atômico: duas confirmações
+   * disputando a última unidade, só uma consome). Consumiu → preço do item
+   * (vale mesmo vencida por tempo); não coube → preço base atual. Na
+   * administração mantendo o preço, tenta consumir e segue sem falhar. Qualquer
+   * falha depois do consumo (preço indisponível, swap perdido, venda) devolve
+   * as mesmas unidades; falha ao devolver é logada, o erro original sobe.
    */
   async execute(
     user: UserPayload,
@@ -157,45 +171,81 @@ export class ConfirmOrderUseCase {
       }
     }
 
-    // preço aplicado por peça
-    const current = useOrderPrice
-      ? new Map<UUID, string>()
-      : await this.pricing.currentPrices([
-          ...new Set(order.items.map((i) => i.productModelId as UUID))
-        ])
-    const appliedPrices = new Map<UUID, string>()
-    for (const item of order.items) {
-      const price = useOrderPrice
-        ? item.unitPrice
-        : current.get(item.productModelId as UUID)
-      // preço atual zero conta como indisponível, como no checkout
-      if (price === undefined || (!useOrderPrice && !(Number(price) > 0))) {
-        throw new ConflictException(
-          'Preço atual do modelo indisponível para este item'
+    // preço aplicado por peça + consumo do limite das promoções
+    const promoTargetIds = [
+      ...new Set(
+        order.items.flatMap((i) =>
+          i.promotionTargetId ? [i.promotionTargetId] : []
         )
-      }
-      for (const productId of piecesByItem.get(item.id) ?? []) {
-        appliedPrices.set(productId as UUID, price)
-      }
-    }
-
-    // NEW → CONTACTED (entra na carteira), depois o swap para CONFIRMED
-    let from = order.status
-    if (from === OrderStatus.NEW) {
-      await this.updateStatus.execute(user, id, OrderStatus.CONTACTED)
-      from = OrderStatus.CONTACTED
-    }
-    const retired = order.items
-      .filter((i) => retiredByItem.has(i.id))
-      .map((i) => ({ itemId: i.id, quantity: retiredByItem.get(i.id) ?? 0 }))
-    const confirmed = await this.orders.confirm(
-      id,
-      from,
-      new Date(),
-      useOrderPrice ? reason : null,
-      retired
+      )
+    ]
+    const usage = new Map(
+      (promoTargetIds.length > 0
+        ? await this.promotions.findTargetUsage(promoTargetIds)
+        : []
+      ).map((u) => [u.targetId, u])
     )
-    if (!confirmed) throw new ConflictException('O pedido mudou de status')
+    // unidades de fato consumidas: é o que `release` devolve em qualquer falha
+    const consumed: { targetId: UUID; units: number }[] = []
+    const appliedPrices = new Map<UUID, string>()
+    let from = order.status
+    try {
+      const current = useOrderPrice
+        ? new Map<UUID, string>()
+        : await this.pricing.currentPrices([
+            ...new Set(order.items.map((i) => i.productModelId as UUID))
+          ])
+      for (const item of order.items) {
+        // só saem na venda quantidade − retiradas; retirada nunca consome
+        const units = item.quantity - (retiredByItem.get(item.id) ?? 0)
+        const targetId = item.promotionTargetId
+        let exhausted = false
+        if (targetId && units > 0 && usage.get(targetId)?.unitLimit != null) {
+          if (await this.promotions.consume(undefined, targetId, units)) {
+            consumed.push({ targetId, units })
+          } else {
+            exhausted = true
+          }
+        }
+        // promoção que cabe (ou vencida por tempo, ou sem limite) mantém o
+        // preço do pedido; esgotada cai para o preço base atual. Na
+        // administração mantendo o preço, esgotar não impede nada.
+        const keepsItemPrice = useOrderPrice || (!!targetId && !exhausted)
+        const price = keepsItemPrice
+          ? item.unitPrice
+          : current.get(item.productModelId as UUID)
+        // preço atual zero conta como indisponível, como no checkout
+        if (price === undefined || (!keepsItemPrice && !(Number(price) > 0))) {
+          throw new ConflictException(
+            'Preço atual do modelo indisponível para este item'
+          )
+        }
+        for (const productId of piecesByItem.get(item.id) ?? []) {
+          appliedPrices.set(productId as UUID, price)
+        }
+      }
+
+      // NEW → CONTACTED (entra na carteira), depois o swap para CONFIRMED
+      if (from === OrderStatus.NEW) {
+        await this.updateStatus.execute(user, id, OrderStatus.CONTACTED)
+        from = OrderStatus.CONTACTED
+      }
+      const retired = order.items
+        .filter((i) => retiredByItem.has(i.id))
+        .map((i) => ({ itemId: i.id, quantity: retiredByItem.get(i.id) ?? 0 }))
+      const confirmed = await this.orders.confirm(
+        id,
+        from,
+        new Date(),
+        useOrderPrice ? reason : null,
+        retired
+      )
+      if (!confirmed) throw new ConflictException('O pedido mudou de status')
+    } catch (error) {
+      // qualquer falha até o swap: nada foi confirmado, devolve o consumo
+      await this.releaseUnits(id, consumed, error)
+      throw error
+    }
 
     const saleDto = Object.assign(new CreateSaleDto(), {
       productIds: allPieces as UUID[],
@@ -228,7 +278,31 @@ export class ConfirmOrderUseCase {
           revertError instanceof Error ? revertError.stack : String(revertError)
         )
       }
+      await this.releaseUnits(id, consumed, error)
       throw error
+    }
+  }
+
+  /**
+   * Devolve as unidades consumidas (mesmas quantidades). Uma falha aqui é
+   * logada e engolida: o erro original é o que precisa subir.
+   */
+  private async releaseUnits(
+    orderId: string,
+    consumed: { targetId: UUID; units: number }[],
+    original: unknown
+  ): Promise<void> {
+    for (const c of consumed) {
+      try {
+        await this.promotions.release(undefined, c.targetId, c.units)
+      } catch (releaseError) {
+        this.logger.error(
+          `Falha ao devolver ${c.units} unidade(s) do alvo ${c.targetId} do pedido ${orderId} (erro original: ${original instanceof Error ? original.message : String(original)})`,
+          releaseError instanceof Error
+            ? releaseError.stack
+            : String(releaseError)
+        )
+      }
     }
   }
 }

@@ -492,6 +492,12 @@ export class OrderConfirmationLineDto {
 
   @ApiProperty({ description: 'O preço atual difere do preço do pedido' })
   changed: boolean
+
+  @ApiProperty({
+    description:
+      'O limite de unidades da promoção do item esgotou: a venda sai pelo preço base atual'
+  })
+  limitExhausted: boolean
 }
 
 export class OrderConfirmationPreviewDto {

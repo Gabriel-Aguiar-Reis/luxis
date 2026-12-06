@@ -3,6 +3,7 @@ import { ConflictException } from '@nestjs/common'
 import { DataSource } from 'typeorm'
 import { ConfirmOrderDto } from '@/modules/order/application/dtos/order.dto'
 import { ConfirmOrderUseCase } from '@/modules/order/application/use-cases/confirm-order.use-case'
+import { PromotionTypeOrmRepository } from '@/modules/promotion/infra/promotion.typeorm.repository'
 import { CreateSaleAdminStrategy } from '@/modules/sale/application/use-cases/create/strategies/create-sale-admin.strategy'
 import { CreateSaleStrategyFactory } from '@/modules/sale/application/use-cases/create/strategies/create-sale.strategy.factory'
 import { CreateSaleUseCase } from '@/modules/sale/application/use-cases/create/create-sale.use-case'
@@ -145,7 +146,8 @@ d('confirmação do pedido (Postgres real)', () => {
       orders,
       { currentPrices: async () => new Map([[modelId, '120.00']]) } as never,
       createSale,
-      noop as never
+      noop as never,
+      new PromotionTypeOrmRepository(ds)
     )
   })
   afterAll(async () => drop?.())

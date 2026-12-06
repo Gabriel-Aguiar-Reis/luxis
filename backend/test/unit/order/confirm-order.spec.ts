@@ -112,6 +112,11 @@ describe('ConfirmOrderUseCase', () => {
         ])
       )
     }
+    const promotions = {
+      findTargetUsage: jest.fn().mockResolvedValue([]),
+      consume: jest.fn().mockResolvedValue(true),
+      release: jest.fn().mockResolvedValue(undefined)
+    }
     const createSale = {
       execute: jest.fn().mockResolvedValue({ id: 'sale-1' })
     }
@@ -124,13 +129,15 @@ describe('ConfirmOrderUseCase', () => {
     return {
       orders,
       pricing,
+      promotions,
       createSale,
       updateStatus,
       useCase: new ConfirmOrderUseCase(
         orders as never,
         pricing as never,
         createSale as never,
-        updateStatus as never
+        updateStatus as never,
+        promotions as never
       )
     }
   }
@@ -436,6 +443,263 @@ describe('ConfirmOrderUseCase', () => {
     ).rejects.toBeInstanceOf(ConflictException)
     expect(createSale.execute).not.toHaveBeenCalled()
     expect(orders.revertConfirmation).not.toHaveBeenCalled()
+  })
+
+  describe('limite de unidades da promoção', () => {
+    const target = id()
+    const promoItem = (quantity = 3) =>
+      new OrderItem(
+        itemA,
+        modelA,
+        quantity,
+        '80.00',
+        OrderItemAvailability.HAVE,
+        0,
+        '120.00',
+        id(),
+        target as UUID
+      )
+    const plainItemB = () =>
+      new OrderItem(
+        itemB,
+        modelB,
+        1,
+        '50.00',
+        OrderItemAvailability.HAVE,
+        0,
+        null,
+        null,
+        null
+      )
+    const promoOrder = (over: Parameters<typeof makeOrder>[0] = {}) =>
+      mkOrder({ items: [promoItem(), plainItemB()], ...over })
+    const limited = (unitLimit: number | null = 10) => [
+      { targetId: target, unitLimit, unitsConsumed: 0, reserved: 0 }
+    ]
+    const three = [pieceA1, pieceA2, pieceOther]
+    const dto3 = (over: Partial<ConfirmOrderDto> = {}) =>
+      baseDto({
+        pieces: [
+          { itemId: itemA, productIds: three },
+          { itemId: itemB, productIds: [pieceB1] }
+        ],
+        ...over
+      })
+    const setup = (order: ReturnType<typeof makeOrder>, unitLimit = 10) => {
+      const b = build(order)
+      b.orders.findProductModelIds.mockResolvedValue(
+        new Map<string, string>([
+          [pieceA1, modelA],
+          [pieceA2, modelA],
+          [pieceOther, modelA],
+          [pieceB1, modelB]
+        ])
+      )
+      b.promotions.findTargetUsage.mockResolvedValue(limited(unitLimit))
+      return b
+    }
+
+    it('consome só as unidades que saem na venda (3 un., 1 retirada: 2)', async () => {
+      const order = promoOrder()
+      const b = setup(order)
+      await b.useCase.execute(
+        reseller,
+        order.id,
+        dto3({
+          retired: [{ itemId: itemA, quantity: 1 }],
+          pieces: [
+            { itemId: itemA, productIds: [pieceA1, pieceA2] },
+            { itemId: itemB, productIds: [pieceB1] }
+          ]
+        })
+      )
+      expect(b.promotions.consume).toHaveBeenCalledTimes(1)
+      expect(b.promotions.consume).toHaveBeenCalledWith(undefined, target, 2)
+      expect(b.promotions.release).not.toHaveBeenCalled()
+      // consumiu e manteve o preço promocional do item
+      expect(
+        b.createSale.execute.mock.calls[0][2].appliedPrices.get(pieceA1)
+      ).toBe('80.00')
+    })
+
+    it('item todo retirado não consome nada', async () => {
+      const order = promoOrder()
+      const b = setup(order)
+      await b.useCase.execute(
+        reseller,
+        order.id,
+        dto3({
+          retired: [{ itemId: itemA, quantity: 3 }],
+          pieces: [{ itemId: itemB, productIds: [pieceB1] }]
+        })
+      )
+      expect(b.promotions.consume).not.toHaveBeenCalled()
+    })
+
+    it('alvo sem limite não consome e mantém o preço do item', async () => {
+      const order = promoOrder()
+      const b = setup(order)
+      b.promotions.findTargetUsage.mockResolvedValue(limited(null))
+      await b.useCase.execute(reseller, order.id, dto3())
+      expect(b.promotions.consume).not.toHaveBeenCalled()
+      expect(
+        b.createSale.execute.mock.calls[0][2].appliedPrices.get(pieceA1)
+      ).toBe('80.00')
+    })
+
+    it('limite esgotado: preço base atual na venda, sem lançar', async () => {
+      const order = promoOrder()
+      const b = setup(order)
+      b.promotions.consume.mockResolvedValue(false)
+      const result = await b.useCase.execute(reseller, order.id, dto3())
+      expect(result).toEqual({ saleId: 'sale-1' })
+      const prices = b.createSale.execute.mock.calls[0][2].appliedPrices
+      expect(prices.get(pieceA1)).toBe('120.00')
+      expect(prices.get(pieceB1)).toBe('60.00')
+      expect(b.promotions.release).not.toHaveBeenCalled()
+    })
+
+    it('limite esgotado e preço base zero dá 409 sem confirmar nem ficar com unidades', async () => {
+      const order = promoOrder()
+      const b = setup(order)
+      b.promotions.consume.mockResolvedValue(false)
+      b.pricing.currentPrices.mockResolvedValue(
+        new Map<string, string>([
+          [modelA, '0.00'],
+          [modelB, '60.00']
+        ])
+      )
+      await expect(
+        b.useCase.execute(reseller, order.id, dto3())
+      ).rejects.toBeInstanceOf(ConflictException)
+      expect(b.orders.confirm).not.toHaveBeenCalled()
+    })
+
+    it('uma falha de preço depois de consumir devolve o que já foi consumido', async () => {
+      const order = promoOrder()
+      const b = setup(order)
+      // item B sem preço atual: 409 no segundo item, depois do consumo do primeiro
+      b.pricing.currentPrices.mockResolvedValue(
+        new Map<string, string>([[modelA, '120.00']])
+      )
+      await expect(
+        b.useCase.execute(reseller, order.id, dto3())
+      ).rejects.toBeInstanceOf(ConflictException)
+      expect(b.promotions.release).toHaveBeenCalledWith(undefined, target, 3)
+      expect(b.orders.confirm).not.toHaveBeenCalled()
+    })
+
+    it('promoção vencida por tempo continua valendo (a decisão só olha o limite)', async () => {
+      const order = promoOrder()
+      const b = setup(order)
+      await b.useCase.execute(reseller, order.id, dto3())
+      expect(
+        b.createSale.execute.mock.calls[0][2].appliedPrices.get(pieceA2)
+      ).toBe('80.00')
+      expect(b.pricing.currentPrices).toHaveBeenCalled()
+    })
+
+    it('falha ao criar a venda devolve as unidades junto da reversão', async () => {
+      const order = promoOrder()
+      const b = setup(order)
+      b.createSale.execute.mockRejectedValue(new ConflictException('sem'))
+      await expect(
+        b.useCase.execute(reseller, order.id, dto3())
+      ).rejects.toBeInstanceOf(ConflictException)
+      expect(b.orders.revertConfirmation).toHaveBeenCalled()
+      expect(b.promotions.release).toHaveBeenCalledTimes(1)
+      expect(b.promotions.release).toHaveBeenCalledWith(undefined, target, 3)
+    })
+
+    it('CAS que perde a corrida devolve as unidades, sem reverter nada', async () => {
+      const order = promoOrder()
+      const b = setup(order)
+      b.orders.confirm.mockResolvedValue(null)
+      await expect(
+        b.useCase.execute(reseller, order.id, dto3())
+      ).rejects.toBeInstanceOf(ConflictException)
+      expect(b.promotions.release).toHaveBeenCalledWith(undefined, target, 3)
+      expect(b.orders.revertConfirmation).not.toHaveBeenCalled()
+      expect(b.createSale.execute).not.toHaveBeenCalled()
+    })
+
+    it('falha ao devolver as unidades é logada e o erro original sobe', async () => {
+      const order = promoOrder()
+      const b = setup(order)
+      const original = new ConflictException('sem estoque')
+      b.createSale.execute.mockRejectedValue(original)
+      b.promotions.release.mockRejectedValue(new Error('banco caiu'))
+      await expect(b.useCase.execute(reseller, order.id, dto3())).rejects.toBe(
+        original
+      )
+      expect(b.orders.revertConfirmation).toHaveBeenCalled()
+      expect(b.promotions.release).toHaveBeenCalled()
+    })
+
+    it('a reversão falhar não impede a devolução das unidades', async () => {
+      const order = promoOrder()
+      const b = setup(order)
+      b.createSale.execute.mockRejectedValue(new ConflictException('x'))
+      b.orders.revertConfirmation.mockRejectedValue(new Error('banco caiu'))
+      await expect(
+        b.useCase.execute(reseller, order.id, dto3())
+      ).rejects.toBeInstanceOf(ConflictException)
+      expect(b.promotions.release).toHaveBeenCalledWith(undefined, target, 3)
+    })
+
+    it('administração mantendo o preço esgotado não lança e mantém o preço do item', async () => {
+      const order = promoOrder({ resellerId: null })
+      const b = setup(order)
+      b.promotions.consume.mockResolvedValue(false)
+      const result = await b.useCase.execute(
+        admin,
+        order.id,
+        dto3({ priceMode: 'KEEP_ORDER', keepPriceReason: 'combinado antes' })
+      )
+      expect(result).toEqual({ saleId: 'sale-1' })
+      expect(b.promotions.consume).toHaveBeenCalledWith(undefined, target, 3)
+      expect(
+        b.createSale.execute.mock.calls[0][2].appliedPrices.get(pieceA1)
+      ).toBe('80.00')
+      expect(b.promotions.release).not.toHaveBeenCalled()
+    })
+
+    it('administração mantendo o preço que conseguiu consumir devolve se a venda falha', async () => {
+      const order = promoOrder({ resellerId: null })
+      const b = setup(order)
+      b.createSale.execute.mockRejectedValue(new ConflictException('x'))
+      await expect(
+        b.useCase.execute(
+          admin,
+          order.id,
+          dto3({ priceMode: 'KEEP_ORDER', keepPriceReason: 'combinado antes' })
+        )
+      ).rejects.toBeInstanceOf(ConflictException)
+      expect(b.promotions.release).toHaveBeenCalledWith(undefined, target, 3)
+    })
+
+    it('administração mantendo o preço esgotado não devolve nada se a venda falha', async () => {
+      const order = promoOrder({ resellerId: null })
+      const b = setup(order)
+      b.promotions.consume.mockResolvedValue(false)
+      b.createSale.execute.mockRejectedValue(new ConflictException('x'))
+      await expect(
+        b.useCase.execute(
+          admin,
+          order.id,
+          dto3({ priceMode: 'KEEP_ORDER', keepPriceReason: 'combinado antes' })
+        )
+      ).rejects.toBeInstanceOf(ConflictException)
+      expect(b.promotions.release).not.toHaveBeenCalled()
+    })
+
+    it('item sem promoção não toca no repositório de promoções', async () => {
+      const order = mkOrder()
+      const b = build(order)
+      await b.useCase.execute(reseller, order.id, baseDto())
+      expect(b.promotions.findTargetUsage).not.toHaveBeenCalled()
+      expect(b.promotions.consume).not.toHaveBeenCalled()
+    })
   })
 })
 

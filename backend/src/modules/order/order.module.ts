@@ -18,6 +18,7 @@ import { UpdateOrderStatusUseCase } from '@/modules/order/application/use-cases/
 import { ORDER_REPOSITORY } from '@/modules/order/domain/repositories/order.repository'
 import { OrderController } from '@/modules/order/presentation/order.controller'
 import { PublicOrderController } from '@/modules/order/presentation/public-order.controller'
+import { PromotionModule } from '@/modules/promotion/promotion.module'
 import { SaleModule } from '@/modules/sale/sale.module'
 import { PricingModule } from '@/modules/pricing/pricing.module'
 import { AppConfigService } from '@/shared/config/app-config.service'
@@ -47,6 +48,8 @@ import { SiteSettingsTypeOrmRepository } from '@/shared/infra/persistence/typeor
     CustomerAuthModule,
     // cotação de preço do carrinho (único ponto que calcula preço)
     PricingModule,
+    // limite de unidades da promoção: consumido na confirmação
+    PromotionModule,
     // CreateSaleUseCase: a confirmação cria a venda pelas strategies do papel
     SaleModule,
     forwardRef(() => AppModule)

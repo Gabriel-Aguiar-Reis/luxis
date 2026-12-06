@@ -9,6 +9,8 @@ export interface ConfirmationLine {
   orderUnitPrice: string
   currentUnitPrice: string
   changed: boolean
+  /** A promoção do item esgotou: a venda sai pelo preço base atual. */
+  limitExhausted: boolean
 }
 
 export interface ConfirmationItem {
@@ -18,6 +20,12 @@ export interface ConfirmationItem {
   name: string
   quantity: number
   unitPrice: string
+  /**
+   * Item de promoção: `KEPT` = o preço do pedido segue valendo (limite
+   * cabe, sem limite ou vencida por tempo); `EXHAUSTED` = limite esgotado,
+   * vale o preço base atual. Ausente = item sem promoção.
+   */
+  promotionState?: 'KEPT' | 'EXHAUSTED'
 }
 
 /**
@@ -32,14 +40,18 @@ export function diffConfirmation(
   migrated: boolean
 ): ConfirmationLine[] {
   return items.map((item) => {
-    const now = current.get(item.productModelId ?? item.id) ?? item.unitPrice
+    const now =
+      item.promotionState === 'KEPT'
+        ? item.unitPrice
+        : (current.get(item.productModelId ?? item.id) ?? item.unitPrice)
     return {
       itemId: item.id,
       name: item.name,
       quantity: item.quantity,
       orderUnitPrice: item.unitPrice,
       currentUnitPrice: now,
-      changed: !migrated && toCents(now) !== toCents(item.unitPrice)
+      changed: !migrated && toCents(now) !== toCents(item.unitPrice),
+      limitExhausted: item.promotionState === 'EXHAUSTED'
     }
   })
 }

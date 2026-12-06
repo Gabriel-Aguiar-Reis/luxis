@@ -73,3 +73,40 @@ describe('diffConfirmation', () => {
     })
   })
 })
+
+describe('diffConfirmation com promoção', () => {
+  it('promoção mantida: preço atual é o do item, sem mudança nem esgotado', () => {
+    const [l] = diffConfirmation(
+      [{ ...item('a', 2, '80.00'), promotionState: 'KEPT' }],
+      new Map([['a', '120.00']]),
+      false
+    )
+    expect(l).toMatchObject({
+      currentUnitPrice: '80.00',
+      changed: false,
+      limitExhausted: false
+    })
+  })
+
+  it('limite esgotado: preço atual é o base, marcado e com mudança', () => {
+    const [l] = diffConfirmation(
+      [{ ...item('a', 2, '80.00'), promotionState: 'EXHAUSTED' }],
+      new Map([['a', '120.00']]),
+      false
+    )
+    expect(l).toMatchObject({
+      currentUnitPrice: '120.00',
+      changed: true,
+      limitExhausted: true
+    })
+  })
+
+  it('item sem promoção tem limitExhausted falso', () => {
+    const [l] = diffConfirmation(
+      [item('a', 1, '100.00')],
+      new Map([['a', '100.00']]),
+      false
+    )
+    expect(l.limitExhausted).toBe(false)
+  })
+})

@@ -5,6 +5,7 @@ import {
   makeConfig
 } from '../customer-auth/harness'
 import fastifyCookie from '@fastify/cookie'
+import { PROMOTION_REPOSITORY } from '@/modules/promotion/domain/repositories/promotion.repository'
 import { ValidationPipe } from '@nestjs/common'
 import { APP_GUARD, HttpAdapterHost } from '@nestjs/core'
 import { JwtModule, JwtService } from '@nestjs/jwt'
@@ -167,6 +168,10 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
         { provide: AppConfigService, useValue: config },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: ORDER_REPOSITORY, useValue: orders },
+        {
+          provide: PROMOTION_REPOSITORY,
+          useValue: { findTargetUsage: async () => [] }
+        },
         {
           provide: 'CustomerRepository',
           useValue: {
@@ -841,7 +846,8 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
               quantity: 2,
               orderUnitPrice: '10.00',
               currentUnitPrice: '12.00',
-              changed: true
+              changed: true,
+              limitExhausted: false
             }
           ],
           orderTotal: '20.00',
