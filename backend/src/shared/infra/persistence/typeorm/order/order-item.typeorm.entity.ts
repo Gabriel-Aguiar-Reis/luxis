@@ -9,6 +9,8 @@ import {
 } from 'typeorm'
 import { OrderTypeOrmEntity } from '@/shared/infra/persistence/typeorm/order/order.typeorm.entity'
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
+import { PromotionTargetTypeOrmEntity } from '@/shared/infra/persistence/typeorm/promotion/promotion-target.typeorm.entity'
+import { PromotionTypeOrmEntity } from '@/shared/infra/persistence/typeorm/promotion/promotion.typeorm.entity'
 
 /** Item do pedido: o preço unitário é o do servidor no momento do pedido. */
 @Entity('order_items')
@@ -20,6 +22,7 @@ import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/pr
 @Check('CHK_order_items_retired', `"retired_quantity" BETWEEN 0 AND "quantity"`)
 @Index('IDX_order_items_order_id', ['orderId'])
 @Index('IDX_order_items_product_model_id', ['productModelId'])
+@Index('IDX_order_items_promotion_target_id', ['promotionTargetId'])
 export class OrderItemTypeOrmEntity {
   @PrimaryColumn('uuid')
   id: UUID
@@ -48,4 +51,27 @@ export class OrderItemTypeOrmEntity {
 
   @Column('integer', { name: 'retired_quantity', default: 0 })
   retiredQuantity: number
+
+  /** Preço do modelo sem promoção no momento do pedido; nulo em dado antigo sem backfill. */
+  @Column('numeric', {
+    name: 'base_price',
+    precision: 12,
+    scale: 2,
+    nullable: true
+  })
+  basePrice: string | null
+
+  @ForeignKey(() => PromotionTypeOrmEntity, {
+    name: 'FK_order_items_promotion',
+    onDelete: 'SET NULL'
+  })
+  @Column('uuid', { name: 'promotion_id', nullable: true })
+  promotionId: UUID | null
+
+  @ForeignKey(() => PromotionTargetTypeOrmEntity, {
+    name: 'FK_order_items_promotion_target',
+    onDelete: 'SET NULL'
+  })
+  @Column('uuid', { name: 'promotion_target_id', nullable: true })
+  promotionTargetId: UUID | null
 }

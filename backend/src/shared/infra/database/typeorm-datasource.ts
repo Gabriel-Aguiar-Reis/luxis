@@ -28,6 +28,8 @@ import * as dotenv from 'dotenv'
 import { BadRequestException } from '@nestjs/common'
 import { PasswordResetRequestTypeOrmEntity } from '@/shared/infra/persistence/typeorm/auth/password-reset-requests/password-reset-requests.typeorm.entity'
 import { OrderTypeOrmEntity } from '@/shared/infra/persistence/typeorm/order/order.typeorm.entity'
+import { PromotionTypeOrmEntity } from '@/shared/infra/persistence/typeorm/promotion/promotion.typeorm.entity'
+import { PromotionTargetTypeOrmEntity } from '@/shared/infra/persistence/typeorm/promotion/promotion-target.typeorm.entity'
 import { OrderItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/order/order-item.typeorm.entity'
 import { CustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer/customer.typeorm.entity'
 import { CustomerPortfolioTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer-portfolio/customer-portfolio.typeorm.entity'
@@ -64,6 +66,8 @@ const commonConfig = {
     CustomerPortfolioCustomerTypeOrmEntity,
     OrderTypeOrmEntity,
     OrderItemTypeOrmEntity,
+    PromotionTypeOrmEntity,
+    PromotionTargetTypeOrmEntity,
     QualityOccurrenceTypeOrmEntity,
     SupplierDispatchTypeOrmEntity,
     SupplierDispatchItemTypeOrmEntity,

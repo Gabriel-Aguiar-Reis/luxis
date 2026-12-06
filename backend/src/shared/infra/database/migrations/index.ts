@@ -27,6 +27,7 @@ import { MakeBatchItemConferredAtNullable1789081400000 } from './1789081400000-M
 import { CreateQualityOccurrences1789080900000 } from './1789080900000-CreateQualityOccurrences'
 import { DistinctAnonymizedCustomerPhone1789080700000 } from './1789080700000-DistinctAnonymizedCustomerPhone'
 import { CreateLeads1789080400000 } from './1789080400000-CreateLeads'
+import { CreatePromotions1789081900000 } from './1789081900000-CreatePromotions'
 
 export const migrations = [
   Init1749406833692,
@@ -57,5 +58,6 @@ export const migrations = [
   RenameLeadsToOrders1789081500000,
   CreateOrderItems1789081600000,
   SaleOrderLink1789081700000,
-  AddOrderConfirmationFields1789081800000
+  AddOrderConfirmationFields1789081800000,
+  CreatePromotions1789081900000
 ]
