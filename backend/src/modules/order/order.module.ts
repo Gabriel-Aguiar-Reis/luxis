@@ -1,6 +1,7 @@
 import { forwardRef, Module } from '@nestjs/common'
 import { TypeOrmModule } from '@nestjs/typeorm'
 import { AppModule } from '@/app.module'
+import { CartRuleModule } from '@/modules/cart-rule/cart-rule.module'
 import { CATALOG_QUERY_REPOSITORY } from '@/modules/catalog/domain/repositories/catalog-query.repository'
 import { CatalogTypeOrmQueryRepository } from '@/modules/catalog/infrastructure/catalog.typeorm-query.repository'
 import { CustomerAuthModule } from '@/modules/customer-auth/customer-auth.module'
@@ -48,6 +49,8 @@ import { SiteSettingsTypeOrmRepository } from '@/shared/infra/persistence/typeor
     CustomerAuthModule,
     // cotação de preço do carrinho (único ponto que calcula preço)
     PricingModule,
+    // regras de carrinho: consumo e devolução do uso na confirmação
+    CartRuleModule,
     // limite de unidades da promoção: consumido na confirmação
     PromotionModule,
     // CreateSaleUseCase: a confirmação cria a venda pelas strategies do papel

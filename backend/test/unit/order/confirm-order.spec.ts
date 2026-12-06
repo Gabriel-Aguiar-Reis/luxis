@@ -117,6 +117,12 @@ describe('ConfirmOrderUseCase', () => {
       consume: jest.fn().mockResolvedValue(true),
       release: jest.fn().mockResolvedValue(undefined)
     }
+    const cartRules = {
+      findByIds: jest.fn().mockResolvedValue([]),
+      consumeAtomic: jest.fn().mockResolvedValue(true),
+      releaseAtomic: jest.fn().mockResolvedValue(undefined),
+      updateRedemptionDiscount: jest.fn().mockResolvedValue(undefined)
+    }
     const createSale = {
       execute: jest.fn().mockResolvedValue({ id: 'sale-1' })
     }
@@ -137,7 +143,8 @@ describe('ConfirmOrderUseCase', () => {
         pricing as never,
         createSale as never,
         updateStatus as never,
-        promotions as never
+        promotions as never,
+        cartRules as never
       )
     }
   }

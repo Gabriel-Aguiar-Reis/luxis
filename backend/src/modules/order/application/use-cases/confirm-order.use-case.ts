@@ -12,6 +12,17 @@ import {
   ConfirmOrderDto,
   ConfirmOrderResponseDto
 } from '@/modules/order/application/dtos/order.dto'
+import {
+  CART_RULE_REPOSITORY,
+  CartRuleRepository
+} from '@/modules/cart-rule/domain/repositories/cart-rule.repository'
+import { splitAcrossUnits } from '@/modules/cart-rule/domain/services/allocate-discount'
+import { toCents } from '@/modules/cart-rule/domain/services/money'
+import { Order } from '@/modules/order/domain/entities/order.entity'
+import {
+  evaluateOrderRules,
+  hasLimit
+} from '@/modules/order/domain/services/order-cart-rules'
 import { UpdateOrderStatusUseCase } from '@/modules/order/application/use-cases/update-order-status.use-case'
 import { OrderStatus } from '@/modules/order/domain/enums/order-status.enum'
 import {
@@ -43,7 +54,9 @@ export class ConfirmOrderUseCase {
     private readonly createSale: CreateSaleUseCase,
     private readonly updateStatus: UpdateOrderStatusUseCase,
     @Inject(PROMOTION_REPOSITORY)
-    private readonly promotions: PromotionRepository
+    private readonly promotions: PromotionRepository,
+    @Inject(CART_RULE_REPOSITORY)
+    private readonly cartRules: CartRuleRepository
   ) {}
 
   /**
@@ -67,6 +80,19 @@ export class ConfirmOrderUseCase {
    * consumo é um UPDATE próprio, fora da transação da venda: queda do processo
    * entre consumir e devolver deixa unidades consumidas sem venda (limite
    * aceito, sem reconciliação).
+   *
+   * Regras de carrinho: depois do consumo das promoções (o preço por peça já
+   * está decidido), recalcula as regras GRAVADAS no pedido sobre as peças que
+   * saem (quantidade − retiradas); janela de tempo não exclui regra do pedido,
+   * mas condição que deixou de fechar, limite esgotado ou limite por cliente
+   * sim (saem do recálculo; a prévia mostra o motivo). Cada regra com limite
+   * consome numa transação com o resgate (trava da regra serializa a disputa
+   * pelo último uso). O desconto de cada regra vira desconto por peça
+   * (proporcional por linha, resto na maior; por unidade, resto nas
+   * primeiras) e a soma dos `applied_price` tem de bater com o total
+   * recalculado, senão nada é vendido. `KEEP_ORDER` mantém o desconto gravado,
+   * tenta consumir e segue mesmo sem limite. Qualquer falha depois do swap
+   * devolve também o uso das regras.
    */
   async execute(
     user: UserPayload,
@@ -211,8 +237,11 @@ export class ConfirmOrderUseCase {
 
     // unidades de fato consumidas: é o que `release` devolve em qualquer falha
     const consumed: { targetId: UUID; units: number }[] = []
+    // regras de carrinho com resgate gravado nesta confirmação
+    const consumedRules = new Set<UUID>()
     try {
-      const appliedPrices = new Map<UUID, string>()
+      const priceByItem = new Map<string, string>()
+      const promotedByItem = new Map<string, boolean>()
       const current = useOrderPrice
         ? new Map<UUID, string>()
         : await this.pricing.currentPrices([
@@ -255,9 +284,49 @@ export class ConfirmOrderUseCase {
             'Preço atual do modelo indisponível para este item'
           )
         }
-        for (const productId of piecesByItem.get(item.id) ?? []) {
-          appliedPrices.set(productId as UUID, price)
-        }
+        priceByItem.set(item.id, price)
+        promotedByItem.set(item.id, item.promotionId !== null && keepsItemPrice)
+      }
+
+      // descontos das regras de carrinho, já rateados por peça de cada item
+      const unitShares = await this.allocateRules({
+        order,
+        retiredByItem,
+        priceByItem,
+        promotedByItem,
+        keep: useOrderPrice,
+        consumedRules
+      })
+
+      const appliedPrices = new Map<UUID, string>()
+      let expectedCents = 0
+      let soldCents = 0
+      for (const item of order.items) {
+        const units = item.quantity - (retiredByItem.get(item.id) ?? 0)
+        const price = priceByItem.get(item.id) as string
+        const unitCents = toCents(price)
+        const shares = unitShares.get(item.id) ?? []
+        expectedCents += unitCents * units - shares.reduce((x, c) => x + c, 0)
+        ;(piecesByItem.get(item.id) ?? []).forEach((productId, k) => {
+          const share = shares[k] ?? 0
+          if (share > unitCents) {
+            throw new Error(
+              `Desconto por peça acima do preço (item ${item.id}, peça ${k})`
+            )
+          }
+          soldCents += unitCents - share
+          appliedPrices.set(
+            productId as UUID,
+            share === 0 ? price : ((unitCents - share) / 100).toFixed(2)
+          )
+        })
+      }
+      // conferência final: a soma das peças vendidas é exatamente o total
+      // recalculado, senão nada é vendido
+      if (soldCents !== expectedCents) {
+        throw new Error(
+          `Rateio inconsistente no pedido ${id}: peças somam ${soldCents} centavos, total recalculado ${expectedCents}`
+        )
       }
 
       const saleDto = Object.assign(new CreateSaleDto(), {
@@ -291,7 +360,137 @@ export class ConfirmOrderUseCase {
         )
       }
       await this.releaseUnits(id, consumed, error)
+      await this.releaseRules(id, consumedRules, error)
       throw error
+    }
+  }
+
+  /**
+   * Regras de carrinho do pedido: devolve, por item, o desconto por peça
+   * (índice = ordem das peças escolhidas). Sem regras, mapa vazio. Consome o
+   * uso das regras com limite (cada consumo numa transação com o resgate); o
+   * que o limite recusa sai do recálculo. `consumedRules` recebe o que ficou
+   * com resgate gravado, para a compensação.
+   */
+  private async allocateRules(input: {
+    order: Order
+    retiredByItem: Map<string, number>
+    priceByItem: Map<string, string>
+    promotedByItem: Map<string, boolean>
+    keep: boolean
+    consumedRules: Set<UUID>
+  }): Promise<Map<string, number[]>> {
+    const { order, retiredByItem, consumedRules } = input
+    const shares = new Map<string, number[]>()
+    if (order.appliedRules.length === 0) return shares
+    const unitsOf = (i: Order['items'][number]): number =>
+      i.quantity - (retiredByItem.get(i.id) ?? 0)
+    const rules = await this.cartRules.findByIds(
+      order.appliedRules.flatMap((r) => (r.ruleId ? [r.ruleId] : [])),
+      order.customerId
+    )
+
+    if (input.keep) {
+      // administração mantendo o preço: vale o desconto gravado, o limite não
+      // é exigido (tenta consumir e segue). O desconto de cada item é rateado
+      // pela quantidade original; saem as parcelas das peças que ficam.
+      const byId = new Map(rules.map((r) => [r.id, r]))
+      for (const stored of order.appliedRules) {
+        const rule = stored.ruleId ? byId.get(stored.ruleId) : undefined
+        if (!rule || !hasLimit(rule)) continue
+        if (
+          await this.cartRules.consumeAtomic(
+            rule.id,
+            order.customerId,
+            order.id,
+            stored.discount
+          )
+        ) {
+          consumedRules.add(rule.id)
+        }
+      }
+      for (const item of order.items) {
+        const cents = toCents(item.discount)
+        if (cents > 0) {
+          shares.set(
+            item.id,
+            splitAcrossUnits(cents, item.quantity).slice(0, unitsOf(item))
+          )
+        }
+      }
+      return shares
+    }
+
+    const categories = await this.orders.findModelCategories([
+      ...new Set(order.items.map((i) => i.productModelId))
+    ])
+    const outcome = await evaluateOrderRules({
+      lines: order.items
+        .filter((i) => unitsOf(i) > 0)
+        .map((i) => ({
+          itemId: i.id,
+          productModelId: i.productModelId,
+          categoryId: categories.get(i.productModelId) as UUID,
+          units: unitsOf(i),
+          unitCents: toCents(input.priceByItem.get(i.id) as string),
+          promoted: input.promotedByItem.get(i.id) ?? false
+        })),
+      stored: order.appliedRules,
+      rules,
+      customerId: order.customerId,
+      gate: async (rule, discountCents) => {
+        const ok = await this.cartRules.consumeAtomic(
+          rule.id,
+          order.customerId,
+          order.id,
+          (discountCents / 100).toFixed(2)
+        )
+        if (ok) {
+          consumedRules.add(rule.id)
+          return null
+        }
+        return rule.perCustomerUses !== null &&
+          rule.customerRedemptions >= rule.perCustomerUses
+          ? 'CUSTOMER_LIMIT'
+          : 'LIMIT_EXHAUSTED'
+      }
+    })
+    // uma recusa depois do consumo de outra regra pode fazer o motor trocar o
+    // conjunto (ex.: regra não somável passa a ganhar): o que foi consumido e
+    // saiu do resultado volta. As regras são consumidas em ordem de prioridade
+    // e as anteriores não dependem das posteriores, então o desconto de quem
+    // fica não muda.
+    const finalIds = new Set(outcome.applied.map((a) => a.rule.id))
+    for (const ruleId of [...consumedRules]) {
+      if (!finalIds.has(ruleId)) {
+        await this.cartRules.releaseAtomic(ruleId, order.id)
+        consumedRules.delete(ruleId)
+      }
+    }
+    for (const item of order.items) {
+      const cents = outcome.discountByItem.get(item.id) ?? 0
+      if (cents > 0) shares.set(item.id, splitAcrossUnits(cents, unitsOf(item)))
+    }
+    return shares
+  }
+
+  /** Devolve o uso das regras consumidas; falha é logada e engolida. */
+  private async releaseRules(
+    orderId: string,
+    consumedRules: Set<UUID>,
+    original: unknown
+  ): Promise<void> {
+    for (const ruleId of consumedRules) {
+      try {
+        await this.cartRules.releaseAtomic(ruleId, orderId as UUID)
+      } catch (releaseError) {
+        this.logger.error(
+          `Falha ao devolver o uso da regra ${ruleId} do pedido ${orderId} (erro original: ${original instanceof Error ? original.message : String(original)})`,
+          releaseError instanceof Error
+            ? releaseError.stack
+            : String(releaseError)
+        )
+      }
     }
   }
 

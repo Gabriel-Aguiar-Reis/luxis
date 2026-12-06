@@ -1,3 +1,4 @@
+import { CartRuleTypeOrmRepository } from '@/modules/cart-rule/infra/cart-rule.typeorm.repository'
 import { randomUUID, UUID } from 'crypto'
 import { ConflictException } from '@nestjs/common'
 import { DataSource } from 'typeorm'
@@ -188,9 +189,15 @@ d('confirmação e limite de unidades da promoção (Postgres real)', () => {
       pricing,
       createSale,
       noop as never,
-      promotions
+      promotions,
+      new CartRuleTypeOrmRepository(ds)
     )
-    preview = new PreviewOrderConfirmationUseCase(orders, pricing, promotions)
+    preview = new PreviewOrderConfirmationUseCase(
+      orders,
+      pricing,
+      promotions,
+      new CartRuleTypeOrmRepository(ds)
+    )
   })
   afterAll(async () => drop?.())
 
@@ -254,7 +261,8 @@ d('confirmação e limite de unidades da promoção (Postgres real)', () => {
       lowered,
       useCaseCreateSale,
       noop as never,
-      new PromotionTypeOrmRepository(ds)
+      new PromotionTypeOrmRepository(ds),
+      new CartRuleTypeOrmRepository(ds)
     )
     const { saleId } = await uc.execute(
       admin,

@@ -1,3 +1,4 @@
+import { CartRuleTypeOrmRepository } from '@/modules/cart-rule/infra/cart-rule.typeorm.repository'
 import { randomUUID, UUID } from 'crypto'
 import { ConflictException } from '@nestjs/common'
 import { DataSource } from 'typeorm'
@@ -147,7 +148,8 @@ d('confirmação do pedido (Postgres real)', () => {
       { currentPrices: async () => new Map([[modelId, '120.00']]) } as never,
       createSale,
       noop as never,
-      new PromotionTypeOrmRepository(ds)
+      new PromotionTypeOrmRepository(ds),
+      new CartRuleTypeOrmRepository(ds)
     )
   })
   afterAll(async () => drop?.())

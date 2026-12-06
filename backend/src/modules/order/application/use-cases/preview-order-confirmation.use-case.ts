@@ -1,5 +1,15 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common'
 import { UUID } from 'crypto'
+import {
+  CART_RULE_REPOSITORY,
+  CartRuleRepository
+} from '@/modules/cart-rule/domain/repositories/cart-rule.repository'
+import { toCents } from '@/modules/cart-rule/domain/services/money'
+import {
+  evaluateOrderRules,
+  previewGate,
+  type OrderRulesOutcome
+} from '@/modules/order/domain/services/order-cart-rules'
 import { Order } from '@/modules/order/domain/entities/order.entity'
 import { OrderConfirmationPreviewDto } from '@/modules/order/application/dtos/order.dto'
 import {
@@ -7,6 +17,7 @@ import {
   OrderRepository
 } from '@/modules/order/domain/repositories/order.repository'
 import {
+  type ConfirmationLine,
   diffConfirmation,
   summarizeConfirmation
 } from '@/modules/order/domain/services/order-confirmation'
@@ -28,7 +39,9 @@ export class PreviewOrderConfirmationUseCase {
     @Inject(PRICING_SERVICE)
     private readonly pricing: PricingService,
     @Inject(PROMOTION_REPOSITORY)
-    private readonly promotions: PromotionRepository
+    private readonly promotions: PromotionRepository,
+    @Inject(CART_RULE_REPOSITORY)
+    private readonly cartRules: CartRuleRepository
   ) {}
 
   /**
@@ -41,6 +54,11 @@ export class PreviewOrderConfirmationUseCase {
    * `consume` real só confere consumido + unidades <= limite). Itens do mesmo
    * alvo abatem do mesmo saldo, na ordem do pedido. Cabe → o preço do pedido segue valendo;
    * não cabe → preço base atual e `limitExhausted`.
+   *
+   * Regras de carrinho: recalcula as regras gravadas no pedido sobre as peças
+   * que saem (quantidade − retiradas) com o preço desta confirmação, sem
+   * consumir nada e sem contar reservas alheias. Regra que não fecha mais ou
+   * cujo limite já esgotou entra em `ruleLost` e o desconto sai do total.
    */
   async execute(
     user: UserPayload,
@@ -58,19 +76,77 @@ export class PreviewOrderConfirmationUseCase {
       ...new Set(order.items.map((i) => i.productModelId as UUID))
     ])
     const state = await this.promotionStates(order)
-    const lines = diffConfirmation(
-      order.items.map((i) => ({
-        id: i.id,
-        productModelId: i.productModelId,
-        name: detail.itemNames[i.productModelId] ?? '',
-        quantity: i.quantity,
-        unitPrice: i.unitPrice,
-        promotionState: state.get(i.id)
+    const items = order.items.map((i) => ({
+      id: i.id,
+      productModelId: i.productModelId,
+      name: detail.itemNames[i.productModelId] ?? '',
+      quantity: i.quantity,
+      unitPrice: i.unitPrice,
+      promotionState: state.get(i.id),
+      orderDiscount: i.discount
+    }))
+    let lines = diffConfirmation(items, current, order.migrated)
+    const outcome = await this.recomputeRules(order, lines, state)
+    if (outcome) {
+      lines = diffConfirmation(
+        items.map((i) => ({
+          ...i,
+          discountCents: outcome.discountByItem.get(i.id) ?? 0
+        })),
+        current,
+        order.migrated
+      )
+    }
+    const summary = summarizeConfirmation(lines)
+    return {
+      lines,
+      ...summary,
+      changed: summary.changed || (outcome?.lost.length ?? 0) > 0,
+      appliedRules: (outcome?.applied ?? []).map((a) => ({
+        code: a.rule.code,
+        name: a.rule.name,
+        discount: (a.discountCents / 100).toFixed(2)
       })),
-      current,
-      order.migrated
+      ruleLost: (outcome?.lost ?? []).map((l) => ({
+        code: l.code,
+        name: l.name,
+        kind: l.kind
+      }))
+    }
+  }
+
+  private async recomputeRules(
+    order: Order,
+    lines: ConfirmationLine[],
+    state: Map<string, 'KEPT' | 'EXHAUSTED'>
+  ): Promise<OrderRulesOutcome | null> {
+    if (order.appliedRules.length === 0) return null
+    const ruleIds = order.appliedRules.flatMap((r) =>
+      r.ruleId ? [r.ruleId] : []
     )
-    return { lines, ...summarizeConfirmation(lines) }
+    const [rules, categories] = await Promise.all([
+      this.cartRules.findByIds(ruleIds, order.customerId),
+      this.orders.findModelCategories([
+        ...new Set(order.items.map((i) => i.productModelId))
+      ])
+    ])
+    const priceOf = new Map(lines.map((l) => [l.itemId, l.currentUnitPrice]))
+    return evaluateOrderRules({
+      lines: order.items
+        .filter((i) => i.quantity - i.retiredQuantity > 0)
+        .map((i) => ({
+          itemId: i.id,
+          productModelId: i.productModelId,
+          categoryId: categories.get(i.productModelId) as UUID,
+          units: i.quantity - i.retiredQuantity,
+          unitCents: toCents(priceOf.get(i.id) ?? i.unitPrice),
+          promoted: i.promotionId !== null && state.get(i.id) !== 'EXHAUSTED'
+        })),
+      stored: order.appliedRules,
+      rules,
+      customerId: order.customerId,
+      gate: previewGate
+    })
   }
 
   private async promotionStates(

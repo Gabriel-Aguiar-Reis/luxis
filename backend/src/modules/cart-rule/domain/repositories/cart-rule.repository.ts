@@ -28,6 +28,20 @@ export interface CartRuleRepository {
     couponCode: string | null,
     customerId: UUID | null
   ): Promise<ActiveCartRule[]>
+  /**
+   * Regras pelos ids, SEM filtro de vigência nem de encerramento (o pedido
+   * existente mantém as regras que o pegaram), com os resgates da cliente.
+   */
+  findByIds(ids: UUID[], customerId: UUID | null): Promise<ActiveCartRule[]>
+  /** `consume` na própria transação (a trava da regra vale até o commit). */
+  consumeAtomic(
+    ruleId: UUID,
+    customerId: UUID,
+    orderId: UUID,
+    discount: string
+  ): Promise<boolean>
+  /** `release` na própria transação (apaga o resgate e devolve o uso juntos). */
+  releaseAtomic(ruleId: UUID, orderId: UUID): Promise<void>
   /** A cliente tem venda confirmada (qualquer status fora PENDING/CANCELLED). */
   hasConfirmedSale(customerId: UUID): Promise<boolean>
   /**

@@ -167,6 +167,8 @@ export abstract class OrderRepository {
   ): Promise<Order | null>
   /** Modelo de cada peça física (id da peça → id do modelo); id inexistente fica de fora. */
   abstract findProductModelIds(ids: string[]): Promise<Map<string, string>>
+  /** Categoria de cada modelo (id do modelo → id da categoria), para o escopo das regras. */
+  abstract findModelCategories(modelIds: string[]): Promise<Map<string, string>>
   /**
    * Confirmação atômica (compare-and-swap): `from` → CONFIRMED com `confirmed_at`
    * e o motivo de preço mantido, e grava as quantidades retiradas dos itens.

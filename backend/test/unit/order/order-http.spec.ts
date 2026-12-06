@@ -5,6 +5,7 @@ import {
   makeConfig
 } from '../customer-auth/harness'
 import fastifyCookie from '@fastify/cookie'
+import { CART_RULE_REPOSITORY } from '@/modules/cart-rule/domain/repositories/cart-rule.repository'
 import { PROMOTION_REPOSITORY } from '@/modules/promotion/domain/repositories/promotion.repository'
 import { ValidationPipe } from '@nestjs/common'
 import { APP_GUARD, HttpAdapterHost } from '@nestjs/core'
@@ -171,6 +172,10 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
         {
           provide: PROMOTION_REPOSITORY,
           useValue: { findTargetUsage: async () => [] }
+        },
+        {
+          provide: CART_RULE_REPOSITORY,
+          useValue: { findByIds: async () => [] }
         },
         {
           provide: 'CustomerRepository',
@@ -865,12 +870,16 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
               orderUnitPrice: '10.00',
               currentUnitPrice: '12.00',
               changed: true,
-              limitExhausted: false
+              limitExhausted: false,
+              orderDiscount: '0.00',
+              discount: '0.00'
             }
           ],
           orderTotal: '20.00',
           currentTotal: '24.00',
-          changed: true
+          changed: true,
+          appliedRules: [],
+          ruleLost: []
         })
         expect(
           (await send('GET', url, internal(Role.RESELLER, otherResellerId)))

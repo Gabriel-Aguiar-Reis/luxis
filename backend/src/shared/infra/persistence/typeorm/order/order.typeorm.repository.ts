@@ -312,8 +312,9 @@ export class OrderTypeOrmRepository implements OrderRepository {
       code: string | null
       name: string
       total_discount: string
+      rule_id: UUID | null
     }[] = await manager.query(
-      `SELECT code, name, total_discount FROM order_applied_rules
+      `SELECT code, name, total_discount, rule_id FROM order_applied_rules
           WHERE order_id = $1 ORDER BY name, id`,
       [orderId]
     )
@@ -322,7 +323,8 @@ export class OrderTypeOrmRepository implements OrderRepository {
         new OrderAppliedRule(
           r.code,
           r.name,
-          Number(r.total_discount).toFixed(2)
+          Number(r.total_discount).toFixed(2),
+          r.rule_id
         )
     )
   }
@@ -578,6 +580,16 @@ export class OrderTypeOrmRepository implements OrderRepository {
         [ids]
       )
     return new Map(rows.map((r) => [r.id, r.model_id]))
+  }
+
+  async findModelCategories(modelIds: string[]): Promise<Map<string, string>> {
+    if (modelIds.length === 0) return new Map()
+    const rows: { id: string; category_id: string }[] =
+      await this.dataSource.query(
+        `SELECT id, category_id FROM product_models WHERE id = ANY($1::uuid[])`,
+        [modelIds]
+      )
+    return new Map(rows.map((r) => [r.id, r.category_id]))
   }
 
   async confirm(

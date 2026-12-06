@@ -49,6 +49,54 @@ interface Raw {
   eligible: string[] | null
 }
 
+const SELECT_RULES = (
+  customerParam: string
+): string => `SELECT r.id, r.name, r.kind, r.code, r.starts_at, r.ends_at, r.ended_at, r.scope,
+              r.exclude_promoted, r.stackable, r.priority, r.created_at,
+              r.first_purchase_only, r.min_order_total::text AS min_order_total,
+              r.min_items, r.params, r.max_uses, r.uses_consumed, r.per_customer_uses,
+              (SELECT COUNT(*) FROM order_applied_rules oar
+                 JOIN orders o ON o.id = oar.order_id
+                WHERE oar.rule_id = r.id AND o.status IN ('NEW', 'CONTACTED'))::int AS reserved,
+              (SELECT COUNT(*) FROM cart_rule_redemptions rd
+                WHERE rd.rule_id = r.id AND ${customerParam}::uuid IS NOT NULL
+                  AND rd.customer_id = ${customerParam}::uuid)::int AS customer_redemptions,
+              (SELECT array_agg(rc.customer_id::text) FROM cart_rule_customers rc
+                WHERE rc.rule_id = r.id) AS eligible
+         FROM cart_rules r`
+
+const toActive = (r: Raw): ActiveCartRule => {
+  const exhausted =
+    (r.max_uses !== null && r.uses_consumed >= r.max_uses) ||
+    (r.per_customer_uses !== null &&
+      r.customer_redemptions >= r.per_customer_uses)
+  return {
+    id: r.id as UUID,
+    name: r.name,
+    kind: r.kind as CartRuleKind,
+    code: r.code,
+    startsAt: new Date(r.starts_at),
+    endsAt: new Date(r.ends_at),
+    endedAt: r.ended_at ? new Date(r.ended_at) : null,
+    scope: r.scope,
+    excludePromoted: r.exclude_promoted,
+    stackable: r.stackable,
+    priority: r.priority,
+    createdAt: new Date(r.created_at),
+    firstPurchaseOnly: r.first_purchase_only,
+    minOrderTotal: r.min_order_total,
+    minItems: r.min_items,
+    params: r.params,
+    maxUses: r.max_uses,
+    usesConsumed: r.uses_consumed,
+    perCustomerUses: r.per_customer_uses,
+    reserved: r.reserved,
+    customerRedemptions: r.customer_redemptions,
+    exhausted,
+    eligibleCustomerIds: r.eligible === null ? null : (r.eligible as UUID[])
+  }
+}
+
 @Injectable()
 export class CartRuleTypeOrmRepository implements CartRuleRepository {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
@@ -61,55 +109,40 @@ export class CartRuleTypeOrmRepository implements CartRuleRepository {
     const coupon = couponCode?.trim().toUpperCase() || null
     // Uma consulta só; reservados, resgates da cliente e exclusivas agregados por regra.
     const rows = (await this.dataSource.query(
-      `SELECT r.id, r.name, r.kind, r.code, r.starts_at, r.ends_at, r.ended_at, r.scope,
-              r.exclude_promoted, r.stackable, r.priority, r.created_at,
-              r.first_purchase_only, r.min_order_total::text AS min_order_total,
-              r.min_items, r.params, r.max_uses, r.uses_consumed, r.per_customer_uses,
-              (SELECT COUNT(*) FROM order_applied_rules oar
-                 JOIN orders o ON o.id = oar.order_id
-                WHERE oar.rule_id = r.id AND o.status IN ('NEW', 'CONTACTED'))::int AS reserved,
-              (SELECT COUNT(*) FROM cart_rule_redemptions rd
-                WHERE rd.rule_id = r.id AND $3::uuid IS NOT NULL
-                  AND rd.customer_id = $3::uuid)::int AS customer_redemptions,
-              (SELECT array_agg(rc.customer_id::text) FROM cart_rule_customers rc
-                WHERE rc.rule_id = r.id) AS eligible
-         FROM cart_rules r
+      `${SELECT_RULES('$3')}
         WHERE (r.code IS NULL AND r.ended_at IS NULL
                AND r.starts_at <= $1 AND r.ends_at > $1)
            OR ($2::text IS NOT NULL AND UPPER(r.code) = $2::text)`,
       [now, coupon, customerId]
     )) as Raw[]
-    return rows.map((r) => {
-      const exhausted =
-        (r.max_uses !== null && r.uses_consumed >= r.max_uses) ||
-        (r.per_customer_uses !== null &&
-          r.customer_redemptions >= r.per_customer_uses)
-      return {
-        id: r.id as UUID,
-        name: r.name,
-        kind: r.kind as CartRuleKind,
-        code: r.code,
-        startsAt: new Date(r.starts_at),
-        endsAt: new Date(r.ends_at),
-        endedAt: r.ended_at ? new Date(r.ended_at) : null,
-        scope: r.scope,
-        excludePromoted: r.exclude_promoted,
-        stackable: r.stackable,
-        priority: r.priority,
-        createdAt: new Date(r.created_at),
-        firstPurchaseOnly: r.first_purchase_only,
-        minOrderTotal: r.min_order_total,
-        minItems: r.min_items,
-        params: r.params,
-        maxUses: r.max_uses,
-        usesConsumed: r.uses_consumed,
-        perCustomerUses: r.per_customer_uses,
-        reserved: r.reserved,
-        customerRedemptions: r.customer_redemptions,
-        exhausted,
-        eligibleCustomerIds: r.eligible === null ? null : (r.eligible as UUID[])
-      }
-    })
+    return rows.map(toActive)
+  }
+
+  async findByIds(
+    ids: UUID[],
+    customerId: UUID | null
+  ): Promise<ActiveCartRule[]> {
+    if (ids.length === 0) return []
+    const rows = (await this.dataSource.query(
+      `${SELECT_RULES('$2')} WHERE r.id = ANY($1::uuid[])`,
+      [ids, customerId]
+    )) as Raw[]
+    return rows.map(toActive)
+  }
+
+  async consumeAtomic(
+    ruleId: UUID,
+    customerId: UUID,
+    orderId: UUID,
+    discount: string
+  ): Promise<boolean> {
+    return this.dataSource.transaction((m) =>
+      this.consume(m, ruleId, customerId, orderId, discount)
+    )
+  }
+
+  async releaseAtomic(ruleId: UUID, orderId: UUID): Promise<void> {
+    await this.dataSource.transaction((m) => this.release(m, ruleId, orderId))
   }
 
   async hasConfirmedSale(customerId: UUID): Promise<boolean> {

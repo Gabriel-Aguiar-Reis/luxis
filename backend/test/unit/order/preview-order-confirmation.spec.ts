@@ -59,7 +59,8 @@ describe('PreviewOrderConfirmationUseCase com promoção', () => {
       useCase: new PreviewOrderConfirmationUseCase(
         orders as never,
         pricing as never,
-        promotions as never
+        promotions as never,
+        { findByIds: jest.fn().mockResolvedValue([]) } as never
       )
     }
   }

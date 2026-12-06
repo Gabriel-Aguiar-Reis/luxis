@@ -11,6 +11,10 @@ export interface ConfirmationLine {
   changed: boolean
   /** A promoção do item esgotou: a venda sai pelo preço base atual. */
   limitExhausted: boolean
+  /** Desconto das regras gravado no pedido nesta linha. */
+  orderDiscount: string
+  /** Desconto das regras recalculado para a confirmação. */
+  discount: string
 }
 
 export interface ConfirmationItem {
@@ -26,6 +30,10 @@ export interface ConfirmationItem {
    * vale o preço base atual. Ausente = item sem promoção.
    */
   promotionState?: 'KEPT' | 'EXHAUSTED'
+  /** Desconto das regras gravado no pedido (2 casas); ausente = "0.00". */
+  orderDiscount?: string
+  /** Desconto recalculado (centavos); ausente = igual ao do pedido. */
+  discountCents?: number
 }
 
 /**
@@ -55,12 +63,20 @@ export function diffConfirmation(
       orderUnitPrice: item.unitPrice,
       currentUnitPrice: now,
       changed: !migrated && toCents(now) !== toCents(item.unitPrice),
-      limitExhausted: item.promotionState === 'EXHAUSTED'
+      limitExhausted: item.promotionState === 'EXHAUSTED',
+      orderDiscount: item.orderDiscount ?? '0.00',
+      discount:
+        item.discountCents !== undefined
+          ? fromCents(item.discountCents)
+          : (item.orderDiscount ?? '0.00')
     }
   })
 }
 
-/** Totais (quantidade × preço) com o preço do pedido e com o atual. */
+/**
+ * Totais (quantidade × preço − desconto das regras) com o preço do pedido e
+ * com o atual. `changed` também marca desconto recalculado diferente.
+ */
 export function summarizeConfirmation(lines: ConfirmationLine[]): {
   orderTotal: string
   currentTotal: string
@@ -69,12 +85,14 @@ export function summarizeConfirmation(lines: ConfirmationLine[]): {
   let order = 0
   let now = 0
   for (const l of lines) {
-    order += toCents(l.orderUnitPrice) * l.quantity
-    now += toCents(l.currentUnitPrice) * l.quantity
+    order += toCents(l.orderUnitPrice) * l.quantity - toCents(l.orderDiscount)
+    now += toCents(l.currentUnitPrice) * l.quantity - toCents(l.discount)
   }
   return {
     orderTotal: fromCents(order),
     currentTotal: fromCents(now),
-    changed: lines.some((l) => l.changed)
+    changed: lines.some(
+      (l) => l.changed || toCents(l.discount) !== toCents(l.orderDiscount)
+    )
   }
 }

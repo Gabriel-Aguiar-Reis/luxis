@@ -546,6 +546,56 @@ export class OrderConfirmationLineDto {
       'O limite de unidades da promoção do item esgotou: a venda sai pelo preço base atual'
   })
   limitExhausted: boolean
+
+  @ApiProperty({
+    description:
+      'Desconto das regras de carrinho gravado no pedido nesta linha',
+    example: '10.00'
+  })
+  orderDiscount: string
+
+  @ApiProperty({
+    description: 'Desconto das regras recalculado para a confirmação',
+    example: '10.00'
+  })
+  discount: string
+}
+
+export class OrderConfirmationRuleDto {
+  @ApiProperty({ type: String, nullable: true })
+  code: string | null
+
+  @ApiProperty()
+  name: string
+
+  @ApiProperty({
+    description: 'Desconto da regra na confirmação',
+    example: '10.00'
+  })
+  discount: string
+}
+
+export const RULE_LOST_KINDS = [
+  'CONDITION_NOT_MET',
+  'LIMIT_EXHAUSTED',
+  'CUSTOMER_LIMIT',
+  'RULE_UNAVAILABLE'
+] as const
+
+export class OrderConfirmationRuleLostDto {
+  @ApiProperty({ type: String, nullable: true })
+  code: string | null
+
+  @ApiProperty()
+  name: string
+
+  @ApiProperty({
+    enum: RULE_LOST_KINDS,
+    enumName: 'RuleLostKind',
+    description:
+      'Por que a regra deixou de valer: condição não atendida, limite total esgotado, limite por cliente atingido ou regra indisponível'
+  })
+  kind: (typeof RULE_LOST_KINDS)[number]
 }
 
 export class OrderConfirmationPreviewDto {
@@ -561,8 +611,22 @@ export class OrderConfirmationPreviewDto {
   @ApiProperty({ description: 'Total com os preços atuais', example: '220.00' })
   currentTotal: string
 
-  @ApiProperty({ description: 'Alguma linha mudou de preço' })
+  @ApiProperty({
+    description: 'Alguma linha mudou de preço ou de desconto, ou uma regra caiu'
+  })
   changed: boolean
+
+  @ApiProperty({
+    type: [OrderConfirmationRuleDto],
+    description: 'Regras de carrinho que continuam valendo na confirmação'
+  })
+  appliedRules: OrderConfirmationRuleDto[]
+
+  @ApiProperty({
+    type: [OrderConfirmationRuleLostDto],
+    description: 'Regras do pedido que perdem o desconto na confirmação'
+  })
+  ruleLost: OrderConfirmationRuleLostDto[]
 }
 
 export class ConfirmOrderRetiredDto {
