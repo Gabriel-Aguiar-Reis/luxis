@@ -122,7 +122,10 @@ export class CreateOrderUseCase {
       lines: quote.lines.map((l) => ({
         productModelId: l.productModelId,
         quantity: l.quantity,
-        unitPrice: l.unitPrice
+        unitPrice: l.unitPrice,
+        basePrice: l.basePrice,
+        promotionId: l.promotionId,
+        promotionTargetId: l.promotionTargetId
       })),
       customerCoords: hasCoords
         ? { lat: customer.lat as number, lng: customer.lng as number }
@@ -144,6 +147,7 @@ export class CreateOrderUseCase {
         number,
         quote.lines.map((l) => ({
           name: nameOf.get(l.productModelId) as string,
+          modelId: l.productModelId,
           quantity: l.quantity
         })),
         routed.order.code

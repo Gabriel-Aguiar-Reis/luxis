@@ -7,8 +7,19 @@ import { OrderSort } from '@/modules/order/domain/services/order-search'
 
 export interface RouteOrderCommand {
   customerId: UUID
-  /** Itens já cotados pelo servidor (modelos distintos, preço do servidor). */
-  lines: { productModelId: UUID; quantity: number; unitPrice: string }[]
+  /**
+   * Itens já cotados pelo servidor (preço do servidor). O mesmo modelo pode vir
+   * em duas linhas: a promocional e a de preço normal. Sem `basePrice` (legado),
+   * grava `base_price = unitPrice`; sem promoção, os dois ids ficam nulos.
+   */
+  lines: {
+    productModelId: UUID
+    quantity: number
+    unitPrice: string
+    basePrice?: string
+    promotionId?: UUID | null
+    promotionTargetId?: UUID | null
+  }[]
   /** Coordenadas (grosseiras) da cliente; null = sem CEP, vai para a administração. */
   customerCoords: { lat: number; lng: number } | null
   radiusKm: number
@@ -45,6 +56,8 @@ export interface OrderDetailRecord {
   customerPhone: string | null
   /** Nome do modelo por `productModelId`. */
   itemNames: Record<string, string>
+  /** Nome da promoção por `promotionId` (só as que algum item referencia). */
+  promotionNames: Record<string, string>
 }
 
 export interface NearbyHolderQuery {

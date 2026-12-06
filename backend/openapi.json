@@ -17034,6 +17034,18 @@
           "phone"
         ]
       },
+      "OrderItemPromotionDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Semana do Brinco"
+          }
+        },
+        "required": [
+          "name"
+        ]
+      },
       "OrderNearbyHolderDto": {
         "type": "object",
         "properties": {
@@ -17078,6 +17090,22 @@
             "type": "string",
             "example": "20.00"
           },
+          "basePrice": {
+            "type": "string",
+            "nullable": true,
+            "example": "12.00",
+            "description": "Preço do modelo sem promoção no momento do pedido; null em pedido antigo"
+          },
+          "promotion": {
+            "nullable": true,
+            "description": "Promoção aplicada ao item; null quando não houve",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OrderItemPromotionDto"
+              }
+            ]
+          },
           "availability": {
             "type": "string",
             "enum": [
@@ -17105,6 +17133,8 @@
           "quantity",
           "unitPrice",
           "lineTotal",
+          "basePrice",
+          "promotion",
           "availability",
           "retiredQuantity",
           "nearby"

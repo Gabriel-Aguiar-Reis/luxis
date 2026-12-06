@@ -22,13 +22,22 @@ const MAX_LISTED_ITEMS = 5
 
 /**
  * URL do WhatsApp com a mensagem pronta. O texto leva só o código do pedido e
- * "Nx Nome" por item (sem preço nem dado pessoal da cliente).
+ * "Nx Nome" por modelo (sem preço nem dado pessoal da cliente): linhas do mesmo
+ * modelo (promocional + preço normal) viram uma só com a quantidade somada.
  */
 export function buildWaUrl(
   number: string,
-  lines: { name: string; quantity: number }[],
+  rawLines: { name: string; quantity: number; modelId?: string }[],
   code: string
 ): string {
+  const grouped = new Map<string, { name: string; quantity: number }>()
+  for (const l of rawLines) {
+    const key = l.modelId ?? l.name
+    const prev = grouped.get(key)
+    if (prev) prev.quantity += l.quantity
+    else grouped.set(key, { name: l.name, quantity: l.quantity })
+  }
+  const lines = [...grouped.values()]
   const listed = lines
     .slice(0, MAX_LISTED_ITEMS)
     .map((l) => `${l.quantity}x ${l.name}`)

@@ -53,4 +53,21 @@ describe('buildWaUrl (carrinho)', () => {
     expect(url).not.toContain('&Pérola')
     expect(url).toContain(encodeURIComponent('Ouro & Pérola'))
   })
+
+  it('duas linhas do mesmo modelo viram uma só com a soma', () => {
+    const text = textOf(
+      buildWaUrl(
+        '5511987654321',
+        [
+          { name: 'Brinco Pérola', quantity: 2, modelId: 'm1' },
+          { name: 'Anel Lua', quantity: 1, modelId: 'm2' },
+          { name: 'Brinco Pérola', quantity: 3, modelId: 'm1' }
+        ],
+        'AB23CD'
+      )
+    )
+    expect(text).toContain('5x Brinco Pérola')
+    expect(text.match(/Brinco Pérola/g)).toHaveLength(1)
+    expect(text).toContain('1x Anel Lua')
+  })
 })

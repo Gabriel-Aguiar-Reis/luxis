@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0
  */
 import type { OrderDetailItemDtoAvailability } from './orderDetailItemDtoAvailability';
+import type { OrderItemPromotionDto } from './orderItemPromotionDto';
 import type { OrderNearbyHolderDto } from './orderNearbyHolderDto';
 
 export interface OrderDetailItemDto {
@@ -15,6 +16,16 @@ export interface OrderDetailItemDto {
   quantity: number;
   unitPrice: string;
   lineTotal: string;
+  /**
+     * Preço do modelo sem promoção no momento do pedido; null em pedido antigo
+     * @nullable
+     */
+  basePrice: string | null;
+  /**
+     * Promoção aplicada ao item; null quando não houve
+     * @nullable
+     */
+  promotion: OrderItemPromotionDto | null;
   availability: OrderDetailItemDtoAvailability;
   retiredQuantity: number;
   /** Só em item MISSING: outras revendedoras do raio da cliente com a peça; [] nos demais */

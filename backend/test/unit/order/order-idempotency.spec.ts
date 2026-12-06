@@ -20,4 +20,26 @@ describe('orderItemsKey', () => {
       createHash('md5').update(`${id}:1`).digest('hex')
     )
   })
+
+  it('linha sem promoção mantém a chave de antes (promotionId nulo ou ausente)', () => {
+    const id = '3f2b8a7e-0000-4000-8000-000000000001'
+    expect(
+      orderItemsKey([{ productModelId: id, quantity: 1, promotionId: null }])
+    ).toBe(createHash('md5').update(`${id}:1`).digest('hex'))
+  })
+
+  it('mudar a promoção muda a chave; a ordem continua não importando', () => {
+    const regular = { productModelId: 'a', quantity: 3, promotionId: null }
+    const promo = { productModelId: 'a', quantity: 2, promotionId: 'p1' }
+    const other = { productModelId: 'a', quantity: 2, promotionId: 'p2' }
+    expect(orderItemsKey([promo, regular])).toBe(
+      orderItemsKey([regular, promo])
+    )
+    expect(orderItemsKey([promo, regular])).not.toBe(
+      orderItemsKey([other, regular])
+    )
+    expect(orderItemsKey([promo, regular])).not.toBe(
+      orderItemsKey([{ ...regular, quantity: 5 }])
+    )
+  })
 })

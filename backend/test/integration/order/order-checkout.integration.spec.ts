@@ -20,7 +20,14 @@ d('checkout do pedido com itens (Postgres real)', () => {
   let ds: DataSource
   let repo: OrderTypeOrmRepository
 
-  type Line = { productModelId: UUID; quantity: number; unitPrice?: string }
+  type Line = {
+    productModelId: UUID
+    quantity: number
+    unitPrice?: string
+    basePrice?: string
+    promotionId?: UUID | null
+    promotionTargetId?: UUID | null
+  }
   const cmd = (
     customerId: UUID,
     lines: Line[],
@@ -255,6 +262,134 @@ d('checkout do pedido com itens (Postgres real)', () => {
     )
     expect(back.reused).toBe(false)
     expect(back.order.id).not.toBe(first.order.id)
+  })
+
+  const novaPromocao = async (
+    modelId: UUID
+  ): Promise<{ promotionId: UUID; targetId: UUID }> => {
+    const promotionId = randomUUID()
+    const targetId = randomUUID()
+    const admin = await novaRevendedora(CENTRO)
+    await ds.query(
+      `INSERT INTO promotions (id, name, kind, starts_at, ends_at, created_by)
+       VALUES ($1, 'Semana do Brinco', 'FIXED_PRICE', now() - interval '1 day', now() + interval '1 day', $2)`,
+      [promotionId, admin]
+    )
+    await ds.query(
+      `INSERT INTO promotion_targets (id, promotion_id, product_model_id, value, unit_limit)
+       VALUES ($1, $2, $3, 6.00, 5)`,
+      [targetId, promotionId, modelId]
+    )
+    return { promotionId, targetId }
+  }
+
+  it('item com promoção grava unit_price promocional, base_price, promotion_id e promotion_target_id; dois itens do mesmo modelo convivem', async () => {
+    const a = await novoModelo()
+    const cliente = await novaCliente()
+    const { promotionId, targetId } = await novaPromocao(a)
+    const r = await repo.routeAndCreate(
+      cmd(cliente, [
+        {
+          productModelId: a,
+          quantity: 2,
+          unitPrice: '6.00',
+          basePrice: '10.00',
+          promotionId,
+          promotionTargetId: targetId
+        },
+        {
+          productModelId: a,
+          quantity: 3,
+          unitPrice: '10.00',
+          basePrice: '10.00'
+        }
+      ])
+    )
+    const rows = await ds.query(
+      `SELECT quantity, unit_price, base_price, promotion_id, promotion_target_id
+         FROM order_items WHERE order_id = $1 ORDER BY quantity`,
+      [r.order.id]
+    )
+    expect(rows).toEqual([
+      {
+        quantity: 2,
+        unit_price: '6.00',
+        base_price: '10.00',
+        promotion_id: promotionId,
+        promotion_target_id: targetId
+      },
+      {
+        quantity: 3,
+        unit_price: '10.00',
+        base_price: '10.00',
+        promotion_id: null,
+        promotion_target_id: null
+      }
+    ])
+    const promo = r.order.items.find((i) => i.promotionId)
+    expect(promo).toMatchObject({
+      basePrice: '10.00',
+      promotionId,
+      promotionTargetId: targetId
+    })
+    // sem base informado (legado): base_price = unit_price, sem promoção
+    const legado = await repo.routeAndCreate(
+      cmd(await novaCliente(), [
+        { productModelId: a, quantity: 1, unitPrice: '25.50' }
+      ])
+    )
+    expect(legado.order.items[0]).toMatchObject({
+      basePrice: '25.50',
+      promotionId: null,
+      promotionTargetId: null
+    })
+  })
+
+  it('reenvio idêntico com promoção reaproveita o pedido; mudar a promoção cria pedido novo', async () => {
+    const a = await novoModelo()
+    const cliente = await novaCliente()
+    const p1 = await novaPromocao(a)
+    const p2 = await novaPromocao(a)
+    const linhas = (p: { promotionId: UUID; targetId: UUID }): Line[] => [
+      {
+        productModelId: a,
+        quantity: 2,
+        unitPrice: '6.00',
+        basePrice: '10.00',
+        promotionId: p.promotionId,
+        promotionTargetId: p.targetId
+      }
+    ]
+    const first = await repo.routeAndCreate(cmd(cliente, linhas(p1)))
+    const again = await repo.routeAndCreate(cmd(cliente, linhas(p1)))
+    expect(again.reused).toBe(true)
+    expect(again.order.id).toBe(first.order.id)
+    const changed = await repo.routeAndCreate(cmd(cliente, linhas(p2)))
+    expect(changed.reused).toBe(false)
+    expect(changed.order.id).not.toBe(first.order.id)
+    expect(await statusOf(first.order.id)).toBe(OrderStatus.EXPIRED)
+  })
+
+  it('findDetail traz o nome da promoção do item', async () => {
+    const a = await novoModelo()
+    const cliente = await novaCliente()
+    const { promotionId, targetId } = await novaPromocao(a)
+    const r = await repo.routeAndCreate(
+      cmd(cliente, [
+        {
+          productModelId: a,
+          quantity: 1,
+          unitPrice: '6.00',
+          basePrice: '10.00',
+          promotionId,
+          promotionTargetId: targetId
+        }
+      ])
+    )
+    const detail = await repo.findDetail(r.order.id)
+    expect(detail?.promotionNames).toEqual({
+      [promotionId]: 'Semana do Brinco'
+    })
   })
 
   it('apagar o pedido apaga os itens', async () => {

@@ -374,6 +374,11 @@ export class OrderNearbyHolderDto {
   units: number
 }
 
+export class OrderItemPromotionDto {
+  @ApiProperty({ example: 'Semana do Brinco' })
+  name: string
+}
+
 export class OrderDetailItemDto {
   @ApiProperty({ type: String, format: 'uuid' })
   id: string
@@ -392,6 +397,22 @@ export class OrderDetailItemDto {
 
   @ApiProperty({ example: '20.00' })
   lineTotal: string
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: '12.00',
+    description:
+      'Preço do modelo sem promoção no momento do pedido; null em pedido antigo'
+  })
+  basePrice: string | null
+
+  @ApiProperty({
+    type: () => OrderItemPromotionDto,
+    nullable: true,
+    description: 'Promoção aplicada ao item; null quando não houve'
+  })
+  promotion: OrderItemPromotionDto | null
 
   @ApiProperty({ enum: OrderItemAvailability })
   availability: OrderItemAvailability

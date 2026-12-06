@@ -6203,6 +6203,10 @@ export interface components {
             /** @example 11987654321 */
             phone: string | null;
         };
+        OrderItemPromotionDto: {
+            /** @example Semana do Brinco */
+            name: string;
+        };
         OrderNearbyHolderDto: {
             /** @example Ana Souza */
             resellerName: string;
@@ -6222,6 +6226,13 @@ export interface components {
             unitPrice: string;
             /** @example 20.00 */
             lineTotal: string;
+            /**
+             * @description Preço do modelo sem promoção no momento do pedido; null em pedido antigo
+             * @example 12.00
+             */
+            basePrice: string | null;
+            /** @description Promoção aplicada ao item; null quando não houve */
+            promotion: components["schemas"]["OrderItemPromotionDto"] | null;
             /** @enum {string} */
             availability: "UNKNOWN" | "HAVE" | "MISSING";
             /** @example 0 */

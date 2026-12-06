@@ -46,9 +46,22 @@ describe('ConfirmOrderUseCase', () => {
           2,
           '100.00',
           OrderItemAvailability.HAVE,
-          0
+          0,
+          null,
+          null,
+          null
         ),
-        new OrderItem(itemB, modelB, 1, '50.00', OrderItemAvailability.HAVE, 0)
+        new OrderItem(
+          itemB,
+          modelB,
+          1,
+          '50.00',
+          OrderItemAvailability.HAVE,
+          0,
+          null,
+          null,
+          null
+        )
       ],
       ...over
     })

@@ -54,6 +54,16 @@ describe('CreateOrderUseCase', () => {
       settings?: Partial<typeof SETTINGS>
       /** o repositório devolve os modelos em ordem inversa à pedida (a consulta não tem ORDER BY) */
       reverseModels?: boolean
+      /** promoção que a cotação aplica: `quantity` peças a `unitPrice`, o resto a preço normal */
+      promo?: Record<
+        string,
+        {
+          quantity: number
+          unitPrice: string
+          promotionId: string
+          targetId: string
+        }
+      >
     } = {}
   ) => {
     const customers = {
@@ -96,7 +106,29 @@ describe('CreateOrderUseCase', () => {
               .filter(
                 (l) => !(over.unavailable ?? []).includes(l.productModelId)
               )
-              .map((l) => ({ ...l, unitPrice: '10.00' })),
+              .flatMap((l) => {
+                const promo = over.promo?.[l.productModelId]
+                const base = {
+                  basePrice: '10.00',
+                  promotionId: null,
+                  promotionTargetId: null
+                }
+                if (!promo) return [{ ...l, unitPrice: '10.00', ...base }]
+                const rest = l.quantity - promo.quantity
+                return [
+                  {
+                    ...l,
+                    quantity: promo.quantity,
+                    unitPrice: promo.unitPrice,
+                    basePrice: '10.00',
+                    promotionId: promo.promotionId,
+                    promotionTargetId: promo.targetId
+                  },
+                  ...(rest > 0
+                    ? [{ ...l, quantity: rest, unitPrice: '10.00', ...base }]
+                    : [])
+                ]
+              }),
             unavailable: (over.unavailable ?? []).filter((id) =>
               lines.some((l) => l.productModelId === id)
             )
@@ -154,7 +186,14 @@ describe('CreateOrderUseCase', () => {
     expect(orders.routeAndCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         lines: [
-          { productModelId: 'model-brinco', quantity: 2, unitPrice: '10.00' }
+          {
+            productModelId: 'model-brinco',
+            quantity: 2,
+            unitPrice: '10.00',
+            basePrice: '10.00',
+            promotionId: null,
+            promotionTargetId: null
+          }
         ]
       })
     )
@@ -170,8 +209,22 @@ describe('CreateOrderUseCase', () => {
     expect(orders.routeAndCreate).toHaveBeenCalledWith(
       expect.objectContaining({
         lines: [
-          { productModelId: 'model-brinco', quantity: 20, unitPrice: '10.00' },
-          { productModelId: 'model-anel', quantity: 1, unitPrice: '10.00' }
+          {
+            productModelId: 'model-brinco',
+            quantity: 20,
+            unitPrice: '10.00',
+            basePrice: '10.00',
+            promotionId: null,
+            promotionTargetId: null
+          },
+          {
+            productModelId: 'model-anel',
+            quantity: 1,
+            unitPrice: '10.00',
+            basePrice: '10.00',
+            promotionId: null,
+            promotionTargetId: null
+          }
         ]
       })
     )
@@ -244,7 +297,14 @@ describe('CreateOrderUseCase', () => {
     expect(orders.routeAndCreate).toHaveBeenCalledWith({
       customerId: expect.any(String),
       lines: [
-        { productModelId: 'model-brinco', quantity: 1, unitPrice: '10.00' }
+        {
+          productModelId: 'model-brinco',
+          quantity: 1,
+          unitPrice: '10.00',
+          basePrice: '10.00',
+          promotionId: null,
+          promotionTargetId: null
+        }
       ],
       customerCoords: { lat: -23.55, lng: -46.63 },
       radiusKm: 30,
@@ -378,5 +438,53 @@ describe('CreateOrderUseCase', () => {
     const { waUrl, ...resto } = JSON.parse(JSON.stringify(res))
     expect(waUrl).toContain('5521988887777')
     expect(JSON.stringify(resto)).not.toContain('88887777')
+  })
+
+  describe('promoções', () => {
+    const PROMO = {
+      'model-brinco': {
+        quantity: 2,
+        unitPrice: '6.00',
+        promotionId: 'promo-1',
+        targetId: 'target-1'
+      }
+    }
+
+    it('grava unitPrice promocional, basePrice, promotionId e promotionTargetId', async () => {
+      const { useCase, orders } = build({ promo: PROMO })
+      await useCase.execute(principal, [{ slug: 'brinco', quantity: 2 }])
+      expect(orders.routeAndCreate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          lines: [
+            {
+              productModelId: 'model-brinco',
+              quantity: 2,
+              unitPrice: '6.00',
+              basePrice: '10.00',
+              promotionId: 'promo-1',
+              promotionTargetId: 'target-1'
+            }
+          ]
+        })
+      )
+    })
+
+    it('quantidade acima do que resta vira dois itens do mesmo modelo, e o WhatsApp lista o modelo uma vez com a soma e sem valores', async () => {
+      const { useCase, orders } = build({ promo: PROMO })
+      const dto = await useCase.execute(principal, [
+        { slug: 'brinco', quantity: 5 }
+      ])
+      const call = orders.routeAndCreate.mock.calls[0][0]
+      expect(call.lines).toHaveLength(2)
+      expect(call.lines.map((l: { quantity: number }) => l.quantity)).toEqual([
+        2, 3
+      ])
+      expect(call.lines[1].promotionId).toBeNull()
+      const text = decodeURIComponent(dto.waUrl.split('?text=')[1])
+      expect(text).toContain('5x Brinco Lua')
+      expect(text.match(/Brinco Lua/g)).toHaveLength(1)
+      expect(text).not.toContain('R$')
+      expect(text).not.toContain('6.00')
+    })
   })
 })

@@ -29,7 +29,10 @@ describe('detalhe do pedido e conferência por item', () => {
       quantity,
       unitPrice,
       availability,
-      0
+      0,
+      null,
+      null,
+      null
     )
 
   const build = (
@@ -56,7 +59,8 @@ describe('detalhe do pedido e conferência por item', () => {
               customerId: order.customerId,
               customerName: 'Maria Souza',
               customerPhone: '11987654321',
-              itemNames: { [brinco]: 'Brinco Lua', [anel]: 'Anel Sol' }
+              itemNames: { [brinco]: 'Brinco Lua', [anel]: 'Anel Sol' },
+              promotionNames: { 'promo-1': 'Semana do Brinco' }
             }
           : null
       ),
@@ -82,7 +86,10 @@ describe('detalhe do pedido e conferência por item', () => {
               it.quantity,
               it.unitPrice,
               availability,
-              it.retiredQuantity
+              it.retiredQuantity,
+              it.basePrice,
+              it.promotionId,
+              it.promotionTargetId
             )
             return true
           }
@@ -143,6 +150,31 @@ describe('detalhe do pedido e conferência por item', () => {
     })
   })
 
+  it('item mostra basePrice e promotion { name } quando há promoção; item legado vem sem', async () => {
+    const promo = new OrderItem(
+      randomUUID() as UUID,
+      brinco,
+      2,
+      '6.00',
+      A.UNKNOWN,
+      0,
+      '10.00',
+      'promo-1' as UUID,
+      randomUUID() as UUID
+    )
+    const regular = item(brinco, 3, '10.00')
+    const { order, get } = build({ items: [promo, regular] })
+    const dto = await get.execute(admin, order.id)
+    expect(dto.items[0]).toMatchObject({
+      unitPrice: '6.00',
+      basePrice: '10.00',
+      promotion: { name: 'Semana do Brinco' }
+    })
+    expect(dto.items[1].basePrice).toBeNull()
+    expect(dto.items[1].promotion).toBeNull()
+    expect(dto.total).toBe('42.00')
+  })
+
   it('marcar MISSING só é aceito pela dona do pedido ou pela administração', async () => {
     const own = build()
     const dto = await own.set.execute(
@@ -195,7 +227,10 @@ describe('detalhe do pedido e conferência por item', () => {
       3,
       '5.00',
       A.UNKNOWN,
-      2
+      2,
+      null,
+      null,
+      null
     )
     const { order, set } = build({ items: [withRetired] })
     const dto = await set.execute(reseller, order.id, withRetired.id, A.HAVE)

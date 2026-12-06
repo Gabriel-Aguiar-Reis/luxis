@@ -196,6 +196,7 @@ export * from './orderDetailDtoAssignedTo';
 export * from './orderDetailDtoStatus';
 export * from './orderDetailItemDto';
 export * from './orderDetailItemDtoAvailability';
+export * from './orderItemPromotionDto';
 export * from './orderKpiSummaryDto';
 export * from './orderNearbyHolderDto';
 export * from './ordersByResellerDto';

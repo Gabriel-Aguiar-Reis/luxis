@@ -60,6 +60,9 @@ interface ItemRow {
   unit_price: string
   availability: string
   retired_quantity: number
+  base_price: string | null
+  promotion_id: UUID | null
+  promotion_target_id: UUID | null
 }
 
 const ORDER_COLUMNS = `l.id, l.code, l.customer_id, l.reseller_id,
@@ -138,7 +141,10 @@ const toItem = (r: ItemRow): OrderItem =>
     r.quantity,
     Number(r.unit_price).toFixed(2),
     r.availability as OrderItemAvailability,
-    r.retired_quantity
+    r.retired_quantity,
+    r.base_price === null ? null : Number(r.base_price).toFixed(2),
+    r.promotion_id,
+    r.promotion_target_id
   )
 
 const toOrder = (r: OrderRow, items: OrderItem[] = []): Order =>
@@ -234,14 +240,18 @@ export class OrderTypeOrmRepository implements OrderRepository {
       const orderId = rows[0].id
       for (const line of command.lines) {
         await manager.query(
-          `INSERT INTO order_items (id, order_id, product_model_id, quantity, unit_price)
-           VALUES ($1, $2, $3, $4, $5)`,
+          `INSERT INTO order_items (id, order_id, product_model_id, quantity, unit_price,
+                                    base_price, promotion_id, promotion_target_id)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
           [
             randomUUID(),
             orderId,
             line.productModelId,
             line.quantity,
-            line.unitPrice
+            line.unitPrice,
+            line.basePrice ?? line.unitPrice,
+            line.promotionId ?? null,
+            line.promotionTargetId ?? null
           ]
         )
       }
@@ -286,7 +296,8 @@ export class OrderTypeOrmRepository implements OrderRepository {
     orderId: string
   ): Promise<OrderItem[]> {
     const rows: ItemRow[] = await manager.query(
-      `SELECT id, order_id, product_model_id, quantity, unit_price, availability, retired_quantity
+      `SELECT id, order_id, product_model_id, quantity, unit_price, availability, retired_quantity,
+              base_price, promotion_id, promotion_target_id
          FROM order_items WHERE order_id = $1 ORDER BY id`,
       [orderId]
     )
@@ -333,11 +344,19 @@ export class OrderTypeOrmRepository implements OrderRepository {
        LIMIT ${MAX_CANDIDATES}`,
       [
         ...geoParams(at, command.radiusKm),
+        // duas linhas do mesmo modelo (promoção + preço normal) contam uma vez, com a soma
         JSON.stringify(
-          command.lines.map((l) => ({
-            model_id: l.productModelId,
-            qty: l.quantity
-          }))
+          [
+            ...command.lines
+              .reduce((acc, l) => {
+                acc.set(
+                  l.productModelId,
+                  (acc.get(l.productModelId) ?? 0) + l.quantity
+                )
+                return acc
+              }, new Map<string, number>())
+              .entries()
+          ].map(([model_id, qty]) => ({ model_id, qty }))
         ),
         ProductStatus.ASSIGNED,
         command.radiusKm
@@ -399,15 +418,19 @@ export class OrderTypeOrmRepository implements OrderRepository {
     )
     const row = rows[0]
     if (!row) return null
-    const itemRows: (ItemRow & { model_name: string })[] =
-      await this.dataSource.query(
-        `SELECT oi.id, oi.order_id, oi.product_model_id, oi.quantity, oi.unit_price,
-                oi.availability, oi.retired_quantity, pm.name AS model_name
+    const itemRows: (ItemRow & {
+      model_name: string
+      promotion_name: string | null
+    })[] = await this.dataSource.query(
+      `SELECT oi.id, oi.order_id, oi.product_model_id, oi.quantity, oi.unit_price,
+                oi.availability, oi.retired_quantity, oi.base_price, oi.promotion_id,
+                oi.promotion_target_id, pm.name AS model_name, pr.name AS promotion_name
            FROM order_items oi JOIN product_models pm ON pm.id = oi.product_model_id
+           LEFT JOIN promotions pr ON pr.id = oi.promotion_id
           WHERE oi.order_id = $1
           ORDER BY pm.name, oi.id`,
-        [id]
-      )
+      [id]
+    )
     return {
       order: toOrder(row, itemRows.map(toItem)),
       customerId: row.customer_id,
@@ -415,6 +438,11 @@ export class OrderTypeOrmRepository implements OrderRepository {
       customerPhone: row.customer_phone,
       itemNames: Object.fromEntries(
         itemRows.map((r) => [r.product_model_id, r.model_name])
+      ),
+      promotionNames: Object.fromEntries(
+        itemRows
+          .filter((r) => r.promotion_id && r.promotion_name)
+          .map((r) => [r.promotion_id, r.promotion_name])
       )
     }
   }

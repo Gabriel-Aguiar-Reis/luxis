@@ -69,7 +69,10 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
         2,
         '10.00',
         OrderItemAvailability.UNKNOWN,
-        0
+        0,
+        null,
+        null,
+        null
       )
     ]
   })

@@ -76,6 +76,11 @@ export class GetOrderUseCase {
         quantity: i.quantity,
         unitPrice: i.unitPrice,
         lineTotal: fromCents(lineCents),
+        basePrice: i.basePrice,
+        promotion:
+          i.promotionId && detail.promotionNames[i.promotionId]
+            ? { name: detail.promotionNames[i.promotionId] }
+            : null,
         availability: i.availability,
         retiredQuantity: i.retiredQuantity,
         nearby:
