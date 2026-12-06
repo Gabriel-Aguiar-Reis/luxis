@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException
 } from '@nestjs/common'
 import { UUID } from 'crypto'
@@ -28,6 +29,8 @@ const MIN_KEEP_REASON = 5
 
 @Injectable()
 export class ConfirmOrderUseCase {
+  private readonly logger = new Logger(ConfirmOrderUseCase.name)
+
   constructor(
     @Inject(ORDER_REPOSITORY)
     private readonly orders: OrderRepository,
@@ -165,7 +168,8 @@ export class ConfirmOrderUseCase {
       const price = useOrderPrice
         ? item.unitPrice
         : current.get(item.productModelId as UUID)
-      if (price === undefined) {
+      // preço atual zero conta como indisponível, como no checkout
+      if (price === undefined || (!useOrderPrice && !(Number(price) > 0))) {
         throw new ConflictException(
           'Preço atual do modelo indisponível para este item'
         )
@@ -208,14 +212,22 @@ export class ConfirmOrderUseCase {
       })
       return { saleId: sale.id }
     } catch (error) {
-      await this.orders.revertConfirmation(
-        id,
-        from,
-        order.items.map((i) => ({
-          itemId: i.id,
-          quantity: i.retiredQuantity
-        }))
-      )
+      try {
+        await this.orders.revertConfirmation(
+          id,
+          from,
+          order.items.map((i) => ({
+            itemId: i.id,
+            quantity: i.retiredQuantity
+          }))
+        )
+      } catch (revertError) {
+        // pedido fica CONFIRMED sem venda: logar os dois erros e subir o original
+        this.logger.error(
+          `Falha ao reverter a confirmação do pedido ${id} (erro original: ${error instanceof Error ? error.message : String(error)})`,
+          revertError instanceof Error ? revertError.stack : String(revertError)
+        )
+      }
       throw error
     }
   }

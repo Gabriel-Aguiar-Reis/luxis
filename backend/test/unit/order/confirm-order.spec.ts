@@ -368,6 +368,52 @@ describe('ConfirmOrderUseCase', () => {
     )
   })
 
+  it('preço atual zero dá 409 para a revendedora e nada é confirmado', async () => {
+    const order = mkOrder()
+    const { useCase, orders, pricing, createSale } = build(order)
+    pricing.currentPrices.mockResolvedValue(
+      new Map<string, string>([
+        [modelA, '0.00'],
+        [modelB, '60.00']
+      ])
+    )
+    await expect(
+      useCase.execute(reseller, order.id, baseDto())
+    ).rejects.toBeInstanceOf(ConflictException)
+    expect(orders.confirm).not.toHaveBeenCalled()
+    expect(createSale.execute).not.toHaveBeenCalled()
+  })
+
+  it('preço atual zero não impede a administração de manter o preço do pedido', async () => {
+    const order = mkOrder({ resellerId: null })
+    const { useCase, pricing, createSale } = build(order)
+    pricing.currentPrices.mockResolvedValue(
+      new Map<string, string>([
+        [modelA, '0.00'],
+        [modelB, '0.00']
+      ])
+    )
+    const result = await useCase.execute(
+      admin,
+      order.id,
+      baseDto({ priceMode: 'KEEP_ORDER', keepPriceReason: 'combinado antes' })
+    )
+    expect(result).toEqual({ saleId: 'sale-1' })
+    expect(createSale.execute).toHaveBeenCalled()
+  })
+
+  it('se a reversão da confirmação lança, o erro original da venda é o que sobe', async () => {
+    const order = mkOrder()
+    const { useCase, orders, createSale } = build(order)
+    const original = new ConflictException('sem estoque')
+    createSale.execute.mockRejectedValue(original)
+    orders.revertConfirmation.mockRejectedValue(new Error('banco caiu'))
+    await expect(useCase.execute(reseller, order.id, baseDto())).rejects.toBe(
+      original
+    )
+    expect(orders.revertConfirmation).toHaveBeenCalled()
+  })
+
   it('perdeu a corrida da confirmação: 409 e nenhuma venda criada', async () => {
     const order = mkOrder()
     const { useCase, orders, createSale } = build(order)

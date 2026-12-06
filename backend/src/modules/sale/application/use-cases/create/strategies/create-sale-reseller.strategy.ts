@@ -1,4 +1,4 @@
-import { Injectable, Inject } from '@nestjs/common'
+import { Injectable, Inject, Logger } from '@nestjs/common'
 import { CreateSaleDto } from '@/modules/sale/application/dtos/create-sale.dto'
 import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
 import { Sale } from '@/modules/sale/domain/entities/sale.entity'
@@ -18,6 +18,8 @@ import { SaleValidations } from '@/modules/sale/application/services/sale-produc
 
 @Injectable()
 export class CreateSaleResellerStrategy implements CreateSaleStrategy {
+  private readonly logger = new Logger(CreateSaleResellerStrategy.name)
+
   constructor(
     @Inject('SaleRepository')
     private readonly saleRepository: SaleRepository,
@@ -76,10 +78,20 @@ export class CreateSaleResellerStrategy implements CreateSaleStrategy {
     const created = await this.saleRepository.create(sale)
     // Entrada na carteira por venda (idempotente). Hoje a cliente já precisa estar
     // na carteira para vender; o gancho mantém a regra se esse portão for relaxado.
-    await this.customerPortfolioService.addCustomerOnSale(
-      user.id,
-      dto.customerId
-    )
+    // Pós-commit: se falhar, a venda já existe; não pode derrubar a criação (o
+    // pedido de origem seria revertido e ficaria uma venda órfã). A cliente já
+    // está na carteira (assertCustomerInPortfolio acima).
+    try {
+      await this.customerPortfolioService.addCustomerOnSale(
+        user.id,
+        dto.customerId
+      )
+    } catch (error) {
+      this.logger.error(
+        `addCustomerOnSale falhou após gravar a venda ${created.id}`,
+        error instanceof Error ? error.stack : String(error)
+      )
+    }
     return created
   }
 }

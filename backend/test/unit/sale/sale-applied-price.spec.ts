@@ -151,6 +151,39 @@ describe('criação de venda com extras', () => {
   })
 })
 
+describe('venda da revendedora com falha pós-commit na carteira', () => {
+  it('falha do addCustomerOnSale depois do commit não derruba a venda já gravada', async () => {
+    const [a] = [id()]
+    const saleRepository = { create: jest.fn(async (s: Sale) => s) }
+    const strategy = new CreateSaleResellerStrategy(
+      saleRepository as never,
+      priceCalculator({ [a]: '100.00' }),
+      { verifyOwnership: jest.fn() } as never,
+      {} as never,
+      {} as never,
+      {
+        addCustomerOnSale: jest.fn().mockRejectedValue(new Error('conexão'))
+      } as never
+    )
+    jest
+      .spyOn(
+        jest.requireActual(
+          '@/modules/sale/application/services/sale-products.validator'
+        ).SaleValidations,
+        'assertCustomerInPortfolio'
+      )
+      .mockResolvedValue(undefined)
+
+    const sale = await strategy.execute(dto([a]), {
+      id: id(),
+      role: Role.RESELLER
+    } as UserPayload)
+
+    expect(saleRepository.create).toHaveBeenCalledTimes(1)
+    expect(sale.totalAmount.getValue()).toBe('100.00')
+  })
+})
+
 describe('edição de venda que veio de um pedido', () => {
   const [a, b, c] = [id(), id(), id()]
   const prices = { [a]: '100.00', [b]: '50.00', [c]: '30.00' }
