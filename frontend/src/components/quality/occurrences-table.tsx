@@ -47,7 +47,7 @@ export function OccurrencesTable({
           <TableHead>{t('supplier')}</TableHead>
           <TableHead>{t('reason')}</TableHead>
           <TableHead>{t('status')}</TableHead>
-          <TableHead>{t('days')}</TableHead>
+          <TableHead>{t('daysColumn')}</TableHead>
           {showCosts && (
             <TableHead className="text-right">{t('cost')}</TableHead>
           )}

@@ -2132,6 +2132,7 @@
     "origin": "Origem",
     "status": "Situação",
     "outcome": "Desfecho",
+    "daysColumn": "Tempo com o fornecedor",
     "days": "{count, plural, one {# dia} other {# dias}}",
     "cost": "Custo",
     "opened": "Aberta em",
