@@ -431,7 +431,8 @@ d('PromotionAdminTypeOrmRepository (Postgres real)', () => {
       })
       const pricing = new PricingService(
         new CatalogTypeOrmQueryRepository(ds),
-        new PromotionTypeOrmRepository(ds)
+        new PromotionTypeOrmRepository(ds),
+        {} as never
       )
       const got = (
         await pricing.resolveForCatalog(
@@ -456,7 +457,8 @@ d('PromotionAdminTypeOrmRepository (Postgres real)', () => {
   it('encerrar tira a promoção da vitrine na hora (preço volta ao base)', async () => {
     const pricing = new PricingService(
       new CatalogTypeOrmQueryRepository(ds),
-      new PromotionTypeOrmRepository(ds)
+      new PromotionTypeOrmRepository(ds),
+      {} as never
     )
     const id = await create('Vitrine', at(-1), at(30))
     const row = [{ modelId, categoryId, basePrice: '100.00' }]

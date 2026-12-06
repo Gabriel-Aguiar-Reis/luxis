@@ -44,7 +44,10 @@ function makeService(candidates: PromotionCandidate[]) {
   } as unknown as CatalogQueryRepository
   const findCandidates = jest.fn(async () => candidates)
   const promotions = { findCandidates } as unknown as PromotionRepository
-  return { service: new PricingService(catalog, promotions), findCandidates }
+  return {
+    service: new PricingService(catalog, promotions, {} as never),
+    findCandidates
+  }
 }
 
 describe('PricingService com promoções', () => {

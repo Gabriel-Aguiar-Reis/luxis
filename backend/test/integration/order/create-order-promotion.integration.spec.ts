@@ -101,7 +101,8 @@ d('checkout com promoção limitada: idempotência (Postgres real)', () => {
     } as never
     const pricing = new PricingService(
       catalog,
-      new PromotionTypeOrmRepository(ds)
+      new PromotionTypeOrmRepository(ds),
+      {} as never
     )
     useCase = new CreateOrderUseCase(
       {

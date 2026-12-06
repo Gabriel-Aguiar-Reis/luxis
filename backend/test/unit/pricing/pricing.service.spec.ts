@@ -27,7 +27,7 @@ function makeService(
   const promotions = {
     findCandidates: async () => []
   } as unknown as PromotionRepository
-  return new PricingService(repo, promotions)
+  return new PricingService(repo, promotions, {} as never)
 }
 
 describe('PricingService', () => {

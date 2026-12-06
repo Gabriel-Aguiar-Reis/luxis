@@ -1,5 +1,12 @@
 import type { UUID } from 'crypto'
-import { Inject, Injectable } from '@nestjs/common'
+import { Inject, Injectable, Logger } from '@nestjs/common'
+import type { EngineLine } from '@/modules/cart-rule/domain/cart-rule.types'
+import {
+  CART_RULE_REPOSITORY,
+  type CartRuleRepository
+} from '@/modules/cart-rule/domain/repositories/cart-rule.repository'
+import { evaluateCart } from '@/modules/cart-rule/domain/services/cart-rule-engine'
+import { toCents } from '@/modules/cart-rule/domain/services/money'
 import {
   CATALOG_QUERY_REPOSITORY,
   type CatalogQueryRepository
@@ -16,6 +23,7 @@ import {
 } from '@/modules/promotion/domain/repositories/promotion.repository'
 import type {
   CartLine,
+  CartQuote,
   CheckoutQuote,
   QuotedLine
 } from '@/modules/pricing/domain/pricing.types'
@@ -30,8 +38,12 @@ export class PricingService {
     @Inject(CATALOG_QUERY_REPOSITORY)
     private readonly catalog: CatalogQueryRepository,
     @Inject(PROMOTION_REPOSITORY)
-    private readonly promotions: PromotionRepository
+    private readonly promotions: PromotionRepository,
+    @Inject(CART_RULE_REPOSITORY)
+    private readonly cartRules: CartRuleRepository
   ) {}
+
+  private readonly logger = new Logger(PricingService.name)
 
   /**
    * Cotação para fechar o pedido: só entra modelo visível e com preço > 0.
@@ -45,7 +57,106 @@ export class PricingService {
     now: Date = new Date(),
     exclude?: ReservationExclusion
   ): Promise<CheckoutQuote> {
-    if (lines.length === 0) return { lines: [], unavailable: [] }
+    const { lines: quoted, unavailable } = await this.quoteLines(
+      lines,
+      now,
+      exclude
+    )
+    return { lines: quoted, unavailable }
+  }
+
+  /**
+   * Cotação do carrinho: as linhas de `quoteForCheckout` (com a divisão
+   * promoção/normal do 2a) mais as regras de carrinho e o cupom. Nunca grava.
+   */
+  async quoteCart(input: {
+    lines: CartLine[]
+    couponCode?: string | null
+    customerId?: UUID | null
+    now?: Date
+  }): Promise<CartQuote> {
+    const now = input.now ?? new Date()
+    const customerId = input.customerId ?? null
+    const couponCode = input.couponCode ?? null
+    const base = await this.quoteLines(input.lines, now)
+    const subtotalCents = base.lines.reduce(
+      (s, l) => s + toCents(l.unitPrice) * l.quantity,
+      0
+    )
+    const discounts = base.lines.map(() => 0)
+    const hints: CartQuote['hints'] = []
+    const applied: CartQuote['applied'] = []
+    if (base.lines.length > 0) {
+      const rules = await this.cartRules.findActive(now, couponCode, customerId)
+      if (rules.length > 0 || couponCode?.trim()) {
+        const lines: EngineLine[] = base.lines.map((l, index) => ({
+          index,
+          productModelId: l.productModelId,
+          categoryId: base.categories.get(l.productModelId) as UUID,
+          quantity: l.quantity,
+          unitCents: toCents(l.unitPrice),
+          promoted: l.promotionId !== null
+        }))
+        const needsHistory =
+          customerId !== null && rules.some((r) => r.firstPurchaseOnly)
+        const isFirstPurchase =
+          customerId === null || !needsHistory
+            ? true
+            : !(await this.cartRules.hasConfirmedSale(customerId))
+        const eligibleCustomerIds = new Map<UUID, UUID[]>()
+        for (const r of rules)
+          if (r.eligibleCustomerIds !== null)
+            eligibleCustomerIds.set(r.id, r.eligibleCustomerIds)
+        const ev = evaluateCart(lines, rules, {
+          now,
+          isFirstPurchase,
+          customerId,
+          couponCode,
+          eligibleCustomerIds,
+          onRuleError: (ruleId, error) =>
+            this.logger.error(
+              `regra de carrinho ${ruleId} ignorada: ${error instanceof Error ? error.message : String(error)}`
+            )
+        })
+        hints.push(...ev.hints)
+        const byId = new Map(rules.map((r) => [r.id, r]))
+        for (const res of ev.applied) {
+          const rule = byId.get(res.ruleId)
+          for (const pl of res.perLine) discounts[pl.index] += pl.cents
+          applied.push({
+            ruleId: res.ruleId,
+            code: rule?.code ?? null,
+            name: rule?.name ?? '',
+            discount: (res.discountCents / 100).toFixed(2)
+          })
+        }
+      }
+    }
+    const totalDiscount = discounts.reduce((s, c) => s + c, 0)
+    return {
+      lines: base.lines.map((l, i) => ({
+        ...l,
+        discountCents: discounts[i],
+        lineTotal: (
+          (toCents(l.unitPrice) * l.quantity - discounts[i]) /
+          100
+        ).toFixed(2)
+      })),
+      unavailable: base.unavailable,
+      applied,
+      hints,
+      subtotal: (subtotalCents / 100).toFixed(2),
+      total: ((subtotalCents - totalDiscount) / 100).toFixed(2)
+    }
+  }
+
+  private async quoteLines(
+    lines: CartLine[],
+    now: Date,
+    exclude?: ReservationExclusion
+  ): Promise<CheckoutQuote & { categories: Map<UUID, UUID> }> {
+    if (lines.length === 0)
+      return { lines: [], unavailable: [], categories: new Map() }
     const visible = await this.catalog.findVisibleByModelIds([
       ...new Set(lines.map((l) => l.productModelId))
     ])
@@ -110,7 +221,11 @@ export class PricingService {
       if (line.quantity > promoQty)
         quoted.push({ ...normal, quantity: line.quantity - promoQty })
     }
-    return { lines: quoted, unavailable }
+    return {
+      lines: quoted,
+      unavailable,
+      categories: new Map(visible.map((v) => [v.modelId, v.categoryId]))
+    }
   }
 
   /** Vitrine: preço resolvido por modelo, com uma única leitura de promoções. */
