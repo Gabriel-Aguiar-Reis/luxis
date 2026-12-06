@@ -21,10 +21,10 @@ Todas as entradas são idempotentes (a cliente nunca é duplicada na mesma carte
 
 1. **Cadastro manual** (`POST /customers`): entra na carteira de quem cadastrou.
 2. **Venda**: a venda da revendedora chama `addCustomerOnSale` depois de gravar. Hoje a venda já exige a cliente na carteira (403 caso contrário), então o gancho só protege a regra se esse portão for relaxado; a venda feita pelo admin é do estoque central e não tem carteira.
-3. **Lead atendido** (`CONTACTED`/`SOLD`): `addCustomerOnLeadHandled(resellerId, customerId)` no serviço de carteira (usado pela tarefa 2.8). O lead apenas criado não entra.
+3. **Pedido atendido** (`CONTACTED`/`CONFIRMED`): `addCustomerOnOrderHandled(resellerId, customerId)` no serviço de carteira, chamado ao mudar o status do pedido. O pedido apenas criado (`NEW`) não entra. Confirmar o pedido cria a venda (a carteira já tem a cliente).
 4. **Transferência** de outra revendedora (abaixo).
 
-Os métodos de venda e lead criam a carteira da revendedora se ela ainda não tiver.
+Os métodos de venda e pedido criam a carteira da revendedora se ela ainda não tiver.
 
 ## Transferência (`POST /customers/:id/transfer`)
 

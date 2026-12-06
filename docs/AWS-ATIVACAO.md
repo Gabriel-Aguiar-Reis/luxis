@@ -260,7 +260,7 @@ image_tag           = "bootstrap"
 # Opcionais (valores abaixo são os padrões; ver infra/README.md, "Variáveis do standard"):
 # enable_place_index       = true     # índice do Amazon Location (LOCATION_PLACE_INDEX); false = tabela de capitais por UF
 # customer_purge_enabled   = true     # CUSTOMER_PURGE_ENABLED
-# lead_retention_enabled   = true     # LEAD_RETENTION_ENABLED
+# lead_retention_enabled   = true     # LEAD_RETENTION_ENABLED (retenção dos pedidos; o nome da variável não mudou com a troca de lead por pedido)
 # extra_cors_origins       = []       # além de app.<dominio> e (com site_enabled) <dominio> e www.<dominio>
 # site_trust_proxy_hops    = 1        # 2 se houver CDN (CloudFront etc.) na frente do site
 # backend_trust_proxy_hops = 1        # só aumente com CDN na frente do backend
@@ -501,6 +501,6 @@ Nada abaixo foi executado até hoje: os testes automáticos usam simulados (`cog
 1. **Cognito real.** Cadastre uma cliente de teste pelo site, confirme o código recebido por e-mail (SES) e entre. Confira que os cookies saem `httpOnly` e `Secure`, que `POST /public/v1/me/...` com origem fora do `CORS_ORIGINS` é recusado e que `PATCH /me` grava `terms_version`.
 2. **KMS real (CPF).** Grave um CPF pelo `PATCH /me` e confira no banco o prefixo `v2k:`. Exporte os dados (`GET /me/export`) e veja o CPF voltar. Prove a política: `aws kms decrypt` sem `EncryptionContext` deve dar `AccessDeniedException`.
 3. **Ordem do KMS (passo 2 do plano).** Só depois de a etapa anterior passar: numa tarefa avulsa do ECS, `npm run prod:cpf:reencrypt` até a segunda execução devolver 0; então acrescente `customer_id` em `cpf_kms_required_context_keys` e aplique. Detalhes na lacuna 15 de `docs/LGPD.md`.
-4. **Amazon Location.** Cadastre uma revendedora com CEP de cidade pequena e de capital de cada região. Confira latitude e longitude gravadas e o roteamento do lead. Se o provedor Esri errar CEPs no Brasil, troque `place_index_data_source` para `Here` e repita.
+4. **Amazon Location.** Cadastre uma revendedora com CEP de cidade pequena e de capital de cada região. Confira latitude e longitude gravadas e o roteamento do pedido. Se o provedor Esri errar CEPs no Brasil, troque `place_index_data_source` para `Here` e repita.
 5. **ALB e IP do cliente.** Com `SITE_PROXY_SECRET` e `site_trust_proxy_hops` corretos, faça 6 logins errados seguidos a partir de uma rede e depois de outra: o limite por IP deve contar cada rede à parte (e não bloquear as duas juntas).
 6. **Imagens e deploy.** Aplique o bootstrap (política do papel OIDC), ligue `DEPLOY_FRONTENDS_ENABLED` e rode o workflow `deploy-frontends` à mão; confira os dois serviços estáveis no ECS.

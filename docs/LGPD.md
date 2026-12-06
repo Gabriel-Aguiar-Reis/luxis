@@ -7,7 +7,7 @@ Textos públicos derivados deste documento: `site/src/content/legal/privacy.ts`,
 
 **Escopo.** Dados da cliente do site e da cliente cadastrada por revendedora (`customers`). Dados de revendedoras e do painel entram só na medida em que cruzam com a cliente (seção 2, últimas linhas).
 
-**Situação das tarefas citadas.** 2.3 (cofre de CPF), 2.4 (autenticação), 2.5 (perfil e direitos), 2.6 (localização da revendedora) e 2.7 (carteira) estão integradas. **2.8 (leads e roteamento) NÃO está nesta branch**: tudo que toca `leads` abaixo vem dos ADR-3 e ADR-4 e está marcado **PENDENTE (2.8)**. A interface da cliente (2.9) também não existe ainda: os direitos abaixo funcionam pela API (`/public/v1/me`).
+**Situação das tarefas citadas.** 2.3 (cofre de CPF), 2.4 (autenticação), 2.5 (perfil e direitos), 2.6 (localização da revendedora) e 2.7 (carteira) estão integradas. 2.8 (pedidos e roteamento) está integrada e, no projeto 1 das campanhas, o antigo "lead" virou o **pedido** (`orders`, com itens em `order_items`); a rotina de retenção dos pedidos existe (seção 4). A interface da cliente (2.9) também não existe ainda: os direitos abaixo funcionam pela API (`/public/v1/me`).
 
 ## 1. Papéis
 
@@ -17,7 +17,7 @@ Textos públicos derivados deste documento: `site/src/content/legal/privacy.ts`,
 | Encarregado (DPO) | `[A PREENCHER: nome do encarregado]` | Canal: `[A PREENCHER: e-mail do canal do titular]`. |
 | Operadores | AWS (Cognito, SES, KMS, Amazon Location, RDS, ECS, CloudWatch, SSM), ViaCEP | Seção 5. |
 | Cloudinary | Imagens do catálogo | Não recebe dado de cliente. |
-| Revendedora | Recebe nome e telefone da cliente (lead ou carteira) | **Pergunta aberta para o H4:** a revendedora é controladora própria do que recebe/lança (cliente cadastrada à mão) ou operadora da marca? |
+| Revendedora | Recebe nome e telefone da cliente (pedido ou carteira) | **Pergunta aberta para o H4:** a revendedora é controladora própria do que recebe/lança (cliente cadastrada à mão) ou operadora da marca? |
 
 ## 2. Mapa de dados
 
@@ -27,21 +27,21 @@ Colunas e rotas conferidas em `backend/src/modules/customer`, `customer-auth`, `
 |---|---|---|---|---|---|---|
 | E-mail | Entrar na conta; códigos de confirmação e recuperação | Execução de contrato / procedimentos preliminares (V) | Cognito (user pool de clientes) e `customers.email` (citext, único) | A cliente; admin vê o e-mail; assistente e revendedora **não** | Conta ativa. Não confirmada: **7 dias** | `GET /me/export`; `DELETE /me` apaga no Cognito e zera `email` na anonimização |
 | Senha | Autenticar | Execução de contrato (V) | **Só no Cognito.** O backend a recebe em trânsito (BFF) e não a grava; `password` está no redact dos logs | Ninguém | Conta ativa | Some com a conta no Cognito |
-| Nome | Identificar a cliente; mostrar à revendedora | Execução de contrato / proc. preliminares (V) | `customers.name` | Admin, assistente; revendedora (carteira ou lead) | Conta ativa | Exportação; anonimização vira `Cliente removida`, ou a linha é apagada |
+| Nome | Identificar a cliente; mostrar à revendedora | Execução de contrato / proc. preliminares (V) | `customers.name` | Admin, assistente; revendedora (carteira ou pedido) | Conta ativa | Exportação; anonimização vira `Cliente removida`, ou a linha é apagada |
 | Telefone | Contato da revendedora por WhatsApp | Execução de contrato / proc. preliminares (V) | `customers.phone` | Idem nome | Conta ativa | Exportação; anonimização vira um marcador por linha, `00` + 11 dígitos (lacuna 3) |
 | CPF | Identificar com segurança, evitar duplicidade, vincular cadastro antigo da mesma pessoa | **Legítimo interesse (IX)** (prevenção a duplicidade/fraude) ou execução de contrato. **O H4 deve decidir se o CPF é necessário**: hoje o perfil só fica `ACTIVE` com CPF (lacuna 8) | `customers.cpf_cipher` (AES-256-GCM, formato `v2:` local ou `v2k:` KMS, com o id da cliente no contexto de cifra; KMS em produção, chave local no perfil `free`; lacuna 15), `cpf_hash` (HMAC-SHA256, único parcial, só para busca) e `cpf_mask` (`***.***.***-NN`) | Ninguém decifra, **exceto `GET /me/export` da própria cliente**. Admin e assistente veem a máscara; revendedora não vê CPF | Conta ativa | Exportação (decifrado só para ela); anonimização zera os três campos |
 | CEP | Achar a revendedora mais próxima | Execução de contrato / proc. preliminares (V) | `customers.cep` (8 dígitos, **em texto**, sem cifra) | A cliente (perfil e exportação). Nenhuma outra resposta o devolve (campo fora das visões de admin, assistente e revendedora) | Conta ativa | Exportação; anonimização zera |
 | Coordenadas aproximadas | Roteamento por distância | Idem CEP | `customers.lat`/`lng`, arredondadas a **2 casas (≈ 1 km)** | Só o backend; a cliente vê na exportação (`approximateLocation`); nunca em endpoint público | Conta ativa | Exportação; anonimização zera |
 | Aceite dos termos | Prova do aceite | Cumprimento de obrigação legal / exercício regular de direitos | `customers.terms_accepted_at` (data) e `customers.terms_version` (versão do texto aceito, enviada pelo site em `consentVersion`; vazia nos aceites anteriores ao registro da versão: lacuna 5) | A cliente; admin | Conta ativa | Exportação; anonimização zera |
 | Consentimento de novidades | Enviar novidades por e-mail (**ainda não existe envio**: lacuna 6) | **Consentimento (I)** | `customers.marketing_consent` e `marketing_consent_at` | A cliente; admin | Até a revogação ou a exclusão | Revogável em `PATCH /me`; exportação; anonimização zera |
-| Pedidos de peça (leads) **PENDENTE (2.8)** | Ligar a cliente à revendedora e acompanhar o contato | Execução de contrato / proc. preliminares (V) | `leads`: `code`, `customer_id`, `product_model_id`, `reseller_id` (nulo = administração), `assigned_by`, `distance_km` (interna), `status`, `wa_opened_at`, datas | Revendedora atribuída (**nome e telefone da cliente; nunca CPF, e-mail ou CEP**); admin | **24 meses** (ADR-4b) | Exportação (`leads`, via `ExportContributor`); apagados com a linha da cliente; purge dos antigos (seção 4) |
+| Pedidos (antes "leads") | Ligar a cliente à revendedora, acompanhar o contato e, na confirmação, gerar a venda | Execução de contrato / proc. preliminares (V) | `orders`: `code`, `customer_id`, `reseller_id` (nulo = administração), `assigned_by`, `distance_km` (interna), `status` (`NEW`, `CONTACTED`, `CONFIRMED`, `LOST`, `EXPIRED`), `wa_opened_at`, `migrated`, datas. **Itens** em `order_items`: modelo, quantidade, **preço unitário gravado pelo servidor ao fechar o carrinho**, disponibilidade (tenho/não tenho) e quantidade retirada na confirmação. O carrinho em si fica só no navegador (`localStorage`) até ser fechado. A mensagem do WhatsApp leva só o código do pedido: **nenhum valor nem dado pessoal** | Revendedora atribuída (**nome e telefone da cliente; nunca CPF, e-mail ou CEP**); admin | `NEW` sem andamento vira `EXPIRED` em **14 dias**; apagados (com os itens) em **24 meses** (ADR-4b) | Exportação (`orders`, com os itens: nome, quantidade e preço unitário; sem revendedora nem distância; via `ExportContributor`); apagados com a linha da cliente; purge dos antigos (seção 4) |
 | Vendas ligadas à cliente | Registro financeiro da revendedora | Obrigação legal / exercício regular de direitos (II, VI) | `sales.customer_id` (FK `FK_sales_customer`, `ON DELETE RESTRICT`: lacuna 4) | Revendedora dona da venda; admin | `[A PREENCHER: prazo de guarda dos registros de venda]` | A linha da cliente é **anonimizada**, não apagada, quando há venda ou carteira |
 | Cliente lançada por revendedora (`LEGACY`) | Carteira da revendedora | Legítimo interesse / execução de contrato (a confirmar; ver papéis) | `customers` (nome, telefone) e `customer_portfolio_customers` | Revendedora da carteira; admin; assistente | Enquanto estiver em alguma carteira | Revendedora remove da própria carteira; a linha só some se `LEGACY` e sem outra carteira |
 | Registros técnicos (IP, navegador, rota, status) | Segurança e diagnóstico | Legítimo interesse (IX); **H4 avalie a guarda de registros de acesso do Marco Civil da Internet** | CloudWatch Logs do backend e dos sites (`log_retention_days`, padrão **30 dias**). Pino omite `cpf`, `email`, `phone`, `authorization`, `cookie`, `password`, `code`, tokens (**não** omite `cep` nem nome: lacuna 1) | Equipe técnica | 30 dias | Expira sozinho |
 | Limitadores de taxa | Conter abuso | Legítimo interesse (IX) | **Memória** do processo; chaves por SHA-256 com sal do processo (nem `sub` nem IP em claro) | Ninguém | Janelas de até 1 h; somem ao reiniciar | Automático |
 | Cookies `luxis_session` e `luxis_refresh` | Manter a sessão | Estritamente necessários (execução de contrato) | Navegador da cliente: `httpOnly`, `sameSite=lax`, `secure` (menos em dev/teste). Sessão: `path=/`, vida do token de acesso (`expiresIn` do Cognito, 3600 s se o Cognito não informar). Refresh: `path=/public/v1/auth`, **30 dias** | Só o backend | Sessão ≈ 1 h; refresh 30 dias | `POST /auth/logout` revoga o refresh e limpa os cookies |
 | Cópias de segurança do banco | Recuperação | Legítimo interesse (IX) | RDS (`backup_retention_period = 7`, perfil `standard`) | Operação | **7 dias** | Expira; dado apagado persiste na cópia até lá |
-| Revendedora: residência, telefone, e-mail | Cadastro e roteamento | Execução de contrato | `users` (residência é **uma string única**: `rua, nº - bairro, cidade - UF, CEP, país`); `lat`/`lng`, `leads_opt_in`, `last_lead_at` (2.6) | O próprio usuário e admin veem lat/lng, opt-in e último lead; **`GET /users` ainda mostra a residência a outras revendedoras** (lacuna 7) | Vínculo ativo | Fora do escopo desta tarefa |
+| Revendedora: residência, telefone, e-mail | Cadastro e roteamento | Execução de contrato | `users` (residência é **uma string única**: `rua, nº - bairro, cidade - UF, CEP, país`); `lat`/`lng`, `orders_opt_in`, `last_order_at` (2.6) | O próprio usuário e admin veem lat/lng, opt-in e último pedido; **`GET /users` ainda mostra a residência a outras revendedoras** (lacuna 7) | Vínculo ativo | Fora do escopo desta tarefa |
 
 Não há cookie de publicidade nem de análise no `site/` (busca por `gtag`, `analytics` e `document.cookie` em `site/src` sem ocorrências).
 
@@ -51,13 +51,13 @@ Todas as rotas são sobre a conta do token (`sub`), sem id na URL (sem IDOR), co
 
 | Direito (art. 18) | Como funciona hoje | O que falta |
 |---|---|---|
-| Confirmação e acesso | `GET /public/v1/me` (perfil, CPF só mascarado) e `GET /public/v1/me/export` (JSON com perfil, CPF decifrado, consentimentos, localização aproximada e, na 2.8, `leads`). Limite de **3 exportações por hora** por conta e 20 por hora por IP | Botão no site (2.9). `leads` na exportação depende da 2.8 (hoje devolve lista vazia). Não lista **quem recebeu** os dados (revendedoras) |
+| Confirmação e acesso | `GET /public/v1/me` (perfil, CPF só mascarado) e `GET /public/v1/me/export` (JSON com perfil, CPF decifrado, consentimentos, localização aproximada e `orders` com os itens). Limite de **3 exportações por hora** por conta e 20 por hora por IP | Botão no site (2.9). Não lista **quem recebeu** os dados (revendedoras) |
 | Correção | `PATCH /me` (nome, telefone, CEP). Trocar CPF já definido **não é permitido** pela API (409 genérico) | Canal do encarregado para troca de CPF (processo manual ainda não definido) |
-| Eliminação | `DELETE /public/v1/me` (10 por hora). **Cognito primeiro**: se falhar, 502 e nada muda no banco, a cliente repete. Depois: com venda ou carteira, **anonimiza** (`name = Cliente removida`, `phone = 00000000000`, `email`, `cpf_*`, `cep`, `lat`, `lng`, `cognito_sub`, consentimentos zerados, `status = DELETED`); sem venda nem carteira, **apaga a linha**. Idempotente | Leads da cliente anonimizada: decisão da 2.8 (ADR-4c prevê apagar os leads só quando a linha é apagada). Backups de até 7 dias |
+| Eliminação | `DELETE /public/v1/me` (10 por hora). **Cognito primeiro**: se falhar, 502 e nada muda no banco, a cliente repete. Depois: com venda ou carteira, **anonimiza** (`name = Cliente removida`, `phone = 00000000000`, `email`, `cpf_*`, `cep`, `lat`, `lng`, `cognito_sub`, consentimentos zerados, `status = DELETED`); sem venda nem carteira, **apaga a linha**. Idempotente | Pedidos da cliente anonimizada ficam até o purge de 24 meses (ADR-4c: apagados antes só quando a linha da cliente é apagada). Backups de até 7 dias |
 | Portabilidade | O JSON da exportação | Formato estruturado documentado só pelo OpenAPI |
 | Retirada do consentimento de novidades | `PATCH /me` com `marketingConsent: false` (grava a nova data) | Interface (2.9); nenhum envio existe ainda |
 | Informação sobre compartilhamento | Política de privacidade (rascunho) | Texto revisado e publicado (H4) |
-| Oposição / revisão de decisão automatizada | **Sem fluxo.** O roteamento da 2.8 é automático (distância, estoque, opt-in); o texto o descreve nos Termos | H4 decide se exige canal de revisão |
+| Oposição / revisão de decisão automatizada | **Sem fluxo.** O roteamento dos pedidos é automático (distância, estoque, opt-in); o texto o descreve nos Termos | H4 decide se exige canal de revisão |
 | Pedido que a API não cobre | **Sem canal operacional**: depende de `[A PREENCHER: e-mail do canal do titular]` e de um procedimento interno (quem atende, prazo `[A PREENCHER]`, registro dos pedidos) | Administração |
 
 ## 4. Retenção: rotinas reais
@@ -65,7 +65,7 @@ Todas as rotas são sobre a conta do token (`sub`), sem id na URL (sem IDOR), co
 | Dado | Prazo | Rotina | Estado |
 |---|---|---|---|
 | Contas não confirmadas | **7 dias** (`PURGE_AFTER_DAYS = 7`) | `CustomerAccountPurgeService` (`backend/src/modules/customer-auth/application/services/customer-account-purge.service.ts`): `setInterval` iniciado no `onModuleInit`, primeira execução 1 min após subir e depois **a cada 24 h**; lista as contas não confirmadas há mais de 7 dias no Cognito e as apaga, **até 100 por execução** (`PURGE_BATCH_LIMIT`; o excedente fica para o dia seguinte). Liga com `CUSTOMER_PURGE_ENABLED` (`true`/`false`); sem a variável, **só em produção**. O log traz só contagens: `Remoção de contas não confirmadas: N removidas, M falhas` | **Integrada (2.4)** |
-| Leads | **24 meses** (ADR-4b) | Purge de leads antigos, a cargo da 2.8 | **PENDENTE (2.8)**: não existe na branch. Falta: a rotina (e a variável que a liga), teste, linha de log só com contagem e confirmar o prazo com o H4 |
+| Pedidos (e itens) | **14 dias** para expirar `NEW` sem andamento; **24 meses** para apagar (ADR-4b) | `OrderRetentionService` (`backend/src/modules/order/application/services/order-retention.service.ts`): uma execução por dia, a primeira 1 min depois de subir; log só com contagens. Liga com `LEAD_RETENTION_ENABLED` (nome mantido da época dos leads; sem a variável, só em produção) | **Integrada**; confirmar o prazo com o H4 |
 | Registros técnicos | 30 dias | `retention_in_days` dos grupos do CloudWatch (Terraform) | Em vigor (infra) |
 | Backups do RDS | 7 dias | `backup_retention_period = 7` (perfil `standard`) | Em vigor no `standard` |
 | Conta confirmada | Enquanto existir | Só sai por `DELETE /me` | Sem expiração por inatividade (lacuna 9) |
@@ -106,7 +106,7 @@ Esqueleto para a administração e o jurídico completarem. Nada aqui foi testad
 6. **Consentimento de novidades sem uso.** O dado é guardado e revogável, mas **não existe envio de novidades** nem lista de supressão própria. O texto de consentimento o declara como opcional e já sairá certo quando o envio existir. O pedido de saída do sandbox do SES declara que não há marketing.
 7. **Listas de usuárias (mitigado).** `GET /users`, `/users/page`, `/users/pending` e `GET /users/:id`: a REVENDEDORA lista só a si mesma; a ASSISTENTE vê as demais **sem `residence` e sem e-mail, mas com o telefone** (decisão de 2026-12-05: o suporte precisa ligar para a revendedora; ela só lê usuárias e não aprova cadastros, então não precisa do e-mail). A busca da página dela pode usar nome e telefone, mas ignora o e-mail, e a ordenação por e-mail cai na ordem por nome, para não servirem de oráculo; o próprio registro dela segue completo; o ADMIN vê tudo.
 8. **CPF obrigatório para ativar o perfil** (`ACTIVE` exige CEP, CPF e aceite). O H4 deve avaliar se a finalidade justifica coleta obrigatória (minimização, art. 6º III).
-9. **Sem expiração por inatividade** de conta confirmada, e sem rotina de leads (2.8) até a integração.
+9. **Sem expiração por inatividade** de conta confirmada, e a rotina de pedidos (14 dias e 24 meses) está integrada.
 10. **Limites de taxa por processo.** Cada tarefa ECS tem o próprio contador; vários processos multiplicam o limite efetivo.
 11. **Exportação sem lista de destinatários.** A cliente não vê para quais revendedoras o nome e o telefone foram.
 12. **Vínculo com cliente antiga** (mesmo CPF, e-mail verificado): a cliente passa a ter nome e telefone dela e a linha mantém o id e as carteiras. Quem lançou o cadastro antigo não é avisado. O H4 avalie a base e a transparência.
@@ -122,7 +122,7 @@ Esqueleto para a administração e o jurídico completarem. Nada aqui foi testad
 - [ ] Confirmar ou trocar as bases legais propostas da seção 2 (em especial CPF, registros técnicos, dados lançados por revendedora).
 - [ ] Definir os papéis (controlador, operador, revendedora) e se a revendedora precisa de termo próprio.
 - [ ] Base da transferência internacional (art. 33) e conferência dos termos da AWS; situação do ViaCEP.
-- [ ] Prazos: resposta ao titular, guarda de registros de venda, 24 meses de leads, 30 dias de logs (Marco Civil), 7 dias de contas não confirmadas.
+- [ ] Prazos: resposta ao titular, guarda de registros de venda, 24 meses de pedidos, 30 dias de logs (Marco Civil), 7 dias de contas não confirmadas.
 - [ ] Idade mínima do cadastro e tratamento de menores.
 - [ ] Foro e cláusulas de consumidor dos Termos.
 - [ ] Necessidade do CPF obrigatório.
@@ -140,7 +140,7 @@ Esqueleto para a administração e o jurídico completarem. Nada aqui foi testad
 
 ### Engenharia (fora desta tarefa)
 
-- [ ] 2.8: purge de leads (24 meses) e `leads` na exportação; texto da política depende dela.
+- [x] 2.8: purge de pedidos (14 dias e 24 meses) e `orders` com itens na exportação; a política de privacidade do site já descreve os itens e o preço gravado (a revisar no H4).
 - [ ] 2.9: usar `consent.ts`; botões de ver/corrigir, exportar, desmarcar novidades e excluir.
 - [x] Redact de `cep` e `name`; FK em `sales.customer_id`; coluna da versão do aceite; `residence` e e-mail em `GET /users` para a assistente (o telefone ela vê, por decisão).
 - [ ] `phone` anulável (opcional; o marcador por linha resolve o essencial).

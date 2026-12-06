@@ -1,8 +1,8 @@
 // Politica de privacidade: RASCUNHO pendente de revisao juridica (H4).
 // Cada afirmacao tecnica foi conferida no codigo (ver docs/LGPD.md). O que a
 // administracao precisa informar fica em marcadores [A PREENCHER: ...] (pending.ts).
-// Trechos sobre pedidos de peca ("pedidos") descrevem a tarefa 2.8; confirme que ela
-// esta no ar antes de publicar.
+// Trechos sobre o carrinho e o pedido (varios itens, preco gravado) descrevem o
+// projeto 1 das campanhas; confirme que ele esta no ar antes de publicar.
 
 import { DRAFT_NOTICE, PENDING } from './pending'
 
@@ -32,7 +32,7 @@ export const privacySections: readonly LegalSection[] = [
       'Para navegar pelo catálogo você não precisa criar conta e não pedimos dados. Para pedir uma peça, você cria uma conta e informa:',
       'E-mail e senha (a senha fica guardada no serviço de contas da AWS, nunca em texto aberto); nome; telefone; CEP; CPF; e as suas escolhas sobre aceitar os termos e receber novidades, cada uma com a data em que foi feita.',
       'A partir do CEP calculamos uma localização aproximada (cerca de 1 km), só para encontrar a revendedora mais próxima. Não pedimos o seu endereço completo.',
-      'Quando você pede uma peça, guardamos o pedido: um código, a peça, a revendedora que recebeu o contato, o andamento e as datas.',
+      'Quando você fecha o carrinho, guardamos o pedido: um código, as peças e as quantidades, o preço de cada peça no momento em que você fechou o carrinho, a revendedora que recebeu o contato, o andamento e as datas. Se a revendedora confirmar o pedido, o Luxis também registra a venda, com o que foi vendido e o que ficou de fora. O carrinho em si fica só no seu navegador até você fechá-lo. Os valores nunca vão na mensagem do WhatsApp: só o código do pedido.',
       'Também ficam registros técnicos do funcionamento do site (como endereço IP e tipo de navegador), usados para segurança e para achar erros. Eles são apagados em até 30 dias.'
     ]
   },
@@ -68,7 +68,7 @@ export const privacySections: readonly LegalSection[] = [
     body: [
       'Contas criadas e não confirmadas por e-mail: apagadas depois de 7 dias.',
       'Conta confirmada: enquanto ela existir. Se você a excluir, os seus dados pessoais são apagados.',
-      'Pedidos de peça: apagados depois de 24 meses.',
+      'Pedidos (com os itens): marcados como expirados se ficarem 14 dias sem andamento e apagados depois de 24 meses. Se a venda foi registrada, o registro financeiro dela segue a regra abaixo.',
       'Registros técnicos: até 30 dias. Cópias de segurança do banco: até 7 dias, por isso um dado apagado pode demorar até 7 dias para sair delas.',
       'Se você já comprou de uma revendedora, o registro financeiro da venda é mantido, mas sem nada que identifique você: o seu nome vira "Cliente removida" e os demais dados são apagados.'
     ]

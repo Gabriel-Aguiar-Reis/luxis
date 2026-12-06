@@ -9,7 +9,7 @@ Este diretorio concentra a documentacao tecnica e operacional do projeto.
 - [API](API.md): Swagger, OpenAPI, autenticacao e convencoes HTTP.
 - [Operacao e deploy](OPERATIONS.md): Docker, Render (descontinuado), AWS (runbook de deploy, rollback, restauracao, segredos, custo e alarmes), frontend, observabilidade e troubleshooting.
 - [LGPD (rascunho, pendente de revisao juridica)](LGPD.md): mapa de dados, direitos do titular, retencao, operadores, incidentes, lacunas e pendencias.
-- [Carteira de clientes (N:N compartilhada)](CARTEIRA.md): regras, visão por perfil e rastro por lead.
+- [Carteira de clientes (N:N compartilhada)](CARTEIRA.md): regras, visão por perfil e rastro por pedido.
 - [Infraestrutura (Terraform)](../infra/README.md): perfis free/standard, modulos e decisoes.
 - [Roteiro de ativacao da AWS](AWS-ATIVACAO.md): do perfil free ao standard, passo a passo (orcamentos, dominio, upgrade do plano, deploy, CI e como voltar).
 - [Onboarding do frontend](../frontend/ONBOARDING.md): tour guiado e sua configuracao.

@@ -25,6 +25,7 @@ import { DataSource } from 'typeorm'
 import { anonymizedPhoneFor } from '@/modules/customer/domain/anonymization'
 import { Cpf } from '@/modules/customer/domain/value-objects/cpf.vo'
 import { ORDER_CODE_ALPHABET } from '@/modules/order/domain/services/order-code'
+import { orderItemsKey } from '@/modules/order/domain/services/order-idempotency'
 import { CpfHasher } from '@/shared/infra/crypto/cpf-hasher'
 import { CpfVault } from '@/shared/infra/crypto/cpf-vault.port'
 
@@ -70,7 +71,12 @@ export interface SeedOrder {
   id: UUID
   code: string
   customerId: UUID
+  /** Primeiro modelo do pedido (atalho para os testes). */
   productModelId: UUID
+  /** Itens do pedido (1 a 3 modelos distintos, com quantidade). */
+  items: { productModelId: UUID; quantity: number }[]
+  /** Pedido vindo da migração de leads antigos (1 item, sem aviso de preço). */
+  migrated: boolean
   resellerId: UUID | null
   assignedBy: SeedAssignedBy
   distanceKm: number | null
@@ -298,17 +304,26 @@ export function buildAccountScenario(input: {
     status: SeedOrderStatus
     ageDays: number
     waOpened: boolean
+    /** Quantidade de modelos distintos no pedido (padrão 1). */
+    itemCount?: number
+    migrated?: boolean
   }[] = [
     // NEW: recentes (a rotina diária só expira NEW com mais de 14 dias)
-    { cust: 0, status: 'NEW', ageDays: 0.2, waOpened: false },
-    { cust: 1, status: 'NEW', ageDays: 1, waOpened: true },
+    { cust: 0, status: 'NEW', ageDays: 0.2, waOpened: false, itemCount: 3 },
+    { cust: 1, status: 'NEW', ageDays: 1, waOpened: true, itemCount: 1 },
     { cust: 2, status: 'NEW', ageDays: 3, waOpened: true },
     { cust: 0, status: 'NEW', ageDays: 6, waOpened: true },
     { cust: 8, status: 'NEW', ageDays: 11, waOpened: false },
     { cust: 3, status: 'CONTACTED', ageDays: 4, waOpened: true },
     { cust: 4, status: 'CONTACTED', ageDays: 8, waOpened: true },
     { cust: 0, status: 'CONTACTED', ageDays: 12, waOpened: true },
-    { cust: 9, status: 'CONTACTED', ageDays: 20, waOpened: true },
+    {
+      cust: 9,
+      status: 'CONTACTED',
+      ageDays: 20,
+      waOpened: true,
+      migrated: true
+    },
     { cust: 5, status: 'CONFIRMED', ageDays: 9, waOpened: true },
     { cust: 9, status: 'CONFIRMED', ageDays: 25, waOpened: true },
     { cust: 6, status: 'LOST', ageDays: 13, waOpened: true },
@@ -359,12 +374,23 @@ export function buildAccountScenario(input: {
       const created = ago(p.ageDays)
       const routed = route(point)
       if (routed) lastOrderAt.set(routed.reseller.id, created.getTime())
+      const count = Math.min(p.itemCount ?? 1, modelIds.length)
+      const first = pick(modelIds)
+      const others = modelIds.filter((m) => m !== first)
+      const chosen = [first, ...others.slice(0, count - 1)]
+      // 3 itens: quantidades 1, 2 e 1; migrado e os demais: quantidade 1
+      const items = chosen.map((productModelId, i) => ({
+        productModelId,
+        quantity: count === 3 && i === 1 ? 2 : 1
+      }))
       const progressed = p.status !== 'NEW' && p.status !== 'EXPIRED'
       return {
         id: randomUUID(),
         code: newCode(),
         customerId: customer.id,
-        productModelId: pick(modelIds),
+        productModelId: first,
+        items,
+        migrated: p.migrated === true,
         resellerId: routed?.reseller.id ?? null,
         assignedBy: routed?.by ?? 'FALLBACK_ADMIN',
         distanceKm: routed?.distance ?? null,
@@ -479,29 +505,33 @@ export async function seedAccounts(deps: {
     await ds.query(
       `INSERT INTO orders
          (id, code, customer_id, items_key, reseller_id, assigned_by,
-          distance_km, status, wa_opened_at, contacted_at, created_at, updated_at)
-       VALUES ($1,$2,$3,md5($4::text || ':1'),$5,$6,$7,$8,$9,$10,$11,$11)`,
+          distance_km, status, wa_opened_at, contacted_at, created_at, updated_at,
+          migrated)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$11,$12)`,
       [
         l.id,
         l.code,
         l.customerId,
-        l.productModelId,
+        orderItemsKey(l.items),
         l.resellerId,
         l.assignedBy,
         l.distanceKm,
         l.status,
         l.waOpenedAt,
         l.contactedAt,
-        l.createdAt
+        l.createdAt,
+        l.migrated
       ]
     )
-    // um item de quantidade 1 com o preço sugerido do modelo (como a migração)
-    await ds.query(
-      `INSERT INTO order_items (id, order_id, product_model_id, quantity, unit_price)
-       SELECT uuid_generate_v4(), $1, pm.id, 1, pm.suggested_price
-         FROM product_models pm WHERE pm.id = $2`,
-      [l.id, l.productModelId]
-    )
+    // preço gravado = preço sugerido do modelo no momento do seed (como o fechamento do carrinho)
+    for (const item of l.items) {
+      await ds.query(
+        `INSERT INTO order_items (id, order_id, product_model_id, quantity, unit_price)
+         SELECT uuid_generate_v4(), $1, pm.id, $3, pm.suggested_price
+           FROM product_models pm WHERE pm.id = $2`,
+        [l.id, item.productModelId, item.quantity]
+      )
+    }
   }
 
   // Elegíveis ao roteamento + "último pedido recebido" (desempate do rodízio).

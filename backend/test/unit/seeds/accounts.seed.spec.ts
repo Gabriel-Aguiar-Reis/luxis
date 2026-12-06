@@ -176,6 +176,30 @@ describe('seed de contas de clientes e orders', () => {
     }
   })
 
+  it('há pedido de 3 itens, pedido de 1 item e um migrado (1 item); itens são modelos distintos', () => {
+    const sizes = s.orders.map((o) => o.items.length)
+    expect(sizes).toContain(3)
+    expect(sizes).toContain(1)
+    for (const o of s.orders) {
+      expect(o.items.length).toBeGreaterThanOrEqual(1)
+      expect(o.items[0].productModelId).toBe(o.productModelId)
+      expect(new Set(o.items.map((i) => i.productModelId)).size).toBe(
+        o.items.length
+      )
+      for (const i of o.items) {
+        expect(modelIds).toContain(i.productModelId)
+        expect(i.quantity).toBeGreaterThanOrEqual(1)
+      }
+    }
+    const migrados = s.orders.filter((o) => o.migrated)
+    expect(migrados).toHaveLength(1)
+    expect(migrados[0].items).toHaveLength(1)
+    expect(migrados[0].items[0].quantity).toBe(1)
+    expect(
+      s.orders.filter((o) => o.status === 'NEW' && o.items.length === 3)
+    ).toHaveLength(1)
+  })
+
   it('recusa cenário sem revendedoras ou sem modelos', () => {
     expect(() =>
       buildAccountScenario({ resellers: resellers.slice(0, 2), modelIds, now })
