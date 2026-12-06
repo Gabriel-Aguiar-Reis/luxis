@@ -12295,6 +12295,12 @@
             "description": "The sale price of the product",
             "example": "500.00"
           },
+          "appliedPrice": {
+            "type": "string",
+            "description": "Price applied to this piece in the sale (from an order); null when the sale uses the piece sale price",
+            "example": "450.00",
+            "nullable": true
+          },
           "modelName": {
             "type": "string",
             "description": "The name of the product model",
@@ -12320,6 +12326,7 @@
           "id",
           "serialNumber",
           "salePrice",
+          "appliedPrice",
           "modelName",
           "categoryName",
           "modelId",

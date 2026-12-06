@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto'
+import { join } from 'path'
 import { DataSource } from 'typeorm'
 import { migrations } from '@/shared/infra/database/migrations'
 
@@ -28,7 +29,13 @@ export async function createMigratedTempDb(
   const ds = await new DataSource({
     ...conn,
     database: name,
-    entities: entities as never[],
+    // A venda aponta para o pedido (FK) e o pedido para cliente/usuária/modelo:
+    // com FKs entre entidades, registrar só algumas quebra o metadado. Registra
+    // todas as entidades de persistência, além das pedidas.
+    entities: [
+      ...entities,
+      join(__dirname, '../../../src/shared/infra/persistence/**/*.entity.ts')
+    ] as never[],
     migrations,
     migrationsRun: false
   }).initialize()

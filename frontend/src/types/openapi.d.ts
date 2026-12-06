@@ -3753,6 +3753,11 @@ export interface components {
              */
             salePrice: string;
             /**
+             * @description Price applied to this piece in the sale (from an order); null when the sale uses the piece sale price
+             * @example 450.00
+             */
+            appliedPrice: string | null;
+            /**
              * @description The name of the product model
              * @example iPhone 13 Pro Max
              */

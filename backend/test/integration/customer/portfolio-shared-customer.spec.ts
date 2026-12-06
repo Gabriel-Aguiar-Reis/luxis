@@ -1,4 +1,10 @@
 import { randomUUID } from 'crypto'
+import { OrderTypeOrmEntity } from '@/shared/infra/persistence/typeorm/order/order.typeorm.entity'
+import { OrderItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/order/order-item.typeorm.entity'
+import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.typeorm.entity'
+import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
+import { ProductModelImageTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-image.typeorm.entity'
+import { ProductModelMergeTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-merge.typeorm.entity'
 import { DataSource } from 'typeorm'
 import { Customer } from '@/modules/customer/domain/entities/customer.entity'
 import { CustomerPortfolio } from '@/modules/customer-portfolio/domain/entities/customer-portfolio.entity'
@@ -57,6 +63,12 @@ d('carteira N:N: cliente compartilhada (Postgres real)', () => {
         CustomerPortfolioCustomerTypeOrmEntity,
         SaleTypeOrmEntity,
         SaleProductTypeOrmEntity,
+        OrderTypeOrmEntity,
+        UserTypeOrmEntity,
+        ProductModelTypeOrmEntity,
+        ProductModelImageTypeOrmEntity,
+        ProductModelMergeTypeOrmEntity,
+        OrderItemTypeOrmEntity,
         ProductTypeOrmEntity
       ],
       synchronize: false

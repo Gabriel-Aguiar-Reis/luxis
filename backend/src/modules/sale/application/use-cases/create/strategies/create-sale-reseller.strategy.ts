@@ -6,7 +6,10 @@ import { SaleRepository } from '@/modules/sale/domain/repositories/sale.reposito
 import { CustomerRepository } from '@/modules/customer/domain/repositories/customer.repository'
 import { CustomerPortfolioRepository } from '@/modules/customer-portfolio/domain/repositories/customer-portfolio.repository'
 import { ICustomerPortfolioService } from '@/modules/customer-portfolio/domain/services/customer-portfolio.interface'
-import { CreateSaleStrategy } from '@/modules/sale/application/use-cases/create/strategies/create-sale.strategy'
+import {
+  CreateSaleStrategy,
+  SaleExtras
+} from '@/modules/sale/application/use-cases/create/strategies/create-sale.strategy'
 import { ISalePriceCalculator } from '@/modules/sale/domain/services/sale-price-calculator.interface'
 import { IInventoryOwnershipVerifier } from '@/modules/sale/domain/services/inventory-ownership-verify.interface'
 import { SaleStatus } from '@/modules/sale/domain/enums/sale-status.enum'
@@ -30,7 +33,11 @@ export class CreateSaleResellerStrategy implements CreateSaleStrategy {
     private readonly customerPortfolioService: ICustomerPortfolioService
   ) {}
 
-  async execute(dto: CreateSaleDto, user: UserPayload): Promise<Sale> {
+  async execute(
+    dto: CreateSaleDto,
+    user: UserPayload,
+    extras?: SaleExtras
+  ): Promise<Sale> {
     await this.inventoryOwnershipVerifier.verifyOwnership(
       user.id,
       dto.productIds,
@@ -43,8 +50,10 @@ export class CreateSaleResellerStrategy implements CreateSaleStrategy {
       dto.customerId
     )
 
+    const appliedPrices = extras?.appliedPrices ?? new Map()
     const totalAmount = await this.salePriceCalculator.calculateTotal(
-      dto.productIds
+      dto.productIds,
+      appliedPrices
     )
 
     const sale = new Sale(
@@ -57,7 +66,11 @@ export class CreateSaleResellerStrategy implements CreateSaleStrategy {
       dto.paymentMethod,
       new Unit(dto.numberInstallments),
       SaleStatus.PENDING,
-      new Unit(dto.installmentsInterval)
+      new Unit(dto.installmentsInterval),
+      undefined,
+      undefined,
+      extras?.orderId ?? null,
+      appliedPrices
     )
 
     const created = await this.saleRepository.create(sale)

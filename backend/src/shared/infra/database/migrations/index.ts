@@ -21,6 +21,7 @@ import { CreateSpecsAndConference1789081200000 } from './1789081200000-CreateSpe
 import { AddOutOfSpecQualityReason1789081300000 } from './1789081300000-AddOutOfSpecQualityReason'
 import { RenameLeadsToOrders1789081500000 } from './1789081500000-RenameLeadsToOrders'
 import { CreateOrderItems1789081600000 } from './1789081600000-CreateOrderItems'
+import { SaleOrderLink1789081700000 } from './1789081700000-SaleOrderLink'
 import { MakeBatchItemConferredAtNullable1789081400000 } from './1789081400000-MakeBatchItemConferredAtNullable'
 import { CreateQualityOccurrences1789080900000 } from './1789080900000-CreateQualityOccurrences'
 import { DistinctAnonymizedCustomerPhone1789080700000 } from './1789080700000-DistinctAnonymizedCustomerPhone'
@@ -53,5 +54,6 @@ export const migrations = [
   AddOutOfSpecQualityReason1789081300000,
   MakeBatchItemConferredAtNullable1789081400000,
   RenameLeadsToOrders1789081500000,
-  CreateOrderItems1789081600000
+  CreateOrderItems1789081600000,
+  SaleOrderLink1789081700000
 ]

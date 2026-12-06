@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'crypto'
 import { DataSource } from 'typeorm'
 import { migrations } from '@/shared/infra/database/migrations'
 import { CreateOrderItems1789081600000 } from '@/shared/infra/database/migrations/1789081600000-CreateOrderItems'
+import { SaleOrderLink1789081700000 } from '@/shared/infra/database/migrations/1789081700000-SaleOrderLink'
 
 /**
  * Migração dos itens do pedido contra um Postgres REAL: pedidos antigos (um
@@ -47,7 +48,9 @@ d('CreateOrderItems (Postgres real)', () => {
       ...conn,
       database: dbName,
       migrations: migrations.filter(
-        (mig) => mig !== CreateOrderItems1789081600000
+        (mig) =>
+          mig !== CreateOrderItems1789081600000 &&
+          mig !== SaleOrderLink1789081700000
       ),
       migrationsRun: false
     }).initialize()

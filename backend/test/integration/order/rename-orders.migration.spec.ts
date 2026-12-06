@@ -2,6 +2,7 @@ import { randomUUID } from 'crypto'
 import { DataSource } from 'typeorm'
 import { migrations } from '@/shared/infra/database/migrations'
 import { CreateOrderItems1789081600000 } from '@/shared/infra/database/migrations/1789081600000-CreateOrderItems'
+import { SaleOrderLink1789081700000 } from '@/shared/infra/database/migrations/1789081700000-SaleOrderLink'
 import { RenameLeadsToOrders1789081500000 } from '@/shared/infra/database/migrations/1789081500000-RenameLeadsToOrders'
 
 /**
@@ -75,7 +76,8 @@ d('RenameLeadsToOrders (Postgres real)', () => {
       migrations: migrations.filter(
         (mig) =>
           mig !== RenameLeadsToOrders1789081500000 &&
-          mig !== CreateOrderItems1789081600000
+          mig !== CreateOrderItems1789081600000 &&
+          mig !== SaleOrderLink1789081700000
       ),
       migrationsRun: false
     }).initialize()
