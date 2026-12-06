@@ -222,6 +222,6 @@ d('Esquema de ocorrências de qualidade (Postgres real)', () => {
     ).rejects.toThrow(/FK_supplier_dispatch_items_occurrence/)
     await expect(
       ds.query(`DELETE FROM suppliers WHERE id=$1`, [supplierId])
-    ).rejects.toThrow()
+    ).rejects.toThrow(/FK_supplier_dispatches_supplier/)
   })
 })

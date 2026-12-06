@@ -207,18 +207,24 @@ d('Estados novos da peça: consultas de estoque (Postgres real)', () => {
     })
     it('stale-products-count (estoque parado da revendedora): só ASSIGNED', async () => {
       // Romaneio antigo cobrindo todas as peças: sem ele a data é NULL e nada
-      // seria "parado", o que tornaria a prova vazia.
+      // seria "parado", o que tornaria a prova vazia. O romaneio vive só neste
+      // teste (removido no finally): nenhum outro teste depende da ordem.
+      const shipmentId = randomUUID()
       await ds.query(
         `INSERT INTO shipments (id, reseller_id, product_ids, status, created_at)
          VALUES ($1, $2, $3, 'DELIVERED', '2020-01-02')`,
-        [randomUUID(), resellerId, Object.values(idOf)]
+        [shipmentId, resellerId, Object.values(idOf)]
       )
-      const repo = new ProductReadTypeormRepository(
-        productOrm(),
-        ds.getRepository(ProductModelTypeOrmEntity),
-        ds.getRepository(SaleTypeOrmEntity)
-      )
-      expect(await repo.staleProductsCount(resellerId as never, 1)).toBe(1)
+      try {
+        const repo = new ProductReadTypeormRepository(
+          productOrm(),
+          ds.getRepository(ProductModelTypeOrmEntity),
+          ds.getRepository(SaleTypeOrmEntity)
+        )
+        expect(await repo.staleProductsCount(resellerId as never, 1)).toBe(1)
+      } finally {
+        await ds.query(`DELETE FROM shipments WHERE id = $1`, [shipmentId])
+      }
     })
     it('products-with-longest-time-in-inventory: só ASSIGNED', async () => {
       const repo = new ProductReadTypeormRepository(
@@ -254,23 +260,27 @@ d('Estados novos da peça: consultas de estoque (Postgres real)', () => {
         expect(rows.get(onlyModel[status])?.inStockCount).toBe(0)
       }
     })
-    it('leads (candidatas): modelo só com peça em estado novo no inventário não tem candidata', async () => {
-      const repo = new LeadTypeOrmRepository(ds) as unknown as {
-        findCandidates: (
-          m: unknown,
-          c: unknown,
-          at: unknown
-        ) => Promise<{ id: string }[]>
-      }
-      const find = (productModelId: string) =>
-        repo.findCandidates(
-          ds.manager,
-          { productModelId, radiusKm: 50 },
-          { lat: -23.5, lng: -46.6 }
+    it('leads (rota real): modelo só com peça em estado novo no inventário cai na administração', async () => {
+      const repo = new LeadTypeOrmRepository(ds)
+      const route = async (productModelId: string) => {
+        const customerId = randomUUID()
+        await ds.query(
+          `INSERT INTO customers (id, name, phone) VALUES ($1, 'Cliente', '11987654321')`,
+          [customerId]
         )
-      expect((await find(baseModel)).map((c) => c.id)).toEqual([resellerId])
+        const r = await repo.routeAndCreate({
+          customerId: customerId as never,
+          productModelId: productModelId as never,
+          customerCoords: { lat: -23.5, lng: -46.6 },
+          radiusKm: 50,
+          tieBandKm: 1,
+          idempotencyWindowMs: 600_000
+        })
+        return r.lead.resellerId
+      }
+      expect(await route(baseModel)).toBe(resellerId)
       for (const status of NEW_STATES) {
-        expect(await find(onlyModel[status])).toEqual([])
+        expect(await route(onlyModel[status])).toBeNull()
       }
     })
   })
@@ -285,6 +295,19 @@ d('Estados novos da peça: consultas de estoque (Postgres real)', () => {
         expect(ids).not.toContain(idOf[`S-${status}`])
         expect(ids).not.toContain(idOf[`ONLY-${status}`])
       }
+    })
+    it('findPage com status=QUARANTINE|AT_SUPPLIER|LOST (filtro da tela de peças) devolve exatamente essas peças', async () => {
+      const page = await productRepo.findPage({
+        status: NEW_STATES,
+        limit: 100
+      } as never)
+      const ids = page.items.map((p) => p.id as string).sort()
+      const expected = NEW_STATES.flatMap((st) => [
+        idOf[`S-${st}`],
+        idOf[`ONLY-${st}`]
+      ]).sort()
+      expect(ids).toEqual(expected)
+      expect(page.total).toBe(expected.length)
     })
     it('findManyByIds(..., [ASSIGNED]) (venda da revendedora) não devolve estado novo', async () => {
       const found = await productRepo.findManyByIds(
