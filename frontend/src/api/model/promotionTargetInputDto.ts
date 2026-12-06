@@ -9,7 +9,7 @@
 export interface PromotionTargetInputDto {
   productModelId?: string;
   categoryId?: string;
-  /** Preço fixo (só alvo por peça) ou percentual de desconto (até 100), com até 2 casas */
+  /** Preço fixo (só alvo por peça) ou percentual de desconto (menor que 100), com até 2 casas */
   value: string;
   /**
      * Limite de unidades; só em alvo por peça. Vazio = sem limite

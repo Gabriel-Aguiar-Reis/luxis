@@ -6773,7 +6773,7 @@ export interface components {
             /** Format: uuid */
             categoryId?: string;
             /**
-             * @description Preço fixo (só alvo por peça) ou percentual de desconto (até 100), com até 2 casas
+             * @description Preço fixo (só alvo por peça) ou percentual de desconto (menor que 100), com até 2 casas
              * @example 160.00
              */
             value: string;
@@ -6796,7 +6796,7 @@ export interface components {
             /** Format: uuid */
             categoryId?: string;
             /**
-             * @description Preço fixo (só alvo por peça) ou percentual de desconto (até 100), com até 2 casas
+             * @description Preço fixo (só alvo por peça) ou percentual de desconto (menor que 100), com até 2 casas
              * @example 160.00
              */
             value: string;
