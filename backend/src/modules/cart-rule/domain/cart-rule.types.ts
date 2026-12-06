@@ -79,6 +79,11 @@ export interface EngineContext {
   couponCode: string | null
   /** Presença da chave = regra exclusiva dessas clientes (lista vazia = ninguém). */
   eligibleCustomerIds: Map<UUID, UUID[]>
+  /**
+   * Chamado quando a avaliação de uma regra lança (regra malformada). A regra
+   * vale "sem desconto" e o resto do carrinho segue. Padrão: nada.
+   */
+  onRuleError?: (ruleId: UUID, error: unknown) => void
 }
 
 export interface RuleResult {

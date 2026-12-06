@@ -14,12 +14,16 @@ function positiveInt(n: number, what: string): number {
 
 /**
  * Compre X leve Y. Regra de formação de grupos (determinística):
- * as peças elegíveis (cada linha expandida em peças) são ordenadas do preço
- * MAIOR para o menor (empate: menor índice de linha primeiro) e cortadas em
+ * as peças elegíveis (cada linha expandida em peças) são ordenadas do valor
+ * RESTANTE (após regras somáveis anteriores) MAIOR para o menor (empate: menor índice de linha primeiro) e cortadas em
  * grupos de `buy + get`. Em cada grupo completo, as `get` últimas (as mais
  * baratas do grupo) recebem `percentOff` (padrão 100) sobre o valor restante
  * da peça, com arredondamento para baixo. A sobra que não completa um grupo
  * não recebe desconto, mesmo sendo a mais barata do carrinho.
+ *
+ * Escolha de produto (não mudar sem decisão): aqui a cliente leva o melhor
+ * agrupamento (grátis = as mais baratas de cada grupo); o combo, ao contrário,
+ * consome as peças mais baratas de cada modelo e favorece a loja.
  */
 export const evaluateBuyXGetY: RuleEvaluator = ({ rule, eligible }) => {
   const p = rule.params as BuyXGetYParams
@@ -30,7 +34,7 @@ export const evaluateBuyXGetY: RuleEvaluator = ({ rule, eligible }) => {
     throw new RangeError(`percentOff acima de 100: ${p.percentOff}`)
 
   const units = expandUnits(eligible).sort(
-    (a, b) => b.unitCents - a.unitCents || a.index - b.index
+    (a, b) => b.remainingCents - a.remainingCents || a.index - b.index
   )
   const size = buy + get
   const groups = Math.floor(units.length / size)

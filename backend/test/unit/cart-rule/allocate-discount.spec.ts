@@ -72,13 +72,13 @@ describe('allocateDiscount', () => {
         expect(c).toBeLessThanOrEqual(totals[k])
       })
       expect(allocateDiscount(totals, discount)).toEqual(r)
-      // proporcionalidade: cada parte fica a no máximo `n` centavos da proporção exata
+      // proporcionalidade: cada parte fica a no máximo `n - 1` centavos da proporção exata
       const target = Math.min(discount, total)
       if (total > 0)
         r.forEach((c, k) =>
           expect(
             Math.abs(c - (totals[k] * target) / total)
-          ).toBeLessThanOrEqual(n)
+          ).toBeLessThanOrEqual(n - 1)
         )
     }
   })

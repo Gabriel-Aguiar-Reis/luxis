@@ -241,13 +241,57 @@ describe('evaluateCart - compre X leve Y', () => {
     expect(run(l, [excl], ok).totalDiscountCents).toBe(10000)
   })
 
-  it('não somável compete: vale só se supera as somáveis', () => {
+  it('não somável compete com somável: vale só se supera o desconto somável', () => {
     const l = [line({ index: 0, quantity: 3 })]
     const bx = rule({ buy: 2, get: 1 }, { stackable: false }) // 10000
-    const small = rule({ buy: 9, get: 1 }, { kind: CartRuleKind.BUY_X_GET_Y }) // não completa
+    const od = (value: string): EngineRule => ({
+      ...rule({ buy: 1, get: 1 }),
+      id: id(`od-${value}`),
+      kind: CartRuleKind.ORDER_DISCOUNT,
+      params: { discountKind: 'AMOUNT', value }
+    })
+    const big = od('150.00') // 15000 > 10000: a somável vence
+    const r = run(l, [bx, big])
+    expect(r.applied.map((a) => a.ruleId)).toEqual([big.id])
+    const small = od('50.00') // 5000 < 10000: a não somável vence
     expect(run(l, [bx, small]).applied).toEqual([
       expect.objectContaining({ ruleId: bx.id, discountCents: 10000 })
     ])
+  })
+
+  it('sem unidades elegíveis: sem desconto e sem dica', () => {
+    const r = run(
+      [line({ index: 0, quantity: 3 })],
+      [
+        rule(
+          { buy: 2, get: 1 },
+          { scope: { models: [MB], categories: [], all: false } }
+        )
+      ]
+    )
+    expect(r.applied).toEqual([])
+    expect(r.hints).toEqual([])
+  })
+
+  it('ordena pelo valor restante: regra somável anterior muda qual unidade é a mais barata', () => {
+    const od: EngineRule = {
+      ...rule({ buy: 1, get: 1 }),
+      id: id('od-prev'),
+      kind: CartRuleKind.ORDER_DISCOUNT,
+      priority: 1,
+      scope: { models: [MA], categories: [], all: false },
+      params: { discountKind: 'AMOUNT', value: '50.00' }
+    }
+    const r = run(
+      [
+        line({ index: 0, productModelId: MA, unitCents: 6000 }),
+        line({ index: 1, productModelId: MB, unitCents: 5000 })
+      ],
+      [od, rule({ buy: 1, get: 1 })]
+    )
+    // restante: linha 0 = 1000, linha 1 = 5000 -> a grátis é a da linha 0 (1000)
+    expect(r.applied[1].perLine).toEqual([{ index: 0, cents: 1000 }])
+    expect(r.applied[1].discountCents).toBe(1000)
   })
 
   it('somável depois de desconto de pedido: limitado ao valor restante da linha', () => {
@@ -265,7 +309,7 @@ describe('evaluateCart - compre X leve Y', () => {
     expect(r.totalDiscountCents).toBe(15000)
   })
 
-  it('percentOff 0 ou ausente: 0 não aplica; ausente vale 100; acima de 100 é erro', () => {
+  it('percentOff 0 ou ausente: 0 não aplica; ausente vale 100; acima de 100 não aplica e é relatado', () => {
     const l = [line({ index: 0, quantity: 2 })]
     expect(
       run(l, [rule({ buy: 1, get: 1, percentOff: '0.00' })]).applied
@@ -273,15 +317,35 @@ describe('evaluateCart - compre X leve Y', () => {
     const missing = rule({ buy: 1, get: 1 })
     ;(missing.params as Partial<BuyXGetYParams>).percentOff = undefined
     expect(run(l, [missing]).totalDiscountCents).toBe(10000)
-    expect(() =>
-      run(l, [rule({ buy: 1, get: 1, percentOff: '100.01' })])
-    ).toThrow(RangeError)
+    const errors: unknown[] = []
+    const bad = run(
+      l,
+      [rule({ buy: 1, get: 1, percentOff: '100.01' })],
+      ctx({ onRuleError: (_, e) => errors.push(e) })
+    )
+    expect(bad.applied).toEqual([])
+    expect(errors).toHaveLength(1)
+    expect(errors[0]).toBeInstanceOf(RangeError)
   })
 
-  it('buy/get inválidos são erro', () => {
+  it('buy/get inválidos e params vazio: sem desconto, relatado, regra boa segue', () => {
     const l = [line({ index: 0, quantity: 2 })]
-    expect(() => run(l, [rule({ buy: 0, get: 1 })])).toThrow(RangeError)
-    expect(() => run(l, [rule({ buy: 1, get: 0 })])).toThrow(RangeError)
-    expect(() => run(l, [rule({ buy: 1.5, get: 1 })])).toThrow(RangeError)
+    const good = rule({ buy: 1, get: 1 })
+    for (const bad of [
+      rule({ buy: 0, get: 1 }),
+      rule({ buy: 1, get: 0 }),
+      rule({ buy: 1.5, get: 1 }),
+      { ...rule({ buy: 1, get: 1 }), params: {} as BuyXGetYParams }
+    ]) {
+      const errors: UUID[] = []
+      const r = run(
+        l,
+        [bad, good],
+        ctx({ onRuleError: (rid) => errors.push(rid) })
+      )
+      expect(r.applied.map((a) => a.ruleId)).toEqual([good.id])
+      expect(errors).toEqual([bad.id])
+      expect(run(l, [bad]).applied).toEqual([])
+    }
   })
 })

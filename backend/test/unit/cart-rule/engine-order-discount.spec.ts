@@ -565,4 +565,21 @@ describe('evaluateCart - desconto de pedido', () => {
         l.unitCents * l.quantity
       )
   })
+
+  it('params vazio ou valor inválido: sem desconto, relatado, regra boa segue', () => {
+    const l = [line({ index: 0 })]
+    const good = rule(pct('10.00'))
+    for (const params of [{}, pct('abc'), pct('10.00', { maxDiscount: 'x' })]) {
+      const bad = rule(params as OrderDiscountParams, { priority: 1 })
+      const errors: UUID[] = []
+      const r = run(
+        l,
+        [bad, good],
+        ctx({ onRuleError: (rid) => errors.push(rid) })
+      )
+      expect(r.applied.map((a) => a.ruleId)).toEqual([good.id])
+      expect(r.totalDiscountCents).toBe(1000)
+      expect(errors).toEqual([bad.id])
+    }
+  })
 })

@@ -246,6 +246,8 @@ describe('evaluateCart - combo', () => {
       params: { discountKind: 'AMOUNT', value: '10.00' }
     }
     expect(run(l, [combo, od]).applied[0].ruleId).toBe(combo.id)
+    const bigOd = { ...od, params: { discountKind: 'AMOUNT', value: '50.00' } }
+    expect(run(l, [combo, bigOd as EngineRule]).applied[0].ruleId).toBe(od.id)
   })
 
   it('somável após desconto de pedido: limitado ao valor restante', () => {
@@ -262,8 +264,160 @@ describe('evaluateCart - combo', () => {
     expect(r.totalDiscountCents).toBe(15000)
   })
 
-  it('bundlePrice inválido é erro', () => {
+  it('bundlePrice inválido: sem desconto, erro relatado, carrinho segue', () => {
     const l = [colar({ index: 0 }), brinco({ index: 1 })]
-    expect(() => run(l, [rule(colarBrinco('abc'))])).toThrow(RangeError)
+    const bad = rule(colarBrinco('abc'))
+    const good = rule(colarBrinco())
+    const errors: [UUID, unknown][] = []
+    const r = run(
+      [...l],
+      [bad],
+      ctx({ onRuleError: (rid, e) => errors.push([rid, e]) })
+    )
+    expect(r.applied).toEqual([])
+    expect(errors).toHaveLength(1)
+    expect(errors[0][0]).toBe(bad.id)
+    expect(errors[0][1]).toBeInstanceOf(RangeError)
+
+    const errors2: UUID[] = []
+    const r2 = run(
+      l,
+      [bad, good],
+      ctx({ onRuleError: (rid) => errors2.push(rid) })
+    )
+    expect(r2.applied.map((a) => a.ruleId)).toEqual([good.id])
+    expect(r2.totalDiscountCents).toBe(3000)
+    expect(errors2).toEqual([bad.id]) // uma vez só, apesar das duas passagens
+    // sem callback também não quebra
+    expect(run(l, [bad, good]).totalDiscountCents).toBe(3000)
+  })
+
+  it('params vazio ou sem items (TypeError) não derruba o carrinho', () => {
+    const l = [colar({ index: 0 }), brinco({ index: 1 })]
+    const empty = rule({} as BundleParams)
+    const noItems = rule({ items: [], bundlePrice: '10.00' })
+    const errors: unknown[] = []
+    const r = run(
+      l,
+      [empty, noItems, rule(colarBrinco())],
+      ctx({ onRuleError: (_, e) => errors.push(e) })
+    )
+    expect(r.totalDiscountCents).toBe(3000)
+    expect(errors).toHaveLength(2)
+  })
+
+  it('mesmo modelo repetido em items soma as quantidades (COLAR x1 + COLAR x1 = x2)', () => {
+    const dup: BundleParams = {
+      items: [
+        { productModelId: COLAR, quantity: 1 },
+        { productModelId: COLAR, quantity: 1 }
+      ],
+      bundlePrice: '150.00'
+    }
+    // dois colares = 1 conjunto (não 2): 20000 - 15000
+    const r = run([colar({ index: 0, quantity: 2 })], [rule(dup)])
+    expect(r.totalDiscountCents).toBe(5000)
+    expect(sum(r.applied[0].perLine)).toBe(5000)
+    expect(r.applied[0].perLine).toEqual([{ index: 0, cents: 5000 }])
+    // com um colar só falta 1 peça
+    const rl = rule(dup)
+    const r1 = run([colar({ index: 0 })], [rl])
+    expect(r1.applied).toEqual([])
+    expect(r1.hints).toEqual([
+      { ruleId: rl.id, kind: 'MISSING_ITEMS', missingItems: 1 }
+    ])
+    // quatro colares = 2 conjuntos
+    expect(
+      run([colar({ index: 0, quantity: 4 })], [rule(dup)]).totalDiscountCents
+    ).toBe(10000)
+  })
+
+  it('modelo repetido: soma exata e nenhuma linha passa do próprio valor', () => {
+    const r = run(
+      [
+        colar({ index: 0, unitCents: 3333 }),
+        colar({ index: 1, unitCents: 3333 }),
+        colar({ index: 2, unitCents: 3334 })
+      ],
+      [
+        rule({
+          items: [
+            { productModelId: COLAR, quantity: 1 },
+            { productModelId: COLAR, quantity: 1 }
+          ],
+          bundlePrice: '60.01'
+        })
+      ]
+    )
+    expect(r.totalDiscountCents).toBe(665) // 6666 - 6001
+    expect(sum(r.applied[0].perLine)).toBe(665)
+    r.applied[0].perLine.forEach((p) => {
+      expect(p.index).not.toBe(2)
+      expect(p.cents).toBeLessThanOrEqual(3333)
+    })
+  })
+
+  it('combo depois de outra regra na mesma linha respeita o valor restante', () => {
+    const od: EngineRule = {
+      ...rule(colarBrinco()),
+      id: id('od-3'),
+      kind: CartRuleKind.ORDER_DISCOUNT,
+      priority: 1,
+      params: { discountKind: 'AMOUNT', value: '140.00' }
+    }
+    const r = run(
+      [colar({ index: 0 }), brinco({ index: 1 })],
+      [od, rule(colarBrinco())]
+    )
+    // pedido 14000 deixa 1000 restantes; o combo (3000) é limitado a 1000
+    expect(r.applied.map((a) => a.discountCents)).toEqual([14000, 1000])
+    const perIndex = new Map<number, number>()
+    for (const a of r.applied)
+      for (const p of a.perLine)
+        perIndex.set(p.index, (perIndex.get(p.index) ?? 0) + p.cents)
+    expect(perIndex.get(0)).toBeLessThanOrEqual(10000)
+    expect(perIndex.get(1)).toBeLessThanOrEqual(5000)
+    expect(r.totalDiscountCents).toBe(15000)
+  })
+
+  it('mesmo modelo em linha promovida e linha normal: consome as mais baratas, rateio fecha', () => {
+    const r = run(
+      [
+        colar({ index: 0, unitCents: 8000, promoted: true }),
+        colar({ index: 1, unitCents: 10000, quantity: 2 }),
+        brinco({ index: 2, quantity: 2 })
+      ],
+      [rule(colarBrinco())]
+    )
+    // 2 conjuntos: colares 8000 + 10000, brincos 10000 = 28000 - 24000
+    expect(r.totalDiscountCents).toBe(4000)
+    expect(sum(r.applied[0].perLine)).toBe(4000)
+    expect(r.applied[0].perLine.map((p) => p.index)).toEqual([0, 1, 2])
+  })
+
+  it('quantidade exigida maior que 1 e dois conjuntos completos com preços mistos', () => {
+    const r = run(
+      [
+        colar({ index: 0, quantity: 3 }),
+        colar({ index: 1, quantity: 2, unitCents: 9000 }),
+        brinco({ index: 2, quantity: 2 })
+      ],
+      [
+        rule({
+          items: [
+            { productModelId: COLAR, quantity: 2 },
+            { productModelId: BRINCO, quantity: 1 }
+          ],
+          bundlePrice: '150.00'
+        })
+      ]
+    )
+    // 2 conjuntos: 4 colares mais baratos (2x9000 + 2x10000) + 2 brincos (10000)
+    // = 48000 - 2 x 15000
+    expect(r.totalDiscountCents).toBe(18000)
+    expect(sum(r.applied[0].perLine)).toBe(18000)
+    expect(
+      r.applied[0].perLine.find((p) => p.index === 0)?.cents
+    ).toBeLessThanOrEqual(20000)
   })
 })

@@ -1,3 +1,4 @@
+import type { UUID } from 'crypto'
 import {
   type CartEvaluation,
   type CartHint,
@@ -84,7 +85,7 @@ function inScope(line: EngineLine, rule: EngineRule): boolean {
  * (mínimo de valor e de peças) medem o valor ORIGINAL do escopo, para não
  * depender da ordem das outras regras.
  */
-function evaluateRule(
+function evaluateRuleUnsafe(
   view: EvalLine[],
   rule: EngineRule,
   ctx: EngineContext
@@ -127,6 +128,31 @@ function evaluateRule(
   return { result: out.result, hints: out.hints.map(withCode) }
 }
 
+/**
+ * Regra malformada (params vazios/inválidos) nunca derruba o carrinho: vale
+ * "sem desconto", o erro vai para `ctx.onRuleError` (uma vez por regra) e as
+ * demais regras seguem normalmente.
+ */
+function evaluateRule(
+  view: EvalLine[],
+  rule: EngineRule,
+  ctx: EngineContext,
+  failed: Set<UUID>
+): Evaluation {
+  if (failed.has(rule.id)) return NONE
+  try {
+    return evaluateRuleUnsafe(view, rule, ctx)
+  } catch (error) {
+    failed.add(rule.id)
+    try {
+      ctx.onRuleError?.(rule.id, error)
+    } catch {
+      // o relato de erro não pode quebrar o carrinho
+    }
+    return NONE
+  }
+}
+
 export function evaluateCart(
   lines: EngineLine[],
   rules: EngineRule[],
@@ -156,13 +182,14 @@ export function evaluateCart(
   if (coupon !== null && !couponFound)
     hints.push({ ruleId: null, code: coupon, kind: 'COUPON_UNKNOWN' })
 
+  const failed = new Set<UUID>()
   const fresh = (): EvalLine[] =>
     lines.map((l) => ({ ...l, remainingCents: l.unitCents * l.quantity }))
 
   // 2. dicas e desconto isolado (sobre o valor original) de cada regra
   const standalone = new Map<EngineRule, RuleResult | null>()
   for (const rule of candidates) {
-    const ev = evaluateRule(fresh(), rule, ctx)
+    const ev = evaluateRule(fresh(), rule, ctx, failed)
     hints.push(...ev.hints)
     standalone.set(rule, ev.result)
   }
@@ -171,7 +198,7 @@ export function evaluateCart(
   const view = fresh()
   const stacked: RuleResult[] = []
   for (const rule of candidates.filter((r) => r.stackable)) {
-    const { result } = evaluateRule(view, rule, ctx)
+    const { result } = evaluateRule(view, rule, ctx, failed)
     if (!result) continue
     for (const p of result.perLine) {
       const l = view.find((x) => x.index === p.index)
