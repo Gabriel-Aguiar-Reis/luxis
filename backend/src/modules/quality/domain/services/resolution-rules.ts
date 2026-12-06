@@ -14,6 +14,9 @@ export interface NormalizedResolution {
   refundAmount: number | null
 }
 
+/** Maior valor de numeric(10,2): acima disso o INSERT estoura (500). */
+export const MAX_MONEY = 99999999.99
+
 const round2 = (value: number): number => Math.round(value * 100) / 100
 
 const isMoney = (value: unknown): value is number =>
@@ -38,11 +41,21 @@ export function normalizeResolution(
         'O custo do rebanho não pode ser negativo'
       )
     }
+    if (input.rebathCost > MAX_MONEY) {
+      throw new UnprocessableEntityException(
+        'O custo do rebanho passa do valor máximo aceito (99.999.999,99)'
+      )
+    }
   }
   if (input.refundAmount != null) {
     if (!isMoney(input.refundAmount) || input.refundAmount < 0) {
       throw new UnprocessableEntityException(
         'O valor do reembolso não pode ser negativo'
+      )
+    }
+    if (input.refundAmount > MAX_MONEY) {
+      throw new UnprocessableEntityException(
+        'O valor do reembolso passa do valor máximo aceito (99.999.999,99)'
       )
     }
   }

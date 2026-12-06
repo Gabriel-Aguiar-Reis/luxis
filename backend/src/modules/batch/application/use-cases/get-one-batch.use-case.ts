@@ -35,6 +35,11 @@ export class GetOneBatchUseCase {
     )
     const modelMap = new Map(models.map((m) => [m.id, m]))
 
+    // Peças nascidas de troca (marcadas nos itens e fora dos totais de compra)
+    const exchangeBorn = await this.productRepository.findExchangeBornIds(
+      products.map((p) => p.id)
+    )
+
     // Monta os itens do batch
     const items = products.map((p) => {
       const modelNameObj = modelMap.get(p.modelId)?.name
@@ -51,13 +56,11 @@ export class GetOneBatchUseCase {
         modelNameObj ??
         new (Object.getPrototypeOf(item).constructor.ModelName)('')
       item.quantity = 1
+      item.exchangeBorn = exchangeBorn.has(p.id)
       return item
     })
 
     // Total de itens e custo de compra: peças nascidas de troca ficam de fora
-    const exchangeBorn = await this.productRepository.findExchangeBornIds(
-      products.map((p) => p.id)
-    )
     const purchased = products.filter((p) => !exchangeBorn.has(p.id))
     const totalItems = purchased.length
     const totalCostValue = purchased.reduce(

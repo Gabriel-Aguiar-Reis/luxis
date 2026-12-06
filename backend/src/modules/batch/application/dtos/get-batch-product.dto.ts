@@ -16,4 +16,12 @@ export class GetBatchProductDto extends Product {
     type: Number
   })
   quantity: number
+
+  @ApiProperty({
+    description:
+      'Peça nascida de troca com o fornecedor: aparece na lista mas não entra em totalItems nem em totalCost (que são de compra)',
+    example: false,
+    type: Boolean
+  })
+  exchangeBorn: boolean
 }

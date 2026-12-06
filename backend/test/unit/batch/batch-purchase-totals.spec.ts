@@ -48,6 +48,10 @@ describe('totais de compra do lote com peças nascidas de troca', () => {
     expect(dto.totalItems).toBe(2)
     expect(dto.totalCost.getValue()).toBe('20.00')
     expect(dto.items).toHaveLength(3)
+    // totalItems (2) < items (3): a lista diz qual peça é a de troca
+    expect(dto.items.filter((i) => i.exchangeBorn).map((i) => i.id)).toEqual([
+      'p3'
+    ])
   })
 
   it('detalhe: idem', async () => {
@@ -61,5 +65,20 @@ describe('totais de compra do lote com peças nascidas de troca', () => {
     expect(dto.totalItems).toBe(2)
     expect(dto.totalCost.getValue()).toBe('20.00')
     expect(dto.items).toHaveLength(3)
+  })
+
+  it('detalhe: marca exchangeBorn só na peça de troca', async () => {
+    const useCase = new GetOneBatchUseCase(
+      batchRepository as never,
+      productRepository as never,
+      supplierRepository as never,
+      modelRepository as never
+    )
+    const dto = await useCase.execute('b1' as never)
+    expect(dto.items.map((i) => [i.id, i.exchangeBorn])).toEqual([
+      ['p1', false],
+      ['p2', false],
+      ['p3', true]
+    ])
   })
 })

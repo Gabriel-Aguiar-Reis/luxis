@@ -77,6 +77,7 @@ export class GetAllBatchUseCase {
         item.modelName =
           modelMap.get(p.modelId)?.name ?? new ModelName('Sem modelo')
         item.quantity = 1
+        item.exchangeBorn = exchangeBorn.has(p.id)
         return item
       })
 

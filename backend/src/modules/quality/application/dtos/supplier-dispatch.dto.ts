@@ -8,12 +8,14 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Max,
   MaxLength,
   Min
 } from 'class-validator'
 import { UUID } from 'crypto'
 import { QualityOccurrenceDto } from '@/modules/quality/application/dtos/quality-occurrence.dto'
 import { DispatchStatus } from '@/modules/quality/domain/enums/dispatch-status.enum'
+import { MAX_MONEY } from '@/modules/quality/domain/services/resolution-rules'
 import { QualityOutcome } from '@/modules/quality/domain/enums/quality-outcome.enum'
 
 export class CreateSupplierDispatchDto {
@@ -48,6 +50,7 @@ export class ResolveDispatchItemDto {
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(MAX_MONEY)
   rebathCost?: number
 
   @ApiPropertyOptional({
@@ -57,6 +60,7 @@ export class ResolveDispatchItemDto {
   @IsOptional()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0)
+  @Max(MAX_MONEY)
   refundAmount?: number
 }
 

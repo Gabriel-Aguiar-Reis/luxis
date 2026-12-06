@@ -22,4 +22,6 @@ export interface GetBatchProductDto {
   modelName: ModelName;
   /** The quantity of the product */
   quantity: number;
+  /** Peça nascida de troca com o fornecedor: aparece na lista mas não entra em totalItems nem em totalCost (que são de compra) */
+  exchangeBorn: boolean;
 }

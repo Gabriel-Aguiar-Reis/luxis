@@ -10207,6 +10207,11 @@
             "type": "number",
             "description": "The quantity of the product",
             "example": 100
+          },
+          "exchangeBorn": {
+            "type": "boolean",
+            "description": "Peça nascida de troca com o fornecedor: aparece na lista mas não entra em totalItems nem em totalCost (que são de compra)",
+            "example": false
           }
         },
         "required": [
@@ -10218,7 +10223,8 @@
           "salePrice",
           "status",
           "modelName",
-          "quantity"
+          "quantity",
+          "exchangeBorn"
         ]
       },
       "GetBatchDto": {

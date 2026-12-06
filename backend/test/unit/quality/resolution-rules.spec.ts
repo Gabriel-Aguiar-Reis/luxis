@@ -43,3 +43,22 @@ describe('normalizeResolution', () => {
     ).toThrow(UnprocessableEntityException)
   })
 })
+
+describe('normalizeResolution: teto da coluna numeric(10,2)', () => {
+  it('rebathCost acima de 99.999.999,99 é 422 (chamada direta, sem passar pelo DTO)', () => {
+    expect(() =>
+      normalizeResolution({
+        outcome: QualityOutcome.REBATHED,
+        rebathCost: 100000000
+      })
+    ).toThrow(UnprocessableEntityException)
+  })
+  it('refundAmount acima do teto é 422 mesmo sem o custo da peça', () => {
+    expect(() =>
+      normalizeResolution({
+        outcome: QualityOutcome.REFUNDED,
+        refundAmount: 100000000
+      })
+    ).toThrow(UnprocessableEntityException)
+  })
+})

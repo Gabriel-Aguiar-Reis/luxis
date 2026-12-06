@@ -2822,6 +2822,11 @@ export interface components {
              * @example 100
              */
             quantity: number;
+            /**
+             * @description Peça nascida de troca com o fornecedor: aparece na lista mas não entra em totalItems nem em totalCost (que são de compra)
+             * @example false
+             */
+            exchangeBorn: boolean;
         };
         GetBatchDto: {
             /**
