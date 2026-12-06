@@ -33,6 +33,7 @@ import { QualityOccurrenceTypeOrmRepository } from '@/shared/infra/persistence/t
 import { SupplierDispatchItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/supplier-dispatch-item.typeorm.entity'
 import { SupplierDispatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/supplier-dispatch.typeorm.entity'
 import { SupplierDispatchTypeOrmRepository } from '@/shared/infra/persistence/typeorm/quality/supplier-dispatch.typeorm.repository'
+import { ItemConferenceTypeOrmQueryRepository } from '@/shared/infra/persistence/typeorm/specs/item-conference.typeorm-query.repository'
 import { SupplierQualityTypeOrmQueryRepository } from '@/shared/infra/persistence/typeorm/quality/supplier-quality.typeorm-query.repository'
 import { ReturnTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return.typeorm.entity'
 import { ShipmentTypeOrmEntity } from '@/shared/infra/persistence/typeorm/shipment/shipment.typeorm.entity'
@@ -177,7 +178,8 @@ d('menores da parte 2 (Postgres real)', () => {
     )
     updateProduct = new UpdateProductUseCase(productRepo)
     summary = new GetSupplierQualitySummaryUseCase(
-      new SupplierQualityTypeOrmQueryRepository(ds)
+      new SupplierQualityTypeOrmQueryRepository(ds),
+      new ItemConferenceTypeOrmQueryRepository(ds)
     )
   })
   afterAll(async () => drop?.())
@@ -527,6 +529,9 @@ d('menores da parte 2 (Postgres real)', () => {
         list: new ListQualityOccurrencesUseCase(occRepo),
         summary: new GetSupplierQualitySummaryUseCase(
           new SupplierQualityTypeOrmQueryRepository({
+            query: (sql: string, params?: unknown[]) => qr.query(sql, params)
+          } as never),
+          new ItemConferenceTypeOrmQueryRepository({
             query: (sql: string, params?: unknown[]) => qr.query(sql, params)
           } as never)
         ),

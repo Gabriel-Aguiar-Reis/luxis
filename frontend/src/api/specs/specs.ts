@@ -26,7 +26,10 @@ import type {
 
 import type {
   BatchItemSpecDto,
+  ModelSupplierComparisonDto,
   ModelSupplierSpecDto,
+  OpenOutOfSpecOccurrencesDto,
+  OpenOutOfSpecOccurrencesResultDto,
   ProductMeasuredWeightDto,
   SetProductMeasuredWeightDto,
   UpsertBatchItemSpecDto,
@@ -721,3 +724,236 @@ export const useSetProductMeasuredWeight = <TError = ErrorType<void>,
       > => {
       return useMutation(getSetProductMeasuredWeightMutationOptions(options), queryClient);
     }
+    export type openOutOfSpecOccurrencesResponse201 = {
+  data: OpenOutOfSpecOccurrencesResultDto
+  status: 201
+}
+
+export type openOutOfSpecOccurrencesResponse404 = {
+  data: void
+  status: 404
+}
+
+export type openOutOfSpecOccurrencesResponse409 = {
+  data: void
+  status: 409
+}
+
+export type openOutOfSpecOccurrencesResponseSuccess = (openOutOfSpecOccurrencesResponse201) & {
+  headers: Headers;
+};
+export type openOutOfSpecOccurrencesResponseError = (openOutOfSpecOccurrencesResponse404 | openOutOfSpecOccurrencesResponse409) & {
+  headers: Headers;
+};
+
+export type openOutOfSpecOccurrencesResponse = (openOutOfSpecOccurrencesResponseSuccess | openOutOfSpecOccurrencesResponseError)
+
+export const getOpenOutOfSpecOccurrencesUrl = (batchId: string,
+    modelId: string,) => {
+
+
+
+
+  return `/specs/batches/${batchId}/items/${modelId}/occurrences`
+}
+
+/**
+ * @summary Open an OUT_OF_SPEC quality occurrence for each free piece of an out-of-spec item
+ */
+export const openOutOfSpecOccurrences = async (batchId: string,
+    modelId: string,
+    openOutOfSpecOccurrencesDto: OpenOutOfSpecOccurrencesDto, options?: Parameters<typeof customInstance>[1]): Promise<openOutOfSpecOccurrencesResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<openOutOfSpecOccurrencesResponse>(getOpenOutOfSpecOccurrencesUrl(batchId,modelId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(openOutOfSpecOccurrencesDto)
+  }
+);}
+
+
+
+
+
+export const getOpenOutOfSpecOccurrencesMutationKey = () => ['openOutOfSpecOccurrences'] as const;
+
+export const getOpenOutOfSpecOccurrencesMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof openOutOfSpecOccurrences>>, TError,OpenOutOfSpecOccurrencesMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof openOutOfSpecOccurrences>>, TError,OpenOutOfSpecOccurrencesMutationVariables, TContext> => {
+
+const mutationKey = getOpenOutOfSpecOccurrencesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof openOutOfSpecOccurrences>>, OpenOutOfSpecOccurrencesMutationVariables> = (props) => {
+          const {batchId,modelId,data} = props ?? {};
+
+          return  openOutOfSpecOccurrences(batchId,modelId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type OpenOutOfSpecOccurrencesMutationResult = NonNullable<Awaited<ReturnType<typeof openOutOfSpecOccurrences>>>
+    export type OpenOutOfSpecOccurrencesMutationBody = OpenOutOfSpecOccurrencesDto
+    export type OpenOutOfSpecOccurrencesMutationError = ErrorType<void>
+    export type OpenOutOfSpecOccurrencesMutationVariables = {batchId: string;modelId: string;data: OpenOutOfSpecOccurrencesDto}
+
+    /**
+ * @summary Open an OUT_OF_SPEC quality occurrence for each free piece of an out-of-spec item
+ */
+export const useOpenOutOfSpecOccurrences = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof openOutOfSpecOccurrences>>, TError,OpenOutOfSpecOccurrencesMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof openOutOfSpecOccurrences>>,
+        TError,
+        OpenOutOfSpecOccurrencesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getOpenOutOfSpecOccurrencesMutationOptions(options), queryClient);
+    }
+    export type getModelSupplierComparisonResponse200 = {
+  data: ModelSupplierComparisonDto[]
+  status: 200
+}
+
+export type getModelSupplierComparisonResponse404 = {
+  data: void
+  status: 404
+}
+
+export type getModelSupplierComparisonResponseSuccess = (getModelSupplierComparisonResponse200) & {
+  headers: Headers;
+};
+export type getModelSupplierComparisonResponseError = (getModelSupplierComparisonResponse404) & {
+  headers: Headers;
+};
+
+export type getModelSupplierComparisonResponse = (getModelSupplierComparisonResponseSuccess | getModelSupplierComparisonResponseError)
+
+export const getGetModelSupplierComparisonUrl = (modelId: string,) => {
+
+
+
+
+  return `/specs/models/${modelId}/comparison`
+}
+
+/**
+ * @summary Compare the suppliers of a model (agreed spec vs what arrived)
+ */
+export const getModelSupplierComparison = async (modelId: string, options?: Parameters<typeof customInstance>[1]): Promise<getModelSupplierComparisonResponse> => {
+
+  return customInstance<getModelSupplierComparisonResponse>(getGetModelSupplierComparisonUrl(modelId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetModelSupplierComparisonQueryKey = (modelId: string,) => {
+    return [
+    `/specs/models/${modelId}/comparison`
+    ] as const;
+    }
+
+
+export const getGetModelSupplierComparisonQueryOptions = <TData = Awaited<ReturnType<typeof getModelSupplierComparison>>, TError = ErrorType<void>>(modelId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getModelSupplierComparison>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetModelSupplierComparisonQueryKey(modelId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getModelSupplierComparison>>> = ({ signal }) => getModelSupplierComparison(modelId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: modelId !== null && modelId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getModelSupplierComparison>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetModelSupplierComparisonQueryResult = NonNullable<Awaited<ReturnType<typeof getModelSupplierComparison>>>
+export type GetModelSupplierComparisonQueryError = ErrorType<void>
+
+
+export function useGetModelSupplierComparison<TData = Awaited<ReturnType<typeof getModelSupplierComparison>>, TError = ErrorType<void>>(
+ modelId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getModelSupplierComparison>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getModelSupplierComparison>>,
+          TError,
+          Awaited<ReturnType<typeof getModelSupplierComparison>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetModelSupplierComparison<TData = Awaited<ReturnType<typeof getModelSupplierComparison>>, TError = ErrorType<void>>(
+ modelId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getModelSupplierComparison>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getModelSupplierComparison>>,
+          TError,
+          Awaited<ReturnType<typeof getModelSupplierComparison>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetModelSupplierComparison<TData = Awaited<ReturnType<typeof getModelSupplierComparison>>, TError = ErrorType<void>>(
+ modelId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getModelSupplierComparison>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Compare the suppliers of a model (agreed spec vs what arrived)
+ */
+
+export function useGetModelSupplierComparison<TData = Awaited<ReturnType<typeof getModelSupplierComparison>>, TError = ErrorType<void>>(
+ modelId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getModelSupplierComparison>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetModelSupplierComparisonQueryOptions(modelId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+

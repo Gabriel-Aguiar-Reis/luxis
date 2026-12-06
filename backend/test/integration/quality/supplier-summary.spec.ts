@@ -11,6 +11,7 @@ import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product
 import { QualityOccurrenceTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/quality-occurrence.typeorm.entity'
 import { SupplierDispatchItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/supplier-dispatch-item.typeorm.entity'
 import { SupplierDispatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/supplier-dispatch.typeorm.entity'
+import { ItemConferenceTypeOrmQueryRepository } from '@/shared/infra/persistence/typeorm/specs/item-conference.typeorm-query.repository'
 import { SupplierQualityTypeOrmQueryRepository } from '@/shared/infra/persistence/typeorm/quality/supplier-quality.typeorm-query.repository'
 import { ReturnTypeOrmEntity } from '@/shared/infra/persistence/typeorm/return/return.typeorm.entity'
 import { SupplierTypeOrmEntity } from '@/shared/infra/persistence/typeorm/supplier/supplier.typeorm.entity'
@@ -150,7 +151,8 @@ d('Resumo de qualidade por fornecedor (Postgres real)', () => {
       [modelId, randomUUID()]
     )
     useCase = new GetSupplierQualitySummaryUseCase(
-      new SupplierQualityTypeOrmQueryRepository(ds)
+      new SupplierQualityTypeOrmQueryRepository(ds),
+      new ItemConferenceTypeOrmQueryRepository(ds)
     )
   })
   afterAll(async () => drop?.())
@@ -171,7 +173,8 @@ d('Resumo de qualidade por fornecedor (Postgres real)', () => {
     ])
     try {
       const fresh = new GetSupplierQualitySummaryUseCase(
-        new SupplierQualityTypeOrmQueryRepository(empty.ds)
+        new SupplierQualityTypeOrmQueryRepository(empty.ds),
+        new ItemConferenceTypeOrmQueryRepository(empty.ds)
       )
       expect(await fresh.execute()).toEqual([])
     } finally {
@@ -264,7 +267,10 @@ d('Resumo de qualidade por fornecedor (Postgres real)', () => {
         // 5 (rebanho) + 0 (troca) + (10-6) + 12.5 + 7
         totalCost: 28.5,
         // (10 + 4 + 4 + 4) / 4: a perda direta sem envio fica de fora
-        averageDaysToResolve: 5.5
+        averageDaysToResolve: 5.5,
+        itemsConferred: 0,
+        itemsOutOfSpec: 0,
+        avgWeightDeviationPct: null
       })
       expect(rows[1]).toEqual({
         supplierId: supB,
@@ -277,7 +283,10 @@ d('Resumo de qualidade por fornecedor (Postgres real)', () => {
         refundedCount: 0,
         lostCount: 0,
         totalCost: 0,
-        averageDaysToResolve: null
+        averageDaysToResolve: null,
+        itemsConferred: 0,
+        itemsOutOfSpec: 0,
+        avgWeightDeviationPct: null
       })
     })
 

@@ -20,6 +20,7 @@ import { QualityOccurrenceController } from '@/modules/quality/presentation/qual
 import { GetSupplierQualitySummaryUseCase } from '@/modules/quality/application/use-cases/get-supplier-quality-summary.use-case'
 import { SupplierQualityController } from '@/modules/quality/presentation/supplier-quality.controller'
 import { SupplierQualityTypeOrmQueryRepository } from '@/shared/infra/persistence/typeorm/quality/supplier-quality.typeorm-query.repository'
+import { ItemConferenceTypeOrmQueryRepository } from '@/shared/infra/persistence/typeorm/specs/item-conference.typeorm-query.repository'
 import { AppConfigService } from '@/shared/config/app-config.service'
 import { CaslAbilityFactory } from '@/shared/infra/auth/casl/casl-ability.factory'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
@@ -59,6 +60,10 @@ import { QualityOccurrenceTypeOrmRepository } from '@/shared/infra/persistence/t
     ListSupplierDispatchesUseCase,
     SupplierDispatchReader,
     GetSupplierQualitySummaryUseCase,
+    {
+      provide: 'ItemConferenceQueryRepository',
+      useClass: ItemConferenceTypeOrmQueryRepository
+    },
     {
       provide: 'SupplierQualityQueryRepository',
       useClass: SupplierQualityTypeOrmQueryRepository

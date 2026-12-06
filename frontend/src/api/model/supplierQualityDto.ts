@@ -25,4 +25,13 @@ export interface SupplierQualityDto {
   averageDaysToResolve: number | null;
   /** Custo total com o fornecedor (tabela fechada) */
   totalCost: number;
+  /** Itens de lote com conferência (dentro ou fora do combinado) */
+  itemsConferred: number;
+  /** Itens conferidos que ficaram fora do combinado */
+  itemsOutOfSpec: number;
+  /**
+     * Desvio médio de peso (%), ponderado pelas peças contáveis, só itens conferidos; null sem conferência
+     * @nullable
+     */
+  avgWeightDeviationPct: number | null;
 }

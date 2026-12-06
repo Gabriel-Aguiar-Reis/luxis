@@ -11,6 +11,7 @@ import { Test } from '@nestjs/testing'
 import { randomUUID } from 'crypto'
 import { Role } from '@/modules/user/domain/enums/user-role.enum'
 import { BatchItemSpecController } from '@/modules/specs/presentation/batch-item-spec.controller'
+import { SpecsComparisonController } from '@/modules/specs/presentation/specs-comparison.controller'
 import { ModelSupplierSpecController } from '@/modules/specs/presentation/model-supplier-spec.controller'
 import { AppConfigService } from '@/shared/config/app-config.service'
 import { CaslAbilityFactory } from '@/shared/infra/auth/casl/casl-ability.factory'
@@ -19,7 +20,11 @@ import { JwtStrategy } from '@/shared/infra/auth/jwt/jwt.strategy'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
 
 const SECRET = 'specs-http-spec'
-const controllers = [ModelSupplierSpecController, BatchItemSpecController]
+const controllers = [
+  ModelSupplierSpecController,
+  BatchItemSpecController,
+  SpecsComparisonController
+]
 
 const stub = () =>
   new Proxy(
@@ -31,15 +36,21 @@ const stub = () =>
   )
 const id = () => randomUUID()
 
-type M = 'get' | 'put' | 'delete'
-/** Toda rota dos dois controllers entra aqui. */
+type M = 'get' | 'put' | 'post' | 'delete'
+/** Toda rota dos controllers entra aqui. */
 const ROUTES: [string, M, string][] = [
   ['listar combinado', 'get', `/specs/models/${id()}/suppliers`],
   ['gravar combinado', 'put', `/specs/models/${id()}/suppliers/${id()}`],
   ['remover combinado', 'delete', `/specs/models/${id()}/suppliers/${id()}`],
   ['itens do lote', 'get', `/specs/batches/${id()}/items`],
   ['conferir item', 'put', `/specs/batches/${id()}/items/${id()}`],
-  ['peso da peça', 'put', `/specs/products/${id()}/measured-weight`]
+  ['peso da peça', 'put', `/specs/products/${id()}/measured-weight`],
+  [
+    'ocorrência fora do combinado',
+    'post',
+    `/specs/batches/${id()}/items/${id()}/occurrences`
+  ],
+  ['comparação por modelo', 'get', `/specs/models/${id()}/comparison`]
 ]
 
 describe('Especificações: HTTP com guards reais (401 sem login, 403 revendedora)', () => {
@@ -99,7 +110,7 @@ describe('Especificações: HTTP com guards reais (401 sem login, 403 revendedor
     app.inject({
       method: method.toUpperCase() as 'GET',
       url,
-      payload: method === 'put' ? {} : undefined,
+      payload: method === 'put' || method === 'post' ? {} : undefined,
       headers: auth ? { authorization: `Bearer ${auth}` } : {}
     })
 

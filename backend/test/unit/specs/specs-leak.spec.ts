@@ -23,7 +23,21 @@ const FORBIDDEN_KEYS = [
   'declaredPlatingMilesimos',
   'declaredBaseMetal',
   'weightTolerancePct',
-  'reportRef'
+  'reportRef',
+  'weightDeviationPct',
+  'avgWeightDeviationPct',
+  'avgMeasuredWeightG',
+  'itemsConferred',
+  'itemsOutOfSpec',
+  'outOfSpecOccurrences',
+  'evaluation'
+]
+/** Colunas da conferência na aba Fornecedores da Qualidade (staff, ManageQualityPolicy). */
+const QUALITY_SUMMARY_PATH = /^\/quality\/suppliers$/
+const QUALITY_SUMMARY_KEYS = [
+  'avgWeightDeviationPct',
+  'itemsConferred',
+  'itemsOutOfSpec'
 ]
 /** Rotas de staff de peça que expõem measuredWeightG (somente ele). */
 const STAFF_PRODUCT_PATHS = /^\/products(\/|$)/
@@ -66,9 +80,17 @@ describe('Vazamento de especificações fora de /specs', () => {
       if (path.startsWith('/specs')) continue
       for (const [method, op] of Object.entries(ops)) {
         const keys = reach(op as Json)
-        const bad = FORBIDDEN_KEYS.filter((k) => keys.has(k)).filter(
-          (k) => !(STAFF_PRODUCT_PATHS.test(path) && k === 'measuredWeightG')
-        )
+        const bad = FORBIDDEN_KEYS.filter((k) => keys.has(k))
+          .filter(
+            (k) => !(STAFF_PRODUCT_PATHS.test(path) && k === 'measuredWeightG')
+          )
+          .filter(
+            (k) =>
+              !(
+                QUALITY_SUMMARY_PATH.test(path) &&
+                QUALITY_SUMMARY_KEYS.includes(k)
+              )
+          )
         if (bad.length)
           offenders.push(`${method.toUpperCase()} ${path}: ${bad}`)
       }

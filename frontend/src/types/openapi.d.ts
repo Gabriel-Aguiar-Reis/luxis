@@ -2828,6 +2828,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/specs/batches/{batchId}/items/{modelId}/occurrences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Open an OUT_OF_SPEC quality occurrence for each free piece of an out-of-spec item */
+        post: operations["openOutOfSpecOccurrences"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/specs/models/{modelId}/comparison": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Compare the suppliers of a model (agreed spec vs what arrived) */
+        get: operations["getModelSupplierComparison"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/": {
         parameters: {
             query?: never;
@@ -6154,6 +6188,12 @@ export interface components {
             averageDaysToResolve: number | null;
             /** @description Custo total com o fornecedor (tabela fechada) */
             totalCost: number;
+            /** @description Itens de lote com conferência (dentro ou fora do combinado) */
+            itemsConferred: number;
+            /** @description Itens conferidos que ficaram fora do combinado */
+            itemsOutOfSpec: number;
+            /** @description Desvio médio de peso (%), ponderado pelas peças contáveis, só itens conferidos; null sem conferência */
+            avgWeightDeviationPct: number | null;
         };
         /** @enum {string} */
         BaseMetal: "BRASS" | "ZAMAC" | "COPPER" | "STEEL" | "OTHER";
@@ -6228,6 +6268,36 @@ export interface components {
         ProductMeasuredWeightDto: {
             productId: string;
             measuredWeightG: number | null;
+        };
+        OpenOutOfSpecOccurrencesDto: {
+            /** @description Observação gravada em cada ocorrência */
+            note?: string;
+        };
+        /** @enum {string} */
+        OutOfSpecSkipReason: "ALREADY_OPEN" | "NOT_IN_STOCK" | "NO_SUPPLIER" | "IN_PENDING_SHIPMENT" | "IN_PENDING_SALE";
+        SkippedPieceDto: {
+            productId: string;
+            serialNumber: string;
+            reason: components["schemas"]["OutOfSpecSkipReason"];
+        };
+        OpenOutOfSpecOccurrencesResultDto: {
+            opened: components["schemas"]["QualityOccurrenceDto"][];
+            skipped: components["schemas"]["SkippedPieceDto"][];
+        };
+        ModelSupplierComparisonDto: {
+            supplierId: string;
+            supplierName: string;
+            agreedWeightG: number | null;
+            agreedPlatingMilesimos: number | null;
+            agreedBaseMetal: components["schemas"]["BaseMetal"] | null;
+            /** @description Peso médio por peça, ponderado pelas peças contáveis, só itens conferidos */
+            avgMeasuredWeightG: number | null;
+            /** @description Desvio médio de peso (%), ponderado pelas peças contáveis, só itens conferidos */
+            weightDeviationPct: number | null;
+            itemsConferred: number;
+            itemsOutOfSpec: number;
+            /** @description Ocorrências OUT_OF_SPEC não canceladas */
+            outOfSpecOccurrences: number;
         };
     };
     responses: never;
@@ -13688,6 +13758,74 @@ export interface operations {
             };
             /** @description Invalid weight */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    openOutOfSpecOccurrences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batchId: string;
+                modelId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenOutOfSpecOccurrencesDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenOutOfSpecOccurrencesResultDto"];
+                };
+            };
+            /** @description Batch, model or item not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Item is within the agreed spec or not conferred */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getModelSupplierComparison: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                modelId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelSupplierComparisonDto"][];
+                };
+            };
+            /** @description Model not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -10358,6 +10358,108 @@
         ]
       }
     },
+    "/specs/batches/{batchId}/items/{modelId}/occurrences": {
+      "post": {
+        "operationId": "openOutOfSpecOccurrences",
+        "parameters": [
+          {
+            "name": "batchId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "modelId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenOutOfSpecOccurrencesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenOutOfSpecOccurrencesResultDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Batch, model or item not found"
+          },
+          "409": {
+            "description": "Item is within the agreed spec or not conferred"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Open an OUT_OF_SPEC quality occurrence for each free piece of an out-of-spec item",
+        "tags": [
+          "Specs"
+        ]
+      }
+    },
+    "/specs/models/{modelId}/comparison": {
+      "get": {
+        "operationId": "getModelSupplierComparison",
+        "parameters": [
+          {
+            "name": "modelId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModelSupplierComparisonDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Model not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Compare the suppliers of a model (agreed spec vs what arrived)",
+        "tags": [
+          "Specs"
+        ]
+      }
+    },
     "/": {
       "get": {
         "operationId": "App_root",
@@ -17043,6 +17145,19 @@
           "totalCost": {
             "type": "number",
             "description": "Custo total com o fornecedor (tabela fechada)"
+          },
+          "itemsConferred": {
+            "type": "number",
+            "description": "Itens de lote com conferência (dentro ou fora do combinado)"
+          },
+          "itemsOutOfSpec": {
+            "type": "number",
+            "description": "Itens conferidos que ficaram fora do combinado"
+          },
+          "avgWeightDeviationPct": {
+            "type": "number",
+            "nullable": true,
+            "description": "Desvio médio de peso (%), ponderado pelas peças contáveis, só itens conferidos; null sem conferência"
           }
         },
         "required": [
@@ -17056,7 +17171,10 @@
           "refundedCount",
           "lostCount",
           "averageDaysToResolve",
-          "totalCost"
+          "totalCost",
+          "itemsConferred",
+          "itemsOutOfSpec",
+          "avgWeightDeviationPct"
         ]
       },
       "BaseMetal": {
@@ -17357,6 +17475,128 @@
         "required": [
           "productId",
           "measuredWeightG"
+        ]
+      },
+      "OpenOutOfSpecOccurrencesDto": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "description": "Observação gravada em cada ocorrência"
+          }
+        }
+      },
+      "OutOfSpecSkipReason": {
+        "type": "string",
+        "enum": [
+          "ALREADY_OPEN",
+          "NOT_IN_STOCK",
+          "NO_SUPPLIER",
+          "IN_PENDING_SHIPMENT",
+          "IN_PENDING_SALE"
+        ]
+      },
+      "SkippedPieceDto": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "serialNumber": {
+            "type": "string"
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OutOfSpecSkipReason"
+              }
+            ]
+          }
+        },
+        "required": [
+          "productId",
+          "serialNumber",
+          "reason"
+        ]
+      },
+      "OpenOutOfSpecOccurrencesResultDto": {
+        "type": "object",
+        "properties": {
+          "opened": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QualityOccurrenceDto"
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SkippedPieceDto"
+            }
+          }
+        },
+        "required": [
+          "opened",
+          "skipped"
+        ]
+      },
+      "ModelSupplierComparisonDto": {
+        "type": "object",
+        "properties": {
+          "supplierId": {
+            "type": "string"
+          },
+          "supplierName": {
+            "type": "string"
+          },
+          "agreedWeightG": {
+            "type": "number",
+            "nullable": true
+          },
+          "agreedPlatingMilesimos": {
+            "type": "number",
+            "nullable": true
+          },
+          "agreedBaseMetal": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/BaseMetal"
+              }
+            ]
+          },
+          "avgMeasuredWeightG": {
+            "type": "number",
+            "nullable": true,
+            "description": "Peso médio por peça, ponderado pelas peças contáveis, só itens conferidos"
+          },
+          "weightDeviationPct": {
+            "type": "number",
+            "nullable": true,
+            "description": "Desvio médio de peso (%), ponderado pelas peças contáveis, só itens conferidos"
+          },
+          "itemsConferred": {
+            "type": "number"
+          },
+          "itemsOutOfSpec": {
+            "type": "number"
+          },
+          "outOfSpecOccurrences": {
+            "type": "number",
+            "description": "Ocorrências OUT_OF_SPEC não canceladas"
+          }
+        },
+        "required": [
+          "supplierId",
+          "supplierName",
+          "agreedWeightG",
+          "agreedPlatingMilesimos",
+          "agreedBaseMetal",
+          "avgMeasuredWeightG",
+          "weightDeviationPct",
+          "itemsConferred",
+          "itemsOutOfSpec",
+          "outOfSpecOccurrences"
         ]
       }
     }

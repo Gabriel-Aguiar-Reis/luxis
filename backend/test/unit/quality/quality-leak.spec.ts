@@ -55,8 +55,12 @@ function walk(node: unknown, schemas: Set<string>, keys: Set<string>): void {
   }
 }
 
+// A abertura em lote de "fora do combinado" (admin e assistente, ManageQualityPolicy)
+// devolve ocorrências por definição; as demais rotas fora de /quality seguem limpas.
+const STAFF_OCCURRENCE_ROUTE =
+  /^\/specs\/batches\/\{batchId\}\/items\/\{modelId\}\/occurrences$/
 const outsideQuality = Object.entries(spec.paths).filter(
-  ([path]) => !path.startsWith('/quality')
+  ([path]) => !path.startsWith('/quality') && !STAFF_OCCURRENCE_ROUTE.test(path)
 )
 
 describe('Vazamento de dados de qualidade fora do módulo', () => {

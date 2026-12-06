@@ -1,8 +1,7 @@
 import {
   ConflictException,
   Injectable,
-  NotFoundException,
-  UnprocessableEntityException
+  NotFoundException
 } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
 import { UUID } from 'crypto'
@@ -17,6 +16,11 @@ import {
   QualityOccurrenceRepository
 } from '@/modules/quality/domain/repositories/quality-occurrence.repository'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
+import {
+  blockedOccurrenceError,
+  openBlockerMessage
+} from '@/modules/quality/domain/services/open-blockers'
+import { findOpenBlockers } from '@/shared/infra/persistence/typeorm/quality/occurrence-open-blockers'
 import { productStatusLabel } from '@/modules/product/domain/services/product-status-label'
 import { QualityOccurrenceTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/quality-occurrence.typeorm.entity'
 
@@ -49,16 +53,9 @@ export class QualityOccurrenceTypeOrmRepository
         if (products.length === 0) {
           throw new NotFoundException('Peça não encontrada')
         }
-        const { status } = products[0]
-        if (status !== ProductStatus.IN_STOCK) {
-          throw new ConflictException(
-            `Só peças em estoque podem ter ocorrência de qualidade; esta peça está ${productStatusLabel(status)}.`
-          )
-        }
-        // Lote sem fornecedor (apagado): a peça não poderia ir em remessa nenhuma.
         // FOR SHARE segura a linha do fornecedor até o fim da transação: apagar o
         // fornecedor em paralelo espera (e então vê a ocorrência e recusa).
-        const suppliers: unknown[] = await manager.query(
+        await manager.query(
           `SELECT s.id
              FROM products p
              JOIN batches b ON b.id = p.batch_id
@@ -67,32 +64,15 @@ export class QualityOccurrenceTypeOrmRepository
               FOR SHARE OF s`,
           [input.productId]
         )
-        if (suppliers.length === 0) {
-          throw new UnprocessableEntityException(
-            'O fornecedor do lote não existe mais; não dá para enviar a peça em remessa.'
-          )
-        }
-        // Peça IN_STOCK já prometida: romaneio em andamento ou venda pendente.
-        const shipments: unknown[] = await manager.query(
-          `SELECT 1 FROM shipments
-            WHERE status IN ('PENDING', 'APPROVED') AND $1::uuid = ANY(product_ids)
-            LIMIT 1`,
-          [input.productId]
+        // Mesmas guardas da abertura em lote (item fora do combinado): uma
+        // consulta só devolve o primeiro motivo que impede a abertura.
+        const found = (await findOpenBlockers(manager, [input.productId])).get(
+          input.productId
         )
-        if (shipments.length > 0) {
-          throw new ConflictException(
-            'A peça está num romaneio em andamento; retire-a do romaneio antes de abrir a ocorrência.'
-          )
-        }
-        const sales: unknown[] = await manager.query(
-          `SELECT 1 FROM sales
-            WHERE status = 'PENDING' AND $1::uuid = ANY(product_ids)
-            LIMIT 1`,
-          [input.productId]
-        )
-        if (sales.length > 0) {
-          throw new ConflictException(
-            'A peça está numa venda pendente; cancele ou ajuste a venda antes de abrir a ocorrência.'
+        if (found?.blocker) {
+          throw blockedOccurrenceError(
+            found.blocker,
+            openBlockerMessage(found.blocker, found.status)
           )
         }
         if (input.returnId) {

@@ -1,5 +1,14 @@
 import { forwardRef, Module } from '@nestjs/common'
+import { TypeOrmModule } from '@nestjs/typeorm'
 import { AppModule } from '@/app.module'
+import { OpenQualityOccurrenceUseCase } from '@/modules/quality/application/use-cases/open-quality-occurrence.use-case'
+import { GetModelSupplierComparisonUseCase } from '@/modules/specs/application/use-cases/get-model-supplier-comparison.use-case'
+import { OpenOutOfSpecOccurrencesUseCase } from '@/modules/specs/application/use-cases/open-out-of-spec-occurrences.use-case'
+import { SpecsComparisonController } from '@/modules/specs/presentation/specs-comparison.controller'
+import { QualityOccurrenceTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/quality-occurrence.typeorm.entity'
+import { QualityOccurrenceTypeOrmRepository } from '@/shared/infra/persistence/typeorm/quality/quality-occurrence.typeorm.repository'
+import { ItemConferenceTypeOrmQueryRepository } from '@/shared/infra/persistence/typeorm/specs/item-conference.typeorm-query.repository'
+import { ItemPiecesTypeOrmQueryRepository } from '@/shared/infra/persistence/typeorm/specs/item-pieces.typeorm-query.repository'
 import { DeleteModelSupplierSpecUseCase } from '@/modules/specs/application/use-cases/delete-model-supplier-spec.use-case'
 import { GetBatchItemSpecsUseCase } from '@/modules/specs/application/use-cases/get-batch-item-specs.use-case'
 import { ListModelSupplierSpecsUseCase } from '@/modules/specs/application/use-cases/list-model-supplier-specs.use-case'
@@ -15,8 +24,15 @@ import { BatchItemSpecTypeOrmRepository } from '@/shared/infra/persistence/typeo
 import { ModelSupplierSpecTypeOrmRepository } from '@/shared/infra/persistence/typeorm/specs/model-supplier-spec.typeorm.repository'
 
 @Module({
-  imports: [forwardRef(() => AppModule)],
-  controllers: [ModelSupplierSpecController, BatchItemSpecController],
+  imports: [
+    TypeOrmModule.forFeature([QualityOccurrenceTypeOrmEntity]),
+    forwardRef(() => AppModule)
+  ],
+  controllers: [
+    ModelSupplierSpecController,
+    BatchItemSpecController,
+    SpecsComparisonController
+  ],
   providers: [
     CustomLogger,
     AppConfigService,
@@ -26,6 +42,21 @@ import { ModelSupplierSpecTypeOrmRepository } from '@/shared/infra/persistence/t
     GetBatchItemSpecsUseCase,
     UpsertBatchItemSpecUseCase,
     SetProductMeasuredWeightUseCase,
+    OpenOutOfSpecOccurrencesUseCase,
+    GetModelSupplierComparisonUseCase,
+    OpenQualityOccurrenceUseCase,
+    {
+      provide: 'QualityOccurrenceRepository',
+      useClass: QualityOccurrenceTypeOrmRepository
+    },
+    {
+      provide: 'ItemPiecesQueryRepository',
+      useClass: ItemPiecesTypeOrmQueryRepository
+    },
+    {
+      provide: 'ItemConferenceQueryRepository',
+      useClass: ItemConferenceTypeOrmQueryRepository
+    },
     {
       provide: 'ModelSupplierSpecRepository',
       useClass: ModelSupplierSpecTypeOrmRepository

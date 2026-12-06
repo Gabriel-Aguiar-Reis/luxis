@@ -6,38 +6,16 @@ import {
 import { InjectDataSource } from '@nestjs/typeorm'
 import { randomUUID, UUID } from 'crypto'
 import { DataSource, EntityManager } from 'typeorm'
-import { BaseMetal } from '@/modules/specs/domain/enums/base-metal.enum'
 import {
   BatchItemSpecInput,
   BatchItemSpecRepository,
   BatchItemSpecRow
 } from '@/modules/specs/domain/repositories/batch-item-spec.repository'
+import {
+  NOT_EXCHANGE_BORN,
+  toItemRow
+} from '@/shared/infra/persistence/typeorm/specs/item-spec-sql'
 import { UTC_NOW } from '@/shared/infra/persistence/typeorm/quality/utc-now'
-
-/**
- * Peça nascida de troca com o fornecedor (referenciada por alguma ocorrência):
- * não entra na contagem nem no peso médio. LOST e SOLD contam.
- */
-const NOT_EXCHANGE_BORN = (alias: string): string =>
-  `NOT EXISTS (SELECT 1 FROM quality_occurrences qx WHERE qx.exchange_product_id = ${alias}.id)`
-
-const num = (v: unknown): number | null => (v === null ? null : Number(v))
-
-const toRow = (r: Record<string, unknown>): BatchItemSpecRow => ({
-  modelId: r.model_id as UUID,
-  modelName: r.model_name as string,
-  pieceCount: Number(r.piece_count),
-  agreedWeightG: num(r.agreed_weight_g),
-  agreedPlatingMilesimos: num(r.agreed_plating_milesimos),
-  agreedBaseMetal: r.agreed_base_metal as BaseMetal | null,
-  tolerancePct: Number(r.tolerance_pct),
-  measuredAvgWeightG: num(r.measured_avg_weight_g),
-  declaredPlatingMilesimos: num(r.declared_plating_milesimos),
-  declaredBaseMetal: r.declared_base_metal as BaseMetal | null,
-  reportRef: r.report_ref as string | null,
-  conferredAt: (r.conferred_at as Date | null) ?? null,
-  effectiveAvgWeightG: num(r.effective_avg_weight_g)
-})
 
 /**
  * Uma consulta agregada por lote (sem N+1). Sem registro do item, mostra o
@@ -77,7 +55,7 @@ export class BatchItemSpecTypeOrmRepository implements BatchItemSpecRepository {
       ITEMS_SQL,
       [batchId, null]
     )
-    return rows.map(toRow)
+    return rows.map(toItemRow)
   }
 
   async upsertItem(
@@ -110,7 +88,7 @@ export class BatchItemSpecTypeOrmRepository implements BatchItemSpecRepository {
         batchId,
         modelId
       ])
-      return toRow(rows[0])
+      return toItemRow(rows[0])
     })
   }
 

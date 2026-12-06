@@ -22,4 +22,19 @@ export class SupplierQualityDto {
   averageDaysToResolve: number | null
   @ApiProperty({ description: 'Custo total com o fornecedor (tabela fechada)' })
   totalCost: number
+  @ApiProperty({
+    description: 'Itens de lote com conferência (dentro ou fora do combinado)'
+  })
+  itemsConferred: number
+  @ApiProperty({
+    description: 'Itens conferidos que ficaram fora do combinado'
+  })
+  itemsOutOfSpec: number
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      'Desvio médio de peso (%), ponderado pelas peças contáveis, só itens conferidos; null sem conferência'
+  })
+  avgWeightDeviationPct: number | null
 }
