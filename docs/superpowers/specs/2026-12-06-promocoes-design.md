@@ -44,14 +44,34 @@ A administradora faz uma promoção real ("de R$ 240 por R$ 160"), com início e
 
 **Admin.** Página "Promoções": lista com estado, janela, alvos e consumo (consumidas/reservadas/limite); formulário com escolha do alvo, tipo, valor, datas e limite, prévia do preço final de um modelo escolhido; encerrar antes do prazo e duplicar. Só administração cria e edita; revendedora vê a promoção no catálogo e nos pedidos.
 
-## Cupom com limite de uso (previsto no 2b; o 2a já deixa a base)
+## Cupom (previsto no 2b; o 2a já deixa a base)
 
-Exemplo do dono: "as 300 primeiras a usar o cupom XPTO ganham XYZ". Escolhas minhas:
+Exemplo do dono: "as 300 primeiras a usar o cupom XPTO ganham XYZ". Em vez de um cupom fixo, o desenho prevê um cupom **configurável por recompensa, condições e limites**, que cobre os usos comuns:
 
-- Cupom = promoção **com código** que a cliente digita no carrinho. Tem janela de datas, `max_uses` (opcional) e `uses_consumed`, com a mesma regra da promoção por peça: **consome na confirmação**, de forma atômica (`UPDATE ... WHERE uses_consumed < max_uses`), e as "reservadas" são os pedidos em aberto com o cupom.
-- A recompensa ("XYZ") é um **desconto** em percentual ou em reais, sobre o pedido todo ou sobre peças/categoria escolhidas. Brinde (peça de graça) fica de fora até alguém precisar.
-- Um cupom por pedido; opcionalmente **um uso por cliente**. Cupom e promoção por peça se somam? Padrão: o cupom incide sobre o preço já promocional, e o preço final nunca fica abaixo de zero.
-- O pedido grava o cupom e o desconto; o site mostra quantos usos restam. Se o limite esgotar antes da confirmação, vale a regra da promoção: o diff mostra a perda e só a administração mantém o desconto.
+**Recompensa (o que ganha)**
+- Desconto percentual (com **teto** opcional em reais: "10% até R$ 30").
+- Desconto em reais (valor fixo no pedido).
+- Brinde (peça de graça): previsto no modelo de dados, fora da primeira entrega.
+- Frete grátis não se aplica: o Luxis não calcula frete (a entrega é combinada com a revendedora).
+
+**Condições (quando vale)**
+- Valor mínimo do pedido e/ou mínimo de peças.
+- Só na **primeira compra** da cliente (sem venda confirmada anterior).
+- Escopo: pedido todo, ou só certos modelos/categorias; opção "não vale em peça já em promoção".
+- Janela de datas (início e fim).
+- Exclusivo de uma cliente ou lista (aniversário, recompra, pedido de desculpas).
+- Cupom **da revendedora** (código de indicação): quem o usou fica atribuído a ela e o uso entra nos números dela.
+
+**Limites (quanto vale)**
+- Total de usos ("as 300 primeiras"), consumido **na confirmação**, de forma atômica.
+- Usos por cliente (padrão: 1).
+- As "reservadas" são os pedidos em aberto com o cupom; o site mostra quantos usos restam.
+
+**Combinação**
+- Um cupom por pedido. Cada cupom diz se **soma** com promoção por peça (o cupom incide sobre o preço já promocional) ou se é exclusivo; padrão: soma. O total nunca fica abaixo de zero.
+- Se o limite esgotar antes da confirmação, vale a regra da promoção: o diff mostra a perda e só a administração mantém o desconto.
+
+**Dados (previsto):** `coupons` (código único, recompensa e valor, teto, mínimos, primeira compra, escopo, `stackable`, datas, `max_uses`, `per_customer_uses`, cliente ou revendedora opcionais) e `coupon_redemptions` (cupom, pedido, cliente, desconto aplicado; é o que limita o uso por cliente e dá o histórico). O pedido grava o cupom e o desconto.
 
 Para o 2a servir de base sem retrabalho: o contador consumido/limite e o consumo atômico ficam num serviço compartilhado (`UsageLimit`), usado pela promoção por peça agora e pelo cupom no 2b.
 
