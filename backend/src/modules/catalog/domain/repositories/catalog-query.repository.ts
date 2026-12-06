@@ -1,3 +1,5 @@
+import type { UUID } from 'crypto'
+
 /** Linha de leitura do catálogo: já só com os campos que podem ficar públicos. */
 export interface CatalogItemRow {
   slug: string
@@ -8,6 +10,11 @@ export interface CatalogItemRow {
   categoryName: string
   featured: boolean
   images: { url: string; alt: string | null }[]
+}
+
+export interface ModelPriceRow {
+  modelId: UUID
+  suggestedPrice: string
 }
 
 export interface CatalogCategoryRow {
@@ -30,6 +37,10 @@ export interface CatalogQueryRepository {
   featured(limit: number): Promise<CatalogItemRow[]>
   findBySlug(slug: string): Promise<CatalogItemRow | null>
   listCategories(): Promise<CatalogCategoryRow[]>
+  /** Preço dos modelos hoje visíveis no site (mesma regra de visibilidade do catálogo). */
+  findVisibleByModelIds(ids: UUID[]): Promise<ModelPriceRow[]>
+  /** Preço dos modelos pelos ids, sem olhar visibilidade (ex.: arquivados). */
+  findPricesByModelIds(ids: UUID[]): Promise<ModelPriceRow[]>
 }
 
 export const CATALOG_QUERY_REPOSITORY = 'CatalogQueryRepository'

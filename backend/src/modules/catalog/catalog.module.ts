@@ -24,6 +24,7 @@ import { PublicCategoriesController } from '@/modules/catalog/presentation/publi
       provide: CATALOG_QUERY_REPOSITORY,
       useClass: CatalogTypeOrmQueryRepository
     }
-  ]
+  ],
+  exports: [CATALOG_QUERY_REPOSITORY]
 })
 export class CatalogModule {}

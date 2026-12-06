@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common'
 import { InjectDataSource } from '@nestjs/typeorm'
+import type { UUID } from 'crypto'
 import type { DataSource, SelectQueryBuilder } from 'typeorm'
 import {
   CatalogCategoryRow,
   CatalogItemRow,
   CatalogListFilter,
-  CatalogQueryRepository
+  CatalogQueryRepository,
+  ModelPriceRow
 } from '@/modules/catalog/domain/repositories/catalog-query.repository'
 import { CategoryStatus } from '@/modules/category/domain/enums/category.enum'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
@@ -45,6 +47,11 @@ interface RawItem {
   category_name: string
   featured: boolean
   model_id: string
+}
+
+interface RawPrice {
+  model_id: string
+  suggested_price: string
 }
 
 /**
@@ -196,6 +203,37 @@ export class CatalogTypeOrmQueryRepository implements CatalogQueryRepository {
       .limit(1)
       .getRawMany<RawItem>()
     return (await this.hydrate(rows))[0] ?? null
+  }
+
+  async findVisibleByModelIds(ids: UUID[]): Promise<ModelPriceRow[]> {
+    if (ids.length === 0) return []
+    return this.toPriceRows(
+      await this.visibleModels()
+        .andWhere('pm.id IN (:...ids)', { ids })
+        .select('pm.id', 'model_id')
+        .addSelect('pm.suggested_price', 'suggested_price')
+        .getRawMany<RawPrice>()
+    )
+  }
+
+  async findPricesByModelIds(ids: UUID[]): Promise<ModelPriceRow[]> {
+    if (ids.length === 0) return []
+    return this.toPriceRows(
+      await this.dataSource
+        .createQueryBuilder()
+        .select('pm.id', 'model_id')
+        .addSelect('pm.suggested_price', 'suggested_price')
+        .from(ProductModelTypeOrmEntity, 'pm')
+        .where('pm.id IN (:...ids)', { ids })
+        .getRawMany<RawPrice>()
+    )
+  }
+
+  private toPriceRows(rows: RawPrice[]): ModelPriceRow[] {
+    return rows.map((r) => ({
+      modelId: r.model_id as UUID,
+      suggestedPrice: String(r.suggested_price)
+    }))
   }
 
   async listCategories(): Promise<CatalogCategoryRow[]> {

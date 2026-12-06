@@ -63,3 +63,53 @@ describe('catálogo público: slug antigo de modelo unido', () => {
     expect((await getOne.execute('colar')).slug).toBe('colar')
   })
 })
+
+describe('catálogo: preços por id de modelo', () => {
+  let ds: DataSource
+  let repo: CatalogTypeOrmQueryRepository
+  let cat: string
+
+  beforeEach(async () => {
+    ds = await makeCatalogDataSource()
+    repo = new CatalogTypeOrmQueryRepository(ds)
+    cat = await addCategory(ds, 'Anéis')
+  })
+  afterEach(async () => {
+    await ds.destroy()
+  })
+
+  it('findVisibleByModelIds devolve só modelos visíveis', async () => {
+    const ok = await addModel(ds, {
+      categoryId: cat,
+      slug: 'a',
+      price: '10.00'
+    })
+    const draft = await addModel(ds, {
+      categoryId: cat,
+      slug: 'b',
+      publishedAt: null
+    })
+    const noStock = await addModel(ds, {
+      categoryId: cat,
+      slug: 'c',
+      units: []
+    })
+    const rows = await repo.findVisibleByModelIds([ok, draft, noStock])
+    expect(rows).toEqual([
+      { modelId: ok, suggestedPrice: expect.stringMatching(/^10(\.00)?$/) }
+    ])
+    expect(await repo.findVisibleByModelIds([])).toEqual([])
+  })
+
+  it('findPricesByModelIds ignora visibilidade', async () => {
+    const draft = await addModel(ds, {
+      categoryId: cat,
+      slug: 'b',
+      price: '20.00',
+      publishedAt: null
+    })
+    expect(await repo.findPricesByModelIds([draft, randomUUID()])).toEqual([
+      { modelId: draft, suggestedPrice: expect.stringMatching(/^20(\.00)?$/) }
+    ])
+  })
+})
