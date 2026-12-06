@@ -91,11 +91,11 @@ Spec: `docs/superpowers/specs/2026-12-06-especificacoes-conferencia-design.md`; 
 ### Decisões já tomadas (não reabrir sem motivo)
 O site fica só em pt-BR; a assistente vê o telefone das usuárias (sem e-mail nem endereço residencial); `phone` anulável fica para depois; combinado é por (modelo, fornecedor) e a conferência usa uma cópia no lote que o combinado novo não altera; pesar uma peça congela a cópia mas não confere o item; metal-base e milésimos vêm do laudo, só o peso é medido.
 
-### Menores conhecidos (sem urgência, para uma sessão de acabamento)
-- Linhas antigas de `sent_at`/`closed_at` gravadas fora de UTC não são corrigidas; `seedQuality` e `seedSpecs` pulam com `SEED_SCALE=small` por falta de volume; o seed de especificações abre 13 peças numa ocorrência.
-- Sem teste do `ProductController` (staff x revendedora) para o peso por peça; o teste de vazamento por OpenAPI só vê o que está documentado.
-- `open` de ocorrência: violação do índice único sem marcador de bloqueio (inalcançável hoje); 500 por erro inesperado no lote descarta a lista `opened`; precedência de bloqueios duplicada (SQL e constante).
-- Apagar modelo, peça ou fornecedor com histórico ainda tem janela estreita de corrida entre a checagem e o `DELETE` (cai na FK, com 500).
-- Desvio médio de peso mantém o sinal (+5% e -5% se anulam); item conferido sem peças some do detalhe do lote.
-- Frontend: o aviso de peso que nunca reprova só aparece para o que o usuário mudou; falta teste do botão "Adicionar combinado" sem fornecedor livre; "1.250" vale 1,25 g no peso e 1.250 em dinheiro (regras de milhar diferentes por campo).
+### Menores conhecidos (fechados em 2026-12-06; resta só o que é ruling)
+Tudo da lista anterior foi fechado em commits `fix/test/feat` desta branch (tabela completa em `.superpowers/sdd/2026-12-06-especificacoes-conferencia/minors2-report.md`). O que ficou como decisão, não como código:
+- **`sent_at`/`closed_at` antigos fora de UTC: sem migração de dados (ruling).** As tabelas nasceram nesta branch (nunca foram para `main` nem para produção) e o Postgres de dev roda em `TimeZone = UTC`; o repositório não configura outro fuso. Não há base para saber o fuso original de uma linha e corrigir às cegas a estragaria. Se, no deploy, a sessão de produção não for UTC, só linhas gravadas antes da correção `UTC_NOW` (inexistentes em produção) seriam afetadas. Registrado em `utc-now.ts`.
+- **O teste de vazamento por OpenAPI só vê o que está documentado** (limite inerente). Agora há também teste do `ProductController` (staff recebe `measuredWeightG`, revendedora não, nas 4 rotas) e do mapper.
+- **Regra de milhar por campo (ruling documentado, e explícito na UI):** peso e milésimos não têm regra de milhar (vírgula é o decimal; um ponto sozinho também é decimal: "1.250" = 1,25 g); dinheiro tem regra própria (`parseMoneyDetailed`: "1.250" = 1250). Os campos de peso agora trazem a dica "Use vírgula para decimais...".
+- **Item conferido sem peças contáveis** aparece no detalhe do lote com "Sem peças contáveis" (contagem 0), mas continua fora dos resumos por fornecedor e da comparação (média ponderada por peça; peso 0).
+- **Erro inesperado em peça no lote "fora do combinado"** agora devolve 200 com `failed` (campo novo e obrigatório no `OpenOutOfSpecOccurrencesResultDto`), além de `opened` e `skipped`; antes era 500 e a lista `opened` se perdia.
 - Conferências no Chrome acima (item 2) cobrem o que testes de renderização não pegam.
