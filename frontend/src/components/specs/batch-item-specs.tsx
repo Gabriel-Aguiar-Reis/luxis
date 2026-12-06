@@ -38,7 +38,13 @@ import {
 } from '@/hooks/use-specs'
 import { useFormatters } from '@/lib/use-formatters'
 
-export type SpecPiece = { id: string; serialNumber: string; modelId: string }
+export type SpecPiece = {
+  id: string
+  serialNumber: string
+  modelId: string
+  /** Peça nascida de troca: fora da conferência, não se pesa. */
+  exchangeBorn?: boolean
+}
 
 /**
  * Conferência da chegada, por item do lote (lote × modelo): combinado, o que
@@ -83,7 +89,7 @@ function BatchItemSpecsBody({
 
   const items = query.data ?? []
   const piecesOf = (modelId: string) =>
-    pieces.filter((piece) => piece.modelId === modelId)
+    pieces.filter((piece) => piece.modelId === modelId && !piece.exchangeBorn)
 
   return (
     <DetailSection title={t('sectionBatch')}>
@@ -194,8 +200,7 @@ function BatchItemSpecsBody({
                         onClick={() =>
                           setOutOfSpec({
                             modelId: item.modelId,
-                            modelName: item.modelName,
-                            pieceCount: item.pieceCount
+                            modelName: item.modelName
                           })
                         }
                       >

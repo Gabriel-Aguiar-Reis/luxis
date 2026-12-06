@@ -2158,6 +2158,12 @@
     "report": "Laudo",
     "deviation": "Desvio de peso",
     "effectiveWeight": "Peso efetivo médio (com peças pesadas)",
+    "heavy": {
+      "title": "Confirma {weight} g por peça?",
+      "description": "Esse valor passa de {limit} g por peça. Confira se não é o peso de vários itens ou um erro de vírgula.",
+      "confirm": "Confirmar",
+      "back": "Corrigir"
+    },
     "criteriaLabel": "Por critério",
     "register": "Registrar conferência",
     "edit": "Editar conferência",
@@ -2202,7 +2208,7 @@
     },
     "oosDialog": {
       "title": "Abrir ocorrência fora do combinado",
-      "description": "{model}: abre uma ocorrência de qualidade para cada peça do item que ainda está em estoque ({count}). As demais são ignoradas e listadas.",
+      "description": "{model}: só as peças em estoque viram ocorrência; as demais são listadas como ignoradas (vendidas, reservadas, em romaneio ou já com ocorrência).",
       "note": "Observação",
       "notePlaceholder": "Opcional: fica em cada ocorrência",
       "submit": "Abrir ocorrências",
@@ -2232,6 +2238,7 @@
       "supplier": "Fornecedor",
       "supplierPlaceholder": "Escolha o fornecedor",
       "supplierRequired": "Escolha o fornecedor.",
+      "suppliersError": "Não foi possível carregar os fornecedores.",
       "noSupplierLeft": "Todos os fornecedores já têm combinado.",
       "weight": "Peso combinado (g)",
       "plating": "Milésimos combinados",

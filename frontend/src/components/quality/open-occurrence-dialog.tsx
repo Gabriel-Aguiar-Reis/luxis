@@ -20,13 +20,8 @@ import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Textarea } from '@/components/ui/textarea'
 
-const REASONS: QualityReason[] = [
-  'DAMAGE',
-  'TARNISH',
-  'TONE_MISMATCH',
-  'OUT_OF_SPEC',
-  'OTHER'
-]
+// "Fora do combinado" não entra aqui: só nasce do item da conferência.
+const REASONS: QualityReason[] = ['DAMAGE', 'TARNISH', 'TONE_MISMATCH', 'OTHER']
 const ORIGINS: QualityOrigin[] = ['ARRIVAL', 'LATER']
 
 export type OpenOccurrenceTarget = {

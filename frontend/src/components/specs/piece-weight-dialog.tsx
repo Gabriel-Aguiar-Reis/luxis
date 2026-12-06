@@ -19,8 +19,12 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { NumberField } from '@/components/specs/spec-ui'
-import { type FieldError, validatePieceWeight } from '@/lib/specs'
+import { HeavyWeightConfirm, NumberField } from '@/components/specs/spec-ui'
+import {
+  type FieldError,
+  heaviestWeight,
+  validatePieceWeight
+} from '@/lib/specs'
 
 export type PieceWeightTarget = {
   modelName: string
@@ -75,6 +79,7 @@ function PieceWeightBody({
   const [weight, setWeight] = useState('')
   const [pieceError, setPieceError] = useState(false)
   const [weightError, setWeightError] = useState<FieldError | undefined>()
+  const [heavy, setHeavy] = useState<number | null>(null)
 
   const send = async (value: number | null) => {
     try {
@@ -97,6 +102,10 @@ function PieceWeightBody({
       setWeightError(parsed.error)
       return
     }
+    if (heaviestWeight(parsed.value)) {
+      setHeavy(parsed.value)
+      return
+    }
     await send(parsed.value)
   }
 
@@ -111,73 +120,85 @@ function PieceWeightBody({
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('title')}</DialogTitle>
-          <DialogDescription>
-            {t('description', { model: target.modelName })}
-          </DialogDescription>
-        </DialogHeader>
+    <>
+      <Dialog open onOpenChange={(open) => !open && onClose()}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('title')}</DialogTitle>
+            <DialogDescription>
+              {t('description', { model: target.modelName })}
+            </DialogDescription>
+          </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="piece-weight-piece">{t('piece')}</Label>
-            <Select
-              value={pieceId}
-              onValueChange={(value) => {
-                setPieceId(value)
-                setPieceError(false)
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label htmlFor="piece-weight-piece">{t('piece')}</Label>
+              <Select
+                value={pieceId}
+                onValueChange={(value) => {
+                  setPieceId(value)
+                  setPieceError(false)
+                }}
+              >
+                <SelectTrigger id="piece-weight-piece" className="w-full">
+                  <SelectValue placeholder={t('piecePlaceholder')} />
+                </SelectTrigger>
+                <SelectContent>
+                  {target.pieces.map((piece) => (
+                    <SelectItem key={piece.id} value={piece.id}>
+                      {piece.serialNumber}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <NumberField
+              id="piece-weight-value"
+              label={t('weight')}
+              value={weight}
+              error={weightError}
+              onChange={(value) => {
+                setWeight(value)
+                setWeightError(undefined)
               }}
-            >
-              <SelectTrigger id="piece-weight-piece" className="w-full">
-                <SelectValue placeholder={t('piecePlaceholder')} />
-              </SelectTrigger>
-              <SelectContent>
-                {target.pieces.map((piece) => (
-                  <SelectItem key={piece.id} value={piece.id}>
-                    {piece.serialNumber}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            />
+
+            {pieceError && (
+              <p role="alert" className="text-destructive text-xs">
+                {t('pieceRequired')}
+              </p>
+            )}
           </div>
 
-          <NumberField
-            id="piece-weight-value"
-            label={t('weight')}
-            value={weight}
-            error={weightError}
-            onChange={(value) => {
-              setWeight(value)
-              setWeightError(undefined)
-            }}
-          />
-
-          {pieceError && (
-            <p role="alert" className="text-destructive text-xs">
-              {t('pieceRequired')}
-            </p>
-          )}
-        </div>
-
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            {t('cancel')}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            onClick={remove}
-          >
-            {t('remove')}
-          </Button>
-          <Button type="button" disabled={busy} onClick={save}>
-            {t('save')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t('cancel')}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              onClick={remove}
+            >
+              {t('remove')}
+            </Button>
+            <Button type="button" disabled={busy} onClick={save}>
+              {t('save')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <HeavyWeightConfirm
+        weight={heavy}
+        busy={busy}
+        onCancel={() => setHeavy(null)}
+        onConfirm={() => {
+          const value = heavy
+          setHeavy(null)
+          if (value !== null) void send(value)
+        }}
+      />
+    </>
   )
 }

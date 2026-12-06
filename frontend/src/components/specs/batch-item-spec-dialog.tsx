@@ -4,7 +4,11 @@ import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import type { BatchItemSpecDto, UpsertBatchItemSpecDto } from '@/api/model'
 import { QualityConfirmDialog } from '@/components/quality/confirm-dialog'
-import { MetalField, NumberField } from '@/components/specs/spec-ui'
+import {
+  HeavyWeightConfirm,
+  MetalField,
+  NumberField
+} from '@/components/specs/spec-ui'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -19,6 +23,7 @@ import { Label } from '@/components/ui/label'
 import {
   type ItemSpecForm,
   agreedChanged,
+  heaviestWeight,
   itemFormFrom,
   validateItemSpec
 } from '@/lib/specs'
@@ -76,6 +81,7 @@ function ItemSpecBody({
   const [form, setForm] = useState<ItemSpecForm>(() => itemFormFrom(item))
   const [errors, setErrors] = useState<Errors>({})
   const [pending, setPending] = useState<UpsertBatchItemSpecDto | null>(null)
+  const [heavy, setHeavy] = useState<UpsertBatchItemSpecDto | null>(null)
   const set = <K extends keyof ItemSpecForm>(key: K, value: ItemSpecForm[K]) =>
     setForm((current) => ({ ...current, [key]: value }))
 
@@ -88,6 +94,15 @@ function ItemSpecBody({
     }
   }
 
+  /** Depois do peso alto confirmado: mexer no combinado de item já conferido ainda pede confirmação. */
+  const afterHeavy = async (dto: UpsertBatchItemSpecDto) => {
+    if (item.conferredAt && agreedChanged(form, item)) {
+      setPending(dto)
+      return
+    }
+    await send(dto)
+  }
+
   const submit = async () => {
     const result = validateItemSpec(form)
     if (!result.ok) {
@@ -95,12 +110,14 @@ function ItemSpecBody({
       return
     }
     setErrors({})
-    // Item já conferido: mexer no combinado do lote (a cópia) pede confirmação.
-    if (item.conferredAt && agreedChanged(form, item)) {
-      setPending(result.dto)
+    // Peso acima de 500 g por peça costuma ser erro de vírgula: pede confirmação.
+    if (
+      heaviestWeight(result.dto.agreedWeightG, result.dto.measuredAvgWeightG)
+    ) {
+      setHeavy(result.dto)
       return
     }
-    await send(result.dto)
+    await afterHeavy(result.dto)
   }
 
   return (
@@ -204,6 +221,20 @@ function ItemSpecBody({
         </DialogContent>
       </Dialog>
 
+      <HeavyWeightConfirm
+        weight={
+          heavy
+            ? heaviestWeight(heavy.agreedWeightG, heavy.measuredAvgWeightG)
+            : null
+        }
+        busy={busy}
+        onCancel={() => setHeavy(null)}
+        onConfirm={() => {
+          const dto = heavy
+          setHeavy(null)
+          if (dto) void afterHeavy(dto)
+        }}
+      />
       <QualityConfirmDialog
         open={!!pending}
         title={t('confirmTitle')}

@@ -59,13 +59,78 @@ describe('BatchItemSpecDialog', () => {
     expect(text).toMatch(/entre 0 e 100/)
   })
 
-  it.each(['1.250,5', '1250.5'])('aceita %s como 1250,5', (typed) => {
+  it.each([
+    ['250,5', 250.5],
+    ['250.5', 250.5],
+    ['2.357', 2.357],
+    ['2,357', 2.357],
+    ['1.250', 1.25],
+    ['12.500', 12.5]
+  ])('lê %s como %s g, sem regra de milhar', (typed, value) => {
     const { onSubmit } = setup()
     type('Peso médio pesado (g)', typed)
     save()
     expect(onSubmit).toHaveBeenCalledWith(
-      expect.objectContaining({ measuredAvgWeightG: 1250.5 })
+      expect.objectContaining({ measuredAvgWeightG: value })
     )
+  })
+
+  it('recusa peso ambíguo (mais de um ponto) e acima de 10 000 g', () => {
+    const { onSubmit } = setup()
+    type('Peso médio pesado (g)', '1.250.300')
+    save()
+    expect(alerts().join(' | ')).toMatch(/Número inválido/)
+    type('Peso médio pesado (g)', '10.000,1')
+    save()
+    expect(alerts().join(' | ')).toMatch(/entre 0 e 10\.000/)
+    type('Peso médio pesado (g)', '1,2.3')
+    save()
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('acima de 500 g por peça pede confirmação explícita antes de gravar', async () => {
+    const { onSubmit } = setup()
+    type('Peso médio pesado (g)', '750')
+    save()
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(screen.getByText('Confirma 750 g por peça?')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ measuredAvgWeightG: 750 })
+      )
+    )
+  })
+
+  it('o peso combinado acima de 500 g também pede confirmação; corrigir não grava', () => {
+    const { onSubmit } = setup()
+    type('Peso combinado (g)', '600')
+    save()
+    expect(screen.getByText('Confirma 600 g por peça?')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Corrigir' }))
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(
+      (screen.getByLabelText('Peso combinado (g)') as HTMLInputElement).value
+    ).toBe('600')
+  })
+
+  it('até 500 g grava direto', () => {
+    const { onSubmit } = setup()
+    type('Peso médio pesado (g)', '500')
+    save()
+    expect(screen.queryByText(/Confirma/)).toBeNull()
+    expect(onSubmit).toHaveBeenCalled()
+  })
+
+  it('peso alto e combinado alterado de item conferido pedem as duas confirmações', async () => {
+    const { onSubmit } = setup(outOfSpecItem)
+    type('Peso combinado (g)', '800')
+    save()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(screen.getByText('Alterar o combinado deste lote?')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Alterar combinado' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled())
   })
 
   it('manda o combinado, o que veio e a referência sem espaços nas pontas', () => {

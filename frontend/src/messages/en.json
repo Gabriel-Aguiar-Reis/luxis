@@ -2158,6 +2158,12 @@
     "report": "Report",
     "deviation": "Weight deviation",
     "effectiveWeight": "Effective average weight (with weighed pieces)",
+    "heavy": {
+      "title": "Confirm {weight} g per piece?",
+      "description": "This value is above {limit} g per piece. Check it is not the weight of several items or a misplaced comma.",
+      "confirm": "Confirm",
+      "back": "Fix it"
+    },
     "criteriaLabel": "By criterion",
     "register": "Record check",
     "edit": "Edit check",
@@ -2202,7 +2208,7 @@
     },
     "oosDialog": {
       "title": "Open out-of-spec occurrence",
-      "description": "{model}: opens a quality occurrence for each piece of the item still in stock ({count}). The others are skipped and listed.",
+      "description": "{model}: only pieces in stock become occurrences; the others are listed as skipped (sold, reserved, in a shipment or already with an occurrence).",
       "note": "Note",
       "notePlaceholder": "Optional: kept on every occurrence",
       "submit": "Open occurrences",
@@ -2232,6 +2238,7 @@
       "supplier": "Supplier",
       "supplierPlaceholder": "Choose the supplier",
       "supplierRequired": "Choose the supplier.",
+      "suppliersError": "Could not load the suppliers.",
       "noSupplierLeft": "Every supplier already has an agreed spec.",
       "weight": "Agreed weight (g)",
       "plating": "Agreed thousandths",

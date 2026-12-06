@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { OutOfSpecDialog } from '@/components/specs/out-of-spec-dialog'
 import pt from '@/messages/pt.json'
 
-const target = { modelName: 'Anel Solitário', pieceCount: 5 }
+const target = { modelName: 'Anel Solitário' }
 
 function setup(onSubmit: (...args: never[]) => unknown, onClose = vi.fn()) {
   render(
@@ -33,6 +33,15 @@ const result = {
 }
 
 describe('OutOfSpecDialog', () => {
+  it('a descrição não trata o total do item como estoque', () => {
+    setup(vi.fn())
+    expect(
+      screen.getByText(/só as peças em estoque viram ocorrência/)
+    ).toBeTruthy()
+    expect(screen.getByText(/listadas como ignoradas/)).toBeTruthy()
+    expect(screen.queryByText(/\(\d+\)/)).toBeNull()
+  })
+
   it('manda a observação sem espaços (ou nada)', async () => {
     const onSubmit = vi.fn().mockResolvedValue(result)
     setup(onSubmit)

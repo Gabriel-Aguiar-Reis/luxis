@@ -24,10 +24,15 @@ import {
   SelectTrigger,
   SelectValue
 } from '@/components/ui/select'
-import { MetalField, NumberField } from '@/components/specs/spec-ui'
+import {
+  HeavyWeightConfirm,
+  MetalField,
+  NumberField
+} from '@/components/specs/spec-ui'
 import {
   type FieldError,
   type ModelSpecForm,
+  heaviestWeight,
   numberToText,
   validateModelSpec
 } from '@/lib/specs'
@@ -86,6 +91,7 @@ function Body({
   const { spec } = target
   const [supplierId, setSupplierId] = useState(spec?.supplierId ?? '')
   const [supplierError, setSupplierError] = useState(false)
+  const [heavy, setHeavy] = useState<UpsertModelSupplierSpecDto | null>(null)
   const [form, setForm] = useState<ModelSpecForm>({
     weight: numberToText(spec?.agreedWeightG),
     plating: numberToText(spec?.agreedPlatingMilesimos),
@@ -100,6 +106,15 @@ function Body({
     value: ModelSpecForm[K]
   ) => setForm((current) => ({ ...current, [key]: value }))
 
+  const send = async (dto: UpsertModelSupplierSpecDto) => {
+    try {
+      await onSubmit(supplierId, dto)
+      onClose()
+    } catch {
+      // O aviso de erro já saiu no toast do hook; o diálogo fica como está.
+    }
+  }
+
   const submit = async () => {
     if (!supplierId) {
       setSupplierError(true)
@@ -112,102 +127,114 @@ function Body({
       return
     }
     setErrors({})
-    try {
-      await onSubmit(supplierId, result.dto)
-      onClose()
-    } catch {
-      // O aviso de erro já saiu no toast do hook; o diálogo fica como está.
+    // Peso acima de 500 g por peça costuma ser erro de vírgula: pede confirmação.
+    if (heaviestWeight(result.dto.agreedWeightG)) {
+      setHeavy(result.dto)
+      return
     }
+    await send(result.dto)
   }
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{t('dialogTitle')}</DialogTitle>
-          <DialogDescription>
-            {t('dialogDescription', { model: target.modelName })}
-            {spec ? ` ${spec.supplierName}.` : ''}
-          </DialogDescription>
-        </DialogHeader>
+    <>
+      <Dialog open onOpenChange={(open) => !open && onClose()}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('dialogTitle')}</DialogTitle>
+            <DialogDescription>
+              {t('dialogDescription', { model: target.modelName })}
+              {spec ? ` ${spec.supplierName}.` : ''}
+            </DialogDescription>
+          </DialogHeader>
 
-        <div className="space-y-3">
-          {!spec && (
-            <div className="space-y-1.5">
-              <Label htmlFor="model-spec-supplier">{t('supplier')}</Label>
-              {target.suppliers.length === 0 ? (
-                <p className="text-muted-foreground text-xs">
-                  {t('noSupplierLeft')}
-                </p>
-              ) : (
-                <Select
-                  value={supplierId}
-                  onValueChange={(value) => {
-                    setSupplierId(value)
-                    setSupplierError(false)
-                  }}
-                >
-                  <SelectTrigger id="model-spec-supplier" className="w-full">
-                    <SelectValue placeholder={t('supplierPlaceholder')} />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {target.suppliers.map((supplier) => (
-                      <SelectItem key={supplier.id} value={supplier.id}>
-                        {supplier.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-              {supplierError && (
-                <p role="alert" className="text-destructive text-xs">
-                  {t('supplierRequired')}
-                </p>
-              )}
+          <div className="space-y-3">
+            {!spec && (
+              <div className="space-y-1.5">
+                <Label htmlFor="model-spec-supplier">{t('supplier')}</Label>
+                {target.suppliers.length === 0 ? (
+                  <p className="text-muted-foreground text-xs">
+                    {t('noSupplierLeft')}
+                  </p>
+                ) : (
+                  <Select
+                    value={supplierId}
+                    onValueChange={(value) => {
+                      setSupplierId(value)
+                      setSupplierError(false)
+                    }}
+                  >
+                    <SelectTrigger id="model-spec-supplier" className="w-full">
+                      <SelectValue placeholder={t('supplierPlaceholder')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {target.suppliers.map((supplier) => (
+                        <SelectItem key={supplier.id} value={supplier.id}>
+                          {supplier.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                )}
+                {supplierError && (
+                  <p role="alert" className="text-destructive text-xs">
+                    {t('supplierRequired')}
+                  </p>
+                )}
+              </div>
+            )}
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <NumberField
+                id="model-spec-weight"
+                label={t('weight')}
+                value={form.weight}
+                error={errors.weight}
+                onChange={(value) => set('weight', value)}
+              />
+              <NumberField
+                id="model-spec-plating"
+                label={t('plating')}
+                value={form.plating}
+                error={errors.plating}
+                onChange={(value) => set('plating', value)}
+              />
+              <MetalField
+                id="model-spec-metal"
+                label={t('metal')}
+                value={form.metal}
+                onChange={(value) => set('metal', value)}
+              />
+              <NumberField
+                id="model-spec-tolerance"
+                label={t('tolerance')}
+                value={form.tolerance}
+                error={errors.tolerance}
+                hint={spec ? undefined : t('toleranceHint')}
+                onChange={(value) => set('tolerance', value)}
+              />
             </div>
-          )}
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <NumberField
-              id="model-spec-weight"
-              label={t('weight')}
-              value={form.weight}
-              error={errors.weight}
-              onChange={(value) => set('weight', value)}
-            />
-            <NumberField
-              id="model-spec-plating"
-              label={t('plating')}
-              value={form.plating}
-              error={errors.plating}
-              onChange={(value) => set('plating', value)}
-            />
-            <MetalField
-              id="model-spec-metal"
-              label={t('metal')}
-              value={form.metal}
-              onChange={(value) => set('metal', value)}
-            />
-            <NumberField
-              id="model-spec-tolerance"
-              label={t('tolerance')}
-              value={form.tolerance}
-              error={errors.tolerance}
-              hint={spec ? undefined : t('toleranceHint')}
-              onChange={(value) => set('tolerance', value)}
-            />
           </div>
-        </div>
 
-        <DialogFooter>
-          <Button type="button" variant="outline" onClick={onClose}>
-            {t('cancel')}
-          </Button>
-          <Button type="button" disabled={busy} onClick={submit}>
-            {t('save')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={onClose}>
+              {t('cancel')}
+            </Button>
+            <Button type="button" disabled={busy} onClick={submit}>
+              {t('save')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <HeavyWeightConfirm
+        weight={heavy ? heaviestWeight(heavy.agreedWeightG) : null}
+        busy={busy}
+        onCancel={() => setHeavy(null)}
+        onConfirm={() => {
+          const dto = heavy
+          setHeavy(null)
+          if (dto) void send(dto)
+        }}
+      />
+    </>
   )
 }

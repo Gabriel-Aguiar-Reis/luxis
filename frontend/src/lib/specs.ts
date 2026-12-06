@@ -5,7 +5,6 @@ import type {
   UpsertBatchItemSpecDto,
   UpsertModelSupplierSpecDto
 } from '@/api/model'
-import { parseMoneyDetailed } from '@/lib/quality'
 
 /** Metal-base, lista fechada (espelha o backend). */
 export const BASE_METALS: BaseMetal[] = [
@@ -16,8 +15,11 @@ export const BASE_METALS: BaseMetal[] = [
   'OTHER'
 ]
 
-/** Limites das colunas: peso numeric(8,3), milésimos numeric(5,1), tolerância 0 a 100. */
-export const WEIGHT_LIMIT = { places: 3, max: 99999.999 }
+/** Limites: peso até 3 casas, milésimos numeric(5,1), tolerância 0 a 100. */
+/** Limite duro do peso por peça (g); acima disso o valor é recusado. */
+export const WEIGHT_LIMIT = { places: 3, max: 10000 }
+/** Acima disso (g por peça) a tela pede confirmação explícita antes de gravar. */
+export const WEIGHT_CONFIRM_G = 500
 export const PLATING_LIMIT = { places: 1, max: 9999.9 }
 export const TOLERANCE_LIMIT = { places: 2, max: 100 }
 
@@ -32,17 +34,58 @@ export type SpecNumber =
   | { status: 'ok'; value: number }
   | { status: 'invalid' | 'negative' | 'decimals' | 'range' }
 
+const GROUPED = /^[1-9]\d{0,2}(\.\d{3})+$/
+
 /**
- * Lê número em pt-BR ("1.250,5") ou com ponto decimal ("1250.5") com limite de
- * casas e de valor. Reaproveita `parseMoneyDetailed` (mesma regra de milhar).
+ * Lê peso ou milésimos digitados, sem regra de milhar: vírgula é sempre o
+ * decimal (pontos antes dela só valem como agrupamento correto, "1.250,5");
+ * sem vírgula, um único ponto é decimal ("2.357" é 2,357; "1.250" é 1,25).
+ * Mais de um ponto sem vírgula é ambíguo e recusado. Dinheiro continua em
+ * `parseMoneyDetailed`, que tem outra regra.
  */
 export function parseSpecNumber(
   raw: string | undefined,
   limit: { places: number; max: number }
 ): SpecNumber {
-  const parsed = parseMoneyDetailed(raw, limit.places)
-  if (parsed.status !== 'ok') return parsed
-  return parsed.value > limit.max ? { status: 'range' } : parsed
+  const text = (raw ?? '').trim()
+  if (!text) return { status: 'empty' }
+  if (text.startsWith('-')) return { status: 'negative' }
+
+  let integer: string
+  let fraction = ''
+  if (text.includes(',')) {
+    const parts = text.split(',')
+    if (parts.length !== 2 || !/^\d+$/.test(parts[1])) {
+      return { status: 'invalid' }
+    }
+    if (!/^\d+$/.test(parts[0]) && !GROUPED.test(parts[0])) {
+      return { status: 'invalid' }
+    }
+    integer = parts[0].replace(/\./g, '')
+    fraction = parts[1]
+  } else {
+    const dots = text.split('.').length - 1
+    if (dots === 0 && /^\d+$/.test(text)) {
+      integer = text
+    } else if (dots === 1 && /^\d+\.\d+$/.test(text)) {
+      ;[integer, fraction] = text.split('.')
+    } else {
+      return { status: 'invalid' }
+    }
+  }
+  if (fraction.length > limit.places) return { status: 'decimals' }
+  const value = Number(fraction ? `${integer}.${fraction}` : integer)
+  return value > limit.max ? { status: 'range' } : { status: 'ok', value }
+}
+
+/** O maior peso acima de `WEIGHT_CONFIRM_G` entre os informados, ou `null` se nenhum passa disso. */
+export function heaviestWeight(
+  ...values: (number | null | undefined)[]
+): number | null {
+  const heavy = values.filter(
+    (value): value is number => value != null && value > WEIGHT_CONFIRM_G
+  )
+  return heavy.length ? Math.max(...heavy) : null
 }
 
 function fieldError(

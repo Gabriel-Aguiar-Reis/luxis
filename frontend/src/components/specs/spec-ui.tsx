@@ -7,6 +7,7 @@ import type {
   ItemSpecEvaluationDto,
   ItemSpecEvaluationDtoStatus
 } from '@/api/model'
+import { QualityConfirmDialog } from '@/components/quality/confirm-dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ErrorState } from '@/components/ui/error-state'
 import { Input } from '@/components/ui/input'
@@ -21,6 +22,7 @@ import {
 import {
   BASE_METALS,
   type FieldError,
+  WEIGHT_CONFIRM_G,
   criteriaRows,
   formatDeviation
 } from '@/lib/specs'
@@ -204,5 +206,34 @@ export function MetalField({
         </SelectContent>
       </Select>
     </div>
+  )
+}
+
+/** Confirmação explícita de peso acima de 500 g por peça ("Confirma 750 g por peça?"). */
+export function HeavyWeightConfirm({
+  weight,
+  busy,
+  onConfirm,
+  onCancel
+}: {
+  /** Peso a confirmar; `null` fecha a confirmação. */
+  weight: number | null
+  busy?: boolean
+  onConfirm: () => void
+  onCancel: () => void
+}) {
+  const tHeavy = useTranslations('Specs.heavy')
+  const f = useFormatters()
+  return (
+    <QualityConfirmDialog
+      open={weight !== null}
+      title={tHeavy('title', { weight: f.number(weight ?? 0) })}
+      description={tHeavy('description', { limit: f.number(WEIGHT_CONFIRM_G) })}
+      backLabel={tHeavy('back')}
+      confirmLabel={tHeavy('confirm')}
+      busy={busy}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    />
   )
 }

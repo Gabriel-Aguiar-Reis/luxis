@@ -49,7 +49,11 @@ function ModelSupplierSpecsBody({
   const fmt = useSpecFormat()
   const f = useFormatters()
   const query = useModelSupplierSpecs(modelId)
-  const { data: suppliers } = useGetSuppliers()
+  const {
+    data: suppliers,
+    isLoading: loadingSuppliers,
+    isError: suppliersError
+  } = useGetSuppliers()
   const upsert = useUpsertModelSupplierSpec()
   const remove = useDeleteModelSupplierSpec()
   const [dialog, setDialog] = useState<ModelSpecDialogTarget | null>(null)
@@ -70,6 +74,14 @@ function ModelSupplierSpecsBody({
           type="button"
           size="xs"
           variant="ghost"
+          disabled={loadingSuppliers || suppliersError || free.length === 0}
+          title={
+            suppliersError
+              ? t('model.suppliersError')
+              : !loadingSuppliers && free.length === 0
+                ? t('model.noSupplierLeft')
+                : undefined
+          }
           onClick={() => setDialog({ modelName, spec: null, suppliers: free })}
         >
           <Plus />

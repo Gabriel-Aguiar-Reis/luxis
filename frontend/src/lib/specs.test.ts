@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import type { ItemSpecEvaluationDto } from '@/api/model'
-import { parseMoneyDetailed } from '@/lib/quality'
 import {
   agreedChanged,
   criteriaRows,
@@ -10,6 +9,10 @@ import {
   validateItemSpec,
   validateModelSpec,
   validatePieceWeight,
+  PLATING_LIMIT,
+  WEIGHT_CONFIRM_G,
+  WEIGHT_LIMIT,
+  heaviestWeight,
   type ItemSpecForm
 } from '@/lib/specs'
 
@@ -24,43 +27,53 @@ const emptyItemForm: ItemSpecForm = {
   reportRef: ''
 }
 
-describe('parseMoneyDetailed com limite de casas', () => {
-  it('o padrão continua em 2 casas e o limite pode subir', () => {
-    expect(parseMoneyDetailed('1,255')).toEqual({ status: 'decimals' })
-    expect(parseMoneyDetailed('1,255', 3)).toEqual({
-      status: 'ok',
-      value: 1.255
-    })
-    expect(parseMoneyDetailed('1,2555', 3)).toEqual({ status: 'decimals' })
+describe('parseSpecNumber (sem regra de milhar)', () => {
+  const weight = WEIGHT_LIMIT
+  it.each([
+    ['2.357', 2.357],
+    ['1.250', 1.25],
+    ['12.500', 12.5],
+    ['1.250,5', 1250.5],
+    ['1250.5', 1250.5],
+    ['2,357', 2.357],
+    ['0,5', 0.5],
+    ['300', 300]
+  ])('lê %s como %s', (typed, value) => {
+    expect(parseSpecNumber(typed, weight)).toEqual({ status: 'ok', value })
   })
-})
-
-describe('parseSpecNumber', () => {
-  const weight = { places: 3, max: 99999.999 }
-  it('aceita pt-BR e ponto decimal', () => {
-    expect(parseSpecNumber('1.250,5', weight)).toEqual({
-      status: 'ok',
-      value: 1250.5
-    })
-    expect(parseSpecNumber('1250.5', weight)).toEqual({
-      status: 'ok',
-      value: 1250.5
-    })
-    expect(parseSpecNumber('2,357', weight)).toEqual({
-      status: 'ok',
-      value: 2.357
-    })
+  it('vazio é vazio', () => {
     expect(parseSpecNumber('  ', weight)).toEqual({ status: 'empty' })
   })
-  it('recusa negativo, texto e excesso de casas', () => {
+  it.each([
+    '1.2.3',
+    '1.250.300',
+    '1,2,3',
+    '1.25,5.5',
+    'abc',
+    '1.',
+    ',5',
+    '12.50,5'
+  ])('recusa %s (ambíguo ou inválido)', (typed) => {
+    expect(parseSpecNumber(typed, weight)).toEqual({ status: 'invalid' })
+  })
+  it('recusa negativo e excesso de casas', () => {
     expect(parseSpecNumber('-1', weight)).toEqual({ status: 'negative' })
-    expect(parseSpecNumber('abc', weight)).toEqual({ status: 'invalid' })
     expect(parseSpecNumber('1,2345', weight)).toEqual({ status: 'decimals' })
-    expect(parseSpecNumber('1,25', { places: 1, max: 9999.9 })).toEqual({
+    expect(parseSpecNumber('1.2345', weight)).toEqual({ status: 'decimals' })
+    expect(parseSpecNumber('1,25', PLATING_LIMIT)).toEqual({
       status: 'decimals'
     })
+    expect(parseSpecNumber('3,5', PLATING_LIMIT)).toEqual({
+      status: 'ok',
+      value: 3.5
+    })
   })
-  it('recusa acima do máximo', () => {
+  it('limite duro de 10 000 g; tolerância até 100', () => {
+    expect(parseSpecNumber('10000', weight)).toEqual({
+      status: 'ok',
+      value: 10000
+    })
+    expect(parseSpecNumber('10.000,1', weight)).toEqual({ status: 'range' })
     expect(parseSpecNumber('100000', weight)).toEqual({ status: 'range' })
     expect(parseSpecNumber('101', { places: 2, max: 100 })).toEqual({
       status: 'range'
@@ -69,6 +82,15 @@ describe('parseSpecNumber', () => {
       status: 'ok',
       value: 100
     })
+  })
+})
+
+describe('heaviestWeight', () => {
+  it('só aparece acima de 500 g por peça', () => {
+    expect(WEIGHT_CONFIRM_G).toBe(500)
+    expect(heaviestWeight(500, null, undefined)).toBeNull()
+    expect(heaviestWeight(2.5, 750)).toBe(750)
+    expect(heaviestWeight(900, 750)).toBe(900)
   })
 })
 

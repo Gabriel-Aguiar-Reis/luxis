@@ -19,7 +19,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { skipReasonKey } from '@/lib/specs'
 
-export type OutOfSpecTarget = { modelName: string; pieceCount: number }
+export type OutOfSpecTarget = { modelName: string }
 
 /**
  * Abre a ocorrência "Fora do combinado" para as peças em estoque do item e
@@ -108,10 +108,7 @@ export function OutOfSpecDialog({
             <DialogHeader>
               <DialogTitle>{t('title')}</DialogTitle>
               <DialogDescription>
-                {t('description', {
-                  model: target.modelName,
-                  count: target.pieceCount
-                })}
+                {t('description', { model: target.modelName })}
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-1.5">

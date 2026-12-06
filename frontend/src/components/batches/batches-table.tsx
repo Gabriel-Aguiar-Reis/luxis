@@ -382,7 +382,8 @@ export function BatchesTable({
               pieces={row.items.map((item) => ({
                 id: item.id,
                 serialNumber: item.serialNumber.value,
-                modelId: item.modelId
+                modelId: item.modelId,
+                exchangeBorn: item.exchangeBorn
               }))}
             />
           </DetailBody>

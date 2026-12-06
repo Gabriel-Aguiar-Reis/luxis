@@ -77,6 +77,35 @@ describe('PieceWeightDialog', () => {
     expect(onSubmit).not.toHaveBeenCalled()
   })
 
+  it('lê "2.357" como 2,357 g e recusa mais de um ponto e acima de 10 000 g', () => {
+    const { onSubmit } = setup()
+    pick('p1')
+    const saveBtn = () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar peso' }))
+    weight('2.357')
+    saveBtn()
+    expect(onSubmit).toHaveBeenCalledWith('p1', 2.357)
+    vi.mocked(onSubmit).mockClear()
+    weight('1.2.3')
+    saveBtn()
+    expect(screen.getByRole('alert').textContent).toMatch(/Número inválido/)
+    weight('10.000,1')
+    saveBtn()
+    expect(screen.getByRole('alert').textContent).toMatch(/entre 0 e 10\.000/)
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('acima de 500 g por peça pede confirmação explícita', async () => {
+    const { onSubmit } = setup()
+    pick('p1')
+    weight('750')
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar peso' }))
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(screen.getByText('Confirma 750 g por peça?')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith('p1', 750))
+  })
+
   it('com uma só peça ela já vem escolhida', () => {
     const { onSubmit } = setup(vi.fn(), vi.fn(), {
       ...target,

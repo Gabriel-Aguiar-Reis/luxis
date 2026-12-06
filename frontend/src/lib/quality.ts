@@ -78,10 +78,7 @@ const THOUSANDS = /^[1-9]\d{0,2}(\.\d{3})+$/
  * do último ponto tem 1 ou 2 dígitos ("30.5"); com 3 dígitos em grupos de
  * milhar é milhar ("1.200"). Mais de 2 casas decimais e negativo são recusados.
  */
-export function parseMoneyDetailed(
-  raw: string | undefined,
-  maxDecimals = 2
-): MoneyParse {
+export function parseMoneyDetailed(raw: string | undefined): MoneyParse {
   const text = (raw ?? '').trim()
   if (!text) return { status: 'empty' }
   const negative = text.startsWith('-')
@@ -116,7 +113,7 @@ export function parseMoneyDetailed(
   }
 
   if (negative) return { status: 'negative' }
-  if (fraction.length > maxDecimals) return { status: 'decimals' }
+  if (fraction.length > 2) return { status: 'decimals' }
   return {
     status: 'ok',
     value: Number(fraction ? `${integer}.${fraction}` : integer)

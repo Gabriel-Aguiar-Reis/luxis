@@ -49,15 +49,12 @@ describe('OpenOccurrenceDialog', () => {
     })
   })
 
-  it('oferece o motivo "Fora do combinado"', () => {
-    const { onSubmit } = setup()
-    fireEvent.click(screen.getByRole('radio', { name: 'Fora do combinado' }))
-    submit()
-    expect(onSubmit).toHaveBeenCalledWith({
-      productId: 'p1',
-      reason: 'OUT_OF_SPEC',
-      origin: 'ARRIVAL'
-    })
+  it('"Fora do combinado" nasce só do item: não é escolhível no registro manual', () => {
+    setup()
+    expect(
+      screen.queryByRole('radio', { name: 'Fora do combinado' })
+    ).toBeNull()
+    expect(screen.getAllByRole('radio').length).toBe(4 + 2) // 4 motivos + 2 origens
   })
 
   it('sem detalhe (motivo comum) não manda reasonNote', () => {

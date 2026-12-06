@@ -81,6 +81,8 @@ describe('ModelSupplierSpecs', () => {
     hooks.useUpsertModelSupplierSpec.mockReturnValue(upsert)
     hooks.useDeleteModelSupplierSpec.mockReturnValue(remove)
     hooks.useGetSuppliers.mockReturnValue({
+      isLoading: false,
+      isError: false,
       data: [
         { id: 's1', name: { value: 'Fornecedor A' } },
         { id: 's2', name: { value: 'Fornecedor B' } }
@@ -115,7 +117,7 @@ describe('ModelSupplierSpecs', () => {
       target: { value: 's2' }
     })
     fireEvent.change(screen.getByLabelText('Peso combinado (g)'), {
-      target: { value: '1.250,5' }
+      target: { value: '250,5' }
     })
     fireEvent.click(screen.getByRole('button', { name: 'Salvar combinado' }))
     await waitFor(() =>
@@ -123,7 +125,7 @@ describe('ModelSupplierSpecs', () => {
         modelId: 'm1',
         supplierId: 's2',
         data: {
-          agreedWeightG: 1250.5,
+          agreedWeightG: 250.5,
           agreedPlatingMilesimos: null,
           agreedBaseMetal: null
         }
@@ -153,6 +155,78 @@ describe('ModelSupplierSpecs', () => {
         expect.objectContaining({ modelId: 'm1', supplierId: 's1' })
       )
     )
+  })
+
+  it('lê "2.357" como 2,357 g, recusa mais de um ponto e acima de 10 000 g', async () => {
+    setup([specA])
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Editar combinado de Fornecedor A' })
+    )
+    const field = () => screen.getByLabelText('Peso combinado (g)')
+    const save = () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar combinado' }))
+    fireEvent.change(field(), { target: { value: '1.2.3' } })
+    save()
+    expect(screen.getByRole('alert').textContent).toMatch(/Número inválido/)
+    fireEvent.change(field(), { target: { value: '10.000,1' } })
+    save()
+    expect(screen.getByRole('alert').textContent).toMatch(/entre 0 e 10\.000/)
+    expect(upsert.mutateAsync).not.toHaveBeenCalled()
+    fireEvent.change(field(), { target: { value: '2.357' } })
+    save()
+    await waitFor(() =>
+      expect(upsert.mutateAsync).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ agreedWeightG: 2.357 })
+        })
+      )
+    )
+  })
+
+  it('acima de 500 g por peça pede confirmação explícita', async () => {
+    setup([specA])
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Editar combinado de Fornecedor A' })
+    )
+    fireEvent.change(screen.getByLabelText('Peso combinado (g)'), {
+      target: { value: '750' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar combinado' }))
+    expect(upsert.mutateAsync).not.toHaveBeenCalled()
+    expect(screen.getByText('Confirma 750 g por peça?')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() => expect(upsert.mutateAsync).toHaveBeenCalled())
+  })
+
+  it('adicionar fica desabilitado enquanto os fornecedores carregam, sem abrir o diálogo', () => {
+    hooks.useGetSuppliers.mockReturnValue({
+      data: undefined,
+      isLoading: true,
+      isError: false
+    })
+    setup([specA])
+    const add = screen.getByRole('button', {
+      name: 'Adicionar combinado'
+    }) as HTMLButtonElement
+    expect(add.disabled).toBe(true)
+    fireEvent.click(add)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('adicionar fica desabilitado se a lista de fornecedores deu erro ou não sobra fornecedor', () => {
+    hooks.useGetSuppliers.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true
+    })
+    setup([specA])
+    expect(
+      (
+        screen.getByRole('button', {
+          name: 'Adicionar combinado'
+        }) as HTMLButtonElement
+      ).disabled
+    ).toBe(true)
   })
 
   it('remover pede confirmação', async () => {

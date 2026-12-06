@@ -40,7 +40,8 @@ import { BatchItemSpecs } from '@/components/specs/batch-item-specs'
 const pieces = [
   { id: 'p1', serialNumber: 'AN-001', modelId: 'm1' },
   { id: 'p2', serialNumber: 'AN-002', modelId: 'm1' },
-  { id: 'p3', serialNumber: 'BR-001', modelId: 'm2' }
+  { id: 'p3', serialNumber: 'BR-001', modelId: 'm2' },
+  { id: 'p4', serialNumber: 'AN-T01', modelId: 'm1', exchangeBorn: true }
 ]
 const mutation = () => ({
   mutateAsync: vi.fn().mockResolvedValue({}),
@@ -203,6 +204,13 @@ describe('BatchItemSpecs', () => {
         data: { measuredWeightG: null }
       })
     )
+  })
+
+  it('peça nascida de troca não é oferecida para pesar', () => {
+    setup([outOfSpecItem])
+    fireEvent.click(screen.getByRole('button', { name: 'Pesar peça' }))
+    const options = within(screen.getByLabelText('Peça')).getAllByRole('option')
+    expect(options.map((o) => o.textContent)).not.toContain('AN-T01')
   })
 
   it('revendedora não vê a seção nem chama as APIs', () => {
