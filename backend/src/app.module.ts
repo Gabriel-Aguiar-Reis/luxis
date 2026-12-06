@@ -51,6 +51,8 @@ import { CustomerAuthModule } from '@/modules/customer-auth/customer-auth.module
 import { LOG_REDACT } from '@/shared/infra/logging/redact.config'
 import { CatalogModule } from '@/modules/catalog/catalog.module'
 import { LeadModule } from '@/modules/lead/lead.module'
+import { QualityModule } from '@/modules/quality/quality.module'
+import { QualityCaslRule } from '@/shared/infra/auth/casl/rules/quality.rules'
 import { LeadCaslRule } from '@/shared/infra/auth/casl/rules/lead.rules'
 import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.filter'
 
@@ -118,7 +120,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     forwardRef(() => SiteSettingsModule),
     CatalogModule,
     CustomerAuthModule,
-    forwardRef(() => LeadModule)
+    forwardRef(() => LeadModule),
+    forwardRef(() => QualityModule)
   ],
   controllers: [AppController],
   providers: [
@@ -142,6 +145,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     PasswordResetRequestCaslRule,
     SiteSettingsCaslRule,
     LeadCaslRule,
+    QualityCaslRule,
     {
       provide: 'CASL_RULE_BUILDERS',
       useFactory: (
@@ -161,7 +165,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         resellerKpiCaslRule: ResellerKpiCaslRule,
         passwordResetRequestRule: PasswordResetRequestCaslRule,
         siteSettingsRule: SiteSettingsCaslRule,
-        leadRule: LeadCaslRule
+        leadRule: LeadCaslRule,
+        qualityRule: QualityCaslRule
       ): CaslRuleBuilder[] => [
         saleRule,
         userRule,
@@ -179,7 +184,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         resellerKpiCaslRule,
         passwordResetRequestRule,
         siteSettingsRule,
-        leadRule
+        leadRule,
+        qualityRule
       ],
       inject: [
         SaleCaslRule,
@@ -198,7 +204,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         ResellerKpiCaslRule,
         PasswordResetRequestCaslRule,
         SiteSettingsCaslRule,
-        LeadCaslRule
+        LeadCaslRule,
+        QualityCaslRule
       ]
     },
     {

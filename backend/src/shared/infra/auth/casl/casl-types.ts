@@ -7,6 +7,7 @@ import { OwnershipTransfer } from '@/modules/ownership-transfer/domain/entities/
 import { PasswordResetRequest } from '@/modules/auth/domain/entities/password-reset-request.entity'
 import { Product } from '@/modules/product/domain/entities/product.entity'
 import { ProductModel } from '@/modules/product-model/domain/entities/product-model.entity'
+import { QualityOccurrence } from '@/modules/quality/domain/entities/quality-occurrence.entity'
 import { Return } from '@/modules/return/domain/entities/return.entity'
 import { Sale } from '@/modules/sale/domain/entities/sale.entity'
 import { Shipment } from '@/modules/shipment/domain/entities/shipment.entity'
@@ -26,6 +27,7 @@ export type Subjects =
   | InferSubjects<typeof PasswordResetRequest>
   | InferSubjects<typeof Product>
   | InferSubjects<typeof ProductModel>
+  | InferSubjects<typeof QualityOccurrence>
   | InferSubjects<typeof Return>
   | InferSubjects<typeof Sale>
   | InferSubjects<typeof Shipment>
