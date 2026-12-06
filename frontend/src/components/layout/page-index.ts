@@ -12,6 +12,7 @@ import {
   PackagePlus,
   type LucideIcon,
   Repeat,
+  ShieldAlert,
   RotateCcw,
   ShoppingBag,
   ShoppingCart,
@@ -100,6 +101,12 @@ export const PAGE_INDEX: Record<PageArea, PageEntry[]> = {
       icon: ArrowLeftRight,
       group: 'operations',
       createHref: '/home/transfers?new=1'
+    },
+    {
+      id: 'quality',
+      href: '/home/quality',
+      icon: ShieldAlert,
+      group: 'operations'
     },
     { id: 'leads', href: '/home/leads', icon: Inbox, group: 'operations' },
     { id: 'users', href: '/home/users', icon: Users, group: 'people' },

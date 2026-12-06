@@ -85,4 +85,17 @@ describe('menu do admin: Clientes', () => {
     expect(screen.getByRole('link', { name: 'Clientes' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'AdminLeads.title' })).toBeNull()
   })
+
+  it('administração e suporte veem Qualidade apontando para /home/quality', () => {
+    for (const current of ['ADMIN', 'ASSISTANT'] as const) {
+      role = current
+      const { unmount } = renderSidebar()
+      expect(
+        screen
+          .getByRole('link', { name: 'AdminSidebar.quality' })
+          .getAttribute('href')
+      ).toBe('/home/quality')
+      unmount()
+    }
+  })
 })

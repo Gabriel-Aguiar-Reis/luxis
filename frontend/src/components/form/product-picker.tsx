@@ -13,6 +13,7 @@ import {
   X
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { isSellableStatus } from '@/lib/quality'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -73,6 +74,7 @@ type ProductLike = {
   serialNumber?: unknown
   salePrice?: unknown
   modelId?: string
+  status?: string
 }
 type ModelLike = {
   id?: string
@@ -90,6 +92,8 @@ export function groupProductsByModel(
   const modelMap = new Map((models ?? []).map((m) => [m.id, m]))
   const groups = new Map<string, PickerGroup>()
   for (const product of products) {
+    // Reservada, com o fornecedor ou perdida nunca é oferecida (o servidor já filtra; aqui é a rede de segurança).
+    if (!isSellableStatus(product.status)) continue
     const key = product.modelId ?? 'unknown'
     let group = groups.get(key)
     if (!group) {

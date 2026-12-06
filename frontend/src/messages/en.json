@@ -405,7 +405,10 @@
     "statuses": {
       "IN_STOCK": "In stock",
       "SOLD": "Sold",
-      "ASSIGNED": "Assigned"
+      "ASSIGNED": "Assigned",
+      "QUARANTINE": "Reserved",
+      "AT_SUPPLIER": "At supplier",
+      "LOST": "Lost"
     },
     "records": "Products",
     "search": "Search serial number, model…",
@@ -422,12 +425,16 @@
     "origin": "Origin (batch)",
     "sell": "Register sale",
     "viewBatch": "View batches",
+    "reportProblem": "Report a problem",
     "holder": {
       "stock": "Central stock",
       "reseller": "Reseller",
       "you": "With you",
       "sold": "Sold",
-      "soldBy": "Sold by {name}"
+      "soldBy": "Sold by {name}",
+      "quarantine": "Reserved (central stock)",
+      "atSupplier": "Supplier",
+      "lost": "Lost"
     },
     "views": {
       "all": "All"
@@ -539,7 +546,10 @@
     "statuses": {
       "IN_STOCK": "In stock",
       "ASSIGNED": "Assigned",
-      "SOLD": "Sold"
+      "SOLD": "Sold",
+      "QUARANTINE": "Reserved",
+      "AT_SUPPLIER": "At supplier",
+      "LOST": "Lost"
     }
   },
   "ModelDialog": {
@@ -941,6 +951,29 @@
     "cancelEffectPending": "The sale has not been confirmed yet, so stock does not change."
   },
   "HookFeedback": {
+    "quality": {
+      "unexpectedError": "unexpected error",
+      "openSuccess": "Piece reserved.",
+      "openError": "Failed to report the problem: {message}",
+      "cancelSuccess": "Piece returned to stock.",
+      "cancelError": "Failed to return the piece: {message}",
+      "discardSuccess": "Loss recorded.",
+      "discardError": "Failed to record the loss: {message}",
+      "createDispatchSuccess": "Dispatch created.",
+      "createDispatchError": "Failed to create the dispatch: {message}",
+      "addSuccess": "Pieces added.",
+      "addError": "Failed to add pieces: {message}",
+      "removeSuccess": "Piece removed from the dispatch.",
+      "removeError": "Failed to remove the piece: {message}",
+      "sendSuccess": "Dispatch sent.",
+      "sendError": "Failed to send the dispatch: {message}",
+      "closeSuccess": "Dispatch closed.",
+      "closeError": "Failed to close the dispatch: {message}",
+      "cancelDispatchSuccess": "Dispatch cancelled.",
+      "cancelDispatchError": "Failed to cancel the dispatch: {message}",
+      "resolveSuccess": "Outcome recorded.",
+      "resolveError": "Failed to record the outcome: {message}"
+    },
     "batches": {
       "createSuccess": "Batch created successfully",
       "createError": "Error creating batch",
@@ -1963,7 +1996,177 @@
     "leadsTitle": "Leads",
     "placeholderWarning": "This number is temporary: requests without a reseller will fall to it. Enter the administration's real WhatsApp."
   },
+  "QualityPage": {
+    "title": "Quality",
+    "description": "Piece problems, supplier dispatches and cost per supplier",
+    "keywords": "Quality rebathing supplier damage tarnish tone exchange refund loss dispatch occurrence",
+    "noAccessTitle": "No access to this area",
+    "noAccessDescription": "You do not have access to the Quality screen. Talk to the administration.",
+    "tabs": {
+      "occurrences": "Occurrences",
+      "dispatches": "Dispatches",
+      "suppliers": "Suppliers"
+    },
+    "newDispatch": "New dispatch",
+    "loadError": "Could not load the quality data.",
+    "retry": "Try again",
+    "occurrencesHint": "Pieces with problems. A reserved piece leaves sellable stock until it is resolved.",
+    "dispatchesHint": "Dispatches sent to suppliers, checked piece by piece.",
+    "suppliersHint": "Pending items, outcomes and cost per supplier."
+  },
+  "QualityOccurrences": {
+    "serial": "Piece",
+    "model": "Model",
+    "supplier": "Supplier",
+    "reason": "Reason",
+    "origin": "Origin",
+    "status": "Status",
+    "outcome": "Outcome",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "cost": "Cost",
+    "opened": "Opened on",
+    "actions": "Actions",
+    "reasons": {
+      "DAMAGE": "Damage",
+      "TARNISH": "Tarnish",
+      "TONE_MISMATCH": "Tone mismatch",
+      "OTHER": "Other"
+    },
+    "origins": {
+      "ARRIVAL": "Checked on arrival",
+      "LATER": "Found later"
+    },
+    "statuses": {
+      "OPEN": "Open",
+      "CLOSED": "Closed",
+      "CANCELLED": "Cancelled"
+    },
+    "outcomes": {
+      "REBATHED": "Rebathed",
+      "EXCHANGED": "Exchanged",
+      "REFUNDED": "Refunded",
+      "UNRESOLVED_LOSS": "Unresolved"
+    },
+    "notSent": "Not sent",
+    "overdue": "Overdue",
+    "noOutcome": "Pending",
+    "cancelAction": "Return to stock",
+    "discardAction": "Discard as loss",
+    "resolveAction": "Check",
+    "filterAll": "All",
+    "empty": "No occurrences here.",
+    "emptyHint": "Report a problem on an in-stock piece, in Products or in the batch.",
+    "cancelTitle": "Return the piece to stock?",
+    "cancelDescription": "The occurrence is cancelled at no cost and the piece becomes available for sale again.",
+    "discardTitle": "Discard the piece as a loss?",
+    "discardDescription": "The full loss is recorded without a supplier dispatch and the piece leaves stock. This cannot be undone.",
+    "back": "Back",
+    "confirm": "Confirm",
+    "reasonNote": "Details: {note}"
+  },
+  "QualityOpen": {
+    "title": "Report a problem on the piece",
+    "description": "{serial} · {model}. The piece is reserved and leaves sellable stock.",
+    "reason": "Reason",
+    "origin": "When it was noticed",
+    "note": "Problem details",
+    "notePlaceholder": "Tell what happened (required for \"Other\")",
+    "noteRequired": "Describe the problem when the reason is \"Other\".",
+    "submit": "Reserve piece",
+    "cancel": "Back"
+  },
+  "QualityResolve": {
+    "title": "Check {serial}",
+    "description": "{model} · {supplier}. Piece cost: {cost}.",
+    "outcome": "What the supplier did",
+    "hints": {
+      "REBATHED": "Goes back to central stock. The rebathing cost is optional.",
+      "EXCHANGED": "A new piece of the same model enters the same batch at the same cost. The original leaves as a loss with no cost.",
+      "REFUNDED": "The supplier returned money. The cost is the piece cost minus the refund.",
+      "UNRESOLVED_LOSS": "The supplier kept the piece: full loss of its cost."
+    },
+    "rebathCost": "Rebathing cost (R$)",
+    "refundAmount": "Refunded amount (R$)",
+    "refundHint": "At most the piece cost ({max}).",
+    "errors": {
+      "refundRequired": "Enter the refunded amount.",
+      "refundTooHigh": "The refund cannot exceed the piece cost ({max}).",
+      "rebathInvalid": "Enter a valid rebathing cost (zero or more)."
+    },
+    "submit": "Record outcome",
+    "cancel": "Back"
+  },
+  "QualityDispatch": {
+    "columns": {
+      "supplier": "Supplier",
+      "status": "Status",
+      "items": "Pieces",
+      "returned": "Checked",
+      "pending": "Pending",
+      "created": "Created on",
+      "sent": "Sent on"
+    },
+    "statuses": {
+      "OPEN": "Being assembled",
+      "SENT": "Sent",
+      "CLOSED": "Closed",
+      "CANCELLED": "Cancelled"
+    },
+    "empty": "No dispatches here.",
+    "emptyHint": "Assemble a dispatch with a supplier's reserved pieces.",
+    "view": "Open",
+    "createTitle": "New supplier dispatch",
+    "createDescription": "Choose the supplier and its reserved pieces. A dispatch belongs to a single supplier.",
+    "supplier": "Supplier",
+    "supplierPlaceholder": "Select the supplier",
+    "notes": "Notes",
+    "notesPlaceholder": "Optional",
+    "pieces": "Reserved pieces",
+    "noPieces": "This supplier has no reserved pieces.",
+    "selectedCount": "{count, plural, one {# piece selected} other {# pieces selected}}",
+    "selectAtLeastOne": "Choose at least one piece.",
+    "createSubmit": "Create dispatch",
+    "cancel": "Back",
+    "detailTitle": "Dispatch to {supplier}",
+    "detailDescription": "{returned} of {items} checked · {pending} pending",
+    "send": "Mark as sent",
+    "close": "Close dispatch",
+    "closeHint": "Anything without an outcome stays pending at the supplier, counting days from the first dispatch.",
+    "cancelDispatch": "Cancel dispatch",
+    "remove": "Remove from dispatch",
+    "addPieces": "Add pieces",
+    "addSubmit": "Add selected",
+    "resolve": "Check",
+    "sentAt": "Sent on {date}",
+    "returnedAt": "Checked on {date}",
+    "pendingBadge": "Pending",
+    "cancelConfirmTitle": "Cancel the dispatch?",
+    "cancelConfirmDescription": "The pieces go back to reserved, at no cost.",
+    "sendConfirmTitle": "Mark as sent?",
+    "sendConfirmDescription": "The pieces are now at the supplier and the day count starts.",
+    "closeConfirmTitle": "Close the dispatch?",
+    "back": "Back",
+    "confirm": "Confirm",
+    "emptyItems": "No pieces in this dispatch."
+  },
+  "QualitySuppliers": {
+    "supplier": "Supplier",
+    "occurrences": "Occurrences",
+    "open": "Pending",
+    "overdue": "Overdue",
+    "rebathed": "Rebathed",
+    "exchanged": "Exchanged",
+    "refunded": "Refunded",
+    "lost": "Losses",
+    "avgDays": "Average turnaround",
+    "totalCost": "Total cost",
+    "days": "{count, plural, one {# day} other {# days}}",
+    "noAverage": "—",
+    "empty": "No suppliers with occurrences.",
+    "emptyHint": "When a piece has a problem, its supplier shows up here."
+  },
   "AdminSidebar": {
+    "quality": "Quality",
     "siteSettings": "Site settings",
     "groupRegisters": "Registrations",
     "groupResellers": "Resellers",
@@ -2633,6 +2836,11 @@
         "keywords": "Returns management pieces back",
         "createLabel": "New return"
       },
+      "quality": {
+        "title": "Quality",
+        "description": "Piece problems, supplier dispatches and cost per supplier",
+        "keywords": "Quality rebathing supplier damage tarnish tone exchange refund loss dispatch occurrence"
+      },
       "transfers": {
         "title": "Transfers",
         "description": "Track pieces passed between resellers",
@@ -3182,7 +3390,10 @@
     "productStatuses": {
       "IN_STOCK": "In stock",
       "ASSIGNED": "Assigned",
-      "SOLD": "Sold"
+      "SOLD": "Sold",
+      "QUARANTINE": "Reserved",
+      "AT_SUPPLIER": "At supplier",
+      "LOST": "Lost"
     },
     "rejectTitle": "Reject sign-up?",
     "rejectDescription": "{name}'s sign-up will be deleted and this cannot be undone.",

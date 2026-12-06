@@ -26,6 +26,7 @@ export type Subject =
   | 'user'
   | 'passwordReset'
   | 'adminKpi'
+  | 'quality'
 
 const ALL: Action[] = ['read', 'create', 'update', 'delete']
 
@@ -62,7 +63,9 @@ const matrix: Matrix = {
     UNASSIGNED: ['create']
   },
   passwordReset: { ADMIN: ['read', 'update', 'delete'] },
-  adminKpi: { ADMIN: ALL }
+  adminKpi: { ADMIN: ALL },
+  // Ocorrências, remessas e visão por fornecedor: revendedora nunca (403 no backend).
+  quality: { ADMIN: ALL, ASSISTANT: ALL }
 }
 
 export function can(

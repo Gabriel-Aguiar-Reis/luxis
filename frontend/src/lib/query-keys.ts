@@ -105,6 +105,9 @@ export const queryKeys = {
   returns: {
     all: () => ['returns'] as const
   },
+  quality: {
+    all: () => ['quality'] as const
+  },
   sales: {
     all: () => ['sales'] as const,
     detail: (id: string) => ['sale', id] as const,

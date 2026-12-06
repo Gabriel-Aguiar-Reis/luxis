@@ -133,4 +133,12 @@ describe('ResellerSidebar', () => {
     expect(handle).toHaveAttribute('aria-valuenow', '272')
     expect(localStorage.getItem('luxis:sidebar-width')).toBeNull()
   })
+
+  it('revendedora não vê o item de Qualidade', () => {
+    renderSidebar()
+    const hrefs = screen
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'))
+    expect(hrefs.some((href) => href?.includes('quality'))).toBe(false)
+  })
 })

@@ -1,0 +1,105 @@
+import { render, screen, within } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import { describe, expect, it } from 'vitest'
+import { OccurrencesTable } from '@/components/quality/occurrences-table'
+import en from '@/messages/en.json'
+import pt from '@/messages/pt.json'
+import type { QualityOccurrenceDto } from '@/api/model'
+
+const base = {
+  productId: 'p',
+  modelName: 'Anel',
+  supplierId: 's1',
+  supplierName: 'Fornecedor A',
+  reason: 'DAMAGE',
+  reasonNote: null,
+  origin: 'ARRIVAL',
+  outcome: null,
+  rebathCost: 0,
+  refundAmount: null,
+  unitCost: 40,
+  supplierCost: 0,
+  openedAt: '2026-10-01T00:00:00.000Z',
+  closedAt: null
+}
+const rows = [
+  {
+    ...base,
+    id: '1',
+    serialNumber: 'S-31',
+    status: 'OPEN',
+    daysAtSupplier: 31
+  },
+  {
+    ...base,
+    id: '2',
+    serialNumber: 'S-30',
+    status: 'OPEN',
+    daysAtSupplier: 30
+  },
+  { ...base, id: '3', serialNumber: 'S-1', status: 'OPEN', daysAtSupplier: 1 },
+  {
+    ...base,
+    id: '4',
+    serialNumber: 'S-NEW',
+    status: 'OPEN',
+    daysAtSupplier: null
+  },
+  {
+    ...base,
+    id: '5',
+    serialNumber: 'S-OLD',
+    status: 'CLOSED',
+    outcome: 'REBATHED',
+    supplierCost: 7.5,
+    daysAtSupplier: 45
+  }
+] as QualityOccurrenceDto[]
+
+function renderTable(showCosts: boolean, locale: 'pt' | 'en' = 'pt') {
+  return render(
+    <NextIntlClientProvider
+      locale={locale}
+      messages={locale === 'pt' ? pt : en}
+    >
+      <OccurrencesTable occurrences={rows} showCosts={showCosts} />
+    </NextIntlClientProvider>
+  )
+}
+
+const rowOf = (serial: string) =>
+  screen.getByText(serial).closest('tr') as HTMLElement
+
+describe('OccurrencesTable', () => {
+  it('mostra os dias e o selo Atrasada só acima de 30 dias (pendentes)', () => {
+    renderTable(true)
+    expect(within(rowOf('S-31')).getByText('31 dias')).toBeTruthy()
+    expect(within(rowOf('S-31')).getByText('Atrasada')).toBeTruthy()
+    expect(within(rowOf('S-30')).getByText('30 dias')).toBeTruthy()
+    expect(within(rowOf('S-30')).queryByText('Atrasada')).toBeNull()
+    expect(within(rowOf('S-1')).getByText('1 dia')).toBeTruthy()
+    // Fechada não é pendência: sem selo mesmo com 45 dias.
+    expect(within(rowOf('S-OLD')).queryByText('Atrasada')).toBeNull()
+    // Ainda não enviada: sem contagem de dias.
+    expect(within(rowOf('S-NEW')).getByText('Não enviada')).toBeTruthy()
+  })
+
+  it('custos aparecem só com permissão', () => {
+    renderTable(true)
+    expect(screen.getByRole('columnheader', { name: /Custo/ })).toBeTruthy()
+    cleanupAndRender()
+  })
+
+  it('traduz o selo em inglês', () => {
+    renderTable(false, 'en')
+    expect(within(rowOf('S-31')).getByText('Overdue')).toBeTruthy()
+    expect(within(rowOf('S-31')).getByText('31 days')).toBeTruthy()
+  })
+})
+
+function cleanupAndRender() {
+  document.body.innerHTML = ''
+  renderTable(false)
+  expect(screen.queryByRole('columnheader', { name: /Custo/ })).toBeNull()
+  expect(screen.queryByText(/R\$/)).toBeNull()
+}

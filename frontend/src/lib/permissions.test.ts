@@ -34,3 +34,16 @@ describe('permissions', () => {
     expect(isEditableStatus('APPROVED')).toBe(false)
   })
 })
+
+describe('permissions: qualidade', () => {
+  it('só administradora e suporte acessam a tela de Qualidade', () => {
+    for (const action of ['read', 'create', 'update'] as const) {
+      expect(can('ADMIN', action, 'quality')).toBe(true)
+      expect(can('ASSISTANT', action, 'quality')).toBe(true)
+    }
+    for (const role of ['RESELLER', 'UNASSIGNED', undefined, null]) {
+      expect(can(role, 'read', 'quality')).toBe(false)
+      expect(can(role, 'create', 'quality')).toBe(false)
+    }
+  })
+})

@@ -42,7 +42,13 @@ type Product = Entity & {
   batchId: string
   unitCost: Value<string>
   salePrice: Value<string>
-  status: 'IN_STOCK' | 'ASSIGNED' | 'SOLD'
+  status:
+    | 'IN_STOCK'
+    | 'ASSIGNED'
+    | 'SOLD'
+    | 'QUARANTINE'
+    | 'AT_SUPPLIER'
+    | 'LOST'
   ownerId?: string
   soldAt?: string
 }
@@ -956,6 +962,382 @@ function sumField(rows: any[], key: string) {
   return rows.reduce((acc, row) => acc + read(row[key]), 0).toFixed(2)
 }
 
+// ---- Qualidade (ocorrências, remessas ao fornecedor, visão por fornecedor) ----
+type MockOccurrence = {
+  id: string
+  productId: string
+  reason: string
+  reasonNote: string | null
+  origin: string
+  status: 'OPEN' | 'CLOSED' | 'CANCELLED'
+  outcome: string | null
+  rebathCost: number
+  refundAmount: number | null
+  openedAt: string
+  closedAt: string | null
+}
+type MockDispatchItem = {
+  id: string
+  occurrenceId: string
+  sentAt: string | null
+  returnedAt: string | null
+}
+type MockDispatch = {
+  id: string
+  supplierId: string
+  status: 'OPEN' | 'SENT' | 'CLOSED' | 'CANCELLED'
+  notes: string | null
+  createdAt: string
+  sentAt: string | null
+  closedAt: string | null
+  items: MockDispatchItem[]
+}
+
+const qualityDb: { occurrences: MockOccurrence[]; dispatches: MockDispatch[] } =
+  { occurrences: [], dispatches: [] }
+
+const OVERDUE_DAYS = 30
+const DAY_MS = 24 * 60 * 60 * 1000
+
+function supplierOfProduct(product: Product) {
+  const supplierId = batch(product.batchId)?.supplierId
+  return database.suppliers.find((entry) => entry.id === supplierId)
+}
+
+function firstSentAt(occurrenceId: string) {
+  const sent = qualityDb.dispatches
+    .flatMap((dispatch) => dispatch.items)
+    .filter((item) => item.occurrenceId === occurrenceId && item.sentAt)
+    .map((item) => item.sentAt as string)
+    .sort()
+  return sent[0] ?? null
+}
+
+function occurrenceCost(occurrence: MockOccurrence, unitCost: number) {
+  if (occurrence.status !== 'CLOSED') return 0
+  switch (occurrence.outcome) {
+    case 'REBATHED':
+      return occurrence.rebathCost
+    case 'REFUNDED':
+      return unitCost - (occurrence.refundAmount ?? 0)
+    case 'UNRESOLVED_LOSS':
+      return unitCost
+    default:
+      return 0
+  }
+}
+
+function occurrenceDto(occurrence: MockOccurrence) {
+  const product = database.products.find(
+    (item) => item.id === occurrence.productId
+  ) as Product
+  const unitCost = Number(product.unitCost.value)
+  const supplier = supplierOfProduct(product)
+  const sentAt = firstSentAt(occurrence.id)
+  const end = occurrence.closedAt ? Date.parse(occurrence.closedAt) : Date.now()
+  return {
+    id: occurrence.id,
+    productId: product.id,
+    serialNumber: product.serialNumber.value,
+    modelName: model(product)?.name.value ?? '',
+    supplierId: supplier?.id ?? '',
+    supplierName: supplier?.name.value ?? '',
+    reason: occurrence.reason,
+    reasonNote: occurrence.reasonNote,
+    origin: occurrence.origin,
+    status: occurrence.status,
+    outcome: occurrence.outcome,
+    rebathCost: occurrence.rebathCost,
+    refundAmount: occurrence.refundAmount,
+    unitCost,
+    supplierCost: occurrenceCost(occurrence, unitCost),
+    openedAt: occurrence.openedAt,
+    closedAt: occurrence.closedAt,
+    daysAtSupplier: sentAt
+      ? Math.floor((end - Date.parse(sentAt)) / DAY_MS)
+      : null
+  }
+}
+
+function dispatchDto(dispatch: MockDispatch) {
+  const supplier = database.suppliers.find(
+    (entry) => entry.id === dispatch.supplierId
+  )
+  const returned = dispatch.items.filter((item) => item.returnedAt).length
+  return {
+    id: dispatch.id,
+    supplierId: dispatch.supplierId,
+    supplierName: supplier?.name.value ?? '',
+    status: dispatch.status,
+    notes: dispatch.notes,
+    createdAt: dispatch.createdAt,
+    sentAt: dispatch.sentAt,
+    closedAt: dispatch.closedAt,
+    itemCount: dispatch.items.length,
+    returnedCount: returned,
+    pendingCount: dispatch.items.length - returned
+  }
+}
+
+function dispatchDetail(dispatch: MockDispatch) {
+  return {
+    ...dispatchDto(dispatch),
+    items: dispatch.items.map((item) => ({
+      id: item.id,
+      sentAt: item.sentAt,
+      returnedAt: item.returnedAt,
+      occurrence: occurrenceDto(
+        qualityDb.occurrences.find(
+          (entry) => entry.id === item.occurrenceId
+        ) as MockOccurrence
+      )
+    }))
+  }
+}
+
+function setProductStatus(productId: string, status: Product['status']) {
+  const product = database.products.find((item) => item.id === productId)
+  if (product) product.status = status
+}
+
+function conflict(message: string) {
+  return result({ message }, 409)
+}
+
+/** Espelha as rotas `/quality/*` (só ADMIN e ASSISTANT; revendedora recebe 403). */
+function qualityRoute(
+  pathname: string,
+  method: string,
+  body: Record<string, any>,
+  user: User,
+  query: URLSearchParams
+): MockResult | undefined {
+  if (!pathname.startsWith('/quality')) return undefined
+  if (user.role !== 'ADMIN' && user.role !== 'ASSISTANT') {
+    return result({ message: 'Forbidden' }, 403)
+  }
+  const parts = pathname.split('/').filter(Boolean) // quality, <recurso>, <id>, <ação>
+  const [, resource, resourceId, action, subId] = parts
+  const occurrence = (occId?: string) =>
+    qualityDb.occurrences.find((entry) => entry.id === occId)
+  const dispatch = (dispId?: string) =>
+    qualityDb.dispatches.find((entry) => entry.id === dispId)
+
+  if (resource === 'occurrences') {
+    if (!resourceId && method === 'GET') {
+      const status = query.get('status')
+      const supplierId = query.get('supplierId')
+      return result(
+        qualityDb.occurrences
+          .map(occurrenceDto)
+          .filter((item) => !status || item.status === status)
+          .filter((item) => !supplierId || item.supplierId === supplierId)
+      )
+    }
+    if (!resourceId && method === 'POST') {
+      const product = database.products.find(
+        (item) => item.id === body.productId
+      )
+      if (!product) return notFound('Peça não encontrada')
+      if (product.status !== 'IN_STOCK') {
+        return conflict('Só peças em estoque podem ser reservadas')
+      }
+      const created: MockOccurrence = {
+        id: id('occ'),
+        productId: product.id,
+        reason: body.reason,
+        reasonNote: body.reasonNote ?? null,
+        origin: body.origin,
+        status: 'OPEN',
+        outcome: null,
+        rebathCost: 0,
+        refundAmount: null,
+        openedAt: new Date().toISOString(),
+        closedAt: null
+      }
+      qualityDb.occurrences.unshift(created)
+      product.status = 'QUARANTINE'
+      return result(occurrenceDto(created), 201)
+    }
+    const found = occurrence(resourceId)
+    if (!found) return notFound('Ocorrência não encontrada')
+    if (found.status !== 'OPEN') return conflict('A ocorrência não está aberta')
+    if (action === 'cancel') {
+      found.status = 'CANCELLED'
+      found.closedAt = new Date().toISOString()
+      setProductStatus(found.productId, 'IN_STOCK')
+      return result(occurrenceDto(found), 201)
+    }
+    if (action === 'discard') {
+      found.status = 'CLOSED'
+      found.outcome = 'UNRESOLVED_LOSS'
+      found.closedAt = new Date().toISOString()
+      setProductStatus(found.productId, 'LOST')
+      return result(occurrenceDto(found), 201)
+    }
+  }
+
+  if (resource === 'dispatches') {
+    if (!resourceId && method === 'GET') {
+      const status = query.get('status')
+      const supplierId = query.get('supplierId')
+      return result(
+        qualityDb.dispatches
+          .filter((item) => !status || item.status === status)
+          .filter((item) => !supplierId || item.supplierId === supplierId)
+          .map(dispatchDto)
+      )
+    }
+    if (!resourceId && method === 'POST') {
+      const created: MockDispatch = {
+        id: id('disp'),
+        supplierId: body.supplierId,
+        status: 'OPEN',
+        notes: body.notes ?? null,
+        createdAt: new Date().toISOString(),
+        sentAt: null,
+        closedAt: null,
+        items: []
+      }
+      qualityDb.dispatches.unshift(created)
+      return result(dispatchDto(created), 201)
+    }
+    const found = dispatch(resourceId)
+    if (!found) return notFound('Remessa não encontrada')
+    if (!action && method === 'GET') return result(dispatchDetail(found))
+    if (action === 'occurrences' && method === 'POST') {
+      if (found.status !== 'OPEN')
+        return conflict('Só remessas abertas recebem ocorrências')
+      for (const occId of body.occurrenceIds ?? []) {
+        if (!found.items.some((item) => item.occurrenceId === occId)) {
+          found.items.push({
+            id: id('item'),
+            occurrenceId: occId,
+            sentAt: null,
+            returnedAt: null
+          })
+        }
+      }
+      return result(dispatchDetail(found), 201)
+    }
+    if (action === 'occurrences' && method === 'DELETE') {
+      found.items = found.items.filter((item) => item.occurrenceId !== subId)
+      return result(dispatchDetail(found))
+    }
+    if (action === 'send') {
+      if (found.status !== 'OPEN' || found.items.length === 0) {
+        return conflict('Só remessas abertas e com peças podem ser enviadas')
+      }
+      const now = new Date().toISOString()
+      found.status = 'SENT'
+      found.sentAt = now
+      for (const item of found.items) {
+        item.sentAt = now
+        const occ = occurrence(item.occurrenceId)
+        if (occ) setProductStatus(occ.productId, 'AT_SUPPLIER')
+      }
+      return result(dispatchDetail(found), 201)
+    }
+    if (action === 'close') {
+      if (found.status !== 'SENT')
+        return conflict('Só remessas enviadas podem ser encerradas')
+      found.status = 'CLOSED'
+      found.closedAt = new Date().toISOString()
+      return result(dispatchDetail(found), 201)
+    }
+    if (action === 'cancel') {
+      if (found.status !== 'OPEN')
+        return conflict('Só remessas abertas podem ser canceladas')
+      found.status = 'CANCELLED'
+      found.items = []
+      return result(dispatchDetail(found), 201)
+    }
+  }
+
+  if (resource === 'dispatch-items' && action === 'resolve') {
+    const owner = qualityDb.dispatches.find((entry) =>
+      entry.items.some((item) => item.id === resourceId)
+    )
+    const item = owner?.items.find((entry) => entry.id === resourceId)
+    const occ = occurrence(item?.occurrenceId)
+    if (!owner || !item || !occ)
+      return notFound('Item da remessa não encontrado')
+    const product = database.products.find(
+      (entry) => entry.id === occ.productId
+    ) as Product
+    const unitCost = Number(product.unitCost.value)
+    if (body.outcome === 'REFUNDED') {
+      if (body.refundAmount == null)
+        return result({ message: 'Informe o valor reembolsado' }, 422)
+      if (Number(body.refundAmount) > unitCost) {
+        return result({ message: 'Reembolso maior que o custo da peça' }, 422)
+      }
+    }
+    occ.status = 'CLOSED'
+    occ.outcome = body.outcome
+    occ.rebathCost = Number(body.rebathCost ?? 0)
+    occ.refundAmount =
+      body.refundAmount == null ? null : Number(body.refundAmount)
+    occ.closedAt = new Date().toISOString()
+    item.returnedAt = occ.closedAt
+    if (body.outcome === 'REBATHED') setProductStatus(product.id, 'IN_STOCK')
+    else setProductStatus(product.id, 'LOST')
+    if (body.outcome === 'EXCHANGED') {
+      database.products.push({
+        ...product,
+        id: id('prod'),
+        serialNumber: vo(`${product.serialNumber.value}-T`),
+        status: 'IN_STOCK'
+      })
+    }
+    return result(dispatchDetail(owner), 201)
+  }
+
+  if (resource === 'suppliers' && method === 'GET') {
+    const bySupplier = new Map<string, ReturnType<typeof occurrenceDto>[]>()
+    for (const occ of qualityDb.occurrences) {
+      const dto = occurrenceDto(occ)
+      bySupplier.set(dto.supplierId, [
+        ...(bySupplier.get(dto.supplierId) ?? []),
+        dto
+      ])
+    }
+    return result(
+      [...bySupplier.entries()].map(([supplierId, list]) => {
+        const live = list.filter((item) => item.status !== 'CANCELLED')
+        const closed = live.filter(
+          (item) => item.status === 'CLOSED' && item.daysAtSupplier != null
+        )
+        const count = (outcome: string) =>
+          live.filter((item) => item.outcome === outcome).length
+        return {
+          supplierId,
+          supplierName: list[0].supplierName,
+          occurrences: live.length,
+          openCount: live.filter((item) => item.status === 'OPEN').length,
+          overdueCount: live.filter(
+            (item) =>
+              item.status === 'OPEN' &&
+              (item.daysAtSupplier ?? 0) > OVERDUE_DAYS
+          ).length,
+          rebathedCount: count('REBATHED'),
+          exchangedCount: count('EXCHANGED'),
+          refundedCount: count('REFUNDED'),
+          lostCount: count('UNRESOLVED_LOSS'),
+          averageDaysToResolve: closed.length
+            ? closed.reduce(
+                (sum, item) => sum + (item.daysAtSupplier ?? 0),
+                0
+              ) / closed.length
+            : null,
+          totalCost: live.reduce((sum, item) => sum + item.supplierCost, 0)
+        }
+      })
+    )
+  }
+  return notFound()
+}
+
 async function route(pathname: string, request: Request): Promise<MockResult> {
   const method = request.method.toUpperCase()
   const body = ['POST', 'PUT', 'PATCH'].includes(method)
@@ -969,6 +1351,15 @@ async function route(pathname: string, request: Request): Promise<MockResult> {
       request
     )
   }
+
+  const qualityResponse = qualityRoute(
+    pathname,
+    method,
+    body,
+    user,
+    new URL(request.url).searchParams
+  )
+  if (qualityResponse) return qualityResponse
 
   if (pathname === '/health') return result({ status: 'ok', mode: 'msw' })
   if (pathname === '/auth/verify') return result({ user })

@@ -13,6 +13,7 @@ import {
   Inbox,
   LogOut,
   PackageOpen,
+  ShieldAlert,
   ShoppingBag,
   Sparkle,
   Store,
@@ -40,6 +41,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { toast } from 'sonner'
 import { Link, usePathname, useRouter } from '@/lib/i18n/navigation'
+import { can } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
 import { useAttention } from '@/hooks/use-attention'
 import {
@@ -85,7 +87,8 @@ export function AdminSidebar({
 
   const tResize = useTranslations('SidebarResize')
   const { logout } = useAuthStore()
-  const isAdmin = useAuthStore((state) => state.user?.role === 'ADMIN')
+  const role = useAuthStore((state) => state.user?.role)
+  const isAdmin = role === 'ADMIN'
   const { setOpenMobile } = useSidebar()
 
   // Mesma fonte de contagem do acesso rápido e das notificações.
@@ -117,6 +120,18 @@ export function AdminSidebar({
           url: '/home/catalog',
           icon: GalleryHorizontalEnd,
           isActive: pathname.includes('/home/catalog')
+        }
+      ]
+    : []
+
+  // Qualidade: ADMIN e ASSISTANT (a regra de acesso é a mesma da tela e do backend).
+  const qualityItem: NavItem[] = can(role, 'read', 'quality')
+    ? [
+        {
+          title: tSidebar('quality'),
+          url: '/home/quality',
+          icon: ShieldAlert,
+          isActive: pathname.includes('/home/quality')
         }
       ]
     : []
@@ -162,7 +177,8 @@ export function AdminSidebar({
           icon: Box,
           isActive: pathname.includes('/home/products'),
           signals: signals.products
-        }
+        },
+        ...qualityItem
       ]
     },
     {

@@ -405,7 +405,10 @@
     "statuses": {
       "IN_STOCK": "Em estoque",
       "SOLD": "Vendido",
-      "ASSIGNED": "Com a revendedora"
+      "ASSIGNED": "Com a revendedora",
+      "QUARANTINE": "Reservada",
+      "AT_SUPPLIER": "Com o fornecedor",
+      "LOST": "Perdida"
     },
     "records": "Produtos",
     "search": "Buscar nº de série, modelo…",
@@ -422,12 +425,16 @@
     "origin": "Origem (lote)",
     "sell": "Registrar venda",
     "viewBatch": "Ver lotes",
+    "reportProblem": "Registrar problema",
     "holder": {
       "stock": "Estoque central",
       "reseller": "Revendedora",
       "you": "Com você",
       "sold": "Vendida",
-      "soldBy": "Vendida por {name}"
+      "soldBy": "Vendida por {name}",
+      "quarantine": "Reservada (estoque central)",
+      "atSupplier": "Fornecedor",
+      "lost": "Perdida"
     },
     "views": {
       "all": "Todos"
@@ -539,7 +546,10 @@
     "statuses": {
       "IN_STOCK": "Em estoque",
       "ASSIGNED": "Com a revendedora",
-      "SOLD": "Vendido"
+      "SOLD": "Vendido",
+      "QUARANTINE": "Reservada",
+      "AT_SUPPLIER": "Com o fornecedor",
+      "LOST": "Perdida"
     }
   },
   "ModelDialog": {
@@ -941,6 +951,29 @@
     "cancelEffectPending": "A venda ainda não foi confirmada, então o estoque não muda."
   },
   "HookFeedback": {
+    "quality": {
+      "unexpectedError": "erro inesperado",
+      "openSuccess": "Peça reservada.",
+      "openError": "Falha ao registrar o problema: {message}",
+      "cancelSuccess": "Peça devolvida ao estoque.",
+      "cancelError": "Falha ao devolver a peça: {message}",
+      "discardSuccess": "Perda registrada.",
+      "discardError": "Falha ao registrar a perda: {message}",
+      "createDispatchSuccess": "Remessa criada.",
+      "createDispatchError": "Falha ao criar a remessa: {message}",
+      "addSuccess": "Peças incluídas.",
+      "addError": "Falha ao incluir peças: {message}",
+      "removeSuccess": "Peça retirada da remessa.",
+      "removeError": "Falha ao retirar a peça: {message}",
+      "sendSuccess": "Remessa enviada.",
+      "sendError": "Falha ao enviar a remessa: {message}",
+      "closeSuccess": "Remessa encerrada.",
+      "closeError": "Falha ao encerrar a remessa: {message}",
+      "cancelDispatchSuccess": "Remessa cancelada.",
+      "cancelDispatchError": "Falha ao cancelar a remessa: {message}",
+      "resolveSuccess": "Desfecho registrado.",
+      "resolveError": "Falha ao registrar o desfecho: {message}"
+    },
     "batches": {
       "createSuccess": "Lote criado com sucesso",
       "createError": "Erro ao criar lote",
@@ -1963,7 +1996,177 @@
     "leadsTitle": "Leads",
     "placeholderWarning": "Este número é provisório: os pedidos sem revendedora cairão nele. Informe o WhatsApp real da administração."
   },
+  "QualityPage": {
+    "title": "Qualidade",
+    "description": "Problemas nas peças, remessas ao fornecedor e custo por fornecedor",
+    "keywords": "Qualidade rebanho fornecedor avaria escurecimento tom troca reembolso perda remessa ocorrência",
+    "noAccessTitle": "Sem acesso a esta área",
+    "noAccessDescription": "Você não tem acesso à tela de Qualidade. Fale com a administração.",
+    "tabs": {
+      "occurrences": "Ocorrências",
+      "dispatches": "Remessas",
+      "suppliers": "Fornecedores"
+    },
+    "newDispatch": "Nova remessa",
+    "loadError": "Não foi possível carregar os dados de qualidade.",
+    "retry": "Tentar de novo",
+    "occurrencesHint": "Peças com problema. A peça reservada sai do estoque vendável até o desfecho.",
+    "dispatchesHint": "Remessas enviadas aos fornecedores, conferidas peça a peça.",
+    "suppliersHint": "Pendências, desfechos e custo por fornecedor."
+  },
+  "QualityOccurrences": {
+    "serial": "Peça",
+    "model": "Modelo",
+    "supplier": "Fornecedor",
+    "reason": "Motivo",
+    "origin": "Origem",
+    "status": "Situação",
+    "outcome": "Desfecho",
+    "days": "{count, plural, one {# dia} other {# dias}}",
+    "cost": "Custo",
+    "opened": "Aberta em",
+    "actions": "Ações",
+    "reasons": {
+      "DAMAGE": "Avaria",
+      "TARNISH": "Escurecimento",
+      "TONE_MISMATCH": "Tom diferente",
+      "OTHER": "Outro"
+    },
+    "origins": {
+      "ARRIVAL": "Conferência na chegada",
+      "LATER": "Descoberto depois"
+    },
+    "statuses": {
+      "OPEN": "Aberta",
+      "CLOSED": "Encerrada",
+      "CANCELLED": "Cancelada"
+    },
+    "outcomes": {
+      "REBATHED": "Rebanhada",
+      "EXCHANGED": "Trocada",
+      "REFUNDED": "Reembolsada",
+      "UNRESOLVED_LOSS": "Sem resolução"
+    },
+    "notSent": "Não enviada",
+    "overdue": "Atrasada",
+    "noOutcome": "Pendente",
+    "cancelAction": "Devolver ao estoque",
+    "discardAction": "Descartar como perda",
+    "resolveAction": "Conferir",
+    "filterAll": "Todas",
+    "empty": "Nenhuma ocorrência por aqui.",
+    "emptyHint": "Registre um problema numa peça em estoque, em Produtos ou no lote.",
+    "cancelTitle": "Devolver a peça ao estoque?",
+    "cancelDescription": "A ocorrência é cancelada, sem custo, e a peça volta a ficar disponível para venda.",
+    "discardTitle": "Descartar a peça como perda?",
+    "discardDescription": "A perda integral é registrada sem remessa ao fornecedor e a peça sai do estoque. Não dá para desfazer.",
+    "back": "Voltar",
+    "confirm": "Confirmar",
+    "reasonNote": "Detalhe: {note}"
+  },
+  "QualityOpen": {
+    "title": "Registrar problema na peça",
+    "description": "{serial} · {model}. A peça fica reservada e sai do estoque vendável.",
+    "reason": "Motivo",
+    "origin": "Quando foi percebido",
+    "note": "Detalhe do problema",
+    "notePlaceholder": "Conte o que aconteceu (obrigatório para \"Outro\")",
+    "noteRequired": "Descreva o problema quando o motivo for \"Outro\".",
+    "submit": "Reservar peça",
+    "cancel": "Voltar"
+  },
+  "QualityResolve": {
+    "title": "Conferir {serial}",
+    "description": "{model} · {supplier}. Custo da peça: {cost}.",
+    "outcome": "O que o fornecedor fez",
+    "hints": {
+      "REBATHED": "Volta ao estoque central. O custo do rebanho é opcional.",
+      "EXCHANGED": "Entra uma peça nova do mesmo modelo, no mesmo lote e com o mesmo custo. A original sai como perda sem custo.",
+      "REFUNDED": "O fornecedor devolveu dinheiro. O custo é a diferença entre o custo da peça e o reembolso.",
+      "UNRESOLVED_LOSS": "O fornecedor ficou com a peça: perda integral do custo."
+    },
+    "rebathCost": "Custo do rebanho (R$)",
+    "refundAmount": "Valor reembolsado (R$)",
+    "refundHint": "No máximo o custo da peça ({max}).",
+    "errors": {
+      "refundRequired": "Informe o valor reembolsado.",
+      "refundTooHigh": "O reembolso não pode ser maior que o custo da peça ({max}).",
+      "rebathInvalid": "Informe um custo de rebanho válido (zero ou mais)."
+    },
+    "submit": "Registrar desfecho",
+    "cancel": "Voltar"
+  },
+  "QualityDispatch": {
+    "columns": {
+      "supplier": "Fornecedor",
+      "status": "Situação",
+      "items": "Peças",
+      "returned": "Conferidas",
+      "pending": "Pendentes",
+      "created": "Criada em",
+      "sent": "Enviada em"
+    },
+    "statuses": {
+      "OPEN": "Em montagem",
+      "SENT": "Enviada",
+      "CLOSED": "Encerrada",
+      "CANCELLED": "Cancelada"
+    },
+    "empty": "Nenhuma remessa por aqui.",
+    "emptyHint": "Monte uma remessa com as peças reservadas de um fornecedor.",
+    "view": "Abrir",
+    "createTitle": "Nova remessa ao fornecedor",
+    "createDescription": "Escolha o fornecedor e as peças reservadas dele. Uma remessa é de um fornecedor só.",
+    "supplier": "Fornecedor",
+    "supplierPlaceholder": "Selecione o fornecedor",
+    "notes": "Observações",
+    "notesPlaceholder": "Opcional",
+    "pieces": "Peças reservadas",
+    "noPieces": "Este fornecedor não tem peças reservadas.",
+    "selectedCount": "{count, plural, one {# peça selecionada} other {# peças selecionadas}}",
+    "selectAtLeastOne": "Escolha ao menos uma peça.",
+    "createSubmit": "Criar remessa",
+    "cancel": "Voltar",
+    "detailTitle": "Remessa de {supplier}",
+    "detailDescription": "{returned} de {items} conferidas · {pending} pendentes",
+    "send": "Marcar como enviada",
+    "close": "Encerrar remessa",
+    "closeHint": "O que ficar sem desfecho continua pendente no fornecedor, com os dias do primeiro envio.",
+    "cancelDispatch": "Cancelar remessa",
+    "remove": "Tirar da remessa",
+    "addPieces": "Incluir peças",
+    "addSubmit": "Incluir selecionadas",
+    "resolve": "Conferir",
+    "sentAt": "Enviada em {date}",
+    "returnedAt": "Conferida em {date}",
+    "pendingBadge": "Pendente",
+    "cancelConfirmTitle": "Cancelar a remessa?",
+    "cancelConfirmDescription": "As peças voltam a ficar reservadas, sem custo.",
+    "sendConfirmTitle": "Marcar como enviada?",
+    "sendConfirmDescription": "As peças passam a ficar com o fornecedor e a contagem de dias começa.",
+    "closeConfirmTitle": "Encerrar a remessa?",
+    "back": "Voltar",
+    "confirm": "Confirmar",
+    "emptyItems": "Nenhuma peça nesta remessa."
+  },
+  "QualitySuppliers": {
+    "supplier": "Fornecedor",
+    "occurrences": "Ocorrências",
+    "open": "Pendentes",
+    "overdue": "Atrasadas",
+    "rebathed": "Rebanhadas",
+    "exchanged": "Trocadas",
+    "refunded": "Reembolsadas",
+    "lost": "Perdas",
+    "avgDays": "Demora média",
+    "totalCost": "Custo total",
+    "days": "{count, plural, one {# dia} other {# dias}}",
+    "noAverage": "—",
+    "empty": "Nenhum fornecedor com ocorrências.",
+    "emptyHint": "Quando uma peça tiver problema, o fornecedor aparece aqui."
+  },
   "AdminSidebar": {
+    "quality": "Qualidade",
     "siteSettings": "Configurações do site",
     "groupRegisters": "Cadastros",
     "groupResellers": "Revendedoras",
@@ -2638,6 +2841,11 @@
         "keywords": "Gerenciamento de devoluções retorno peças",
         "createLabel": "Nova devolução"
       },
+      "quality": {
+        "title": "Qualidade",
+        "description": "Problemas nas peças, remessas ao fornecedor e custo por fornecedor",
+        "keywords": "Qualidade rebanho fornecedor avaria escurecimento tom troca reembolso perda remessa ocorrência"
+      },
       "transfers": {
         "title": "Transferências",
         "description": "Acompanhe as peças passadas entre revendedoras",
@@ -3187,7 +3395,10 @@
     "productStatuses": {
       "IN_STOCK": "Em estoque",
       "ASSIGNED": "Atribuído",
-      "SOLD": "Vendido"
+      "SOLD": "Vendido",
+      "QUARANTINE": "Reservada",
+      "AT_SUPPLIER": "Com o fornecedor",
+      "LOST": "Perdida"
     },
     "rejectTitle": "Rejeitar cadastro?",
     "rejectDescription": "O cadastro de {name} será excluído e esta ação não pode ser desfeita.",
