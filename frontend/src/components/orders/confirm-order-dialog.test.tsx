@@ -174,7 +174,9 @@ const preview = (
       orderUnitPrice: '30.00',
       currentUnitPrice: '35.00',
       changed: true,
-      limitExhausted: false
+      limitExhausted: false,
+      orderDiscount: '0.00',
+      discount: '0.00'
     },
     {
       itemId: 'i2',
@@ -183,12 +185,16 @@ const preview = (
       orderUnitPrice: '50.00',
       currentUnitPrice: '50.00',
       changed: false,
-      limitExhausted: false
+      limitExhausted: false,
+      orderDiscount: '0.00',
+      discount: '0.00'
     }
   ],
   orderTotal: '110.00',
   currentTotal: '120.00',
   changed: true,
+  appliedRules: [],
+  ruleLost: [],
   ...over
 })
 
@@ -266,7 +272,9 @@ describe('ConfirmOrderDialog', () => {
             orderUnitPrice: '30.00',
             currentUnitPrice: '40.00',
             changed: true,
-            limitExhausted: true
+            limitExhausted: true,
+            orderDiscount: '0.00',
+            discount: '0.00'
           },
           preview().lines[1]
         ]

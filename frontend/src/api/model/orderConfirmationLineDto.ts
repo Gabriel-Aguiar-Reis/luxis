@@ -18,4 +18,8 @@ export interface OrderConfirmationLineDto {
   changed: boolean;
   /** O limite de unidades da promoção do item esgotou: a venda sai pelo preço base atual */
   limitExhausted: boolean;
+  /** Desconto das regras de carrinho gravado no pedido nesta linha */
+  orderDiscount: string;
+  /** Desconto das regras recalculado para a confirmação */
+  discount: string;
 }

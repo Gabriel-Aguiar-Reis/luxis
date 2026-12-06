@@ -17747,6 +17747,16 @@
           "limitExhausted": {
             "type": "boolean",
             "description": "O limite de unidades da promoção do item esgotou: a venda sai pelo preço base atual"
+          },
+          "orderDiscount": {
+            "type": "string",
+            "description": "Desconto das regras de carrinho gravado no pedido nesta linha",
+            "example": "10.00"
+          },
+          "discount": {
+            "type": "string",
+            "description": "Desconto das regras recalculado para a confirmação",
+            "example": "10.00"
           }
         },
         "required": [
@@ -17756,7 +17766,66 @@
           "orderUnitPrice",
           "currentUnitPrice",
           "changed",
-          "limitExhausted"
+          "limitExhausted",
+          "orderDiscount",
+          "discount"
+        ]
+      },
+      "OrderConfirmationRuleDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "discount": {
+            "type": "string",
+            "description": "Desconto da regra na confirmação",
+            "example": "10.00"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "discount"
+        ]
+      },
+      "RuleLostKind": {
+        "type": "string",
+        "enum": [
+          "CONDITION_NOT_MET",
+          "LIMIT_EXHAUSTED",
+          "CUSTOMER_LIMIT",
+          "RULE_UNAVAILABLE"
+        ],
+        "description": "Por que a regra deixou de valer: condição não atendida, limite total esgotado, limite por cliente atingido ou regra indisponível"
+      },
+      "OrderConfirmationRuleLostDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "description": "Por que a regra deixou de valer: condição não atendida, limite total esgotado, limite por cliente atingido ou regra indisponível",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/RuleLostKind"
+              }
+            ]
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "kind"
         ]
       },
       "OrderConfirmationPreviewDto": {
@@ -17780,14 +17849,30 @@
           },
           "changed": {
             "type": "boolean",
-            "description": "Alguma linha mudou de preço"
+            "description": "Alguma linha mudou de preço ou de desconto, ou uma regra caiu"
+          },
+          "appliedRules": {
+            "description": "Regras de carrinho que continuam valendo na confirmação",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderConfirmationRuleDto"
+            }
+          },
+          "ruleLost": {
+            "description": "Regras do pedido que perdem o desconto na confirmação",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderConfirmationRuleLostDto"
+            }
           }
         },
         "required": [
           "lines",
           "orderTotal",
           "currentTotal",
-          "changed"
+          "changed",
+          "appliedRules",
+          "ruleLost"
         ]
       },
       "ConfirmOrderRetiredDto": {

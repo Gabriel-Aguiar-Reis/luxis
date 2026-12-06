@@ -6,6 +6,8 @@
  * OpenAPI spec version: 1.0
  */
 import type { OrderConfirmationLineDto } from './orderConfirmationLineDto';
+import type { OrderConfirmationRuleDto } from './orderConfirmationRuleDto';
+import type { OrderConfirmationRuleLostDto } from './orderConfirmationRuleLostDto';
 
 export interface OrderConfirmationPreviewDto {
   lines: OrderConfirmationLineDto[];
@@ -13,6 +15,10 @@ export interface OrderConfirmationPreviewDto {
   orderTotal: string;
   /** Total com os preços atuais */
   currentTotal: string;
-  /** Alguma linha mudou de preço */
+  /** Alguma linha mudou de preço ou de desconto, ou uma regra caiu */
   changed: boolean;
+  /** Regras de carrinho que continuam valendo na confirmação */
+  appliedRules: OrderConfirmationRuleDto[];
+  /** Regras do pedido que perdem o desconto na confirmação */
+  ruleLost: OrderConfirmationRuleLostDto[];
 }

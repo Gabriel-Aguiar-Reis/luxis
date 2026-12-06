@@ -6474,6 +6474,36 @@ export interface components {
             changed: boolean;
             /** @description O limite de unidades da promoção do item esgotou: a venda sai pelo preço base atual */
             limitExhausted: boolean;
+            /**
+             * @description Desconto das regras de carrinho gravado no pedido nesta linha
+             * @example 10.00
+             */
+            orderDiscount: string;
+            /**
+             * @description Desconto das regras recalculado para a confirmação
+             * @example 10.00
+             */
+            discount: string;
+        };
+        OrderConfirmationRuleDto: {
+            code: string | null;
+            name: string;
+            /**
+             * @description Desconto da regra na confirmação
+             * @example 10.00
+             */
+            discount: string;
+        };
+        /**
+         * @description Por que a regra deixou de valer: condição não atendida, limite total esgotado, limite por cliente atingido ou regra indisponível
+         * @enum {string}
+         */
+        RuleLostKind: "CONDITION_NOT_MET" | "LIMIT_EXHAUSTED" | "CUSTOMER_LIMIT" | "RULE_UNAVAILABLE";
+        OrderConfirmationRuleLostDto: {
+            code: string | null;
+            name: string;
+            /** @description Por que a regra deixou de valer: condição não atendida, limite total esgotado, limite por cliente atingido ou regra indisponível */
+            kind: components["schemas"]["RuleLostKind"];
         };
         OrderConfirmationPreviewDto: {
             lines: components["schemas"]["OrderConfirmationLineDto"][];
@@ -6487,8 +6517,12 @@ export interface components {
              * @example 220.00
              */
             currentTotal: string;
-            /** @description Alguma linha mudou de preço */
+            /** @description Alguma linha mudou de preço ou de desconto, ou uma regra caiu */
             changed: boolean;
+            /** @description Regras de carrinho que continuam valendo na confirmação */
+            appliedRules: components["schemas"]["OrderConfirmationRuleDto"][];
+            /** @description Regras do pedido que perdem o desconto na confirmação */
+            ruleLost: components["schemas"]["OrderConfirmationRuleLostDto"][];
         };
         ConfirmOrderRetiredDto: {
             /** Format: uuid */
