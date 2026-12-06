@@ -67,7 +67,8 @@ export class GetOrderUseCase {
 
     let totalCents = 0
     const items = order.items.map((i) => {
-      const lineCents = toCents(i.unitPrice) * i.quantity
+      const discountCents = toCents(i.discount)
+      const lineCents = toCents(i.unitPrice) * i.quantity - discountCents
       totalCents += lineCents
       return {
         id: i.id,
@@ -75,6 +76,7 @@ export class GetOrderUseCase {
         name: detail.itemNames[i.productModelId] ?? '',
         quantity: i.quantity,
         unitPrice: i.unitPrice,
+        discount: i.discount,
         lineTotal: fromCents(lineCents),
         basePrice: i.basePrice,
         promotion:
@@ -103,7 +105,12 @@ export class GetOrderUseCase {
       },
       assignedTo: order.resellerId ? 'RESELLER' : 'ADMIN',
       total: fromCents(totalCents),
-      items
+      items,
+      appliedRules: order.appliedRules.map((r) => ({
+        name: r.name,
+        code: r.code,
+        discount: r.discount
+      }))
     }
   }
 }

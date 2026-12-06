@@ -19,6 +19,18 @@ export interface RouteOrderCommand {
     basePrice?: string
     promotionId?: UUID | null
     promotionTargetId?: UUID | null
+    /** Desconto da linha em centavos (todas as regras somadas); ausente = 0. */
+    discountCents?: number
+  }[]
+  /** Cupom enviado (normalizado); entra na chave de idempotência. */
+  couponCode?: string | null
+  /** Regras aplicadas na cotação: gravadas em `order_applied_rules` e na chave. */
+  appliedRules?: {
+    ruleId: UUID
+    code: string | null
+    name: string
+    /** Desconto total da regra, com 2 casas. */
+    discount: string
   }[]
   /** Coordenadas (grosseiras) da cliente; null = sem CEP, vai para a administração. */
   customerCoords: { lat: number; lng: number } | null
@@ -44,7 +56,7 @@ export interface OrderItemsSummary {
   itemCount: number
   /** "2x Brinco, 1x Anel". */
   itemsSummary: string
-  /** Soma de quantidade × preço unitário, com 2 casas. */
+  /** Soma de quantidade × preço unitário menos os descontos, com 2 casas. */
   total: string
 }
 

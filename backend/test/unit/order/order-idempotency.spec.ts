@@ -42,4 +42,33 @@ describe('orderItemsKey', () => {
       orderItemsKey([{ ...regular, quantity: 5 }])
     )
   })
+
+  describe('cupom e regras aplicadas', () => {
+    const line = { productModelId: 'a', quantity: 1 }
+    const id = 'a'
+    it('sem cupom e sem regras a chave é a de antes (compatível com a migração)', () => {
+      expect(orderItemsKey([line], { couponCode: null, ruleIds: [] })).toBe(
+        orderItemsKey([line])
+      )
+      expect(orderItemsKey([line], {})).toBe(
+        createHash('md5').update(`${id}:1`).digest('hex')
+      )
+    })
+
+    it('o código do cupom entra na chave, sem diferenciar maiúsculas nem espaços', () => {
+      const base = orderItemsKey([line])
+      const a = orderItemsKey([line], { couponCode: 'xpto' })
+      expect(a).not.toBe(base)
+      expect(orderItemsKey([line], { couponCode: ' XPTO ' })).toBe(a)
+      expect(orderItemsKey([line], { couponCode: 'OUTRO' })).not.toBe(a)
+    })
+
+    it('os ids das regras aplicadas entram na chave, em qualquer ordem', () => {
+      const base = orderItemsKey([line])
+      const ab = orderItemsKey([line], { ruleIds: ['r1', 'r2'] })
+      expect(ab).not.toBe(base)
+      expect(orderItemsKey([line], { ruleIds: ['r2', 'r1'] })).toBe(ab)
+      expect(orderItemsKey([line], { ruleIds: ['r1'] })).not.toBe(ab)
+    })
+  })
 })

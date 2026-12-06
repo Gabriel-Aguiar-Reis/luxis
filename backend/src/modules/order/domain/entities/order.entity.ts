@@ -1,4 +1,5 @@
 import { UUID } from 'crypto'
+import { OrderAppliedRule } from '@/modules/order/domain/entities/order-applied-rule.entity'
 import { OrderItem } from '@/modules/order/domain/entities/order-item.entity'
 import { OrderAssignedBy } from '@/modules/order/domain/enums/order-assigned-by.enum'
 import { OrderStatus } from '@/modules/order/domain/enums/order-status.enum'
@@ -23,6 +24,7 @@ export class Order {
     public readonly createdAt: Date,
     public readonly updatedAt: Date,
     public readonly items: OrderItem[] = [],
-    public readonly migrated: boolean = false
+    public readonly migrated: boolean = false,
+    public readonly appliedRules: OrderAppliedRule[] = []
   ) {}
 }

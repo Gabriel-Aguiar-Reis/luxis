@@ -51,6 +51,7 @@ import { SiteSettingsCaslRule } from '@/shared/infra/auth/casl/rules/site-settin
 import { CustomerAuthModule } from '@/modules/customer-auth/customer-auth.module'
 import { LOG_REDACT } from '@/shared/infra/logging/redact.config'
 import { CatalogModule } from '@/modules/catalog/catalog.module'
+import { CartQuoteModule } from '@/modules/cart-rule/cart-quote.module'
 import { OrderModule } from '@/modules/order/order.module'
 import { QualityModule } from '@/modules/quality/quality.module'
 import { SpecsModule } from '@/modules/specs/specs.module'
@@ -123,6 +124,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     CatalogModule,
     CustomerAuthModule,
     forwardRef(() => OrderModule),
+    CartQuoteModule,
     forwardRef(() => QualityModule),
     forwardRef(() => SpecsModule)
   ],

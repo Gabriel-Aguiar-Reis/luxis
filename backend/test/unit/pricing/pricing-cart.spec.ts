@@ -60,9 +60,8 @@ function make(
         })),
     findPricesByModelIds: async () => []
   } as unknown as CatalogQueryRepository
-  const promotions = {
-    findCandidates: async () => opts.promos ?? []
-  } as unknown as PromotionRepository
+  const findCandidates = jest.fn(async () => opts.promos ?? [])
+  const promotions = { findCandidates } as unknown as PromotionRepository
   const findActive = jest.fn(async () => rules)
   const hasConfirmedSale = jest.fn(async () => opts.confirmedSale ?? false)
   const cartRules = {
@@ -72,7 +71,8 @@ function make(
   return {
     service: new PricingService(catalog, promotions, cartRules),
     findActive,
-    hasConfirmedSale
+    hasConfirmedSale,
+    findCandidates
   }
 }
 
@@ -193,7 +193,7 @@ describe('PricingService.quoteCart', () => {
     expect(mine.total).toBe('90.00')
   })
 
-  it('primeira compra: cliente com venda anterior recusa; anônima conta como primeira', async () => {
+  it('primeira compra: cliente com venda anterior recusa; anônima não tem direito (só logada)', async () => {
     const lines = [{ productModelId: A, quantity: 1 }]
     const r = rule({ code: 'PRIMEIRA', firstPurchaseOnly: true })
     const prev = make([r], { confirmedSale: true })
@@ -211,8 +211,17 @@ describe('PricingService.quoteCart', () => {
       couponCode: 'primeira',
       now: NOW
     })
-    expect(a.total).toBe('90.00')
+    expect(a.total).toBe('100.00')
+    expect(a.hints[0].kind).toBe('COUPON_NOT_FIRST_PURCHASE')
     expect(anon.hasConfirmedSale).not.toHaveBeenCalled()
+    const fresh = make([r], { confirmedSale: false })
+    const f = await fresh.service.quoteCart({
+      lines,
+      couponCode: 'primeira',
+      customerId: CUST,
+      now: NOW
+    })
+    expect(f.total).toBe('90.00')
   })
 
   it('só um cupom vale: o segundo código informado nem é consultado', async () => {
@@ -284,5 +293,22 @@ describe('PricingService.quoteCart', () => {
     expect(q.unavailable).toHaveLength(1)
     expect(q.total).toBe('0.00')
     expect(findActive).not.toHaveBeenCalled()
+  })
+
+  it('exclude: as reservas do próprio pedido da cliente não contam contra o reenvio', async () => {
+    const { service, findCandidates } = make([])
+    const exclude = {
+      customerId: CUST,
+      since: new Date(NOW.getTime() - 60_000)
+    }
+    await service.quoteCart({
+      lines: [{ productModelId: A, quantity: 1 }],
+      customerId: CUST,
+      exclude,
+      now: NOW
+    })
+    expect(findCandidates.mock.calls[0]).toEqual(
+      expect.arrayContaining([exclude])
+    )
   })
 })

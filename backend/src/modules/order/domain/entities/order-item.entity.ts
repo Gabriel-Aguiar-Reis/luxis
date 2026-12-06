@@ -16,6 +16,8 @@ export class OrderItem {
     /** Preço do modelo sem promoção no pedido; null em pedido antigo sem backfill. */
     public readonly basePrice: string | null,
     public readonly promotionId: UUID | null,
-    public readonly promotionTargetId: UUID | null
+    public readonly promotionTargetId: UUID | null,
+    /** Desconto das regras de carrinho nesta linha (todas somadas), com 2 casas. */
+    public readonly discount: string = '0.00'
   ) {}
 }

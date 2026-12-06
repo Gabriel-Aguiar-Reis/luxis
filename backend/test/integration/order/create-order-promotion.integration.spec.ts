@@ -1,5 +1,6 @@
 import { randomUUID, UUID } from 'crypto'
 import { DataSource } from 'typeorm'
+import { CartRuleTypeOrmRepository } from '@/modules/cart-rule/infra/cart-rule.typeorm.repository'
 import { CreateOrderUseCase } from '@/modules/order/application/use-cases/create-order.use-case'
 import { PricingService } from '@/modules/pricing/application/services/pricing.service'
 import { PromotionTypeOrmRepository } from '@/modules/promotion/infra/promotion.typeorm.repository'
@@ -102,7 +103,7 @@ d('checkout com promoção limitada: idempotência (Postgres real)', () => {
     const pricing = new PricingService(
       catalog,
       new PromotionTypeOrmRepository(ds),
-      {} as never
+      new CartRuleTypeOrmRepository(ds)
     )
     useCase = new CreateOrderUseCase(
       {

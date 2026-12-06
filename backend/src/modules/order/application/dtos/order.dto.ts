@@ -35,6 +35,9 @@ import {
 export const MAX_ORDER_ITEMS = 20
 export const MAX_ORDER_ITEM_QUANTITY = 20
 
+/** Tamanho máximo do código do cupom. */
+export const COUPON_MAX_LENGTH = 40
+
 /** Padrão do slug do catálogo (minúsculas, dígitos e hífens). */
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
 
@@ -80,6 +83,17 @@ export class CreateOrderDto {
   @ValidateNested({ each: true })
   @Type(() => CreateOrderItemDto)
   items: CreateOrderItemDto[]
+
+  @ApiPropertyOptional({
+    maxLength: COUPON_MAX_LENGTH,
+    example: 'XPTO',
+    description:
+      'Cupom (sem diferenciar maiúsculas). Cupom que não vale para o carrinho dá 409 COUPON_NOT_APPLIED com a dica; sem cupom, as regras automáticas continuam valendo.'
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(COUPON_MAX_LENGTH)
+  coupon?: string
 }
 
 /** Resposta pública do pedido: NADA além disto (o número só vai dentro do waUrl). */
@@ -395,7 +409,16 @@ export class OrderDetailItemDto {
   @ApiProperty({ example: '10.00' })
   unitPrice: string
 
-  @ApiProperty({ example: '20.00' })
+  @ApiProperty({
+    example: '3.00',
+    description: 'Desconto das regras de carrinho nesta linha (todas somadas)'
+  })
+  discount: string
+
+  @ApiProperty({
+    example: '17.00',
+    description: 'Quantidade × preço unitário menos o desconto da linha'
+  })
   lineTotal: string
 
   @ApiProperty({
@@ -426,6 +449,22 @@ export class OrderDetailItemDto {
       'Só em item MISSING: outras revendedoras do raio da cliente com a peça; [] nos demais'
   })
   nearby: OrderNearbyHolderDto[]
+}
+
+export class OrderAppliedRuleDto {
+  @ApiProperty({ example: 'XPTO 15%' })
+  name: string
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'XPTO',
+    description: 'Código do cupom; null em regra automática'
+  })
+  code: string | null
+
+  @ApiProperty({ example: '25.00', description: 'Desconto total da regra' })
+  discount: string
 }
 
 export class OrderDetailCustomerDto {
@@ -461,11 +500,20 @@ export class OrderDetailDto {
   @ApiProperty({ enum: ['RESELLER', 'ADMIN'] })
   assignedTo: 'RESELLER' | 'ADMIN'
 
-  @ApiProperty({ example: '45.50' })
+  @ApiProperty({
+    example: '45.50',
+    description: 'Total do pedido já com os descontos das regras'
+  })
   total: string
 
   @ApiProperty({ type: [OrderDetailItemDto] })
   items: OrderDetailItemDto[]
+
+  @ApiProperty({
+    type: [OrderAppliedRuleDto],
+    description: 'Regras de carrinho e cupom aplicados ao pedido'
+  })
+  appliedRules: OrderAppliedRuleDto[]
 }
 
 export class OrderConfirmationLineDto {

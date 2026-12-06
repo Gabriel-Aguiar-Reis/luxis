@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException } from '@nestjs/common'
 import {
   CreateOrderUseCase,
+  CouponNotAppliedException,
   ItemsUnavailableException,
   ORDER_IDEMPOTENCY_WINDOW_MS,
   ProfileIncompleteException
@@ -54,6 +55,18 @@ describe('CreateOrderUseCase', () => {
       settings?: Partial<typeof SETTINGS>
       /** o repositório devolve os modelos em ordem inversa à pedida (a consulta não tem ORDER BY) */
       reverseModels?: boolean
+      /** regras de carrinho que a cotação devolve */
+      cart?: {
+        applied?: {
+          ruleId: string
+          code: string | null
+          name: string
+          discount: string
+        }[]
+        hints?: { ruleId: string | null; kind: string; code?: string }[]
+        /** desconto em centavos por id de modelo */
+        discountCents?: Record<string, number>
+      }
       /** promoção que a cotação aplica: `quantity` peças a `unitPrice`, o resto a preço normal */
       promo?: Record<
         string,
@@ -98,10 +111,19 @@ describe('CreateOrderUseCase', () => {
     }
     const pricing = {
       // o preço é só do servidor: 10,00 por modelo, e `unavailable` conforme o teste
-      quoteForCheckout: jest
+      quoteCart: jest
         .fn()
         .mockImplementation(
-          async (lines: { productModelId: string; quantity: number }[]) => ({
+          async ({
+            lines
+          }: {
+            lines: { productModelId: string; quantity: number }[]
+            couponCode?: string | null
+          }) => ({
+            applied: over.cart?.applied ?? [],
+            hints: over.cart?.hints ?? [],
+            subtotal: '0.00',
+            total: '0.00',
             lines: lines
               .filter(
                 (l) => !(over.unavailable ?? []).includes(l.productModelId)
@@ -113,7 +135,17 @@ describe('CreateOrderUseCase', () => {
                   promotionId: null,
                   promotionTargetId: null
                 }
-                if (!promo) return [{ ...l, unitPrice: '10.00', ...base }]
+                const disc = over.cart?.discountCents?.[l.productModelId] ?? 0
+                if (!promo)
+                  return [
+                    {
+                      ...l,
+                      unitPrice: '10.00',
+                      ...base,
+                      discountCents: disc,
+                      lineTotal: '0.00'
+                    }
+                  ]
                 const rest = l.quantity - promo.quantity
                 return [
                   {
@@ -122,10 +154,21 @@ describe('CreateOrderUseCase', () => {
                     unitPrice: promo.unitPrice,
                     basePrice: '10.00',
                     promotionId: promo.promotionId,
-                    promotionTargetId: promo.targetId
+                    promotionTargetId: promo.targetId,
+                    discountCents: 0,
+                    lineTotal: '0.00'
                   },
                   ...(rest > 0
-                    ? [{ ...l, quantity: rest, unitPrice: '10.00', ...base }]
+                    ? [
+                        {
+                          ...l,
+                          quantity: rest,
+                          unitPrice: '10.00',
+                          ...base,
+                          discountCents: 0,
+                          lineTotal: '0.00'
+                        }
+                      ]
                     : [])
                 ]
               }),
@@ -174,7 +217,7 @@ describe('CreateOrderUseCase', () => {
     const { useCase, orders, pricing } = build({ customer: null })
     await useCase.execute(principal, ONE).catch(() => undefined)
     expect(orders.findModelsBySlugs).not.toHaveBeenCalled()
-    expect(pricing.quoteForCheckout).not.toHaveBeenCalled()
+    expect(pricing.quoteCart).not.toHaveBeenCalled()
   })
 
   it('preço enviado no corpo é ignorado (corpo com unitPrice não altera o preço gravado)', async () => {
@@ -192,7 +235,8 @@ describe('CreateOrderUseCase', () => {
             unitPrice: '10.00',
             basePrice: '10.00',
             promotionId: null,
-            promotionTargetId: null
+            promotionTargetId: null,
+            discountCents: 0
           }
         ]
       })
@@ -215,7 +259,8 @@ describe('CreateOrderUseCase', () => {
             unitPrice: '10.00',
             basePrice: '10.00',
             promotionId: null,
-            promotionTargetId: null
+            promotionTargetId: null,
+            discountCents: 0
           },
           {
             productModelId: 'model-anel',
@@ -223,7 +268,8 @@ describe('CreateOrderUseCase', () => {
             unitPrice: '10.00',
             basePrice: '10.00',
             promotionId: null,
-            promotionTargetId: null
+            promotionTargetId: null,
+            discountCents: 0
           }
         ]
       })
@@ -303,13 +349,16 @@ describe('CreateOrderUseCase', () => {
           unitPrice: '10.00',
           basePrice: '10.00',
           promotionId: null,
-          promotionTargetId: null
+          promotionTargetId: null,
+          discountCents: 0
         }
       ],
       customerCoords: { lat: -23.55, lng: -46.63 },
       radiusKm: 30,
       tieBandKm: 1,
-      idempotencyWindowMs: ORDER_IDEMPOTENCY_WINDOW_MS
+      idempotencyWindowMs: ORDER_IDEMPOTENCY_WINDOW_MS,
+      couponCode: null,
+      appliedRules: []
     })
     expect(ORDER_IDEMPOTENCY_WINDOW_MS).toBe(600_000)
   })
@@ -462,7 +511,8 @@ describe('CreateOrderUseCase', () => {
               unitPrice: '6.00',
               basePrice: '10.00',
               promotionId: 'promo-1',
-              promotionTargetId: 'target-1'
+              promotionTargetId: 'target-1',
+              discountCents: 0
             }
           ]
         })
@@ -485,6 +535,183 @@ describe('CreateOrderUseCase', () => {
       expect(text.match(/Brinco Lua/g)).toHaveLength(1)
       expect(text).not.toContain('R$')
       expect(text).not.toContain('6.00')
+    })
+  })
+
+  describe('cupom e regras de carrinho', () => {
+    const RULE = {
+      ruleId: 'rule-1',
+      code: 'XPTO',
+      name: 'XPTO 10%',
+      discount: '3.00'
+    }
+    const withCoupon = {
+      cart: {
+        applied: [RULE],
+        discountCents: { 'model-brinco': 200, 'model-anel': 100 }
+      }
+    }
+
+    it('manda o cupom normalizado ao quoteCart, com a cliente e a exclusão das reservas próprias', async () => {
+      const { useCase, pricing, customers } = build(withCoupon)
+      await useCase.execute(
+        principal,
+        [{ slug: 'brinco', quantity: 1 }],
+        ' xpto '
+      )
+      const customer = await customers.findByCognitoSub.mock.results[0].value
+      expect(pricing.quoteCart).toHaveBeenCalledWith(
+        expect.objectContaining({
+          couponCode: 'XPTO',
+          customerId: customer.id,
+          exclude: {
+            customerId: customer.id,
+            since: expect.any(Date)
+          }
+        })
+      )
+    })
+
+    it('grava o desconto por linha (soma de todas as regras), as regras aplicadas e o cupom', async () => {
+      const { useCase, orders } = build(withCoupon)
+      await useCase.execute(
+        principal,
+        [
+          { slug: 'brinco', quantity: 1 },
+          { slug: 'anel', quantity: 1 }
+        ],
+        'xpto'
+      )
+      const cmd = orders.routeAndCreate.mock.calls[0][0]
+      expect(
+        cmd.lines.map((l: { discountCents: number }) => l.discountCents)
+      ).toEqual([200, 100])
+      expect(cmd.couponCode).toBe('XPTO')
+      expect(cmd.appliedRules).toEqual([RULE])
+      // o preço unitário continua o de antes das regras
+      expect(cmd.lines[0].unitPrice).toBe('10.00')
+    })
+
+    it('sem cupom as regras automáticas continuam valendo', async () => {
+      const { useCase, orders, pricing } = build({
+        cart: {
+          applied: [{ ...RULE, code: null, name: 'Compre 2' }],
+          discountCents: { 'model-brinco': 500 }
+        }
+      })
+      await useCase.execute(principal, [{ slug: 'brinco', quantity: 2 }])
+      expect(pricing.quoteCart).toHaveBeenCalledWith(
+        expect.objectContaining({ couponCode: null })
+      )
+      const cmd = orders.routeAndCreate.mock.calls[0][0]
+      expect(cmd.lines[0].discountCents).toBe(500)
+      expect(cmd.couponCode).toBeNull()
+      expect(cmd.appliedRules).toHaveLength(1)
+    })
+
+    it.each(['', '   '])('cupom vazio %j equivale a sem cupom', async (c) => {
+      const { useCase, pricing } = build()
+      await useCase.execute(principal, ONE, c)
+      expect(pricing.quoteCart).toHaveBeenCalledWith(
+        expect.objectContaining({ couponCode: null })
+      )
+    })
+
+    it('cupom enviado que não se aplicou: 409 COUPON_NOT_APPLIED com o hint em pt-BR e nenhum pedido', async () => {
+      const { useCase, orders } = build({
+        cart: {
+          hints: [{ ruleId: 'rule-1', kind: 'COUPON_EXHAUSTED', code: 'XPTO' }]
+        }
+      })
+      const err = await useCase.execute(principal, ONE, 'xpto').catch((e) => e)
+      expect(err).toBeInstanceOf(CouponNotAppliedException)
+      expect(err).toBeInstanceOf(ConflictException)
+      expect(err.getStatus()).toBe(409)
+      expect(err.name).toBe('COUPON_NOT_APPLIED')
+      expect(err.getResponse()).toEqual({
+        message: 'Este cupom esgotou ou já foi usado por você.',
+        hint: {
+          kind: 'COUPON_EXHAUSTED',
+          code: 'XPTO',
+          message: 'Este cupom esgotou ou já foi usado por você.'
+        }
+      })
+      expect(orders.routeAndCreate).not.toHaveBeenCalled()
+    })
+
+    it('cupom desconhecido: 409 com COUPON_UNKNOWN', async () => {
+      const { useCase, orders } = build({
+        cart: { hints: [{ ruleId: null, kind: 'COUPON_UNKNOWN' }] }
+      })
+      const err = await useCase.execute(principal, ONE, 'nada').catch((e) => e)
+      expect(err.getResponse().hint.kind).toBe('COUPON_UNKNOWN')
+      expect(err.getResponse().message).toBe('Cupom não encontrado.')
+      expect(orders.routeAndCreate).not.toHaveBeenCalled()
+    })
+
+    it('cupom que não fecha a condição (falta valor): 409 com o hint MISSING do cupom', async () => {
+      const { useCase } = build({
+        cart: {
+          hints: [
+            {
+              ruleId: 'rule-1',
+              kind: 'MISSING_TOTAL',
+              code: 'XPTO',
+              missingCents: 500
+            } as never
+          ]
+        }
+      })
+      const err = await useCase.execute(principal, ONE, 'xpto').catch((e) => e)
+      expect(err).toBeInstanceOf(CouponNotAppliedException)
+      expect(err.getResponse().hint.kind).toBe('MISSING_TOTAL')
+      expect(err.getResponse().message).toBe(
+        'Faltam R$ 5,00 para ganhar este desconto.'
+      )
+    })
+
+    it('hint de outra regra (sem relação com o cupom) não aparece no 409, e sem hint algum o aviso é genérico', async () => {
+      const { useCase } = build({
+        cart: {
+          hints: [
+            { ruleId: 'r9', kind: 'MISSING_ITEMS', code: undefined } as never
+          ]
+        }
+      })
+      const err = await useCase.execute(principal, ONE, 'xpto').catch((e) => e)
+      expect(err).toBeInstanceOf(CouponNotAppliedException)
+      expect(err.getResponse().hint.kind).toBe('COUPON_NOT_ELIGIBLE')
+    })
+
+    it('sem cupom, hints das regras automáticas não derrubam o pedido', async () => {
+      const { useCase, orders } = build({
+        cart: {
+          hints: [{ ruleId: 'r9', kind: 'MISSING_TOTAL', code: undefined }]
+        }
+      })
+      await useCase.execute(principal, ONE)
+      expect(orders.routeAndCreate).toHaveBeenCalled()
+    })
+
+    it('a mensagem do WhatsApp continua sem valores nem desconto, só com o código do pedido', async () => {
+      const { useCase } = build(withCoupon)
+      const res = await useCase.execute(
+        principal,
+        [{ slug: 'brinco', quantity: 1 }],
+        'xpto'
+      )
+      const text = decodeURIComponent(res.waUrl.split('?text=')[1])
+      expect(text).toContain('K7M2QX')
+      expect(text).toContain('1x Brinco Lua')
+      for (const x of ['R$', '10.00', '3.00', 'XPTO', 'desconto', 'cupom']) {
+        expect(text.toLowerCase()).not.toContain(x.toLowerCase())
+      }
+    })
+
+    it('cupom com item indisponível: ITEMS_UNAVAILABLE vem antes', async () => {
+      const { useCase } = build({ known: [] })
+      const err = await useCase.execute(principal, ONE, 'xpto').catch((e) => e)
+      expect(err).toBeInstanceOf(ItemsUnavailableException)
     })
   })
 })

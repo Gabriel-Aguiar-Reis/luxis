@@ -57,6 +57,7 @@ const detail = (over: Partial<OrderDetailDto> = {}): OrderDetailDto => ({
       name: 'Brinco Lua',
       quantity: 2,
       unitPrice: '30.00',
+      discount: '0.00',
       lineTotal: '60.00',
       availability: 'UNKNOWN',
       retiredQuantity: 0,
@@ -70,6 +71,7 @@ const detail = (over: Partial<OrderDetailDto> = {}): OrderDetailDto => ({
       name: 'Colar Sol',
       quantity: 1,
       unitPrice: '50.00',
+      discount: '0.00',
       lineTotal: '50.00',
       availability: 'UNKNOWN',
       retiredQuantity: 0,
@@ -78,6 +80,7 @@ const detail = (over: Partial<OrderDetailDto> = {}): OrderDetailDto => ({
       nearby: []
     }
   ],
+  appliedRules: [],
   ...over
 })
 

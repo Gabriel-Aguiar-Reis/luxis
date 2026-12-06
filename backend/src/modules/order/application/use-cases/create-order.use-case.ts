@@ -1,14 +1,8 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Inject,
-  Injectable
-} from '@nestjs/common'
-import {
-  MAX_ORDER_ITEM_QUANTITY,
-  MAX_ORDER_ITEMS,
-  PublicOrderDto
-} from '@/modules/order/application/dtos/order.dto'
+import { ConflictException, Inject, Injectable } from '@nestjs/common'
+import type { CartHint } from '@/modules/cart-rule/domain/cart-rule.types'
+import { cartHintMessage } from '@/modules/cart-rule/domain/services/cart-hint-message'
+import { PublicOrderDto } from '@/modules/order/application/dtos/order.dto'
+import { sumCartItems } from '@/modules/order/domain/services/sum-cart-items'
 import {
   PRICING_SERVICE,
   type CartLine
@@ -56,6 +50,32 @@ export class ItemsUnavailableException extends ConflictException {
   }
 }
 
+/**
+ * 409 `COUPON_NOT_APPLIED`: a cliente enviou um cupom que não vale para este
+ * carrinho (desconhecido, vencido, esgotado, condição não atendida...). O
+ * pedido NÃO é criado; `hint` (pt-BR) deixa o site avisar antes do WhatsApp.
+ */
+export class CouponNotAppliedException extends ConflictException {
+  constructor(hint: CartHint) {
+    const message = cartHintMessage(hint)
+    super({
+      message,
+      hint: {
+        kind: hint.kind,
+        ...(hint.code ? { code: hint.code } : {}),
+        ...(hint.missingCents !== undefined
+          ? { missingCents: hint.missingCents }
+          : {}),
+        ...(hint.missingItems !== undefined
+          ? { missingItems: hint.missingItems }
+          : {}),
+        message
+      }
+    })
+    this.name = 'COUPON_NOT_APPLIED'
+  }
+}
+
 export interface CreateOrderLineInput {
   slug: string
   quantity: number
@@ -71,19 +91,20 @@ export class CreateOrderUseCase {
     @Inject(ORDER_REPOSITORY)
     private readonly orders: OrderRepository,
     @Inject(PRICING_SERVICE)
-    private readonly pricing: Pick<PricingService, 'quoteForCheckout'>
+    private readonly pricing: Pick<PricingService, 'quoteCart'>
   ) {}
 
   async execute(
     principal: CustomerPrincipal,
-    items: CreateOrderLineInput[]
+    items: CreateOrderLineInput[],
+    coupon?: string | null
   ): Promise<PublicOrderDto> {
     const customer = await this.customers.findByCognitoSub(principal.sub)
     if (!customer || customer.status !== CustomerStatus.ACTIVE) {
       throw new ProfileIncompleteException()
     }
 
-    const wanted = this.sumBySlug(items)
+    const wanted = sumCartItems(items)
 
     const models = await this.orders.findModelsBySlugs([...wanted.keys()])
     const bySlug = new Map(models.map((m) => [m.slug, m]))
@@ -98,11 +119,17 @@ export class CreateOrderUseCase {
         ? [{ productModelId: m.modelId, quantity: wanted.get(slug) as number }]
         : []
     })
+    const couponCode = coupon?.trim().toUpperCase() || null
     // o reenvio do mesmo carrinho reaproveita (ou expira) o pedido aberto da
     // cliente na janela: a reserva dele não conta contra a nova cotação
-    const quote = await this.pricing.quoteForCheckout(cartLines, new Date(), {
+    const quote = await this.pricing.quoteCart({
+      lines: cartLines,
+      couponCode,
       customerId: customer.id,
-      since: new Date(Date.now() - ORDER_IDEMPOTENCY_WINDOW_MS)
+      exclude: {
+        customerId: customer.id,
+        since: new Date(Date.now() - ORDER_IDEMPOTENCY_WINDOW_MS)
+      }
     })
     const slugOf = new Map(models.map((m) => [m.modelId, m.slug]))
     for (const id of quote.unavailable) {
@@ -113,6 +140,12 @@ export class CreateOrderUseCase {
       // na ordem em que a cliente pediu
       throw new ItemsUnavailableException(
         [...wanted.keys()].filter((slug) => unavailable.has(slug))
+      )
+    }
+    // cupom enviado que não se aplicou nunca é descartado em silêncio
+    if (couponCode && !quote.applied.some((a) => a.code === couponCode)) {
+      throw new CouponNotAppliedException(
+        this.couponHint(quote.hints, couponCode)
       )
     }
     const nameOf = new Map(models.map((m) => [m.modelId, m.name]))
@@ -130,8 +163,11 @@ export class CreateOrderUseCase {
         unitPrice: l.unitPrice,
         basePrice: l.basePrice,
         promotionId: l.promotionId,
-        promotionTargetId: l.promotionTargetId
+        promotionTargetId: l.promotionTargetId,
+        discountCents: l.discountCents
       })),
+      couponCode,
+      appliedRules: quote.applied,
       customerCoords: hasCoords
         ? { lat: customer.lat as number, lng: customer.lng as number }
         : null,
@@ -162,29 +198,18 @@ export class CreateOrderUseCase {
   }
 
   /**
-   * Soma slugs repetidos ANTES dos limites (20 itens distintos, 1..20 por item):
-   * repetir o mesmo item não fura a quantidade máxima.
+   * A dica do cupom que não valeu: a de situação do cupom (COUPON_*), senão a de
+   * condição da regra do cupom (falta valor/peças); sem nenhuma, um aviso genérico.
    */
-  private sumBySlug(items: CreateOrderLineInput[]): Map<string, number> {
-    const wanted = new Map<string, number>()
-    for (const it of items) {
-      if (
-        !Number.isInteger(it.quantity) ||
-        it.quantity < 1 ||
-        it.quantity > MAX_ORDER_ITEM_QUANTITY
-      ) {
-        throw new BadRequestException('Quantidade inválida')
+  private couponHint(hints: CartHint[], couponCode: string): CartHint {
+    const status = hints.find((h) => h.kind.startsWith('COUPON_'))
+    if (status) return { ...status, code: status.code ?? couponCode }
+    return (
+      hints.find((h) => h.code?.toUpperCase() === couponCode) ?? {
+        ruleId: null,
+        code: couponCode,
+        kind: 'COUPON_NOT_ELIGIBLE'
       }
-      wanted.set(it.slug, (wanted.get(it.slug) ?? 0) + it.quantity)
-    }
-    if (wanted.size < 1 || wanted.size > MAX_ORDER_ITEMS) {
-      throw new BadRequestException('Carrinho inválido')
-    }
-    for (const qty of wanted.values()) {
-      if (qty > MAX_ORDER_ITEM_QUANTITY) {
-        throw new BadRequestException('Quantidade inválida')
-      }
-    }
-    return wanted
+    )
   }
 }

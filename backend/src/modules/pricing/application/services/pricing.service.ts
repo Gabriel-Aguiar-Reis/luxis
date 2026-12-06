@@ -74,11 +74,13 @@ export class PricingService {
     couponCode?: string | null
     customerId?: UUID | null
     now?: Date
+    /** Reservas do pedido aberto da própria cliente não contam (reenvio do checkout). */
+    exclude?: ReservationExclusion
   }): Promise<CartQuote> {
     const now = input.now ?? new Date()
     const customerId = input.customerId ?? null
     const couponCode = input.couponCode ?? null
-    const base = await this.quoteLines(input.lines, now)
+    const base = await this.quoteLines(input.lines, now, input.exclude)
     const subtotalCents = base.lines.reduce(
       (s, l) => s + toCents(l.unitPrice) * l.quantity,
       0
@@ -99,10 +101,14 @@ export class PricingService {
         }))
         const needsHistory =
           customerId !== null && rules.some((r) => r.firstPurchaseOnly)
+        // primeira compra é direito de quem está logada: anônima não tem histórico
+        // para conferir e não ganha (a dica manda entrar na conta)
         const isFirstPurchase =
-          customerId === null || !needsHistory
-            ? true
-            : !(await this.cartRules.hasConfirmedSale(customerId))
+          customerId === null
+            ? false
+            : !needsHistory
+              ? true
+              : !(await this.cartRules.hasConfirmedSale(customerId))
         const eligibleCustomerIds = new Map<UUID, UUID[]>()
         for (const r of rules)
           if (r.eligibleCustomerIds !== null)

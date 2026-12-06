@@ -1,6 +1,7 @@
 import { randomUUID, UUID } from 'crypto'
 import { Customer } from '@/modules/customer/domain/entities/customer.entity'
 import { CustomerStatus } from '@/modules/customer/domain/enums/customer-status.enum'
+import { OrderAppliedRule } from '@/modules/order/domain/entities/order-applied-rule.entity'
 import { OrderItem } from '@/modules/order/domain/entities/order-item.entity'
 import { Order } from '@/modules/order/domain/entities/order.entity'
 import { OrderAssignedBy } from '@/modules/order/domain/enums/order-assigned-by.enum'
@@ -48,6 +49,7 @@ export function makeOrder(over: Partial<Order> = {}): Order {
     updatedAt: now,
     items: [] as OrderItem[],
     migrated: false,
+    appliedRules: [] as OrderAppliedRule[],
     ...over
   }
   return new Order(
@@ -63,7 +65,8 @@ export function makeOrder(over: Partial<Order> = {}): Order {
     d.createdAt,
     d.updatedAt,
     d.items,
-    d.migrated
+    d.migrated,
+    d.appliedRules
   )
 }
 

@@ -2,6 +2,7 @@ import { randomUUID, UUID } from 'crypto'
 import { NotFoundException } from '@nestjs/common'
 import { GetOrderUseCase } from '@/modules/order/application/use-cases/get-order.use-case'
 import { SetOrderItemAvailabilityUseCase } from '@/modules/order/application/use-cases/set-order-item-availability.use-case'
+import { OrderAppliedRule } from '@/modules/order/domain/entities/order-applied-rule.entity'
 import { OrderItem } from '@/modules/order/domain/entities/order-item.entity'
 import { OrderItemAvailability } from '@/modules/order/domain/enums/order-item-availability.enum'
 import { Role } from '@/modules/user/domain/enums/user-role.enum'
@@ -295,5 +296,55 @@ describe('detalhe do pedido e conferência por item', () => {
     ]) {
       expect(keys.has(k)).toBe(false)
     }
+  })
+
+  describe('descontos das regras de carrinho', () => {
+    it('itens expõem discount, o total desconta e o pedido expõe appliedRules', async () => {
+      const withDiscount = new OrderItem(
+        randomUUID() as UUID,
+        brinco,
+        2,
+        '10.00',
+        A.UNKNOWN,
+        0,
+        null,
+        null,
+        null,
+        '3.00'
+      )
+      const plain = item(anel, 1, '25.50')
+      const { order, get, orders } = build({ items: [withDiscount, plain] })
+      const record = await orders.findDetail(order.id)
+      const detail = {
+        ...record,
+        order: makeOrder({
+          ...order,
+          items: [withDiscount, plain],
+          appliedRules: [
+            new OrderAppliedRule('XPTO', 'XPTO 15%', '3.00'),
+            new OrderAppliedRule(null, 'Compre 2', '0.00')
+          ]
+        })
+      }
+      orders.findDetail.mockResolvedValueOnce(detail)
+      const dto = await get.execute(admin, order.id)
+      const [a, b] = dto.items
+      expect(a.discount).toBe('3.00')
+      expect(a.lineTotal).toBe('17.00')
+      expect(b.discount).toBe('0.00')
+      expect(b.lineTotal).toBe('25.50')
+      expect(dto.total).toBe('42.50')
+      expect(dto.appliedRules).toEqual([
+        { code: 'XPTO', name: 'XPTO 15%', discount: '3.00' },
+        { code: null, name: 'Compre 2', discount: '0.00' }
+      ])
+    })
+
+    it('pedido sem regras: appliedRules vazio e discount 0.00', async () => {
+      const { order, get } = build()
+      const dto = await get.execute(admin, order.id)
+      expect(dto.appliedRules).toEqual([])
+      expect(dto.items.every((i) => i.discount === '0.00')).toBe(true)
+    })
   })
 })

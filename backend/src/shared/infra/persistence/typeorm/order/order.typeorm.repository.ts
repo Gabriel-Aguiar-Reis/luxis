@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common'
 import { InjectDataSource } from '@nestjs/typeorm'
 import { randomUUID, UUID } from 'crypto'
 import { DataSource, EntityManager } from 'typeorm'
+import { OrderAppliedRule } from '@/modules/order/domain/entities/order-applied-rule.entity'
 import { OrderItem } from '@/modules/order/domain/entities/order-item.entity'
 import { Order } from '@/modules/order/domain/entities/order.entity'
 import { OrderItemAvailability } from '@/modules/order/domain/enums/order-item-availability.enum'
@@ -65,6 +66,7 @@ interface ItemRow {
   base_price: string | null
   promotion_id: UUID | null
   promotion_target_id: UUID | null
+  discount: string
 }
 
 const ORDER_COLUMNS = `l.id, l.code, l.customer_id, l.reseller_id,
@@ -81,7 +83,7 @@ const ITEM_COUNT_SQL = `(SELECT COUNT(*)::int FROM order_items oi WHERE oi.order
 const ITEMS_SUMMARY_SQL = `(SELECT string_agg(oi.quantity || 'x ' || pm2.name, ', ' ORDER BY pm2.name)
     FROM order_items oi JOIN product_models pm2 ON pm2.id = oi.product_model_id
    WHERE oi.order_id = l.id)`
-const ORDER_TOTAL_SQL = `(SELECT COALESCE(SUM(oi.quantity * oi.unit_price), 0)
+const ORDER_TOTAL_SQL = `(SELECT COALESCE(SUM(oi.quantity * oi.unit_price - oi.discount), 0)
     FROM order_items oi WHERE oi.order_id = l.id)`
 const SUMMARY_COLUMNS_SQL = `${PRODUCT_NAMES_SQL} AS product_name, ${ITEM_COUNT_SQL} AS item_count,
        ${ITEMS_SUMMARY_SQL} AS items_summary, ${ORDER_TOTAL_SQL} AS order_total`
@@ -110,10 +112,15 @@ const toItem = (r: ItemRow): OrderItem =>
     r.retired_quantity,
     r.base_price === null ? null : Number(r.base_price).toFixed(2),
     r.promotion_id,
-    r.promotion_target_id
+    r.promotion_target_id,
+    Number(r.discount ?? 0).toFixed(2)
   )
 
-const toOrder = (r: OrderRow, items: OrderItem[] = []): Order =>
+const toOrder = (
+  r: OrderRow,
+  items: OrderItem[] = [],
+  appliedRules: OrderAppliedRule[] = []
+): Order =>
   new Order(
     r.id,
     r.code,
@@ -127,7 +134,8 @@ const toOrder = (r: OrderRow, items: OrderItem[] = []): Order =>
     r.created_at,
     r.updated_at,
     items,
-    r.migrated
+    r.migrated,
+    appliedRules
   )
 
 /**
@@ -152,7 +160,10 @@ export class OrderTypeOrmRepository implements OrderRepository {
         ROUTING_LOCK_KEY
       ])
 
-      const itemsKey = orderItemsKey(command.lines)
+      const itemsKey = orderItemsKey(command.lines, {
+        couponCode: command.couponCode,
+        ruleIds: (command.appliedRules ?? []).map((r) => r.ruleId)
+      })
       const existing = await this.findRecent(manager, command, itemsKey)
       if (existing) return { ...existing, reused: true }
 
@@ -207,8 +218,8 @@ export class OrderTypeOrmRepository implements OrderRepository {
       for (const line of command.lines) {
         await manager.query(
           `INSERT INTO order_items (id, order_id, product_model_id, quantity, unit_price,
-                                    base_price, promotion_id, promotion_target_id)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                                    base_price, promotion_id, promotion_target_id, discount)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
           [
             randomUUID(),
             orderId,
@@ -217,7 +228,22 @@ export class OrderTypeOrmRepository implements OrderRepository {
             line.unitPrice,
             line.basePrice ?? line.unitPrice,
             line.promotionId ?? null,
-            line.promotionTargetId ?? null
+            line.promotionTargetId ?? null,
+            ((line.discountCents ?? 0) / 100).toFixed(2)
+          ]
+        )
+      }
+      for (const rule of command.appliedRules ?? []) {
+        await manager.query(
+          `INSERT INTO order_applied_rules (id, order_id, rule_id, code, name, total_discount)
+           VALUES ($1, $2, $3, $4, $5, $6)`,
+          [
+            randomUUID(),
+            orderId,
+            rule.ruleId,
+            rule.code,
+            rule.name,
+            rule.discount
           ]
         )
       }
@@ -228,7 +254,11 @@ export class OrderTypeOrmRepository implements OrderRepository {
         )
       }
       return {
-        order: toOrder(rows[0], await this.loadItems(manager, orderId)),
+        order: toOrder(
+          rows[0],
+          await this.loadItems(manager, orderId),
+          await this.loadAppliedRules(manager, orderId)
+        ),
         reused: false,
         resellerPhone: choice?.candidate.phone ?? null
       }
@@ -252,7 +282,11 @@ export class OrderTypeOrmRepository implements OrderRepository {
       )
     if (rows.length === 0) return null
     return {
-      order: toOrder(rows[0], await this.loadItems(manager, rows[0].id)),
+      order: toOrder(
+        rows[0],
+        await this.loadItems(manager, rows[0].id),
+        await this.loadAppliedRules(manager, rows[0].id)
+      ),
       resellerPhone: rows[0].reseller_phone
     }
   }
@@ -263,11 +297,34 @@ export class OrderTypeOrmRepository implements OrderRepository {
   ): Promise<OrderItem[]> {
     const rows: ItemRow[] = await manager.query(
       `SELECT id, order_id, product_model_id, quantity, unit_price, availability, retired_quantity,
-              base_price, promotion_id, promotion_target_id
+              base_price, promotion_id, promotion_target_id, discount
          FROM order_items WHERE order_id = $1 ORDER BY id`,
       [orderId]
     )
     return rows.map(toItem)
+  }
+
+  private async loadAppliedRules(
+    manager: Pick<EntityManager, 'query'>,
+    orderId: string
+  ): Promise<OrderAppliedRule[]> {
+    const rows: {
+      code: string | null
+      name: string
+      total_discount: string
+    }[] = await manager.query(
+      `SELECT code, name, total_discount FROM order_applied_rules
+          WHERE order_id = $1 ORDER BY name, id`,
+      [orderId]
+    )
+    return rows.map(
+      (r) =>
+        new OrderAppliedRule(
+          r.code,
+          r.name,
+          Number(r.total_discount).toFixed(2)
+        )
+    )
   }
 
   /**
@@ -368,7 +425,11 @@ export class OrderTypeOrmRepository implements OrderRepository {
       [id]
     )
     return rows[0]
-      ? toOrder(rows[0], await this.loadItems(this.dataSource, rows[0].id))
+      ? toOrder(
+          rows[0],
+          await this.loadItems(this.dataSource, rows[0].id),
+          await this.loadAppliedRules(this.dataSource, rows[0].id)
+        )
       : null
   }
 
@@ -390,7 +451,7 @@ export class OrderTypeOrmRepository implements OrderRepository {
     })[] = await this.dataSource.query(
       `SELECT oi.id, oi.order_id, oi.product_model_id, oi.quantity, oi.unit_price,
                 oi.availability, oi.retired_quantity, oi.base_price, oi.promotion_id,
-                oi.promotion_target_id, pm.name AS model_name, pr.name AS promotion_name
+                oi.promotion_target_id, oi.discount, pm.name AS model_name, pr.name AS promotion_name
            FROM order_items oi JOIN product_models pm ON pm.id = oi.product_model_id
            LEFT JOIN promotions pr ON pr.id = oi.promotion_id
           WHERE oi.order_id = $1
@@ -398,7 +459,11 @@ export class OrderTypeOrmRepository implements OrderRepository {
       [id]
     )
     return {
-      order: toOrder(row, itemRows.map(toItem)),
+      order: toOrder(
+        row,
+        itemRows.map(toItem),
+        await this.loadAppliedRules(this.dataSource, row.id)
+      ),
       customerId: row.customer_id,
       customerName: row.customer_name,
       customerPhone: row.customer_phone,

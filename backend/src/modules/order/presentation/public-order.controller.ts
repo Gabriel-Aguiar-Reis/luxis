@@ -46,7 +46,7 @@ export class PublicOrderController {
     summary:
       'Request contact about a catalog item (creates the order and routes it)',
     description:
-      'Carrinho com 1 a 20 itens; o preço é sempre o do servidor. Idempotente por cliente + carrinho em 10 minutos; carrinho alterado expira o pedido anterior ainda sem WhatsApp aberto. Exige perfil completo (409 PROFILE_INCOMPLETE).',
+      'Carrinho com 1 a 20 itens e cupom opcional; o preço e o desconto são sempre os do servidor (as mesmas regras da cotação do carrinho). Idempotente por cliente + carrinho em 10 minutos; carrinho alterado expira o pedido anterior ainda sem WhatsApp aberto. Exige perfil completo (409 PROFILE_INCOMPLETE).',
     operationId: 'createPublicOrder'
   })
   @ApiResponse({ status: 201, type: PublicOrderDto })
@@ -59,7 +59,8 @@ export class PublicOrderController {
   @ApiResponse({ status: 400, description: 'Invalid cart' })
   @ApiResponse({
     status: 409,
-    description: 'PROFILE_INCOMPLETE ou ITEMS_UNAVAILABLE (unavailableSlugs)'
+    description:
+      'PROFILE_INCOMPLETE, ITEMS_UNAVAILABLE (unavailableSlugs) ou COUPON_NOT_APPLIED (hint com kind, code e message em pt-BR)'
   })
   @ApiResponse({ status: 429, description: 'Too many requests (daily limit)' })
   @UseGuards(CustomerDailyLimitGuard)
@@ -70,7 +71,7 @@ export class PublicOrderController {
     @Body() dto: CreateOrderDto,
     @CurrentCustomer() customer: CustomerPrincipal
   ): Promise<PublicOrderDto> {
-    return this.createOrderUseCase.execute(customer, dto.items)
+    return this.createOrderUseCase.execute(customer, dto.items, dto.coupon)
   }
 
   @ApiOperation({

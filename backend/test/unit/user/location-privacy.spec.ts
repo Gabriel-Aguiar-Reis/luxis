@@ -13,6 +13,8 @@ import { PublicCatalogRegionController } from '@/modules/catalog/presentation/pu
 import { PublicCatalogController } from '@/modules/catalog/presentation/public-catalog.controller'
 import { PublicCategoriesController } from '@/modules/catalog/presentation/public-categories.controller'
 import { PublicSiteSettingsController } from '@/modules/site-settings/presentation/public-site-settings.controller'
+import { GetCartQuoteUseCase } from '@/modules/cart-rule/application/use-cases/get-cart-quote.use-case'
+import { PublicCartQuoteController } from '@/modules/cart-rule/presentation/public-cart-quote.controller'
 import { CreateOrderUseCase } from '@/modules/order/application/use-cases/create-order.use-case'
 import { PublicOrderController } from '@/modules/order/presentation/public-order.controller'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
@@ -155,17 +157,63 @@ describe('privacidade da localização da revendedora', () => {
             })
           } as never,
           {
-            quoteForCheckout: async () => ({
+            quoteCart: async () => ({
               lines: [
-                { productModelId: 'model-1', quantity: 1, unitPrice: '10.00' }
+                {
+                  productModelId: 'model-1',
+                  quantity: 1,
+                  unitPrice: '10.00',
+                  discountCents: 0
+                }
               ],
-              unavailable: []
+              unavailable: [],
+              applied: [],
+              hints: []
             })
           } as never
         ),
         {} as never
       )
       return controller.create(
+        { items: [{ slug: 'brinco-um', quantity: 1 }] },
+        { sub: 'sub-1' }
+      )
+    }
+
+    /** Cotação do carrinho: só linhas, regras e totais (nada de revendedora). */
+    const quoteResponse = async () => {
+      const controller = new PublicCartQuoteController(
+        new GetCartQuoteUseCase(
+          { findByCognitoSub: async () => makeCustomer() } as never,
+          {
+            findModelsBySlugs: async () => [
+              { slug: 'brinco-um', modelId: 'model-1', name: 'Brinco' }
+            ]
+          } as never,
+          {
+            quoteCart: async () => ({
+              lines: [
+                {
+                  productModelId: 'model-1',
+                  quantity: 1,
+                  unitPrice: '10.00',
+                  basePrice: '10.00',
+                  promotionId: null,
+                  promotionTargetId: null,
+                  discountCents: 100,
+                  lineTotal: '9.00'
+                }
+              ],
+              unavailable: [],
+              applied: [],
+              hints: [],
+              subtotal: '10.00',
+              total: '9.00'
+            })
+          } as never
+        )
+      )
+      return controller.quote(
         { items: [{ slug: 'brinco-um', quantity: 1 }] },
         { sub: 'sub-1' }
       )
@@ -194,6 +242,7 @@ describe('privacidade da localização da revendedora', () => {
       categorias: await categories.list(),
       configuracoes: await siteSettings(),
       order: await orderResponse(),
+      cotacao: await quoteResponse(),
       estoqueRegiao: await regionResponse()
     })
 
@@ -229,6 +278,7 @@ describe('privacidade da localização da revendedora', () => {
       expect(publicControllers).toEqual([
         'customer-auth.controller.ts',
         'customer-profile.controller.ts',
+        'public-cart-quote.controller.ts',
         'public-catalog-region.controller.ts',
         'public-catalog.controller.ts',
         'public-categories.controller.ts',

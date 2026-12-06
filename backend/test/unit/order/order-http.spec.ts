@@ -186,15 +186,29 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
           useValue: {
             currentPrices: async () => new Map([[ITEM_MODEL, '12.00']]),
             // 'colar-mar' fica sem preço; os demais custam 10,00 (preço só do servidor)
-            quoteForCheckout: async (
+            quoteCart: async ({
+              lines
+            }: {
               lines: { productModelId: string; quantity: number }[]
-            ) => ({
+            }) => ({
               lines: lines
                 .filter((l) => l.productModelId !== 'model-colar-mar')
-                .map((l) => ({ ...l, unitPrice: '10.00' })),
+                .map((l) => ({
+                  ...l,
+                  unitPrice: '10.00',
+                  basePrice: '10.00',
+                  promotionId: null,
+                  promotionTargetId: null,
+                  discountCents: 0,
+                  lineTotal: '10.00'
+                })),
               unavailable: lines
                 .filter((l) => l.productModelId === 'model-colar-mar')
-                .map((l) => l.productModelId)
+                .map((l) => l.productModelId),
+              applied: [],
+              hints: [],
+              subtotal: '0.00',
+              total: '0.00'
             })
           }
         },
@@ -360,7 +374,11 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
             {
               productModelId: 'model-brinco-lua',
               quantity: 1,
-              unitPrice: '10.00'
+              unitPrice: '10.00',
+              basePrice: '10.00',
+              promotionId: null,
+              promotionTargetId: null,
+              discountCents: 0
             }
           ]
         })
