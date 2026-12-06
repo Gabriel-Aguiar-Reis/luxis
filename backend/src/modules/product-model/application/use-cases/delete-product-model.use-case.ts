@@ -4,9 +4,11 @@ import {
   ConflictException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException
 } from '@nestjs/common'
 import { UUID } from 'crypto'
+import { isForeignKeyViolation } from '@/shared/common/utils/pg-errors'
 
 @Injectable()
 export class DeleteProductModelUseCase {
@@ -29,9 +31,29 @@ export class DeleteProductModelUseCase {
         'Este modelo tem combinado ou conferência registrados. Remova o combinado do modelo e use um modelo novo; a conferência de lotes já feita não pode ser apagada.'
       )
     }
-    if (productModel.photoUrl) {
-      await this.cloudinaryService.deleteImage(productModel.photoUrl.getValue())
+    // Apaga o modelo ANTES da imagem: se o DELETE falhar (inclusive por FK numa
+    // corrida com um combinado novo), a imagem continua no ar e o modelo intacto.
+    try {
+      await this.productModelRepository.delete(id)
+    } catch (error) {
+      if (isForeignKeyViolation(error)) {
+        throw new ConflictException(
+          'Este modelo ganhou histórico (combinado, conferência ou peças) enquanto era excluído; não pode ser apagado.'
+        )
+      }
+      throw error
     }
-    return await this.productModelRepository.delete(id)
+    if (productModel.photoUrl) {
+      try {
+        await this.cloudinaryService.deleteImage(
+          productModel.photoUrl.getValue()
+        )
+      } catch (error) {
+        // O modelo já foi apagado; imagem órfã é só lixo, não motivo de erro.
+        new Logger(DeleteProductModelUseCase.name).warn(
+          `Modelo ${id} apagado, mas a imagem não: ${(error as Error).message}`
+        )
+      }
+    }
   }
 }
