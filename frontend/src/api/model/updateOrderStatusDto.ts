@@ -8,6 +8,6 @@
 import type { UpdateOrderStatusDtoStatus } from './updateOrderStatusDtoStatus';
 
 export interface UpdateOrderStatusDto {
-  /** Novo status: NEW → CONTACTED → CONFIRMED ou LOST */
+  /** Novo status: CONTACTED ou LOST (a confirmação tem rota própria: POST /orders/:id/confirm) */
   status: UpdateOrderStatusDtoStatus;
 }

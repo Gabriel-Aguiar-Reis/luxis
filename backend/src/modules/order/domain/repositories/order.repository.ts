@@ -140,6 +140,29 @@ export abstract class OrderRepository {
     to: OrderStatus,
     now: Date
   ): Promise<Order | null>
+  /** Modelo de cada peça física (id da peça → id do modelo); id inexistente fica de fora. */
+  abstract findProductModelIds(ids: string[]): Promise<Map<string, string>>
+  /**
+   * Confirmação atômica (compare-and-swap): `from` → CONFIRMED com `confirmed_at`
+   * e o motivo de preço mantido, e grava as quantidades retiradas dos itens.
+   * false se o status já não era `from` (nada é gravado).
+   */
+  abstract confirm(
+    id: string,
+    from: OrderStatus,
+    now: Date,
+    priceKeptReason: string | null,
+    retired: { itemId: string; quantity: number }[]
+  ): Promise<boolean>
+  /**
+   * Desfaz `confirm` quando a venda falhou: CONFIRMED → `previous`, limpa
+   * `confirmed_at` e o motivo, restaura as quantidades retiradas.
+   */
+  abstract revertConfirmation(
+    id: string,
+    previous: OrderStatus,
+    retiredBefore: { itemId: string; quantity: number }[]
+  ): Promise<boolean>
   /** Marca `wa_opened_at` uma vez; false se o pedido não é da cliente. */
   abstract markWaOpened(
     code: string,

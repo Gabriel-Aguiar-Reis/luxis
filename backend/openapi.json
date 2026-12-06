@@ -9411,7 +9411,7 @@
     },
     "/orders/{id}/status": {
       "patch": {
-        "description": "NEW → CONTACTED → CONFIRMED | LOST. Pedido de outra revendedora responde 404, igual a inexistente. CONTACTED/CONFIRMED coloca a cliente na carteira da revendedora.",
+        "description": "NEW → CONTACTED, ou CONTACTED → LOST (CONFIRMED não é aceito: use POST /orders/:id/confirm). Pedido de outra revendedora responde 404, igual a inexistente. CONTACTED coloca a cliente na carteira da revendedora.",
         "operationId": "updateOrderStatus",
         "parameters": [
           {
@@ -9443,6 +9443,9 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Status not accepted (CONFIRMED)"
           },
           "401": {
             "description": "Unauthorized"
@@ -9579,6 +9582,117 @@
           }
         ],
         "summary": "Mark whether the reseller has an order item (owner or admin)",
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
+    "/orders/{id}/confirmation-preview": {
+      "get": {
+        "description": "Compara, por item, o preço do pedido com o preço atual do modelo. Pedido migrado nunca marca mudança. Pedido de outra revendedora responde 404, igual a inexistente.",
+        "operationId": "previewOrderConfirmation",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderConfirmationPreviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid id"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Pedido not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Preview the order confirmation (owner reseller or admin)",
+        "tags": [
+          "Orders"
+        ]
+      }
+    },
+    "/orders/{id}/confirm": {
+      "post": {
+        "description": "Escolhe as peças físicas por item (do modelo do item), registra o que ficou de fora e cria a venda (revendedora: inventário dela; administração: estoque central, venda PENDING). KEEP_ORDER só para a administração e com motivo. Pedido já CONFIRMED, LOST ou EXPIRED responde 409; duas confirmações simultâneas criam uma venda só.",
+        "operationId": "confirmOrder",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfirmOrderResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid pieces, retirements or reason"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Pedido not found"
+          },
+          "409": {
+            "description": "Order not confirmable or piece unavailable"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Confirm an order and create the sale (owner reseller or admin)",
         "tags": [
           "Orders"
         ]
@@ -16865,10 +16979,9 @@
             "type": "string",
             "enum": [
               "CONTACTED",
-              "CONFIRMED",
               "LOST"
             ],
-            "description": "Novo status: NEW → CONTACTED → CONFIRMED ou LOST"
+            "description": "Novo status: CONTACTED ou LOST (a confirmação tem rota própria: POST /orders/:id/confirm)"
           }
         },
         "required": [
@@ -17074,6 +17187,185 @@
         },
         "required": [
           "availability"
+        ]
+      },
+      "OrderConfirmationLineDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer"
+          },
+          "orderUnitPrice": {
+            "type": "string",
+            "description": "Preço unitário gravado no pedido",
+            "example": "100.00"
+          },
+          "currentUnitPrice": {
+            "type": "string",
+            "description": "Preço unitário atual do modelo",
+            "example": "120.00"
+          },
+          "changed": {
+            "type": "boolean",
+            "description": "O preço atual difere do preço do pedido"
+          }
+        },
+        "required": [
+          "itemId",
+          "name",
+          "quantity",
+          "orderUnitPrice",
+          "currentUnitPrice",
+          "changed"
+        ]
+      },
+      "OrderConfirmationPreviewDto": {
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderConfirmationLineDto"
+            }
+          },
+          "orderTotal": {
+            "type": "string",
+            "description": "Total com os preços do pedido",
+            "example": "200.00"
+          },
+          "currentTotal": {
+            "type": "string",
+            "description": "Total com os preços atuais",
+            "example": "220.00"
+          },
+          "changed": {
+            "type": "boolean",
+            "description": "Alguma linha mudou de preço"
+          }
+        },
+        "required": [
+          "lines",
+          "orderTotal",
+          "currentTotal",
+          "changed"
+        ]
+      },
+      "ConfirmOrderRetiredDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20,
+            "description": "Peças do item que ficam de fora (0 a quantidade do item)"
+          }
+        },
+        "required": [
+          "itemId",
+          "quantity"
+        ]
+      },
+      "ConfirmOrderPiecesDto": {
+        "type": "object",
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productIds": {
+            "description": "Peças físicas escolhidas para o item (do modelo do item)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "itemId",
+          "productIds"
+        ]
+      },
+      "ConfirmOrderDto": {
+        "type": "object",
+        "properties": {
+          "retired": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConfirmOrderRetiredDto"
+            }
+          },
+          "pieces": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConfirmOrderPiecesDto"
+            }
+          },
+          "priceMode": {
+            "type": "string",
+            "enum": [
+              "CURRENT",
+              "KEEP_ORDER"
+            ],
+            "description": "CURRENT = preço atual do modelo; KEEP_ORDER = preço do pedido (só administração, com motivo)"
+          },
+          "keepPriceReason": {
+            "type": "string",
+            "minLength": 5,
+            "maxLength": 500,
+            "description": "Obrigatório (5 caracteres ou mais) com KEEP_ORDER"
+          },
+          "saleDate": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-12-06"
+          },
+          "paymentMethod": {
+            "example": "PIX",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PaymentMethod"
+              }
+            ]
+          },
+          "numberInstallments": {
+            "type": "number",
+            "default": 1
+          },
+          "installmentsInterval": {
+            "type": "number",
+            "default": 0
+          }
+        },
+        "required": [
+          "pieces",
+          "priceMode",
+          "saleDate",
+          "paymentMethod",
+          "numberInstallments",
+          "installmentsInterval"
+        ]
+      },
+      "ConfirmOrderResponseDto": {
+        "type": "object",
+        "properties": {
+          "saleId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "saleId"
         ]
       },
       "QualityReason": {

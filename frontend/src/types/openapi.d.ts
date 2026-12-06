@@ -2531,7 +2531,7 @@ export interface paths {
         head?: never;
         /**
          * Change an order status (owner reseller or admin)
-         * @description NEW → CONTACTED → CONFIRMED | LOST. Pedido de outra revendedora responde 404, igual a inexistente. CONTACTED/CONFIRMED coloca a cliente na carteira da revendedora.
+         * @description NEW → CONTACTED, ou CONTACTED → LOST (CONFIRMED não é aceito: use POST /orders/:id/confirm). Pedido de outra revendedora responde 404, igual a inexistente. CONTACTED coloca a cliente na carteira da revendedora.
          */
         patch: operations["updateOrderStatus"];
         trace?: never;
@@ -2574,6 +2574,46 @@ export interface paths {
          * @description Muda só `availability` do item (UNKNOWN, HAVE ou MISSING) e devolve o detalhe atualizado. Pedido de outra revendedora ou item que não é do pedido respondem 404.
          */
         patch: operations["setOrderItemAvailability"];
+        trace?: never;
+    };
+    "/orders/{id}/confirmation-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview the order confirmation (owner reseller or admin)
+         * @description Compara, por item, o preço do pedido com o preço atual do modelo. Pedido migrado nunca marca mudança. Pedido de outra revendedora responde 404, igual a inexistente.
+         */
+        get: operations["previewOrderConfirmation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm an order and create the sale (owner reseller or admin)
+         * @description Escolhe as peças físicas por item (do modelo do item), registra o que ficou de fora e cria a venda (revendedora: inventário dela; administração: estoque central, venda PENDING). KEEP_ORDER só para a administração e com motivo. Pedido já CONFIRMED, LOST ou EXPIRED responde 409; duas confirmações simultâneas criam uma venda só.
+         */
+        post: operations["confirmOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/quality/occurrences": {
@@ -6144,10 +6184,10 @@ export interface components {
         };
         UpdateOrderStatusDto: {
             /**
-             * @description Novo status: NEW → CONTACTED → CONFIRMED ou LOST
+             * @description Novo status: CONTACTED ou LOST (a confirmação tem rota própria: POST /orders/:id/confirm)
              * @enum {string}
              */
-            status: "CONTACTED" | "CONFIRMED" | "LOST";
+            status: "CONTACTED" | "LOST";
         };
         OrderStatusResponseDto: {
             /** Format: uuid */
@@ -6213,6 +6253,77 @@ export interface components {
              * @enum {string}
              */
             availability: "UNKNOWN" | "HAVE" | "MISSING";
+        };
+        OrderConfirmationLineDto: {
+            /** Format: uuid */
+            itemId: string;
+            name: string;
+            quantity: number;
+            /**
+             * @description Preço unitário gravado no pedido
+             * @example 100.00
+             */
+            orderUnitPrice: string;
+            /**
+             * @description Preço unitário atual do modelo
+             * @example 120.00
+             */
+            currentUnitPrice: string;
+            /** @description O preço atual difere do preço do pedido */
+            changed: boolean;
+        };
+        OrderConfirmationPreviewDto: {
+            lines: components["schemas"]["OrderConfirmationLineDto"][];
+            /**
+             * @description Total com os preços do pedido
+             * @example 200.00
+             */
+            orderTotal: string;
+            /**
+             * @description Total com os preços atuais
+             * @example 220.00
+             */
+            currentTotal: string;
+            /** @description Alguma linha mudou de preço */
+            changed: boolean;
+        };
+        ConfirmOrderRetiredDto: {
+            /** Format: uuid */
+            itemId: string;
+            /** @description Peças do item que ficam de fora (0 a quantidade do item) */
+            quantity: number;
+        };
+        ConfirmOrderPiecesDto: {
+            /** Format: uuid */
+            itemId: string;
+            /** @description Peças físicas escolhidas para o item (do modelo do item) */
+            productIds: string[];
+        };
+        ConfirmOrderDto: {
+            retired?: components["schemas"]["ConfirmOrderRetiredDto"][];
+            pieces: components["schemas"]["ConfirmOrderPiecesDto"][];
+            /**
+             * @description CURRENT = preço atual do modelo; KEEP_ORDER = preço do pedido (só administração, com motivo)
+             * @enum {string}
+             */
+            priceMode: "CURRENT" | "KEEP_ORDER";
+            /** @description Obrigatório (5 caracteres ou mais) com KEEP_ORDER */
+            keepPriceReason?: string;
+            /**
+             * Format: date-time
+             * @example 2026-12-06
+             */
+            saleDate: string;
+            /** @example PIX */
+            paymentMethod: components["schemas"]["PaymentMethod"];
+            /** @default 1 */
+            numberInstallments: number;
+            /** @default 0 */
+            installmentsInterval: number;
+        };
+        ConfirmOrderResponseDto: {
+            /** Format: uuid */
+            saleId: string;
         };
         /** @enum {string} */
         QualityReason: "DAMAGE" | "TARNISH" | "TONE_MISMATCH" | "OUT_OF_SPEC" | "OTHER";
@@ -13255,6 +13366,13 @@ export interface operations {
                     "application/json": components["schemas"]["OrderStatusResponseDto"];
                 };
             };
+            /** @description Status not accepted (CONFIRMED) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Unauthorized */
             401: {
                 headers: {
@@ -13381,6 +13499,115 @@ export interface operations {
             };
             /** @description Pedido or item not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    previewOrderConfirmation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderConfirmationPreviewDto"];
+                };
+            };
+            /** @description Invalid id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirmOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmOrderDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfirmOrderResponseDto"];
+                };
+            };
+            /** @description Invalid pieces, retirements or reason */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pedido not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Order not confirmable or piece unavailable */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -12,8 +12,8 @@ describe('transições válidas do order', () => {
   it('NEW só vai para CONTACTED', () => {
     expect(validNextStatuses('NEW')).toEqual(['CONTACTED'])
   })
-  it('CONTACTED vai para CONFIRMED ou LOST', () => {
-    expect(validNextStatuses('CONTACTED')).toEqual(['CONFIRMED', 'LOST'])
+  it('CONTACTED só vai para LOST pelo PATCH (CONFIRMED sai pela confirmação)', () => {
+    expect(validNextStatuses('CONTACTED')).toEqual(['LOST'])
   })
   it.each(['CONFIRMED', 'LOST', 'EXPIRED'] as const)('%s é final', (status) => {
     expect(validNextStatuses(status)).toEqual([])

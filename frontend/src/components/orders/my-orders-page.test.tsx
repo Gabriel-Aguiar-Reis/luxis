@@ -86,13 +86,12 @@ describe('Meus contatos', () => {
     expect(props.onChangeStatus).toHaveBeenCalledWith('l1', 'CONTACTED')
   })
 
-  it('CONTACTED oferece "vendi" e "perdi", não "contatado"', () => {
+  it('CONTACTED oferece só "perdi" (a confirmação cria a venda e vem em outra tela)', () => {
     const { props } = view({ orders: [order({ status: 'CONTACTED' })] })
     expect(screen.queryByText('actions.CONTACTED')).toBeNull()
-    fireEvent.click(screen.getByText('actions.CONFIRMED'))
+    expect(screen.queryByText('actions.CONFIRMED')).toBeNull()
     fireEvent.click(screen.getByText('actions.LOST'))
-    expect(props.onChangeStatus).toHaveBeenNthCalledWith(1, 'l1', 'CONFIRMED')
-    expect(props.onChangeStatus).toHaveBeenNthCalledWith(2, 'l1', 'LOST')
+    expect(props.onChangeStatus).toHaveBeenCalledWith('l1', 'LOST')
   })
 
   it.each(['CONFIRMED', 'LOST', 'EXPIRED'] as const)(

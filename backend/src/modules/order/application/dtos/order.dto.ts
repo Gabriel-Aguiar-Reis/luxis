@@ -3,12 +3,16 @@ import { Transform, Type } from 'class-transformer'
 import {
   ArrayMaxSize,
   ArrayMinSize,
+  ArrayUnique,
   IsArray,
   IsDate,
   IsEnum,
   IsIn,
   IsInt,
+  IsNotEmpty,
+  IsNumber,
   IsOptional,
+  IsPositive,
   IsString,
   IsUUID,
   Matches,
@@ -17,6 +21,7 @@ import {
   Min,
   ValidateNested
 } from 'class-validator'
+import { PaymentMethod } from '@/modules/sale/domain/enums/payment-method.enum'
 import { OrderAssignedBy } from '@/modules/order/domain/enums/order-assigned-by.enum'
 import { OrderItemAvailability } from '@/modules/order/domain/enums/order-item-availability.enum'
 import { OrderStatus } from '@/modules/order/domain/enums/order-status.enum'
@@ -36,9 +41,12 @@ const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
 /** Status que o PATCH aceita (EXPIRED só nasce na rotina; NEW é o ponto de partida). */
 export const SETTABLE_ORDER_STATUSES = [
   OrderStatus.CONTACTED,
-  OrderStatus.CONFIRMED,
   OrderStatus.LOST
 ] as const
+
+/** Preço da venda gerada pela confirmação: o atual do modelo ou o do pedido. */
+export const ORDER_PRICE_MODES = ['CURRENT', 'KEEP_ORDER'] as const
+export type OrderPriceMode = (typeof ORDER_PRICE_MODES)[number]
 
 export class CreateOrderItemDto {
   @ApiProperty({
@@ -173,7 +181,8 @@ export class AdminOrderPageQueryDto extends OrderPageQueryDto {
 export class UpdateOrderStatusDto {
   @ApiProperty({
     enum: SETTABLE_ORDER_STATUSES,
-    description: 'Novo status: NEW → CONTACTED → CONFIRMED ou LOST'
+    description:
+      'Novo status: CONTACTED ou LOST (a confirmação tem rota própria: POST /orders/:id/confirm)'
   })
   @IsIn(SETTABLE_ORDER_STATUSES)
   status: OrderStatus
@@ -436,4 +445,151 @@ export class OrderDetailDto {
 
   @ApiProperty({ type: [OrderDetailItemDto] })
   items: OrderDetailItemDto[]
+}
+
+export class OrderConfirmationLineDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  itemId: string
+
+  @ApiProperty()
+  name: string
+
+  @ApiProperty({ type: 'integer' })
+  quantity: number
+
+  @ApiProperty({
+    description: 'Preço unitário gravado no pedido',
+    example: '100.00'
+  })
+  orderUnitPrice: string
+
+  @ApiProperty({
+    description: 'Preço unitário atual do modelo',
+    example: '120.00'
+  })
+  currentUnitPrice: string
+
+  @ApiProperty({ description: 'O preço atual difere do preço do pedido' })
+  changed: boolean
+}
+
+export class OrderConfirmationPreviewDto {
+  @ApiProperty({ type: [OrderConfirmationLineDto] })
+  lines: OrderConfirmationLineDto[]
+
+  @ApiProperty({
+    description: 'Total com os preços do pedido',
+    example: '200.00'
+  })
+  orderTotal: string
+
+  @ApiProperty({ description: 'Total com os preços atuais', example: '220.00' })
+  currentTotal: string
+
+  @ApiProperty({ description: 'Alguma linha mudou de preço' })
+  changed: boolean
+}
+
+export class ConfirmOrderRetiredDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  @IsUUID()
+  itemId: string
+
+  @ApiProperty({
+    type: 'integer',
+    minimum: 0,
+    maximum: 20,
+    description: 'Peças do item que ficam de fora (0 a quantidade do item)'
+  })
+  @IsInt()
+  @Min(0)
+  @Max(MAX_ORDER_ITEM_QUANTITY)
+  quantity: number
+}
+
+export class ConfirmOrderPiecesDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  @IsUUID()
+  itemId: string
+
+  @ApiProperty({
+    type: [String],
+    description: 'Peças físicas escolhidas para o item (do modelo do item)'
+  })
+  @IsArray()
+  @ArrayMaxSize(MAX_ORDER_ITEM_QUANTITY)
+  @IsUUID('all', { each: true, message: 'Identificador de peça inválido.' })
+  @ArrayUnique({ message: 'Há peças repetidas na lista.' })
+  productIds: string[]
+}
+
+export class ConfirmOrderDto {
+  @ApiPropertyOptional({ type: [ConfirmOrderRetiredDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_ORDER_ITEMS)
+  @ValidateNested({ each: true })
+  @Type(() => ConfirmOrderRetiredDto)
+  retired?: ConfirmOrderRetiredDto[]
+
+  @ApiProperty({ type: [ConfirmOrderPiecesDto] })
+  @IsArray()
+  @ArrayMaxSize(MAX_ORDER_ITEMS)
+  @ValidateNested({ each: true })
+  @Type(() => ConfirmOrderPiecesDto)
+  pieces: ConfirmOrderPiecesDto[]
+
+  @ApiProperty({
+    enum: ORDER_PRICE_MODES,
+    description:
+      'CURRENT = preço atual do modelo; KEEP_ORDER = preço do pedido (só administração, com motivo)'
+  })
+  @IsIn(ORDER_PRICE_MODES)
+  priceMode: OrderPriceMode
+
+  @ApiPropertyOptional({
+    minLength: 5,
+    maxLength: 500,
+    description: 'Obrigatório (5 caracteres ou mais) com KEEP_ORDER'
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(500)
+  keepPriceReason?: string
+
+  @ApiProperty({ type: String, format: 'date-time', example: '2026-12-06' })
+  @Type(() => Date)
+  @IsDate({ message: 'Data da venda deve ser uma data valida.' })
+  @IsNotEmpty({ message: 'Data da venda e obrigatoria.' })
+  saleDate: Date
+
+  @ApiProperty({
+    enum: PaymentMethod,
+    enumName: 'PaymentMethod',
+    example: PaymentMethod.PIX
+  })
+  @IsEnum(PaymentMethod, { message: 'Forma de pagamento invalida.' })
+  @IsNotEmpty({ message: 'Forma de pagamento e obrigatoria.' })
+  paymentMethod: PaymentMethod
+
+  @ApiProperty({ type: Number, default: 1 })
+  @Type(() => Number)
+  @IsNumber({}, { message: 'Numero de parcelas deve ser numerico.' })
+  @IsPositive({ message: 'Numero de parcelas deve ser maior que zero.' })
+  @IsInt({ message: 'Numero de parcelas deve ser inteiro.' })
+  @Min(1, { message: 'Numero de parcelas deve ser no minimo 1.' })
+  @Max(24, { message: 'Numero de parcelas deve ser no maximo 24.' })
+  numberInstallments: number = 1
+
+  @ApiProperty({ type: Number, default: 0 })
+  @Type(() => Number)
+  @IsNumber({}, { message: 'Intervalo de parcelas deve ser numerico.' })
+  @IsInt({ message: 'Intervalo de parcelas deve ser inteiro.' })
+  @Min(0, { message: 'Intervalo de parcelas deve ser no minimo 0 dias.' })
+  installmentsInterval: number = 0
+}
+
+export class ConfirmOrderResponseDto {
+  @ApiProperty({ type: String, format: 'uuid' })
+  saleId: string
 }

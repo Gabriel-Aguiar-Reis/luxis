@@ -88,15 +88,12 @@ describe('useUpdateOrderStatus', () => {
     await waitFor(() => expect(toastError).toHaveBeenCalledWith('conflict'))
   })
 
-  it('avisa que a cliente entrou na carteira ao contatar e ao vender', async () => {
+  it('avisa que a cliente entrou na carteira ao contatar', async () => {
     mutationFn.mockResolvedValue({ status: 200, data: {} })
     const { hook } = setup()
 
     act(() => hook.result.current.mutate('l1', 'CONTACTED'))
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('portfolio'))
-    act(() => hook.result.current.mutate('l1', 'CONFIRMED'))
-    await waitFor(() => expect(toastSuccess).toHaveBeenCalledTimes(2))
-    expect(toastSuccess).toHaveBeenLastCalledWith('portfolio')
   })
 
   it('perdi não fala de carteira', async () => {

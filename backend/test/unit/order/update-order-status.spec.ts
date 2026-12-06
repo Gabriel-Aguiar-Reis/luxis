@@ -1,5 +1,9 @@
 import { randomUUID } from 'crypto'
-import { ConflictException, NotFoundException } from '@nestjs/common'
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException
+} from '@nestjs/common'
 import { UpdateOrderStatusUseCase } from '@/modules/order/application/use-cases/update-order-status.use-case'
 import { OrderStatus } from '@/modules/order/domain/enums/order-status.enum'
 import { Role } from '@/modules/user/domain/enums/user-role.enum'
@@ -31,31 +35,41 @@ describe('UpdateOrderStatusUseCase', () => {
   }
 
   describe('transições', () => {
-    it('NEW → CONTACTED → CONFIRMED/LOST pela dona', async () => {
+    it('NEW → CONTACTED → LOST pela dona', async () => {
       const novo = makeOrder({ resellerId: reseller.id })
       const a = build(novo)
       await expect(
         a.useCase.execute(reseller, novo.id, OrderStatus.CONTACTED)
       ).resolves.toEqual({ id: novo.id, status: OrderStatus.CONTACTED })
 
-      for (const fim of [OrderStatus.CONFIRMED, OrderStatus.LOST]) {
-        const contatado = makeOrder({
-          resellerId: reseller.id,
-          status: OrderStatus.CONTACTED
-        })
-        const b = build(contatado)
-        await expect(
-          b.useCase.execute(reseller, contatado.id, fim)
-        ).resolves.toMatchObject({ status: fim })
-      }
+      const contatado = makeOrder({
+        resellerId: reseller.id,
+        status: OrderStatus.CONTACTED
+      })
+      const b = build(contatado)
+      await expect(
+        b.useCase.execute(reseller, contatado.id, OrderStatus.LOST)
+      ).resolves.toMatchObject({ status: OrderStatus.LOST })
     })
 
+    it.each([OrderStatus.CONTACTED, OrderStatus.CONFIRMED])(
+      'CONFIRMED não é aceito aqui (só pela confirmação): 400 e nada é gravado (de %s)',
+      async (from) => {
+        const order = makeOrder({ resellerId: reseller.id, status: from })
+        const { useCase, orders, portfolio } = build(order)
+        await expect(
+          useCase.execute(reseller, order.id, OrderStatus.CONFIRMED)
+        ).rejects.toBeInstanceOf(BadRequestException)
+        expect(orders.transition).not.toHaveBeenCalled()
+        expect(portfolio.addCustomerOnOrderHandled).not.toHaveBeenCalled()
+      }
+    )
+
     it.each([
-      [OrderStatus.NEW, OrderStatus.CONFIRMED],
       [OrderStatus.NEW, OrderStatus.LOST],
       [OrderStatus.CONTACTED, OrderStatus.CONTACTED],
       [OrderStatus.CONFIRMED, OrderStatus.CONTACTED],
-      [OrderStatus.LOST, OrderStatus.CONFIRMED],
+      [OrderStatus.LOST, OrderStatus.CONTACTED],
       [OrderStatus.EXPIRED, OrderStatus.CONTACTED]
     ])('%s → %s: 409 e nada é gravado', async (from, to) => {
       const order = makeOrder({ resellerId: reseller.id, status: from })
@@ -136,19 +150,6 @@ describe('UpdateOrderStatusUseCase', () => {
       expect(
         portfolio.addCustomerOnOrderHandled.mock.invocationCallOrder[0]
       ).toBeLessThan(orders.transition.mock.invocationCallOrder[0])
-    })
-
-    it('CONFIRMED também chama', async () => {
-      const order = makeOrder({
-        resellerId: reseller.id,
-        status: OrderStatus.CONTACTED
-      })
-      const { useCase, portfolio } = build(order)
-      await useCase.execute(reseller, order.id, OrderStatus.CONFIRMED)
-      expect(portfolio.addCustomerOnOrderHandled).toHaveBeenCalledWith(
-        reseller.id,
-        order.customerId
-      )
     })
 
     it('LOST não chama', async () => {

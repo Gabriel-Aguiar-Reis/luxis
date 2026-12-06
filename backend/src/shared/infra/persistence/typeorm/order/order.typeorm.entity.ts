@@ -89,6 +89,14 @@ export class OrderTypeOrmEntity {
   @Column('boolean', { name: 'migrated', default: false })
   migrated: boolean
 
+  /** Quando o pedido virou venda (confirmação). */
+  @Column('timestamp', { name: 'confirmed_at', nullable: true })
+  confirmedAt: Date | null
+
+  /** Motivo de a administração ter mantido o preço do pedido na confirmação. */
+  @Column('text', { name: 'price_kept_reason', nullable: true })
+  priceKeptReason: string | null
+
   @Column('timestamp', { name: 'created_at', default: () => 'now()' })
   createdAt: Date
 

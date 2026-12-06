@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useMemo } from 'react'
-import { CheckCheck, Inbox, PhoneCall, XCircle } from 'lucide-react'
+import { Inbox, PhoneCall, XCircle } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
 import type { AdminOrderDto } from '@/api/model'
@@ -44,7 +44,6 @@ const helper = createDataTableColumnHelper<AdminOrderRow>()
 
 const ACTION_ICON: Record<OrderAction, typeof PhoneCall> = {
   CONTACTED: PhoneCall,
-  CONFIRMED: CheckCheck,
   LOST: XCircle
 }
 
@@ -218,7 +217,7 @@ export function AdminOrdersTable() {
       id: status,
       label: tActions(status),
       icon: ACTION_ICON[status],
-      primary: status === 'CONTACTED' || status === 'CONFIRMED',
+      primary: status === 'CONTACTED',
       destructive: status === 'LOST',
       // Só há carteira para order de revendedora.
       onSelect: () =>

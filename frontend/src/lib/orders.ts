@@ -2,7 +2,7 @@
 import type { GetOrdersPageParams } from '@/api/model'
 
 export type OrderStatus = 'NEW' | 'CONTACTED' | 'CONFIRMED' | 'LOST' | 'EXPIRED'
-export type OrderAction = 'CONTACTED' | 'CONFIRMED' | 'LOST'
+export type OrderAction = 'CONTACTED' | 'LOST'
 
 export const ORDER_STATUSES: readonly OrderStatus[] = [
   'NEW',
@@ -12,10 +12,10 @@ export const ORDER_STATUSES: readonly OrderStatus[] = [
   'EXPIRED'
 ]
 
-/** Transições manuais: NEW → CONTACTED → CONFIRMED | LOST. O resto é final. */
+/** Transições manuais: NEW → CONTACTED → LOST. CONFIRMED sai só pela confirmação (cria a venda), nunca pelo PATCH. */
 const NEXT: Record<OrderStatus, OrderAction[]> = {
   NEW: ['CONTACTED'],
-  CONTACTED: ['CONFIRMED', 'LOST'],
+  CONTACTED: ['LOST'],
   CONFIRMED: [],
   LOST: [],
   EXPIRED: []

@@ -65,6 +65,7 @@ import { CustomerPortfolioCustomerTypeOrmEntity } from '@/shared/infra/persisten
     forwardRef(() => AppModule)
   ],
   controllers: [SaleController],
+  exports: [CreateSaleUseCase],
   providers: [
     CustomLogger,
     AppConfigService,

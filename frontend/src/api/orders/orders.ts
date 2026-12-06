@@ -26,8 +26,11 @@ import type {
 
 import type {
   AdminOrderPageDto,
+  ConfirmOrderDto,
+  ConfirmOrderResponseDto,
   GetMyOrdersParams,
   GetOrdersPageParams,
+  OrderConfirmationPreviewDto,
   OrderDetailDto,
   OrderStatusResponseDto,
   ResellerOrderPageDto,
@@ -325,6 +328,11 @@ export type updateOrderStatusResponse200 = {
   status: 200
 }
 
+export type updateOrderStatusResponse400 = {
+  data: void
+  status: 400
+}
+
 export type updateOrderStatusResponse401 = {
   data: void
   status: 401
@@ -348,7 +356,7 @@ export type updateOrderStatusResponse409 = {
 export type updateOrderStatusResponseSuccess = (updateOrderStatusResponse200) & {
   headers: Headers;
 };
-export type updateOrderStatusResponseError = (updateOrderStatusResponse401 | updateOrderStatusResponse403 | updateOrderStatusResponse404 | updateOrderStatusResponse409) & {
+export type updateOrderStatusResponseError = (updateOrderStatusResponse400 | updateOrderStatusResponse401 | updateOrderStatusResponse403 | updateOrderStatusResponse404 | updateOrderStatusResponse409) & {
   headers: Headers;
 };
 
@@ -363,7 +371,7 @@ export const getUpdateOrderStatusUrl = (id: string,) => {
 }
 
 /**
- * NEW → CONTACTED → CONFIRMED | LOST. Pedido de outra revendedora responde 404, igual a inexistente. CONTACTED/CONFIRMED coloca a cliente na carteira da revendedora.
+ * NEW → CONTACTED, ou CONTACTED → LOST (CONFIRMED não é aceito: use POST /orders/:id/confirm). Pedido de outra revendedora responde 404, igual a inexistente. CONTACTED coloca a cliente na carteira da revendedora.
  * @summary Change an order status (owner reseller or admin)
  */
 export const updateOrderStatus = async (id: string,
@@ -702,4 +710,267 @@ export const useSetOrderItemAvailability = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getSetOrderItemAvailabilityMutationOptions(options), queryClient);
+    }
+    export type previewOrderConfirmationResponse200 = {
+  data: OrderConfirmationPreviewDto
+  status: 200
+}
+
+export type previewOrderConfirmationResponse400 = {
+  data: void
+  status: 400
+}
+
+export type previewOrderConfirmationResponse401 = {
+  data: void
+  status: 401
+}
+
+export type previewOrderConfirmationResponse403 = {
+  data: void
+  status: 403
+}
+
+export type previewOrderConfirmationResponse404 = {
+  data: void
+  status: 404
+}
+
+export type previewOrderConfirmationResponseSuccess = (previewOrderConfirmationResponse200) & {
+  headers: Headers;
+};
+export type previewOrderConfirmationResponseError = (previewOrderConfirmationResponse400 | previewOrderConfirmationResponse401 | previewOrderConfirmationResponse403 | previewOrderConfirmationResponse404) & {
+  headers: Headers;
+};
+
+export type previewOrderConfirmationResponse = (previewOrderConfirmationResponseSuccess | previewOrderConfirmationResponseError)
+
+export const getPreviewOrderConfirmationUrl = (id: string,) => {
+
+
+
+
+  return `/orders/${id}/confirmation-preview`
+}
+
+/**
+ * Compara, por item, o preço do pedido com o preço atual do modelo. Pedido migrado nunca marca mudança. Pedido de outra revendedora responde 404, igual a inexistente.
+ * @summary Preview the order confirmation (owner reseller or admin)
+ */
+export const previewOrderConfirmation = async (id: string, options?: Parameters<typeof customInstance>[1]): Promise<previewOrderConfirmationResponse> => {
+
+  return customInstance<previewOrderConfirmationResponse>(getPreviewOrderConfirmationUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPreviewOrderConfirmationQueryKey = (id: string,) => {
+    return [
+    `/orders/${id}/confirmation-preview`
+    ] as const;
+    }
+
+
+export const getPreviewOrderConfirmationQueryOptions = <TData = Awaited<ReturnType<typeof previewOrderConfirmation>>, TError = ErrorType<void>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewOrderConfirmation>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPreviewOrderConfirmationQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof previewOrderConfirmation>>> = ({ signal }) => previewOrderConfirmation(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof previewOrderConfirmation>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PreviewOrderConfirmationQueryResult = NonNullable<Awaited<ReturnType<typeof previewOrderConfirmation>>>
+export type PreviewOrderConfirmationQueryError = ErrorType<void>
+
+
+export function usePreviewOrderConfirmation<TData = Awaited<ReturnType<typeof previewOrderConfirmation>>, TError = ErrorType<void>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewOrderConfirmation>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof previewOrderConfirmation>>,
+          TError,
+          Awaited<ReturnType<typeof previewOrderConfirmation>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePreviewOrderConfirmation<TData = Awaited<ReturnType<typeof previewOrderConfirmation>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewOrderConfirmation>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof previewOrderConfirmation>>,
+          TError,
+          Awaited<ReturnType<typeof previewOrderConfirmation>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePreviewOrderConfirmation<TData = Awaited<ReturnType<typeof previewOrderConfirmation>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewOrderConfirmation>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Preview the order confirmation (owner reseller or admin)
+ */
+
+export function usePreviewOrderConfirmation<TData = Awaited<ReturnType<typeof previewOrderConfirmation>>, TError = ErrorType<void>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewOrderConfirmation>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPreviewOrderConfirmationQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type confirmOrderResponse200 = {
+  data: ConfirmOrderResponseDto
+  status: 200
+}
+
+export type confirmOrderResponse400 = {
+  data: void
+  status: 400
+}
+
+export type confirmOrderResponse401 = {
+  data: void
+  status: 401
+}
+
+export type confirmOrderResponse403 = {
+  data: void
+  status: 403
+}
+
+export type confirmOrderResponse404 = {
+  data: void
+  status: 404
+}
+
+export type confirmOrderResponse409 = {
+  data: void
+  status: 409
+}
+
+export type confirmOrderResponseSuccess = (confirmOrderResponse200) & {
+  headers: Headers;
+};
+export type confirmOrderResponseError = (confirmOrderResponse400 | confirmOrderResponse401 | confirmOrderResponse403 | confirmOrderResponse404 | confirmOrderResponse409) & {
+  headers: Headers;
+};
+
+export type confirmOrderResponse = (confirmOrderResponseSuccess | confirmOrderResponseError)
+
+export const getConfirmOrderUrl = (id: string,) => {
+
+
+
+
+  return `/orders/${id}/confirm`
+}
+
+/**
+ * Escolhe as peças físicas por item (do modelo do item), registra o que ficou de fora e cria a venda (revendedora: inventário dela; administração: estoque central, venda PENDING). KEEP_ORDER só para a administração e com motivo. Pedido já CONFIRMED, LOST ou EXPIRED responde 409; duas confirmações simultâneas criam uma venda só.
+ * @summary Confirm an order and create the sale (owner reseller or admin)
+ */
+export const confirmOrder = async (id: string,
+    confirmOrderDto: ConfirmOrderDto, options?: Parameters<typeof customInstance>[1]): Promise<confirmOrderResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customInstance<confirmOrderResponse>(getConfirmOrderUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(confirmOrderDto)
+  }
+);}
+
+
+
+
+
+export const getConfirmOrderMutationKey = () => ['confirmOrder'] as const;
+
+export const getConfirmOrderMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmOrder>>, TError,ConfirmOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmOrder>>, TError,ConfirmOrderMutationVariables, TContext> => {
+
+const mutationKey = getConfirmOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmOrder>>, ConfirmOrderMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  confirmOrder(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmOrderMutationResult = NonNullable<Awaited<ReturnType<typeof confirmOrder>>>
+    export type ConfirmOrderMutationBody = ConfirmOrderDto
+    export type ConfirmOrderMutationError = ErrorType<void>
+    export type ConfirmOrderMutationVariables = {id: string;data: ConfirmOrderDto}
+
+    /**
+ * @summary Confirm an order and create the sale (owner reseller or admin)
+ */
+export const useConfirmOrder = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmOrder>>, TError,ConfirmOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmOrder>>,
+        TError,
+        ConfirmOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmOrderMutationOptions(options), queryClient);
     }

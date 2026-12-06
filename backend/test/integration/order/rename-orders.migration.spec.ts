@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm'
 import { migrations } from '@/shared/infra/database/migrations'
 import { CreateOrderItems1789081600000 } from '@/shared/infra/database/migrations/1789081600000-CreateOrderItems'
 import { SaleOrderLink1789081700000 } from '@/shared/infra/database/migrations/1789081700000-SaleOrderLink'
+import { AddOrderConfirmationFields1789081800000 } from '@/shared/infra/database/migrations/1789081800000-AddOrderConfirmationFields'
 import { RenameLeadsToOrders1789081500000 } from '@/shared/infra/database/migrations/1789081500000-RenameLeadsToOrders'
 
 /**
@@ -77,7 +78,8 @@ d('RenameLeadsToOrders (Postgres real)', () => {
         (mig) =>
           mig !== RenameLeadsToOrders1789081500000 &&
           mig !== CreateOrderItems1789081600000 &&
-          mig !== SaleOrderLink1789081700000
+          mig !== SaleOrderLink1789081700000 &&
+          mig !== AddOrderConfirmationFields1789081800000
       ),
       migrationsRun: false
     }).initialize()

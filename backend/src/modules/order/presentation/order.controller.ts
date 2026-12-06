@@ -6,6 +6,7 @@ import {
   Param,
   ParseUUIDPipe,
   Patch,
+  Post,
   Query,
   UseGuards
 } from '@nestjs/common'
@@ -18,6 +19,9 @@ import {
 import {
   AdminOrderPageDto,
   AdminOrderPageQueryDto,
+  ConfirmOrderDto,
+  ConfirmOrderResponseDto,
+  OrderConfirmationPreviewDto,
   OrderDetailDto,
   OrderStatusResponseDto,
   SetOrderItemAvailabilityDto,
@@ -25,6 +29,8 @@ import {
   ResellerOrderPageQueryDto,
   UpdateOrderStatusDto
 } from '@/modules/order/application/dtos/order.dto'
+import { ConfirmOrderUseCase } from '@/modules/order/application/use-cases/confirm-order.use-case'
+import { PreviewOrderConfirmationUseCase } from '@/modules/order/application/use-cases/preview-order-confirmation.use-case'
 import { GetOrderPageUseCase } from '@/modules/order/application/use-cases/get-order-page.use-case'
 import { GetMyOrdersUseCase } from '@/modules/order/application/use-cases/get-my-orders.use-case'
 import { GetOrderUseCase } from '@/modules/order/application/use-cases/get-order.use-case'
@@ -50,7 +56,9 @@ export class OrderController {
     private readonly getOrderPageUseCase: GetOrderPageUseCase,
     private readonly updateOrderStatusUseCase: UpdateOrderStatusUseCase,
     private readonly getOrderUseCase: GetOrderUseCase,
-    private readonly setItemAvailabilityUseCase: SetOrderItemAvailabilityUseCase
+    private readonly setItemAvailabilityUseCase: SetOrderItemAvailabilityUseCase,
+    private readonly previewConfirmationUseCase: PreviewOrderConfirmationUseCase,
+    private readonly confirmOrderUseCase: ConfirmOrderUseCase
   ) {}
 
   @ApiOperation({
@@ -91,10 +99,11 @@ export class OrderController {
   @ApiOperation({
     summary: 'Change an order status (owner reseller or admin)',
     description:
-      'NEW → CONTACTED → CONFIRMED | LOST. Pedido de outra revendedora responde 404, igual a inexistente. CONTACTED/CONFIRMED coloca a cliente na carteira da revendedora.',
+      'NEW → CONTACTED, ou CONTACTED → LOST (CONFIRMED não é aceito: use POST /orders/:id/confirm). Pedido de outra revendedora responde 404, igual a inexistente. CONTACTED coloca a cliente na carteira da revendedora.',
     operationId: 'updateOrderStatus'
   })
   @ApiResponse({ status: 200, type: OrderStatusResponseDto })
+  @ApiResponse({ status: 400, description: 'Status not accepted (CONFIRMED)' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
   @ApiResponse({ status: 404, description: 'Pedido not found' })
@@ -157,5 +166,55 @@ export class OrderController {
       itemId,
       dto.availability
     )
+  }
+
+  @ApiOperation({
+    summary: 'Preview the order confirmation (owner reseller or admin)',
+    description:
+      'Compara, por item, o preço do pedido com o preço atual do modelo. Pedido migrado nunca marca mudança. Pedido de outra revendedora responde 404, igual a inexistente.',
+    operationId: 'previewOrderConfirmation'
+  })
+  @ApiResponse({ status: 200, type: OrderConfirmationPreviewDto })
+  @ApiResponse({ status: 400, description: 'Invalid id' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @ApiResponse({ status: 404, description: 'Pedido not found' })
+  @CheckPolicies(new ReadOrderPolicy())
+  @HttpCode(200)
+  @Get(':id/confirmation-preview')
+  async confirmationPreview(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: UserPayload
+  ): Promise<OrderConfirmationPreviewDto> {
+    return this.previewConfirmationUseCase.execute(user, id)
+  }
+
+  @ApiOperation({
+    summary: 'Confirm an order and create the sale (owner reseller or admin)',
+    description:
+      'Escolhe as peças físicas por item (do modelo do item), registra o que ficou de fora e cria a venda (revendedora: inventário dela; administração: estoque central, venda PENDING). KEEP_ORDER só para a administração e com motivo. Pedido já CONFIRMED, LOST ou EXPIRED responde 409; duas confirmações simultâneas criam uma venda só.',
+    operationId: 'confirmOrder'
+  })
+  @ApiResponse({ status: 200, type: ConfirmOrderResponseDto })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid pieces, retirements or reason'
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @ApiResponse({ status: 404, description: 'Pedido not found' })
+  @ApiResponse({
+    status: 409,
+    description: 'Order not confirmable or piece unavailable'
+  })
+  @CheckPolicies(new UpdateOrderPolicy())
+  @HttpCode(200)
+  @Post(':id/confirm')
+  async confirm(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ConfirmOrderDto,
+    @CurrentUser() user: UserPayload
+  ): Promise<ConfirmOrderResponseDto> {
+    return this.confirmOrderUseCase.execute(user, id, dto)
   }
 }

@@ -7,13 +7,12 @@
  */
 
 /**
- * Novo status: NEW → CONTACTED → CONFIRMED ou LOST
+ * Novo status: CONTACTED ou LOST (a confirmação tem rota própria: POST /orders/:id/confirm)
  */
 export type UpdateOrderStatusDtoStatus = typeof UpdateOrderStatusDtoStatus[keyof typeof UpdateOrderStatusDtoStatus];
 
 
 export const UpdateOrderStatusDtoStatus = {
   CONTACTED: 'CONTACTED',
-  CONFIRMED: 'CONFIRMED',
   LOST: 'LOST',
 } as const;

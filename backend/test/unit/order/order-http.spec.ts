@@ -26,6 +26,9 @@ import { OrderItemAvailability } from '@/modules/order/domain/enums/order-item-a
 import { GetOrderPageUseCase } from '@/modules/order/application/use-cases/get-order-page.use-case'
 import { GetMyOrdersUseCase } from '@/modules/order/application/use-cases/get-my-orders.use-case'
 import { MarkOrderWaOpenedUseCase } from '@/modules/order/application/use-cases/mark-order-wa-opened.use-case'
+import { ConfirmOrderUseCase } from '@/modules/order/application/use-cases/confirm-order.use-case'
+import { PreviewOrderConfirmationUseCase } from '@/modules/order/application/use-cases/preview-order-confirmation.use-case'
+import { CreateSaleUseCase } from '@/modules/sale/application/use-cases/create/create-sale.use-case'
 import { UpdateOrderStatusUseCase } from '@/modules/order/application/use-cases/update-order-status.use-case'
 import { ORDER_REPOSITORY } from '@/modules/order/domain/repositories/order.repository'
 import { OrderStatus } from '@/modules/order/domain/enums/order-status.enum'
@@ -115,10 +118,14 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
       .mockImplementation(
         async (_o: string, itemId: string) => itemId === ITEM_ID
       ),
+    findProductModelIds: jest.fn().mockResolvedValue(new Map()),
+    confirm: jest.fn().mockResolvedValue(true),
+    revertConfirmation: jest.fn().mockResolvedValue(true),
     pageForReseller: jest.fn().mockResolvedValue({ items: [], total: 0 }),
     pageForAdmin: jest.fn().mockResolvedValue({ items: [], total: 0 })
   }
   const portfolio = { addCustomerOnOrderHandled: jest.fn() }
+  const createSale = { execute: jest.fn().mockResolvedValue({ id: 'sale-1' }) }
 
   const internal = (role: Role, id: string = randomUUID()) =>
     jwt.sign({
@@ -151,6 +158,9 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
         UpdateOrderStatusUseCase,
         GetOrderUseCase,
         SetOrderItemAvailabilityUseCase,
+        PreviewOrderConfirmationUseCase,
+        ConfirmOrderUseCase,
+        { provide: CreateSaleUseCase, useValue: createSale },
         { provide: AppConfigService, useValue: config },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: ORDER_REPOSITORY, useValue: orders },
@@ -166,6 +176,7 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
         {
           provide: PRICING_SERVICE,
           useValue: {
+            currentPrices: async () => new Map([[ITEM_MODEL, '12.00']]),
             // 'colar-mar' fica sem preço; os demais custam 10,00 (preço só do servidor)
             quoteForCheckout: async (
               lines: { productModelId: string; quantity: number }[]
@@ -785,10 +796,118 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
     it('transição inválida: 409', async () => {
       const res = await patchStatus(
         order.id,
-        { status: 'CONFIRMED' },
+        { status: 'LOST' },
         internal(Role.RESELLER, resellerId)
       )
       expect(res.statusCode).toBe(409)
+    })
+
+    it('PATCH status com CONFIRMED: 400 e nada é gravado (a confirmação tem rota própria)', async () => {
+      const res = await patchStatus(
+        order.id,
+        { status: 'CONFIRMED' },
+        internal(Role.RESELLER, resellerId)
+      )
+      expect(res.statusCode).toBe(400)
+      expect(orders.transition).not.toHaveBeenCalled()
+    })
+
+    describe('confirmação', () => {
+      const send = (
+        method: 'GET' | 'POST',
+        url: string,
+        token: string,
+        payload?: unknown
+      ) =>
+        app.inject({
+          method,
+          url,
+          payload: payload as never,
+          headers: { authorization: `Bearer ${token}` }
+        })
+
+      it('GET confirmation-preview: dona 200 com linhas e totais; outra 404; assistente 403; id inválido 400', async () => {
+        const url = `/orders/${order.id}/confirmation-preview`
+        const ok = await send('GET', url, internal(Role.RESELLER, resellerId))
+        expect(ok.statusCode).toBe(200)
+        expect(ok.json()).toEqual({
+          lines: [
+            {
+              itemId: ITEM_ID,
+              name: 'Brinco Lua',
+              quantity: 2,
+              orderUnitPrice: '10.00',
+              currentUnitPrice: '12.00',
+              changed: true
+            }
+          ],
+          orderTotal: '20.00',
+          currentTotal: '24.00',
+          changed: true
+        })
+        expect(
+          (await send('GET', url, internal(Role.RESELLER, otherResellerId)))
+            .statusCode
+        ).toBe(404)
+        expect(
+          (await send('GET', url, internal(Role.ASSISTANT))).statusCode
+        ).toBe(403)
+        expect(
+          (
+            await send(
+              'GET',
+              '/orders/xx/confirmation-preview',
+              internal(Role.ADMIN)
+            )
+          ).statusCode
+        ).toBe(400)
+      })
+
+      const body = {
+        pieces: [{ itemId: ITEM_ID, productIds: [randomUUID(), randomUUID()] }],
+        priceMode: 'CURRENT',
+        saleDate: '2026-12-06',
+        paymentMethod: 'PIX',
+        numberInstallments: 1,
+        installmentsInterval: 0
+      }
+
+      it.each([
+        ['sem peças', { ...body, pieces: undefined }],
+        ['priceMode inválido', { ...body, priceMode: 'OUTRO' }],
+        [
+          'id de peça inválido',
+          { ...body, pieces: [{ itemId: ITEM_ID, productIds: ['x'] }] }
+        ],
+        ['parcelas 0', { ...body, numberInstallments: 0 }],
+        ['campo extra', { ...body, customerId: randomUUID() }]
+      ])('POST confirm com corpo inválido (%s): 400', async (_n, payload) => {
+        const res = await send(
+          'POST',
+          `/orders/${order.id}/confirm`,
+          internal(Role.RESELLER, resellerId),
+          payload
+        )
+        expect(res.statusCode).toBe(400)
+        expect(createSale.execute).not.toHaveBeenCalled()
+      })
+
+      it('POST confirm: assistente 403; outra revendedora 404', async () => {
+        const url = `/orders/${order.id}/confirm`
+        expect(
+          (await send('POST', url, internal(Role.ASSISTANT), body)).statusCode
+        ).toBe(403)
+        expect(
+          (
+            await send(
+              'POST',
+              url,
+              internal(Role.RESELLER, otherResellerId),
+              body
+            )
+          ).statusCode
+        ).toBe(404)
+      })
     })
   })
 })

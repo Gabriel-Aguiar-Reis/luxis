@@ -511,6 +511,69 @@ export class OrderTypeOrmRepository implements OrderRepository {
     return list[0] ? toOrder(list[0]) : null
   }
 
+  async findProductModelIds(ids: string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map()
+    const rows: { id: string; model_id: string }[] =
+      await this.dataSource.query(
+        `SELECT id, model_id FROM products WHERE id = ANY($1::uuid[])`,
+        [ids]
+      )
+    return new Map(rows.map((r) => [r.id, r.model_id]))
+  }
+
+  async confirm(
+    id: string,
+    from: OrderStatus,
+    now: Date,
+    priceKeptReason: string | null,
+    retired: { itemId: string; quantity: number }[]
+  ): Promise<boolean> {
+    return this.dataSource.transaction(async (manager) => {
+      const result: unknown = await manager.query(
+        `UPDATE orders
+            SET status = 'CONFIRMED', confirmed_at = $3, price_kept_reason = $4,
+                updated_at = $3
+          WHERE id = $1 AND status = $2`,
+        [id, from, now, priceKeptReason]
+      )
+      if (this.affected(result) === 0) return false
+      await this.writeRetired(manager, id, retired)
+      return true
+    })
+  }
+
+  async revertConfirmation(
+    id: string,
+    previous: OrderStatus,
+    retiredBefore: { itemId: string; quantity: number }[]
+  ): Promise<boolean> {
+    return this.dataSource.transaction(async (manager) => {
+      const result: unknown = await manager.query(
+        `UPDATE orders
+            SET status = $2, confirmed_at = NULL, price_kept_reason = NULL,
+                updated_at = $3
+          WHERE id = $1 AND status = 'CONFIRMED'`,
+        [id, previous, new Date()]
+      )
+      if (this.affected(result) === 0) return false
+      await this.writeRetired(manager, id, retiredBefore)
+      return true
+    })
+  }
+
+  private async writeRetired(
+    manager: EntityManager,
+    orderId: string,
+    retired: { itemId: string; quantity: number }[]
+  ): Promise<void> {
+    for (const r of retired) {
+      await manager.query(
+        `UPDATE order_items SET retired_quantity = $3 WHERE id = $2 AND order_id = $1`,
+        [orderId, r.itemId, r.quantity]
+      )
+    }
+  }
+
   async markWaOpened(
     code: string,
     customerId: UUID,

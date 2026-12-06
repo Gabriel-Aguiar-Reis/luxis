@@ -32,7 +32,6 @@ type FilterId = 'ALL' | OrderStatus
 
 const ACTION_VARIANT: Record<OrderAction, 'default' | 'outline'> = {
   CONTACTED: 'default',
-  CONFIRMED: 'default',
   LOST: 'outline'
 }
 

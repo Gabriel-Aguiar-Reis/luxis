@@ -7,6 +7,8 @@ import { CustomerAuthModule } from '@/modules/customer-auth/customer-auth.module
 import { CustomerPortfolioService } from '@/modules/customer-portfolio/application/services/customer-portfolio.service'
 import { OrderRetentionService } from '@/modules/order/application/services/order-retention.service'
 import { CreateOrderUseCase } from '@/modules/order/application/use-cases/create-order.use-case'
+import { ConfirmOrderUseCase } from '@/modules/order/application/use-cases/confirm-order.use-case'
+import { PreviewOrderConfirmationUseCase } from '@/modules/order/application/use-cases/preview-order-confirmation.use-case'
 import { GetOrderUseCase } from '@/modules/order/application/use-cases/get-order.use-case'
 import { SetOrderItemAvailabilityUseCase } from '@/modules/order/application/use-cases/set-order-item-availability.use-case'
 import { GetOrderPageUseCase } from '@/modules/order/application/use-cases/get-order-page.use-case'
@@ -16,6 +18,7 @@ import { UpdateOrderStatusUseCase } from '@/modules/order/application/use-cases/
 import { ORDER_REPOSITORY } from '@/modules/order/domain/repositories/order.repository'
 import { OrderController } from '@/modules/order/presentation/order.controller'
 import { PublicOrderController } from '@/modules/order/presentation/public-order.controller'
+import { SaleModule } from '@/modules/sale/sale.module'
 import { PricingModule } from '@/modules/pricing/pricing.module'
 import { AppConfigService } from '@/shared/config/app-config.service'
 import { CaslAbilityFactory } from '@/shared/infra/auth/casl/casl-ability.factory'
@@ -44,6 +47,8 @@ import { SiteSettingsTypeOrmRepository } from '@/shared/infra/persistence/typeor
     CustomerAuthModule,
     // cotação de preço do carrinho (único ponto que calcula preço)
     PricingModule,
+    // CreateSaleUseCase: a confirmação cria a venda pelas strategies do papel
+    SaleModule,
     forwardRef(() => AppModule)
   ],
   controllers: [PublicOrderController, OrderController],
@@ -57,6 +62,8 @@ import { SiteSettingsTypeOrmRepository } from '@/shared/infra/persistence/typeor
     UpdateOrderStatusUseCase,
     GetOrderUseCase,
     SetOrderItemAvailabilityUseCase,
+    PreviewOrderConfirmationUseCase,
+    ConfirmOrderUseCase,
     OrderRetentionService,
     { provide: ORDER_REPOSITORY, useClass: OrderTypeOrmRepository },
     { provide: 'CustomerRepository', useClass: CustomerTypeOrmRepository },
