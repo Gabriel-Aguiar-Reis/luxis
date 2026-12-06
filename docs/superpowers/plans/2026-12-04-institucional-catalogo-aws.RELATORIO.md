@@ -74,7 +74,7 @@ Spec: `docs/superpowers/specs/2026-12-06-especificacoes-conferencia-design.md`; 
 
 ### Portões humanos (nada disto o agente faz sozinho)
 **Código e entrega**
-1. **Merge em `main` e push/PR em rascunho (H8).** Revisar o PR e fazer o merge.
+1. **Merge em `main` (H8).** A branch está em `origin` e o PR em rascunho é o #23 (https://github.com/Gabriel-Aguiar-Reis/luxis/pull/23): revisar, marcar como pronto e fazer o merge. O agente não faz o merge.
 2. **Conferência visual: feita em Chrome headless em 2026-12-06** (1280 e 390 px, telas das partes 2 e 2b e o card do catálogo no site e no previewer; achados e correções no `visual-report.md`). Falta só o que headless não cobre: Safari/iOS real, arrastar e soltar no previewer em toque e uma passada de uma pessoa com os dados reais.
 3. **Rodar as migrações das partes 1, 2 e 2b num dump real de produção antes do deploy** (`1789080800000` até `1789081400000`). Em dev já passaram sobre dump (peças e estados idênticos), mas produção tem dados que o seed não imita. Faça backup antes. A migração `1789080800000` (união de modelos) não tem `down` que a desfaça.
 4. **Validar com quem opera as suposições de negócio** que o agente assumiu: atraso de remessa = mais de 30 dias; tolerância padrão de peso = 5%; aviso de peso acima de 500 g por peça; troca = custo 0 e a original vira "perdida"; ASSISTANT vê custo de fornecedor e pode registrar perda e peça de troca (a spec decidiu assim); peso maior que o combinado nunca reprova.
