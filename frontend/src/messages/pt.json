@@ -1218,7 +1218,7 @@
         },
         "orders": {
           "title": "Pedidos de clientes do site",
-          "description": "Cada pedido de uma cliente do site chega com a revendedora que o recebeu. Um pedido Novo sem andamento por 14 dias passa a Expirado."
+          "description": "Cada pedido de uma cliente do site traz uma ou mais peças e chega com a revendedora que o recebeu. Confira o que tem, confirme e a venda é criada. Um pedido Novo sem andamento por 14 dias passa a Expirado."
         },
         "customers": {
           "title": "Clientes",
@@ -1548,9 +1548,29 @@
           "steps": [
             "No menu, abra Pedidos. Ali aparece cada pedido feito por uma cliente do site.",
             "Os indicadores do topo mostram, no período escolhido (30 dias, 90 dias ou tudo): quantos pedidos chegaram, quantos viraram venda, quanto demorou o primeiro contato e quantos caíram na administração.",
-            "Na tabela, veja a peça, a cliente, a revendedora que recebeu e como ela foi escolhida: Mais próxima, Rodízio ou Administração por falta de revendedora. A distância aparece na mesma linha.",
+            "Na tabela, veja as peças (um pedido pode ter várias), a cliente, a revendedora que recebeu e como ela foi escolhida: Mais próxima, Rodízio ou Administração por falta de revendedora. A distância aparece na mesma linha.",
             "Toque na linha para ver o detalhe. Em Ações você marca o andamento: Contatado e depois Confirmado ou Perdido.",
             "Um pedido Novo que fica 14 dias sem andamento passa sozinho para Expirado, e esse status não volta atrás. Quem já foi marcado como Contatado não expira."
+          ]
+        },
+        {
+          "title": "Atender um pedido do site",
+          "steps": [
+            "No menu, abra Pedidos e toque na linha do pedido. O código do pedido é o mesmo que a cliente mandou no WhatsApp: a mensagem leva só o código, nunca valores.",
+            "Em Itens, confira cada peça e marque Tenho ou Não tenho. Quando falta uma peça, Quem tem perto mostra quem tem aquele modelo.",
+            "O que fazer com o que falta: peça um romaneio curto com o que a outra revendedora tem, faça uma transferência entre revendedoras, ou devolva a peça ao estoque central quando ela precisa voltar. Se a peça não vai, retire-a na confirmação.",
+            "Fale com a cliente em WhatsApp ou Ligar e marque Contatado."
+          ]
+        },
+        {
+          "title": "Confirmar um pedido",
+          "steps": [
+            "Abra o pedido e toque em Confirmar pedido.",
+            "Escolha as peças de cada item, na quantidade pedida. Se alguma não vai, toque em Retirar: a venda sai parcial e o pedido mostra Retiradas.",
+            "O preço é recalculado com o preço de hoje. Se mudou desde o pedido, o aviso O preço mudou desde o pedido mostra o preço do pedido e o de agora.",
+            "A venda usa o preço de agora. Só a administração pode escolher Manter o preço do pedido, e precisa informar o motivo (mínimo 5 caracteres).",
+            "Informe forma de pagamento, parcelas e data e toque em Confirmar e criar venda. O pedido vira Confirmado e a venda nasce Aguardando confirmação: no estoque da revendedora, ou no estoque central se o pedido for da administração.",
+            "A comissão de quem cede uma peça para outra revendedora ainda não é calculada: fica em aberto."
           ]
         },
         {
@@ -1823,18 +1843,29 @@
           "title": "Receber contatos de clientes do site",
           "steps": [
             "No menu, abra Configurações e a seção Contatos do site.",
-            "Ligue a chave para receber contatos. Quando uma cliente do site pedir uma peça que você tem no estoque e morar perto de você, ela fala com você pelo WhatsApp.",
+            "Ligue a chave para receber contatos. Quando uma cliente do site fechar um pedido com peça que você tem no estoque e morar perto de você, ela fala com você pelo WhatsApp.",
             "Para isso o sistema usa uma localização aproximada tirada do CEP do seu perfil. Se aparecer Sem localização cadastrada, confira o CEP no seu perfil ou peça à administração.",
             "Seu endereço nunca é mostrado para a cliente nem para o site."
           ]
         },
         {
-          "title": "Atender um contato do site",
+          "title": "Atender um pedido do site",
           "steps": [
-            "No menu, abra Meus contatos.",
-            "Em cada contato, toque em WhatsApp ou Ligar para falar com a cliente.",
-            "Marque o andamento: Marcar como contatado e, depois, Confirmei ou Perdi. Contato Novo sem andamento por 14 dias passa a Expirado.",
+            "No menu, abra Meus contatos e toque no pedido. O código é o mesmo que a cliente mandou no WhatsApp: a mensagem leva só o código, nunca valores.",
+            "Em Itens, confira cada peça e marque Tenho ou Não tenho. Quando falta uma peça, Quem tem perto mostra quem tem aquele modelo, e dá para combinar um romaneio curto ou uma transferência.",
+            "Em cada pedido, toque em WhatsApp ou Ligar para falar com a cliente.",
+            "Marque o andamento: Contatado e, para vender, Confirmar pedido (veja Confirmar um pedido). Pedido Novo sem andamento por 14 dias passa a Expirado.",
             "Ao contatar ou vender, a cliente entra na sua carteira e aparece em Clientes."
+          ]
+        },
+        {
+          "title": "Confirmar um pedido",
+          "steps": [
+            "Abra o pedido e toque em Confirmar pedido.",
+            "Escolha as peças do seu estoque para cada item. Se alguma não vai, toque em Retirar: a venda sai parcial e o pedido mostra Retiradas.",
+            "O preço é recalculado com o preço de hoje. Se mudou desde o pedido, o aviso O preço mudou desde o pedido mostra os dois valores. Só a administração pode manter o preço do pedido.",
+            "Informe forma de pagamento, parcelas e data e toque em Confirmar e criar venda. O pedido vira Confirmado e a venda nasce Aguardando confirmação.",
+            "A comissão de quem cede uma peça para outra revendedora ainda não é calculada: fica em aberto."
           ]
         }
       ]
@@ -1971,7 +2002,7 @@
             },
             {
               "name": "Confirmado",
-              "meaning": "O pedido foi confirmado."
+              "meaning": "O pedido foi confirmado e a venda foi criada (parcial, se alguma peça foi retirada)."
             },
             {
               "name": "Perdido",
@@ -2091,6 +2122,14 @@
         {
           "q": "Reservei uma peça e ela sumiu do estoque",
           "a": "É o esperado: peça Reservada fica fora do estoque vendável (romaneio, venda e site) até o desfecho. Ela volta se você cancelar a ocorrência em Qualidade ou se o fornecedor fizer o rebanho. Peça trocada, reembolsada ou sem resolução fica como Perdida."
+        },
+        {
+          "q": "Por que o valor do pedido mudou?",
+          "a": "O pedido guarda o preço do momento em que a cliente fechou o carrinho. Ao confirmar, o Luxis recalcula com o preço atual do modelo e mostra a diferença. A venda usa o preço atual; só a administração pode manter o preço do pedido, e precisa dizer o motivo."
+        },
+        {
+          "q": "O que vai na mensagem do WhatsApp da cliente?",
+          "a": "Só o código do pedido e o nome das peças. Valores nunca vão na mensagem: o preço fica gravado no pedido, no servidor, e a cliente não consegue mudá-lo."
         }
       ],
       "assistant": [
@@ -2135,6 +2174,14 @@
         {
           "q": "Ativei o recebimento, mas nenhum contato chegou",
           "a": "Você só recebe quando a cliente pede uma peça que está no seu estoque e mora dentro do raio de atendimento. Confira se o CEP do seu perfil está certo e se você tem a peça em estoque (peças já vendidas não contam)."
+        },
+        {
+          "q": "Por que o valor do pedido mudou?",
+          "a": "O pedido guarda o preço do momento em que a cliente fechou o carrinho. Ao confirmar, o Luxis recalcula com o preço atual do modelo e mostra a diferença. A venda usa o preço atual; só a administração pode manter o preço do pedido, e precisa dizer o motivo."
+        },
+        {
+          "q": "O que vai na mensagem do WhatsApp da cliente?",
+          "a": "Só o código do pedido e o nome das peças. Valores nunca vão na mensagem: o preço fica gravado no pedido, no servidor, e a cliente não consegue mudá-lo."
         }
       ]
     },
@@ -2209,6 +2256,16 @@
           "body": [
             "As fotos são enviadas na edição do catálogo (galeria, até 10 por peça) e ficam guardadas num serviço de imagens online, não no seu computador nem no celular.",
             "Para trocar a foto principal, mude a ordem na galeria: a primeira é a que aparece nos cartões."
+          ]
+        },
+        {
+          "title": "Carrinho e pedido",
+          "body": [
+            "A cliente monta o carrinho no próprio navegador, com peças e quantidades. Nada é enviado ao servidor até ela fechar o carrinho.",
+            "Ao fechar, o site pede o login, cria o pedido com um código curto e grava o preço de cada peça no servidor. A cliente não envia valores e não consegue alterá-los.",
+            "O WhatsApp abre com uma mensagem pronta que leva só o ID (código) do pedido, sem valores.",
+            "O mesmo carrinho da mesma cliente em 10 minutos devolve o pedido que já existe. Um carrinho diferente, antes de ela abrir o WhatsApp, expira o pedido Novo anterior e vale o novo.",
+            "A revendedora, ou a administração, abre o pedido no Luxis, confere o que tem (Tenho ou Não tenho) e confirma: a confirmação cria a venda."
           ]
         }
       ]
@@ -3363,7 +3420,7 @@
       "orders": {
         "title": "Pedidos",
         "description": "Pedidos de clientes do site, com filtros e indicadores",
-        "keywords": "pedidos site clientes whatsapp conversão revendedora atribuição"
+        "keywords": "pedidos site clientes carrinho itens tenho não tenho confirmar venda whatsapp conversão revendedora atribuição"
       },
       "customers": {
         "title": "Clientes",
@@ -3439,7 +3496,7 @@
       "orders": {
         "title": "Meus contatos",
         "description": "Clientes do site que pediram uma peça e foram encaminhados a você",
-        "keywords": "contatos clientes site whatsapp ligar pedido confirmei perdi"
+        "keywords": "contatos clientes site pedido carrinho itens tenho não tenho confirmar venda whatsapp ligar confirmei perdi"
       }
     }
   },

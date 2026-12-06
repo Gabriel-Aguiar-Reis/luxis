@@ -1218,7 +1218,7 @@
         },
         "orders": {
           "title": "Requests from website customers",
-          "description": "Each request from a website customer becomes an order, with the reseller who received it. A New order with no progress for 14 days becomes Expired."
+          "description": "Each request from a website customer carries one or more pieces and arrives with the reseller who received it. Check what you have, confirm, and the sale is created. A New order with no progress for 14 days becomes Expired."
         },
         "customers": {
           "title": "Customers",
@@ -1540,7 +1540,7 @@
           "steps": [
             "In the menu, open Catalog.",
             "Choose Phone or Computer at the top of the page.",
-            "Tap a piece to see its page the way customers see it. The Quero esta peça button is only illustrative."
+            "Tap a piece to see its page the way customers see it. The Add to cart button is only illustrative."
           ]
         },
         {
@@ -1548,9 +1548,29 @@
           "steps": [
             "In the menu, open Orders. Each request from a website customer becomes an order.",
             "The indicators at the top show, for the chosen period (30 days, 90 days or all): how many requests arrived, how many became a sale, how long the first contact took and how many fell to the administration.",
-            "In the table, see the piece, the customer, the reseller who received it and how she was chosen: Nearest, Round robin or Administration for lack of a reseller. The distance is on the same row.",
+            "In the table, see the pieces (an order can have several), the customer, the reseller who received it and how she was chosen: Nearest, Round robin or Administration for lack of a reseller. The distance is on the same row.",
             "Tap the row for details. Under Actions you mark the progress: Contacted and then Confirmed or Lost.",
             "A New order with no progress for 14 days becomes Expired on its own, and that status is final. An order already marked Contacted does not expire."
+          ]
+        },
+        {
+          "title": "Handle a website order",
+          "steps": [
+            "In the menu, open Orders and tap the order row. The order code is the same one the customer sent on WhatsApp: the message carries only the code, never amounts.",
+            "Under Items, check each piece and mark I have it or I don't have it. When a piece is missing, Who has it nearby shows who holds that model.",
+            "What to do about what is missing: ask for a short packing list with what the other reseller has, make a transfer between resellers, or return the piece to central stock when it has to go back. If the piece is not going, remove it at confirmation.",
+            "Talk to the customer with WhatsApp or Call and mark Contacted."
+          ]
+        },
+        {
+          "title": "Confirm an order",
+          "steps": [
+            "Open the order and tap Confirm order.",
+            "Choose the pieces for each item, in the quantity ordered. If one is not going, tap Remove: the sale is partial and the order shows Removed.",
+            "The price is recalculated at today's price. If it changed since the order, the notice The price changed since the order shows the order price and the current one.",
+            "The sale uses the current price. Only the administration can choose Keep the order price, and must give the reason (at least 5 characters).",
+            "Enter payment method, installments and date and tap Confirm and create sale. The order becomes Confirmed and the sale is created as Awaiting confirmation: in the reseller's stock, or in central stock if the order belongs to the administration.",
+            "The commission of whoever yields a piece to another reseller is not calculated yet: it stays open."
           ]
         },
         {
@@ -1823,18 +1843,29 @@
           "title": "Receive contacts from website customers",
           "steps": [
             "In the menu, open Settings and the Website contacts section.",
-            "Turn on the switch to receive contacts. When a website customer asks for a piece you have in stock and lives near you, she talks to you on WhatsApp.",
+            "Turn on the switch to receive contacts. When a website customer closes an order with a piece you have in stock and lives near you, she talks to you on WhatsApp.",
             "For this the system uses an approximate location taken from the ZIP code of your profile. If it says No location registered, check the ZIP code in your profile or ask the administration.",
             "Your address is never shown to the customer or the website."
           ]
         },
         {
-          "title": "Handle a website contact",
+          "title": "Handle a website order",
           "steps": [
-            "In the menu, open My contacts.",
-            "On each contact, tap WhatsApp or Call to talk to the customer.",
-            "Mark the progress: Mark as contacted and then Confirmed or Lost. A New contact with no progress for 14 days becomes Expired.",
+            "In the menu, open My contacts and tap the order. The code is the same one the customer sent on WhatsApp: the message carries only the code, never amounts.",
+            "Under Items, check each piece and mark I have it or I don't have it. When a piece is missing, Who has it nearby shows who holds that model, and you can arrange a short packing list or a transfer.",
+            "On each order, tap WhatsApp or Call to talk to the customer.",
+            "Mark the progress: Contacted and, to sell, Confirm order (see Confirm an order). A New order with no progress for 14 days becomes Expired.",
             "When you contact or sell, the customer enters your portfolio and shows up in Customers."
+          ]
+        },
+        {
+          "title": "Confirm an order",
+          "steps": [
+            "Open the order and tap Confirm order.",
+            "Choose the pieces from your stock for each item. If one is not going, tap Remove: the sale is partial and the order shows Removed.",
+            "The price is recalculated at today's price. If it changed since the order, the notice The price changed since the order shows both amounts. Only the administration can keep the order price.",
+            "Enter payment method, installments and date and tap Confirm and create sale. The order becomes Confirmed and the sale is created as Awaiting confirmation.",
+            "The commission of whoever yields a piece to another reseller is not calculated yet: it stays open."
           ]
         }
       ]
@@ -1971,7 +2002,7 @@
             },
             {
               "name": "Confirmed",
-              "meaning": "The request was confirmed."
+              "meaning": "The order was confirmed and the sale was created (partial, if a piece was retired)."
             },
             {
               "name": "Lost",
@@ -2091,6 +2122,14 @@
         {
           "q": "I reserved a piece and it vanished from stock",
           "a": "That is expected: a Reserved piece stays out of sellable stock (waybill, sale and site) until the outcome. It returns if you cancel the occurrence in Quality or if the supplier rebathes it. Exchanged, refunded or unresolved pieces become Lost."
+        },
+        {
+          "q": "Why did the order value change?",
+          "a": "The order keeps the price from the moment the customer closed the cart. On confirmation, Luxis recalculates with the model's current price and shows the difference. The sale uses the current price; only the administration can keep the order price, and must give the reason."
+        },
+        {
+          "q": "What goes in the customer's WhatsApp message?",
+          "a": "Only the order code and the piece names. Amounts never go in the message: the price is stored in the order, on the server, and the customer cannot change it."
         }
       ],
       "assistant": [
@@ -2135,6 +2174,14 @@
         {
           "q": "I turned receiving on, but no contact arrived",
           "a": "You only receive when the customer asks for a piece that is in your stock and lives inside the service radius. Check that the ZIP code in your profile is right and that you have the piece in stock (pieces already sold do not count)."
+        },
+        {
+          "q": "Why did the order value change?",
+          "a": "The order keeps the price from the moment the customer closed the cart. On confirmation, Luxis recalculates with the model's current price and shows the difference. The sale uses the current price; only the administration can keep the order price, and must give the reason."
+        },
+        {
+          "q": "What goes in the customer's WhatsApp message?",
+          "a": "Only the order code and the piece names. Amounts never go in the message: the price is stored in the order, on the server, and the customer cannot change it."
         }
       ]
     },
@@ -2209,6 +2256,16 @@
           "body": [
             "Photos are uploaded in the catalog editor (gallery, up to 10 per piece) and kept in an online image service, not on your computer or phone.",
             "To change the main photo, change the order in the gallery: the first one is the one shown on the cards."
+          ]
+        },
+        {
+          "title": "Cart and order",
+          "body": [
+            "The customer builds the cart in her own browser, with pieces and quantities. Nothing is sent to the server until she closes the cart.",
+            "When she closes it, the website asks for login, creates the order with a short code and stores each piece's price on the server. The customer sends no amounts and cannot change them.",
+            "WhatsApp opens with a ready message that carries only the order ID (code), with no amounts.",
+            "The same cart from the same customer within 10 minutes returns the order that already exists. A different cart, before she opens WhatsApp, expires the previous New order and the new one stands.",
+            "The reseller, or the administration, opens the order in Luxis, checks what she has (I have it or I don't have it) and confirms: confirmation creates the sale."
           ]
         }
       ]
@@ -3358,7 +3415,7 @@
       "orders": {
         "title": "Orders",
         "description": "Requests from website customers, with filters and indicators",
-        "keywords": "orders requests website customers whatsapp conversion reseller assignment"
+        "keywords": "orders requests website customers cart items have don't have confirm sale whatsapp conversion reseller assignment"
       },
       "customers": {
         "title": "Customers",
@@ -3434,7 +3491,7 @@
       "orders": {
         "title": "My contacts",
         "description": "Website customers who asked for a piece and were sent to you",
-        "keywords": "contacts orders customers website whatsapp call request confirmed lost"
+        "keywords": "contacts orders customers website cart items have don't have confirm sale whatsapp call request confirmed lost"
       }
     }
   },

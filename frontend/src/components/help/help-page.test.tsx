@@ -145,7 +145,7 @@ describe('Ajuda da Fase 2: pedidos, clientes e configurações do site', () => {
     role = 'RESELLER'
     await renderHelp('reseller')
     expect(screen.getByText('Pedido de cliente do site')).toBeInTheDocument()
-    expect(openHowTo('Atender um contato do site')).toMatch(/14 dias.*Expirado/)
+    expect(openHowTo('Atender um pedido do site')).toMatch(/14 dias.*Expirado/)
   })
 
   it('Clientes: só leitura, CPF protegido e origem', async () => {
@@ -180,12 +180,41 @@ describe('Ajuda da Fase 2: pedidos, clientes e configurações do site', () => {
     expect(optIn).toMatch(/Contatos do site/)
     expect(optIn).toMatch(/localização aproximada.*CEP/)
     expect(optIn).toMatch(/endereço nunca é mostrado/)
-    const handle = openHowTo('Atender um contato do site')
+    const handle = openHowTo('Atender um pedido do site')
     expect(handle).toMatch(/Meus contatos/)
     expect(handle).toMatch(/carteira/)
     expect(
       screen.getByRole('button', {
         name: 'Ativei o recebimento, mas nenhum contato chegou'
+      })
+    ).toBeTruthy()
+  })
+})
+
+describe('Ajuda do carrinho e pedido', () => {
+  it('Administradora: atender, confirmar e por que o valor mudou', async () => {
+    await renderHelp('admin')
+    const attend = openHowTo('Atender um pedido do site')
+    expect(attend).toMatch(/Tenho ou Não tenho/)
+    expect(attend).toMatch(/romaneio curto/)
+    expect(attend).toMatch(/nunca valores/)
+    const confirm = openHowTo('Confirmar um pedido')
+    expect(confirm).toMatch(/Retirar/)
+    expect(confirm).toMatch(/Manter o preço do pedido.*motivo/)
+    expect(confirm).toMatch(/comissão.*em aberto/)
+    expect(
+      screen.getByRole('button', { name: 'Por que o valor do pedido mudou?' })
+    ).toBeTruthy()
+    expect(screen.getByText('Carrinho e pedido')).toBeInTheDocument()
+  })
+
+  it('Revendedora: confirmar pedido e a mensagem do WhatsApp só com o código', async () => {
+    role = 'RESELLER'
+    await renderHelp('reseller')
+    expect(openHowTo('Confirmar um pedido')).toMatch(/Só a administração/)
+    expect(
+      screen.getByRole('button', {
+        name: 'O que vai na mensagem do WhatsApp da cliente?'
       })
     ).toBeTruthy()
   })
