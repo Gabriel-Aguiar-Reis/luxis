@@ -104,6 +104,30 @@ describe('PromotionFormDialog', () => {
     expect(screen.getByTestId('price-preview').textContent).toMatch(/160,01/)
   })
 
+  it('percentual de 100 é recusado no formulário, 99,99 passa', async () => {
+    const { onSubmit } = setup({
+      promotion: promotionFixture({
+        ...scheduled(),
+        kind: 'PERCENT_OFF',
+        targets: [
+          { ...scheduled().targets[0], value: '100', basePrice: '100.00' }
+        ]
+      })
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    expect(
+      await screen.findByText(
+        'O desconto deve ser maior que 0 e menor que 100.'
+      )
+    ).toBeInTheDocument()
+    expect(onSubmit).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByLabelText(/Desconto/), {
+      target: { value: '99.99' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled())
+  })
+
   it('erro 400 do servidor aparece no formulário', async () => {
     const { onSubmit } = setup({ promotion: scheduled() })
     onSubmit.mockRejectedValueOnce(

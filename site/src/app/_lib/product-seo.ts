@@ -1,4 +1,5 @@
 import type { PublicCatalogItemDto } from '@/api/model'
+import { isPromotionLive } from '@/lib/promotion'
 
 // Mensagem pronta do botao "Comprar pelo WhatsApp" (a Fase 2 troca pelo fluxo de pedido).
 export const buildProductWhatsappMessage = (name: string, pageUrl: string) =>
@@ -7,8 +8,11 @@ export const buildProductWhatsappMessage = (name: string, pageUrl: string) =>
 // Dados estruturados schema.org/Product da pagina da peca.
 export function buildProductJsonLd(
   item: PublicCatalogItemDto,
-  pageUrl: string
+  pageUrl: string,
+  now: number = Date.now()
 ): Record<string, unknown> {
+  // preço que a página mostra: com promoção vigente, o promocional até o fim dela
+  const promotion = isPromotionLive(item.promotion, now) ? item.promotion : null
   return {
     '@context': 'https://schema.org',
     '@type': 'Product',
@@ -18,7 +22,8 @@ export function buildProductJsonLd(
     offers: {
       '@type': 'Offer',
       url: pageUrl,
-      price: item.price,
+      price: promotion ? promotion.price : item.price,
+      ...(promotion && { priceValidUntil: promotion.endsAt }),
       priceCurrency: 'BRL',
       availability: item.available
         ? 'https://schema.org/InStock'

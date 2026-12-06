@@ -45,6 +45,36 @@ describe('buildProductJsonLd', () => {
       }
     })
   })
+  it('com promoção vigente publica o preço promocional e priceValidUntil', () => {
+    const now = Date.parse('2026-12-06T12:00:00Z')
+    const promotion = {
+      price: '59.90',
+      endsAt: '2026-12-10T00:00:00.000Z',
+      remaining: 4
+    }
+    const ld = buildProductJsonLd(
+      { ...item, promotion },
+      'https://s.com.br/catalogo/colar-estrela',
+      now
+    ) as { offers: Record<string, unknown> }
+    expect(ld.offers.price).toBe('59.90')
+    expect(ld.offers.priceValidUntil).toBe('2026-12-10T00:00:00.000Z')
+    // vencida ou esgotada: volta ao preço base, sem priceValidUntil
+    for (const p of [
+      { ...promotion, endsAt: '2026-12-06T12:00:00.000Z' },
+      { ...promotion, remaining: 0 }
+    ]) {
+      const off = (
+        buildProductJsonLd(
+          { ...item, promotion: p },
+          'https://s.com.br/catalogo/colar-estrela',
+          now
+        ) as { offers: Record<string, unknown> }
+      ).offers
+      expect(off.price).toBe('89.90')
+      expect(off).not.toHaveProperty('priceValidUntil')
+    }
+  })
   it('omite descricao e imagem quando ausentes', () => {
     const ld = buildProductJsonLd(
       { ...item, description: null, images: [] },

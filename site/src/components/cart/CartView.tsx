@@ -12,6 +12,7 @@ import { Button } from '../ui/Button'
 import { Container, Section } from '../ui/Container'
 import { useCart } from './CartProvider'
 import { CheckoutButton } from './CheckoutButton'
+import { usePromotionNow } from '@/lib/use-promotion-now'
 import { PriceLines } from './PriceLines'
 import { QuantityStepper } from './QuantityStepper'
 
@@ -46,6 +47,11 @@ export function CartView({
   // Pedido feito ou aviso de peças removidas: o checkout continua montado
   // mesmo com o carrinho vazio.
   const [outcome, setOutcome] = useState<'placed' | 'notice' | null>(null)
+
+  // relógio das promoções: promoção vencida com a página aberta sai da estimativa
+  const now = usePromotionNow(
+    items.map((item) => catalog[item.slug]?.promotion?.endsAt)
+  )
 
   const slugKey = items.map((item) => item.slug).join(',')
   useEffect(() => {
@@ -89,7 +95,7 @@ export function CartView({
   }
 
   const hasPromo = items.some((item) =>
-    isPromotionLive(catalog[item.slug]?.promotion)
+    isPromotionLive(catalog[item.slug]?.promotion, now)
   )
   // Estimativa só quando todas as peças resolveram.
   const allResolved = items.every((item) => catalog[item.slug])
@@ -99,7 +105,7 @@ export function CartView({
         return (
           sum +
           (found
-            ? priceLines(found.price, found.promotion, item.quantity).total
+            ? priceLines(found.price, found.promotion, item.quantity, now).total
             : 0)
         )
       }, 0)
@@ -148,11 +154,12 @@ export function CartView({
                     >
                       {found.name}
                     </Link>
-                    {isPromotionLive(found.promotion) ? (
+                    {isPromotionLive(found.promotion, now) ? (
                       <PriceLines
                         price={found.price}
                         promotion={found.promotion}
                         quantity={item.quantity}
+                        now={now}
                       />
                     ) : (
                       <p className="text-primary">

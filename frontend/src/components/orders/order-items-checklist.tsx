@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import type { OrderDetailItemDto } from '@/api/model'
+import { OrderItemPromo } from '@/components/orders/order-item-promo'
 import { Button } from '@/components/ui/button'
 import { useFormatters } from '@/lib/use-formatters'
 
@@ -48,6 +49,7 @@ export function OrderItemsChecklist({
                 <p className="text-muted-foreground text-xs tabular">
                   {item.quantity}× {f.currency(item.unitPrice)}
                 </p>
+                <OrderItemPromo item={item} items={items} />
               </div>
               <span className="text-sm font-medium tabular">
                 {f.currency(item.lineTotal)}

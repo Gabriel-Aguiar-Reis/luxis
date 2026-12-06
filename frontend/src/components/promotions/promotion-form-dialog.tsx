@@ -99,7 +99,7 @@ function buildSchema(t: Translate, original: PromotionDto | null | undefined) {
             path: at('value'),
             message: t('errors.value')
           })
-        } else if (values.kind === 'PERCENT_OFF' && value > 10000) {
+        } else if (values.kind === 'PERCENT_OFF' && value >= 10000) {
           ctx.addIssue({
             code: 'custom',
             path: at('value'),
@@ -109,7 +109,7 @@ function buildSchema(t: Translate, original: PromotionDto | null | undefined) {
         const limit = entry.unitLimit.trim()
         if (entry.scope === 'MODEL' && limit) {
           const n = Number(limit)
-          if (!Number.isInteger(n) || n <= 0) {
+          if (!Number.isInteger(n) || n <= 0 || n > 1_000_000) {
             ctx.addIssue({
               code: 'custom',
               path: at('unitLimit'),

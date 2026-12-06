@@ -5012,7 +5012,8 @@
     "priceDiff": {
       "title": "The price changed since the order",
       "order": "Order {price}",
-      "current": "Now {price}"
+      "current": "Now {price}",
+      "limitExhausted": "The promotion's unit limit ran out: this item is sold at the current regular price."
     },
     "previewLoading": "Checking current prices...",
     "previewError": "Could not check the prices.",
@@ -5159,7 +5160,7 @@
         "model": "Choose the model.",
         "category": "Choose the category.",
         "value": "Enter a valid value, up to 2 decimals.",
-        "percent": "The discount must be between 0 and 100.",
+        "percent": "The discount must be above 0 and below 100.",
         "limit": "Use a whole number greater than zero.",
         "targets": "Add at least one target.",
         "fixedOnlyModel": "Fixed price applies to models only.",
@@ -5226,5 +5227,10 @@
       "byResellerEmpty": "No reseller received orders in the period.",
       "received": "Received"
     }
+  },
+  "OrderItemPromo": {
+    "badge": "Promotion: {name}",
+    "was": "was",
+    "regular": "Regular price"
   }
 }

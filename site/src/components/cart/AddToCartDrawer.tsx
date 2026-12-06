@@ -11,6 +11,7 @@ import { FormMessage } from '../account/fields'
 import { Button } from '../ui/Button'
 import { Drawer } from '../ui/Drawer'
 import { useCart } from './CartProvider'
+import { usePromotionNow } from '@/lib/use-promotion-now'
 import { PriceLines } from './PriceLines'
 import { QuantityStepper } from './QuantityStepper'
 
@@ -48,6 +49,7 @@ function Panel({ product, onClose, onViewCart, options }: Props) {
   const [done, setDone] = useState<'added' | 'updated' | null>(null)
   const [full, setFull] = useState(false)
   const image = product.images[0]
+  const now = usePromotionNow([product.promotion?.endsAt])
 
   const confirm = () => {
     if (existing) {
@@ -83,7 +85,7 @@ function Panel({ product, onClose, onViewCart, options }: Props) {
           )}
           <div className="flex min-w-0 flex-col gap-1">
             <p className="font-semibold leading-snug">{product.name}</p>
-            {isPromotionLive(product.promotion) ? (
+            {isPromotionLive(product.promotion, now) ? (
               <p className="text-lg font-medium text-primary">
                 <s className="mr-2 text-sm font-normal text-muted">
                   {formatPrice(product.price)}
@@ -134,8 +136,9 @@ function Panel({ product, onClose, onViewCart, options }: Props) {
                 price={product.price}
                 promotion={product.promotion}
                 quantity={quantity}
+                now={now}
               />
-              {isPromotionLive(product.promotion) && (
+              {isPromotionLive(product.promotion, now) && (
                 <p className="text-xs text-muted">{tp('finalNotice')}</p>
               )}
             </div>

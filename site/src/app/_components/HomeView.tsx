@@ -7,7 +7,7 @@ import { Container, Section } from '@/components/ui/Container'
 import { Skeleton } from '@/components/ui/Skeleton'
 import type { PublicCatalogItemDto } from '@/api/model'
 import { placeholderImages, placeholders } from '@/content/placeholders'
-import { formatPrice } from '../_lib/price'
+import { PromoPrice } from '@/components/catalog/PromoPrice'
 
 type HomeViewProps = {
   // Destaques do catalogo; vazio quando nao ha ou o backend esta fora do ar.
@@ -42,9 +42,7 @@ function FeaturedCard({ item }: { item: PublicCatalogItemDto }) {
           <CardBody>
             <p className="text-sm text-muted">{item.category.name}</p>
             <h3 className="text-lg font-semibold">{item.name}</h3>
-            <p className="font-medium text-primary">
-              {formatPrice(item.price)}
-            </p>
+            <PromoPrice price={item.price} promotion={item.promotion} />
           </CardBody>
         </Link>
       </Card>

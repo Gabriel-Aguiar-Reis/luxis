@@ -33,6 +33,7 @@ import {
   type PickerGroup,
   ProductPicker
 } from '@/components/form'
+import { OrderItemPromo } from '@/components/orders/order-item-promo'
 import { OrderPriceDiff } from '@/components/orders/order-price-diff'
 import { categoriesToPickerGroups } from '@/components/sales/picker-groups'
 import { Button } from '@/components/ui/button'
@@ -319,6 +320,7 @@ export function ConfirmOrderDialog({
                       price: f.currency(item.unitPrice)
                     })}
                   </p>
+                  <OrderItemPromo item={item} items={order.items} />
                 </div>
                 <p
                   data-testid={`needed-${item.id}`}

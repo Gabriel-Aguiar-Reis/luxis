@@ -89,6 +89,30 @@ describe('Home com backend simulado', () => {
     expect(insta.getAttribute('href')).toBe('https://www.instagram.com/outra/')
   })
 
+  it('destaque em promoção mostra o preço promocional na home, como o catálogo', async () => {
+    api.listPublicCatalogFeatured.mockResolvedValue({
+      status: 200,
+      data: [
+        {
+          ...item,
+          promotion: {
+            price: '99.90',
+            endsAt: new Date(Date.now() + 3600_000).toISOString(),
+            remaining: null
+          }
+        }
+      ]
+    })
+    api.getPublicSiteSettings.mockResolvedValue(settingsOk)
+    const { default: HomePage } = await import('./[locale]/page')
+
+    renderIntl(await HomePage({ params }))
+
+    const card = screen.getByRole('link', { name: /Colar Estrela/ })
+    expect(card.textContent).toContain('99,90')
+    expect(card.querySelector('s')?.textContent).toContain('129,90')
+  })
+
   it('com o backend fora do ar renderiza a secao vazia, sem lancar', async () => {
     api.listPublicCatalogFeatured.mockRejectedValue(new Error('ECONNREFUSED'))
     api.getPublicSiteSettings.mockRejectedValue(new Error('ECONNREFUSED'))

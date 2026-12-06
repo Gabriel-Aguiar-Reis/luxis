@@ -9,15 +9,18 @@ import { formatPrice } from '../../app/_lib/price'
 export function PriceLines({
   price,
   promotion,
-  quantity
+  quantity,
+  now = null
 }: {
   price: string
   promotion: PublicCatalogPromotionDto | null | undefined
   quantity: number
+  // hora do navegador (null = ainda não montou); vem de `usePromotionNow`
+  now?: number | null
 }) {
   const t = useTranslations('Promotion')
-  if (!isPromotionLive(promotion)) return null
-  const { promo, regular } = priceLines(price, promotion, quantity)
+  if (!isPromotionLive(promotion, now)) return null
+  const { promo, regular } = priceLines(price, promotion, quantity, now)
   return (
     <ul className="flex flex-col text-sm">
       {promo && (

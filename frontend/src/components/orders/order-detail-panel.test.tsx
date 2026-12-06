@@ -284,6 +284,46 @@ describe('OrderDetailPanel', () => {
     expect(await screen.findByText('Pedido antigo')).toBeInTheDocument()
   })
 
+  it('item de promoção mostra o nome, o base riscado e a outra linha do modelo vira preço normal', async () => {
+    const base = detail()
+    getOrderFn.mockResolvedValue({
+      status: 200,
+      data: {
+        ...base,
+        items: [
+          {
+            ...base.items[0],
+            quantity: 5,
+            unitPrice: '16.00',
+            basePrice: '24.00',
+            lineTotal: '80.00',
+            promotion: { name: 'Natal' }
+          },
+          {
+            ...base.items[0],
+            id: 'i3',
+            quantity: 2,
+            unitPrice: '24.00',
+            basePrice: '24.00',
+            lineTotal: '48.00',
+            promotion: null
+          },
+          base.items[1]
+        ]
+      }
+    })
+    renderPanel()
+    await screen.findAllByText('Brinco Lua')
+    const promo = screen.getByTestId('item-promo')
+    expect(text(promo)).toContain('Promoção: Natal')
+    expect(promo.querySelector('s')?.textContent?.replace(/\s/g, ' ')).toBe(
+      money(24)
+    )
+    expect(text(screen.getByTestId('item-regular'))).toBe('Preço normal')
+    // o Colar Sol, sem par, não ganha etiqueta
+    expect(screen.getAllByTestId('item-regular')).toHaveLength(1)
+  })
+
   it('pedido comum não mostra o selo "Pedido antigo"', async () => {
     renderPanel()
     await screen.findByText('Brinco Lua')

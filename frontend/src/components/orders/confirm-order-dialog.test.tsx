@@ -4,7 +4,13 @@ import {
   useMutation,
   useQuery
 } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within
+} from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { OrderConfirmationPreviewDto, OrderDetailDto } from '@/api/model'
@@ -242,6 +248,51 @@ describe('ConfirmOrderDialog', () => {
     expect(brinco.querySelector('[data-testid="price-diff"]')).not.toBeNull()
     const colar = screen.getByTestId('confirm-item-i2')
     expect(colar.querySelector('[data-testid="price-diff"]')).toBeNull()
+  })
+
+  it('limite esgotado e promoção aparecem na linha do item', async () => {
+    const base = order()
+    previewFn.mockResolvedValue({
+      status: 200,
+      data: preview({
+        lines: [
+          {
+            itemId: 'i1',
+            name: 'Brinco Lua',
+            quantity: 2,
+            orderUnitPrice: '30.00',
+            currentUnitPrice: '40.00',
+            changed: true,
+            limitExhausted: true
+          },
+          preview().lines[1]
+        ]
+      })
+    })
+    renderDialog({
+      order: {
+        ...base,
+        items: [
+          {
+            ...base.items[0],
+            basePrice: '40.00',
+            promotion: { name: 'Natal' }
+          },
+          base.items[1]
+        ]
+      }
+    })
+    const brinco = await screen.findByTestId('confirm-item-i1')
+    expect(text(brinco)).toContain('Promoção: Natal')
+    expect(brinco.querySelector('[data-testid="item-promo"] s')).not.toBeNull()
+    expect(
+      await within(brinco).findByTestId('limit-exhausted')
+    ).toBeInTheDocument()
+    expect(
+      screen
+        .getByTestId('confirm-item-i2')
+        .querySelector('[data-testid="limit-exhausted"]')
+    ).toBeNull()
   })
 
   it('pedido migrado nunca mostra diferença', async () => {

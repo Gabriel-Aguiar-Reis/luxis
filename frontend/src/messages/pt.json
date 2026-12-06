@@ -5016,7 +5016,8 @@
     "priceDiff": {
       "title": "O preço mudou desde o pedido",
       "order": "Pedido {price}",
-      "current": "Agora {price}"
+      "current": "Agora {price}",
+      "limitExhausted": "O limite de unidades da promoção esgotou: este item sai pelo preço normal atual."
     },
     "previewLoading": "Conferindo os preços atuais...",
     "previewError": "Não foi possível conferir os preços.",
@@ -5164,8 +5165,8 @@
         "model": "Escolha o modelo.",
         "category": "Escolha a categoria.",
         "value": "Informe um valor válido, com até 2 casas.",
-        "percent": "O desconto deve ficar entre 0 e 100.",
-        "limit": "Use um número inteiro maior que zero.",
+        "percent": "O desconto deve ser maior que 0 e menor que 100.",
+        "limit": "Use um número inteiro maior que zero (até 1.000.000).",
         "targets": "Adicione ao menos um alvo.",
         "fixedOnlyModel": "Preço fixo só vale para modelos.",
         "limitDecrease": "O limite só pode aumentar (hoje é {limit})."
@@ -5231,5 +5232,10 @@
       "byResellerEmpty": "Nenhuma revendedora recebeu pedidos no período.",
       "received": "Recebidos"
     }
+  },
+  "OrderItemPromo": {
+    "badge": "Promoção: {name}",
+    "was": "de",
+    "regular": "Preço normal"
   }
 }

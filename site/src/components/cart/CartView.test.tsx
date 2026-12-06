@@ -178,6 +178,23 @@ describe('CartView', () => {
 })
 
 describe('CartView com promoção', () => {
+  it('promoção vencida ainda no cache sai das linhas e da estimativa', async () => {
+    CATALOG['anel-velho'] = {
+      ...item('anel-velho', 'Anel Velho', '100.00'),
+      promotion: {
+        price: '70.00',
+        endsAt: new Date(Date.now() - 1000).toISOString(),
+        remaining: 5
+      }
+    }
+    seed([{ slug: 'anel-velho', quantity: 2 }])
+    renderView()
+    expect(await screen.findByText('Anel Velho')).toBeTruthy()
+    expect(await screen.findByText('Estimativa: R$ 200,00')).toBeTruthy()
+    expect(screen.queryByText(/\(promoção\)/)).toBeNull()
+    expect(screen.queryByText(/preço final é o do pedido/i)).toBeNull()
+  })
+
   it('quantidade acima do que resta mostra duas linhas e total informativo', async () => {
     CATALOG['anel-promo'] = {
       ...item('anel-promo', 'Anel Promo', '100.00'),
