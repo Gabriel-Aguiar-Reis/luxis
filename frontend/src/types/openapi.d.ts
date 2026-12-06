@@ -2536,6 +2536,212 @@ export interface paths {
         patch: operations["updateLeadStatus"];
         trace?: never;
     };
+    "/quality/occurrences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List quality occurrences with product, model, batch and supplier */
+        get: operations["listQualityOccurrences"];
+        put?: never;
+        /** Open a quality occurrence (piece goes to quarantine) */
+        post: operations["openQualityOccurrence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quality/occurrences/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an open quality occurrence (piece returns to stock) */
+        post: operations["cancelQualityOccurrence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quality/occurrences/{id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Direct loss without dispatch (piece becomes LOST) */
+        post: operations["discardQualityOccurrence"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quality/dispatches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List dispatches */
+        get: operations["listSupplierDispatches"];
+        put?: never;
+        /** Create an empty dispatch to one supplier */
+        post: operations["createSupplierDispatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quality/dispatches/{id}/occurrences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add open occurrences (same supplier) to an open dispatch */
+        post: operations["addOccurrencesToSupplierDispatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quality/dispatches/{id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send the dispatch: pieces go to AT_SUPPLIER */
+        post: operations["sendSupplierDispatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quality/dispatches/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close the dispatch; undecided items stay pending at the supplier */
+        post: operations["closeSupplierDispatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quality/dispatches/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel an open dispatch (items leave, occurrences stay open) */
+        post: operations["cancelSupplierDispatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quality/dispatches/{id}/occurrences/{occurrenceId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove an unsent occurrence from an open dispatch */
+        delete: operations["removeOccurrenceFromSupplierDispatch"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quality/dispatch-items/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve one dispatch item (rebath, exchange, refund or loss) */
+        post: operations["resolveSupplierDispatchItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quality/dispatches/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a dispatch with its items */
+        get: operations["getSupplierDispatch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/quality/suppliers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quality summary per supplier (open, overdue, outcomes, cost) */
+        get: operations["getSupplierQualitySummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/": {
         parameters: {
             query?: never;
@@ -2587,7 +2793,7 @@ export interface components {
             value: string;
         };
         /** @enum {string} */
-        ProductStatus: "IN_STOCK" | "ASSIGNED" | "SOLD";
+        ProductStatus: "IN_STOCK" | "ASSIGNED" | "SOLD" | "QUARANTINE" | "AT_SUPPLIER" | "LOST";
         ModelName: {
             /**
              * @description The name of the product model
@@ -2984,7 +3190,7 @@ export interface components {
              * @example IN_STOCK
              * @enum {string}
              */
-            status: "IN_STOCK" | "ASSIGNED" | "SOLD";
+            status: "IN_STOCK" | "ASSIGNED" | "SOLD" | "QUARANTINE" | "AT_SUPPLIER" | "LOST";
         };
         ProductPageTotalsDto: {
             /** @example 1024.00 */
@@ -3015,7 +3221,7 @@ export interface components {
         ProductSummaryRowDto: {
             modelId: string;
             /** @enum {string} */
-            status: "IN_STOCK" | "ASSIGNED" | "SOLD";
+            status: "IN_STOCK" | "ASSIGNED" | "SOLD" | "QUARANTINE" | "AT_SUPPLIER" | "LOST";
             count: number;
             /** @example 1250.00 */
             totalCost: string;
@@ -3025,7 +3231,7 @@ export interface components {
         ProductCategorySummaryRowDto: {
             categoryId: string;
             /** @enum {string} */
-            status: "IN_STOCK" | "ASSIGNED" | "SOLD";
+            status: "IN_STOCK" | "ASSIGNED" | "SOLD" | "QUARANTINE" | "AT_SUPPLIER" | "LOST";
             count: number;
             /** @example 1250.00 */
             totalCost: string;
@@ -4207,7 +4413,7 @@ export interface components {
              * @example IN_STOCK
              * @enum {string}
              */
-            status: "IN_STOCK" | "ASSIGNED" | "SOLD";
+            status: "IN_STOCK" | "ASSIGNED" | "SOLD" | "QUARANTINE" | "AT_SUPPLIER" | "LOST";
             /**
              * @description Product price
              * @example 1500.00
@@ -4855,7 +5061,7 @@ export interface components {
              * @example IN_STOCK
              * @enum {string}
              */
-            status: "IN_STOCK" | "ASSIGNED" | "SOLD";
+            status: "IN_STOCK" | "ASSIGNED" | "SOLD" | "QUARANTINE" | "AT_SUPPLIER" | "LOST";
         };
         ProductWithResellerDto: {
             /**
@@ -5728,6 +5934,129 @@ export interface components {
             /** @enum {string} */
             status: "NEW" | "CONTACTED" | "SOLD" | "LOST" | "EXPIRED";
         };
+        /** @enum {string} */
+        QualityReason: "DAMAGE" | "TARNISH" | "TONE_MISMATCH" | "OTHER";
+        /** @enum {string} */
+        QualityOrigin: "ARRIVAL" | "LATER";
+        OpenQualityOccurrenceDto: {
+            /** @description ID da peça (precisa estar em estoque) */
+            productId: string;
+            reason: components["schemas"]["QualityReason"];
+            /** @description Texto livre (motivo OTHER) */
+            reasonNote?: string;
+            origin: components["schemas"]["QualityOrigin"];
+            /** @description Devolução que originou o problema */
+            returnId?: string;
+        };
+        /** @enum {string} */
+        OccurrenceStatus: "OPEN" | "CLOSED" | "CANCELLED";
+        /** @enum {string} */
+        QualityOutcome: "REBATHED" | "EXCHANGED" | "REFUNDED" | "UNRESOLVED_LOSS";
+        QualityOccurrenceDto: {
+            id: string;
+            productId: string;
+            serialNumber: string;
+            modelName: string;
+            supplierId: string;
+            supplierName: string;
+            reason: components["schemas"]["QualityReason"];
+            reasonNote: string | null;
+            origin: components["schemas"]["QualityOrigin"];
+            status: components["schemas"]["OccurrenceStatus"];
+            outcome: components["schemas"]["QualityOutcome"] | null;
+            rebathCost: number;
+            refundAmount: number | null;
+            unitCost: number;
+            /** @description Custo com o fornecedor desta ocorrência */
+            supplierCost: number;
+            /** Format: date-time */
+            openedAt: string;
+            /** Format: date-time */
+            closedAt: string | null;
+            /** @description Dias desde o primeiro envio ao fornecedor (null se não enviada) */
+            daysAtSupplier: number | null;
+        };
+        CreateSupplierDispatchDto: {
+            /** @description Fornecedor que recebe a remessa */
+            supplierId: string;
+            /** @description Observações da remessa */
+            notes?: string;
+        };
+        /** @enum {string} */
+        DispatchStatus: "OPEN" | "SENT" | "CLOSED" | "CANCELLED";
+        SupplierDispatchItemDto: {
+            id: string;
+            occurrence: components["schemas"]["QualityOccurrenceDto"];
+            /** Format: date-time */
+            sentAt: string | null;
+            /** Format: date-time */
+            returnedAt: string | null;
+        };
+        SupplierDispatchDetailDto: {
+            id: string;
+            supplierId: string;
+            supplierName: string;
+            status: components["schemas"]["DispatchStatus"];
+            notes: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            sentAt: string | null;
+            /** Format: date-time */
+            closedAt: string | null;
+            itemCount: number;
+            /** @description Itens já conferidos */
+            returnedCount: number;
+            /** @description Itens sem desfecho */
+            pendingCount: number;
+            items: components["schemas"]["SupplierDispatchItemDto"][];
+        };
+        AddOccurrencesToDispatchDto: {
+            /** @description Ocorrências OPEN a incluir */
+            occurrenceIds: string[];
+        };
+        ResolveDispatchItemDto: {
+            outcome: components["schemas"]["QualityOutcome"];
+            /** @description Custo do rebanho (REBATHED); padrão 0, nunca negativo */
+            rebathCost?: number;
+            /** @description Valor reembolsado (obrigatório em REFUNDED; de 0 até o custo da peça) */
+            refundAmount?: number;
+        };
+        SupplierDispatchDto: {
+            id: string;
+            supplierId: string;
+            supplierName: string;
+            status: components["schemas"]["DispatchStatus"];
+            notes: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            sentAt: string | null;
+            /** Format: date-time */
+            closedAt: string | null;
+            itemCount: number;
+            /** @description Itens já conferidos */
+            returnedCount: number;
+            /** @description Itens sem desfecho */
+            pendingCount: number;
+        };
+        SupplierQualityDto: {
+            supplierId: string;
+            supplierName: string;
+            /** @description Ocorrências não canceladas */
+            occurrences: number;
+            openCount: number;
+            /** @description Abertas com primeiro envio há mais de 30 dias */
+            overdueCount: number;
+            rebathedCount: number;
+            exchangedCount: number;
+            refundedCount: number;
+            lostCount: number;
+            /** @description Média de dias entre o primeiro envio e o desfecho (fechadas com envio; perda direta sem remessa fica de fora) */
+            averageDaysToResolve: number | null;
+            /** @description Custo total com o fornecedor (tabela fechada) */
+            totalCost: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -6547,7 +6876,7 @@ export interface operations {
                 /** @description Ordenação "campo:asc|desc". Campos: serialNumber, status, unitCost, salePrice, modelName, arrivalDate. */
                 sort?: string;
                 /** @description Um ou mais status (separados por vírgula). */
-                status?: ("IN_STOCK" | "ASSIGNED" | "SOLD")[];
+                status?: ("IN_STOCK" | "ASSIGNED" | "SOLD" | "QUARANTINE" | "AT_SUPPLIER" | "LOST")[];
                 /** @description Ids de modelos. */
                 modelId?: string[];
                 /** @description Ids de categorias. */
@@ -12542,6 +12871,459 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listQualityOccurrences: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["OccurrenceStatus"];
+                supplierId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualityOccurrenceDto"][];
+                };
+            };
+        };
+    };
+    openQualityOccurrence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OpenQualityOccurrenceDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualityOccurrenceDto"];
+                };
+            };
+            /** @description Piece not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Piece not in stock or already has an open occurrence */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancelQualityOccurrence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Occurrence cancelled */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Occurrence not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Occurrence cannot be cancelled */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    discardQualityOccurrence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualityOccurrenceDto"];
+                };
+            };
+            /** @description Occurrence not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Occurrence not open or piece not in quarantine */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listSupplierDispatches: {
+        parameters: {
+            query?: {
+                supplierId?: string;
+                status?: components["schemas"]["DispatchStatus"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDispatchDto"][];
+                };
+            };
+        };
+    };
+    createSupplierDispatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSupplierDispatchDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDispatchDetailDto"];
+                };
+            };
+            /** @description Supplier not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    addOccurrencesToSupplierDispatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddOccurrencesToDispatchDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDispatchDetailDto"];
+                };
+            };
+            /** @description Dispatch or occurrence not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Dispatch not open, occurrence or piece in the wrong state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Pieces from a different supplier, or empty list */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sendSupplierDispatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDispatchDetailDto"];
+                };
+            };
+            /** @description Dispatch not open */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Empty dispatch */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    closeSupplierDispatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDispatchDetailDto"];
+                };
+            };
+            /** @description Dispatch not sent */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    cancelSupplierDispatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDispatchDetailDto"];
+                };
+            };
+            /** @description Dispatch not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Dispatch not open */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeOccurrenceFromSupplierDispatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                occurrenceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDispatchDetailDto"];
+                };
+            };
+            /** @description Dispatch or item not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Dispatch not open */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    resolveSupplierDispatchItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveDispatchItemDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDispatchItemDto"];
+                };
+            };
+            /** @description Item not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Item already resolved */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid refund or rebath amount */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSupplierDispatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDispatchDetailDto"];
+                };
+            };
+            /** @description Dispatch not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getSupplierQualitySummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierQualityDto"][];
+                };
             };
         };
     };

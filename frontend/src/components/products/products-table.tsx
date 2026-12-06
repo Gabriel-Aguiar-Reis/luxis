@@ -86,6 +86,22 @@ const STATUS_STYLES: Record<
     badge: 'bg-badge-4 text-badge-text-4',
     dot: 'bg-badge-text-4',
     tone: 'neutral'
+  },
+  // Estados de qualidade: a tela própria vem na Task 5; aqui só mantêm o tipo exaustivo.
+  QUARANTINE: {
+    badge: 'bg-badge-3 text-badge-text-3',
+    dot: 'bg-badge-text-3',
+    tone: 'info'
+  },
+  AT_SUPPLIER: {
+    badge: 'bg-badge-3 text-badge-text-3',
+    dot: 'bg-badge-text-3',
+    tone: 'info'
+  },
+  LOST: {
+    badge: 'bg-badge-4 text-badge-text-4',
+    dot: 'bg-badge-text-4',
+    tone: 'neutral'
   }
 }
 

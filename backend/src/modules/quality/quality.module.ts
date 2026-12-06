@@ -17,6 +17,9 @@ import { SendSupplierDispatchUseCase } from '@/modules/quality/application/use-c
 import { SupplierDispatchReader } from '@/modules/quality/application/use-cases/supplier-dispatch.reader'
 import { SupplierDispatchController } from '@/modules/quality/presentation/supplier-dispatch.controller'
 import { QualityOccurrenceController } from '@/modules/quality/presentation/quality-occurrence.controller'
+import { GetSupplierQualitySummaryUseCase } from '@/modules/quality/application/use-cases/get-supplier-quality-summary.use-case'
+import { SupplierQualityController } from '@/modules/quality/presentation/supplier-quality.controller'
+import { SupplierQualityTypeOrmQueryRepository } from '@/shared/infra/persistence/typeorm/quality/supplier-quality.typeorm-query.repository'
 import { AppConfigService } from '@/shared/config/app-config.service'
 import { CaslAbilityFactory } from '@/shared/infra/auth/casl/casl-ability.factory'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
@@ -33,7 +36,11 @@ import { QualityOccurrenceTypeOrmRepository } from '@/shared/infra/persistence/t
     ]),
     forwardRef(() => AppModule)
   ],
-  controllers: [QualityOccurrenceController, SupplierDispatchController],
+  controllers: [
+    QualityOccurrenceController,
+    SupplierDispatchController,
+    SupplierQualityController
+  ],
   providers: [
     CustomLogger,
     AppConfigService,
@@ -51,6 +58,11 @@ import { QualityOccurrenceTypeOrmRepository } from '@/shared/infra/persistence/t
     GetSupplierDispatchUseCase,
     ListSupplierDispatchesUseCase,
     SupplierDispatchReader,
+    GetSupplierQualitySummaryUseCase,
+    {
+      provide: 'SupplierQualityQueryRepository',
+      useClass: SupplierQualityTypeOrmQueryRepository
+    },
     {
       provide: 'SupplierDispatchRepository',
       useClass: SupplierDispatchTypeOrmRepository

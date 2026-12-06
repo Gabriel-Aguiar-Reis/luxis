@@ -46,6 +46,18 @@ export function UserProductsDialog({
       ASSIGNED: {
         label: 'Atribuído',
         className: 'bg-[var(--badge-2)] text-[var(--badge-text-2)]'
+      },
+      QUARANTINE: {
+        label: 'Em quarentena',
+        className: 'bg-[var(--badge-2)] text-[var(--badge-text-2)]'
+      },
+      AT_SUPPLIER: {
+        label: 'No fornecedor',
+        className: 'bg-[var(--badge-2)] text-[var(--badge-text-2)]'
+      },
+      LOST: {
+        label: 'Perdida',
+        className: 'bg-[var(--badge-6)] text-[var(--badge-text-6)]'
       }
     }
 
