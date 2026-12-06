@@ -129,11 +129,13 @@ const isKpiQuery = (query: { queryKey: readonly unknown[] }) =>
 /**
  * Reservar, devolver, enviar e conferir mexem no estoque: recarrega o que
  * depende dele (peças, inventário, lotes, modelos e preços, peças à venda e KPIs).
+ * Combinado e conferência (`specs`) entram junto: a comparação conta ocorrências.
  */
 export function invalidateQuality(queryClient: QueryClient) {
   return Promise.all([
     ...[
       queryKeys.quality.all(),
+      queryKeys.specs.all(),
       queryKeys.products.all(),
       queryKeys.inventory.all(),
       queryKeys.batches.all(),

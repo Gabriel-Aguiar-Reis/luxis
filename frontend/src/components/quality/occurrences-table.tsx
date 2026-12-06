@@ -153,7 +153,13 @@ export function OccurrencesTable({
             filter: {
               variant: 'select',
               options: (
-                ['DAMAGE', 'TARNISH', 'TONE_MISMATCH', 'OTHER'] as const
+                [
+                  'DAMAGE',
+                  'TARNISH',
+                  'TONE_MISMATCH',
+                  'OUT_OF_SPEC',
+                  'OTHER'
+                ] as const
               ).map((reason) => ({
                 value: reason,
                 label: t(`reasons.${reason}`)

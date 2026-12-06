@@ -951,6 +951,19 @@
     "cancelEffectPending": "The sale has not been confirmed yet, so stock does not change."
   },
   "HookFeedback": {
+    "specs": {
+      "unexpectedError": "unexpected error",
+      "modelSaveSuccess": "Agreed spec saved.",
+      "modelSaveError": "Failed to save the agreed spec: {message}",
+      "modelDeleteSuccess": "Agreed spec removed.",
+      "modelDeleteError": "Failed to remove the agreed spec: {message}",
+      "itemSaveSuccess": "Check saved.",
+      "itemSaveError": "Failed to save the check: {message}",
+      "weightSuccess": "Piece weight saved.",
+      "weightError": "Failed to save the weight: {message}",
+      "openSuccess": "Occurrences opened.",
+      "openError": "Failed to open the occurrences: {message}"
+    },
     "quality": {
       "unexpectedError": "unexpected error",
       "openSuccess": "Piece reserved.",
@@ -2106,6 +2119,152 @@
     "leadsTitle": "Leads",
     "placeholderWarning": "This number is temporary: requests without a reseller will fall to it. Enter the administration's real WhatsApp."
   },
+  "Specs": {
+    "sectionBatch": "Arrival check",
+    "sectionModel": "Agreed spec by supplier",
+    "sectionComparison": "Compare suppliers",
+    "status": {
+      "WITHIN": "Within spec",
+      "OUT": "Out of spec",
+      "NOT_CONFERRED": "Not checked"
+    },
+    "criteria": {
+      "weight": "Weight",
+      "plating": "Plating",
+      "metal": "Metal"
+    },
+    "criterionState": {
+      "OK": "ok",
+      "OUT": "out",
+      "NO_DATA": "no data"
+    },
+    "criterionLine": "{criterion}: {state}",
+    "metals": {
+      "BRASS": "Brass",
+      "ZAMAC": "Zamak",
+      "COPPER": "Copper",
+      "STEEL": "Steel",
+      "OTHER": "Other"
+    },
+    "noMetal": "Not informed",
+    "noData": "no data",
+    "pieces": "{count, plural, one {# piece} other {# pieces}}",
+    "agreed": "Agreed",
+    "agreedLine": "{weight} · {plating} · {metal} · tolerance {tolerance}%",
+    "platingValue": "{value} thousandths",
+    "measuredWeight": "Weighed average weight",
+    "declaredPlating": "Report thousandths",
+    "declaredMetal": "Report metal",
+    "report": "Report",
+    "deviation": "Weight deviation",
+    "effectiveWeight": "Effective average weight (with weighed pieces)",
+    "criteriaLabel": "By criterion",
+    "register": "Record check",
+    "edit": "Edit check",
+    "weighPiece": "Weigh piece",
+    "openOutOfSpec": "Open out-of-spec occurrence",
+    "batchEmpty": "This batch has no items to check.",
+    "loading": "Loading…",
+    "batchHint": "Average weight, thousandths and metal of what arrived, checked against the batch's agreed spec.",
+    "itemDialog": {
+      "title": "Check: {model}",
+      "description": "{supplier}. Weight, thousandths and metal of what arrived, checked against this batch's agreed spec.",
+      "agreedSection": "Agreed in this batch",
+      "cameSection": "What arrived",
+      "agreedWeight": "Agreed weight (g)",
+      "agreedPlating": "Agreed thousandths",
+      "agreedMetal": "Agreed metal",
+      "tolerance": "Weight tolerance (%)",
+      "measuredWeight": "Weighed average weight (g)",
+      "declaredPlating": "Report thousandths",
+      "declaredMetal": "Report metal",
+      "reportRef": "Report reference",
+      "reportRefPlaceholder": "Report number or name",
+      "weightPlaceholder": "e.g. 2.357",
+      "platingPlaceholder": "e.g. 3.5",
+      "save": "Save check",
+      "cancel": "Cancel",
+      "confirmTitle": "Change this batch's agreed spec?",
+      "confirmDescription": "This item was already checked. The batch's agreed spec is a copy: changing it here does not change the model's record, and the check result will use the new value.",
+      "confirm": "Change agreed spec",
+      "back": "Back"
+    },
+    "pieceDialog": {
+      "title": "Weight per piece",
+      "description": "{model}. A piece's own weight takes precedence over the item's average in the check.",
+      "piece": "Piece",
+      "piecePlaceholder": "Choose the piece",
+      "weight": "Piece weight (g)",
+      "save": "Save weight",
+      "remove": "Remove own weight",
+      "cancel": "Cancel",
+      "pieceRequired": "Choose the piece."
+    },
+    "oosDialog": {
+      "title": "Open out-of-spec occurrence",
+      "description": "{model}: opens a quality occurrence for each piece of the item still in stock ({count}). The others are skipped and listed.",
+      "note": "Note",
+      "notePlaceholder": "Optional: kept on every occurrence",
+      "submit": "Open occurrences",
+      "cancel": "Cancel",
+      "close": "Close",
+      "resultTitle": "Occurrences opened",
+      "resultDescription": "See below what happened to the item's pieces.",
+      "opened": "{count, plural, one {# piece opened} other {# pieces opened}}",
+      "skipped": "{count, plural, one {# piece skipped} other {# pieces skipped}}"
+    },
+    "skipReasons": {
+      "NOT_IN_STOCK": "is not in stock",
+      "IN_PENDING_SHIPMENT": "is in a pending shipment",
+      "IN_PENDING_SALE": "is in a pending sale",
+      "ALREADY_OPEN": "already has an open occurrence",
+      "NO_SUPPLIER": "the batch has no supplier",
+      "UNKNOWN": "could not be opened"
+    },
+    "model": {
+      "empty": "No agreed spec registered for this model.",
+      "add": "Add agreed spec",
+      "edit": "Edit agreed spec of {supplier}",
+      "remove": "Remove agreed spec of {supplier}",
+      "hint": "Weight per piece, plating thousandths and base metal agreed with each supplier.",
+      "dialogTitle": "Agreed spec with the supplier",
+      "dialogDescription": "{model}. Weight per piece, plating thousandths and base metal agreed with the supplier.",
+      "supplier": "Supplier",
+      "supplierPlaceholder": "Choose the supplier",
+      "supplierRequired": "Choose the supplier.",
+      "noSupplierLeft": "Every supplier already has an agreed spec.",
+      "weight": "Agreed weight (g)",
+      "plating": "Agreed thousandths",
+      "metal": "Agreed metal",
+      "tolerance": "Weight tolerance (%)",
+      "toleranceHint": "Empty keeps the current tolerance (default 5%).",
+      "save": "Save agreed spec",
+      "cancel": "Cancel",
+      "removeTitle": "Remove the agreed spec?",
+      "removeDescription": "The agreed spec of {model} with {supplier} will no longer exist. Batches already checked keep the copy they stored.",
+      "removeConfirm": "Remove",
+      "back": "Back"
+    },
+    "comparison": {
+      "empty": "No supplier with an agreed spec or batch for this model.",
+      "hint": "Only checked items count; weight is the average weighted by pieces.",
+      "agreedWeight": "Agreed weight",
+      "agreedPlating": "Agreed thousandths",
+      "agreedMetal": "Agreed metal",
+      "avgMeasured": "Weighed average weight",
+      "deviation": "Weight deviation",
+      "conferred": "Items checked",
+      "outOfSpec": "Items out of spec",
+      "occurrences": "Out-of-spec occurrences"
+    },
+    "errors": {
+      "invalid": "Invalid number.",
+      "negative": "Do not use a negative value.",
+      "decimals": "Use at most {places, plural, one {# decimal place} other {# decimal places}}.",
+      "range": "Use a value between 0 and {max, number}.",
+      "required": "Enter the weight."
+    }
+  },
   "QualityPage": {
     "title": "Quality",
     "description": "Piece problems, supplier dispatches and cost per supplier",
@@ -2141,6 +2300,7 @@
       "DAMAGE": "Damage",
       "TARNISH": "Tarnish",
       "TONE_MISMATCH": "Tone mismatch",
+      "OUT_OF_SPEC": "Out of spec",
       "OTHER": "Other"
     },
     "origins": {
@@ -2307,6 +2467,11 @@
     "exportFileName": "supplier-quality",
     "records": "Quality by supplier",
     "outcomesSection": "Outcomes",
+    "itemsConferred": "Items checked",
+    "itemsOutOfSpec": "Items out of spec",
+    "avgWeightDeviation": "Average weight deviation",
+    "noDeviation": "—",
+    "conferenceSection": "Arrival check",
     "resultsSection": "Summary"
   },
   "AdminSidebar": {

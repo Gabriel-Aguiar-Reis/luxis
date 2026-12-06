@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within
+} from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -79,6 +85,14 @@ const rows = [
     outcome: 'REBATHED',
     supplierCost: 7.5,
     daysAtSupplier: 45
+  },
+  {
+    ...base,
+    id: '6',
+    serialNumber: 'S-OOS',
+    status: 'OPEN',
+    reason: 'OUT_OF_SPEC',
+    daysAtSupplier: null
   }
 ] as QualityOccurrenceDto[]
 
@@ -159,6 +173,18 @@ describe('OccurrencesTable', () => {
     expect(
       screen.queryByRole('button', { name: /Descartar como perda/ })
     ).toBeNull()
+  })
+
+  it('motivo "fora do combinado" aparece traduzido (pt e en), sem chave crua', () => {
+    renderTable(false)
+    expect(within(rowOf('S-OOS')).getByText('Fora do combinado')).toBeTruthy()
+    expect(
+      within(rowOf('S-OOS')).queryByText(/OUT_OF_SPEC|reasons\./)
+    ).toBeNull()
+    cleanup()
+    window.history.replaceState({}, '', '/')
+    renderTable(false, 'en')
+    expect(within(rowOf('S-OOS')).getByText('Out of spec')).toBeTruthy()
   })
 
   it('traduz o selo em inglês', () => {

@@ -30,6 +30,7 @@ import {
   DetailTotal
 } from '@/components/data-table/detail-panel'
 import { useRegisterCommandRecords } from '@/components/layout/command-menu'
+import { BatchItemSpecs } from '@/components/specs/batch-item-specs'
 
 type BatchItem = GetOneBatchResponse['items'][number]
 
@@ -375,6 +376,15 @@ export function BatchesTable({
                 </DetailList>
               )}
             </DetailSection>
+            <BatchItemSpecs
+              batchId={row.id}
+              supplierName={row.supplierName}
+              pieces={row.items.map((item) => ({
+                id: item.id,
+                serialNumber: item.serialNumber.value,
+                modelId: item.modelId
+              }))}
+            />
           </DetailBody>
           <DetailDivider />
           <DetailFooter>

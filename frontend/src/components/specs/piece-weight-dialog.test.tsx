@@ -1,0 +1,106 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import { describe, expect, it, vi } from 'vitest'
+import { PieceWeightDialog } from '@/components/specs/piece-weight-dialog'
+import pt from '@/messages/pt.json'
+
+vi.mock('@/components/ui/select', async () =>
+  (await import('@/test/native-select')).nativeSelectModule()
+)
+
+const target = {
+  modelName: 'Anel Solitário',
+  pieces: [
+    { id: 'p1', serialNumber: 'AN-001' },
+    { id: 'p2', serialNumber: 'AN-002' }
+  ]
+}
+
+function setup(
+  onSubmit: (...args: never[]) => unknown = vi.fn(),
+  onClose = vi.fn(),
+  t = target
+) {
+  render(
+    <NextIntlClientProvider locale="pt" messages={pt}>
+      <PieceWeightDialog
+        target={t}
+        onClose={onClose}
+        onSubmit={onSubmit as never}
+      />
+    </NextIntlClientProvider>
+  )
+  return { onSubmit, onClose }
+}
+const pick = (id: string) =>
+  fireEvent.change(screen.getByLabelText('Peça'), { target: { value: id } })
+const weight = (v: string) =>
+  fireEvent.change(screen.getByLabelText('Peso da peça (g)'), {
+    target: { value: v }
+  })
+
+describe('PieceWeightDialog', () => {
+  it('grava o peso da peça escolhida', () => {
+    const { onSubmit } = setup()
+    pick('p2')
+    weight('2,357')
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar peso' }))
+    expect(onSubmit).toHaveBeenCalledWith('p2', 2.357)
+  })
+
+  it('remover o peso próprio manda null', () => {
+    const { onSubmit } = setup()
+    pick('p1')
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Remover peso próprio' })
+    )
+    expect(onSubmit).toHaveBeenCalledWith('p1', null)
+  })
+
+  it('exige a peça, o valor, no máximo 3 casas e nada negativo', () => {
+    const { onSubmit } = setup()
+    const saveBtn = () =>
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar peso' }))
+    saveBtn()
+    expect(screen.getByRole('alert').textContent).toMatch(/Escolha a peça/)
+    pick('p1')
+    saveBtn()
+    expect(screen.getByRole('alert').textContent).toMatch(/Informe o peso/)
+    weight('2,3571')
+    saveBtn()
+    expect(screen.getByRole('alert').textContent).toMatch(
+      /no máximo 3 casas decimais/
+    )
+    weight('-1')
+    saveBtn()
+    expect(screen.getByRole('alert').textContent).toMatch(/negativ/)
+    expect(onSubmit).not.toHaveBeenCalled()
+  })
+
+  it('com uma só peça ela já vem escolhida', () => {
+    const { onSubmit } = setup(vi.fn(), vi.fn(), {
+      ...target,
+      pieces: [target.pieces[0]]
+    })
+    weight('1,5')
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar peso' }))
+    expect(onSubmit).toHaveBeenCalledWith('p1', 1.5)
+  })
+
+  it('erro mantém o diálogo e o digitado; sucesso fecha', async () => {
+    const onSubmit = vi.fn().mockRejectedValueOnce(new Error('404'))
+    const { onClose } = setup(onSubmit)
+    pick('p1')
+    weight('2,5')
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar peso' }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled())
+    await act(async () => {})
+    expect(onClose).not.toHaveBeenCalled()
+    expect(
+      (screen.getByLabelText('Peso da peça (g)') as HTMLInputElement).value
+    ).toBe('2,5')
+    onSubmit.mockResolvedValueOnce(undefined)
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar peso' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+  })
+})

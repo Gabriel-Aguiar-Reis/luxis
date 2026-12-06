@@ -1,5 +1,7 @@
 'use client'
 
+import { ModelComparison } from '@/components/specs/model-comparison'
+import { ModelSupplierSpecs } from '@/components/specs/model-supplier-specs'
 import { useMemo } from 'react'
 import {
   Boxes,
@@ -564,6 +566,8 @@ export function ModelsTable({
                 </DetailList>
               )}
             </DetailSection>
+            <ModelSupplierSpecs modelId={row.id} modelName={row.modelName} />
+            <ModelComparison modelId={row.id} />
           </DetailBody>
           <DetailDivider />
           <DetailFooter>

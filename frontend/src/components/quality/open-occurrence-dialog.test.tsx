@@ -49,6 +49,17 @@ describe('OpenOccurrenceDialog', () => {
     })
   })
 
+  it('oferece o motivo "Fora do combinado"', () => {
+    const { onSubmit } = setup()
+    fireEvent.click(screen.getByRole('radio', { name: 'Fora do combinado' }))
+    submit()
+    expect(onSubmit).toHaveBeenCalledWith({
+      productId: 'p1',
+      reason: 'OUT_OF_SPEC',
+      origin: 'ARRIVAL'
+    })
+  })
+
   it('sem detalhe (motivo comum) não manda reasonNote', () => {
     const { onSubmit } = setup()
     submit()

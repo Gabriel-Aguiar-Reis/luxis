@@ -951,6 +951,19 @@
     "cancelEffectPending": "A venda ainda não foi confirmada, então o estoque não muda."
   },
   "HookFeedback": {
+    "specs": {
+      "unexpectedError": "erro inesperado",
+      "modelSaveSuccess": "Combinado salvo.",
+      "modelSaveError": "Falha ao salvar o combinado: {message}",
+      "modelDeleteSuccess": "Combinado removido.",
+      "modelDeleteError": "Falha ao remover o combinado: {message}",
+      "itemSaveSuccess": "Conferência salva.",
+      "itemSaveError": "Falha ao salvar a conferência: {message}",
+      "weightSuccess": "Peso da peça salvo.",
+      "weightError": "Falha ao salvar o peso: {message}",
+      "openSuccess": "Ocorrências abertas.",
+      "openError": "Falha ao abrir as ocorrências: {message}"
+    },
     "quality": {
       "unexpectedError": "erro inesperado",
       "openSuccess": "Peça reservada.",
@@ -2106,6 +2119,152 @@
     "leadsTitle": "Leads",
     "placeholderWarning": "Este número é provisório: os pedidos sem revendedora cairão nele. Informe o WhatsApp real da administração."
   },
+  "Specs": {
+    "sectionBatch": "Conferência da chegada",
+    "sectionModel": "Combinado por fornecedor",
+    "sectionComparison": "Comparar fornecedores",
+    "status": {
+      "WITHIN": "Dentro do combinado",
+      "OUT": "Fora do combinado",
+      "NOT_CONFERRED": "Sem conferência"
+    },
+    "criteria": {
+      "weight": "Peso",
+      "plating": "Banho",
+      "metal": "Metal"
+    },
+    "criterionState": {
+      "OK": "ok",
+      "OUT": "fora",
+      "NO_DATA": "sem dado"
+    },
+    "criterionLine": "{criterion}: {state}",
+    "metals": {
+      "BRASS": "Latão",
+      "ZAMAC": "Zamac",
+      "COPPER": "Cobre",
+      "STEEL": "Aço",
+      "OTHER": "Outro"
+    },
+    "noMetal": "Não informado",
+    "noData": "sem dado",
+    "pieces": "{count, plural, one {# peça} other {# peças}}",
+    "agreed": "Combinado",
+    "agreedLine": "{weight} · {plating} · {metal} · tolerância {tolerance}%",
+    "platingValue": "{value} milésimos",
+    "measuredWeight": "Peso médio pesado",
+    "declaredPlating": "Milésimos do laudo",
+    "declaredMetal": "Metal do laudo",
+    "report": "Laudo",
+    "deviation": "Desvio de peso",
+    "effectiveWeight": "Peso efetivo médio (com peças pesadas)",
+    "criteriaLabel": "Por critério",
+    "register": "Registrar conferência",
+    "edit": "Editar conferência",
+    "weighPiece": "Pesar peça",
+    "openOutOfSpec": "Abrir ocorrência fora do combinado",
+    "batchEmpty": "Este lote não tem itens para conferir.",
+    "loading": "Carregando…",
+    "batchHint": "Peso médio, milésimos e metal do que chegou, conferidos com o combinado do lote.",
+    "itemDialog": {
+      "title": "Conferência: {model}",
+      "description": "{supplier}. Peso, milésimos e metal do que chegou, conferidos com o combinado deste lote.",
+      "agreedSection": "Combinado neste lote",
+      "cameSection": "O que veio",
+      "agreedWeight": "Peso combinado (g)",
+      "agreedPlating": "Milésimos combinados",
+      "agreedMetal": "Metal combinado",
+      "tolerance": "Tolerância de peso (%)",
+      "measuredWeight": "Peso médio pesado (g)",
+      "declaredPlating": "Milésimos do laudo",
+      "declaredMetal": "Metal do laudo",
+      "reportRef": "Referência do laudo",
+      "reportRefPlaceholder": "Número ou nome do laudo",
+      "weightPlaceholder": "ex.: 2,357",
+      "platingPlaceholder": "ex.: 3,5",
+      "save": "Salvar conferência",
+      "cancel": "Cancelar",
+      "confirmTitle": "Alterar o combinado deste lote?",
+      "confirmDescription": "Este item já foi conferido. O combinado do lote é uma cópia: mudar aqui não altera o cadastro do modelo, e o resultado da conferência passa a usar o novo valor.",
+      "confirm": "Alterar combinado",
+      "back": "Voltar"
+    },
+    "pieceDialog": {
+      "title": "Peso por peça",
+      "description": "{model}. O peso da peça prevalece sobre o peso médio do item na conferência.",
+      "piece": "Peça",
+      "piecePlaceholder": "Escolha a peça",
+      "weight": "Peso da peça (g)",
+      "save": "Salvar peso",
+      "remove": "Remover peso próprio",
+      "cancel": "Cancelar",
+      "pieceRequired": "Escolha a peça."
+    },
+    "oosDialog": {
+      "title": "Abrir ocorrência fora do combinado",
+      "description": "{model}: abre uma ocorrência de qualidade para cada peça do item que ainda está em estoque ({count}). As demais são ignoradas e listadas.",
+      "note": "Observação",
+      "notePlaceholder": "Opcional: fica em cada ocorrência",
+      "submit": "Abrir ocorrências",
+      "cancel": "Cancelar",
+      "close": "Fechar",
+      "resultTitle": "Ocorrências abertas",
+      "resultDescription": "Veja abaixo o que aconteceu com as peças do item.",
+      "opened": "{count, plural, one {# peça aberta} other {# peças abertas}}",
+      "skipped": "{count, plural, one {# peça ignorada} other {# peças ignoradas}}"
+    },
+    "skipReasons": {
+      "NOT_IN_STOCK": "não está em estoque",
+      "IN_PENDING_SHIPMENT": "está em romaneio pendente",
+      "IN_PENDING_SALE": "está em venda pendente",
+      "ALREADY_OPEN": "já tem ocorrência aberta",
+      "NO_SUPPLIER": "o lote não tem fornecedor",
+      "UNKNOWN": "não pôde ser aberta"
+    },
+    "model": {
+      "empty": "Nenhum combinado cadastrado para este modelo.",
+      "add": "Adicionar combinado",
+      "edit": "Editar combinado de {supplier}",
+      "remove": "Remover combinado de {supplier}",
+      "hint": "Peso por peça, milésimos de banho e metal-base combinados com cada fornecedor.",
+      "dialogTitle": "Combinado com o fornecedor",
+      "dialogDescription": "{model}. Peso por peça, milésimos de banho e metal-base combinados com o fornecedor.",
+      "supplier": "Fornecedor",
+      "supplierPlaceholder": "Escolha o fornecedor",
+      "supplierRequired": "Escolha o fornecedor.",
+      "noSupplierLeft": "Todos os fornecedores já têm combinado.",
+      "weight": "Peso combinado (g)",
+      "plating": "Milésimos combinados",
+      "metal": "Metal combinado",
+      "tolerance": "Tolerância de peso (%)",
+      "toleranceHint": "Vazio mantém a tolerância atual (padrão 5%).",
+      "save": "Salvar combinado",
+      "cancel": "Cancelar",
+      "removeTitle": "Remover o combinado?",
+      "removeDescription": "O combinado de {model} com {supplier} deixa de existir. Lotes já conferidos mantêm a cópia que guardaram.",
+      "removeConfirm": "Remover",
+      "back": "Voltar"
+    },
+    "comparison": {
+      "empty": "Nenhum fornecedor com combinado ou lote deste modelo.",
+      "hint": "Só entram itens conferidos; o peso é a média ponderada pelas peças.",
+      "agreedWeight": "Peso combinado",
+      "agreedPlating": "Milésimos combinados",
+      "agreedMetal": "Metal combinado",
+      "avgMeasured": "Peso médio pesado",
+      "deviation": "Desvio de peso",
+      "conferred": "Itens conferidos",
+      "outOfSpec": "Itens fora do combinado",
+      "occurrences": "Ocorrências fora do combinado"
+    },
+    "errors": {
+      "invalid": "Número inválido.",
+      "negative": "Não use valor negativo.",
+      "decimals": "Use no máximo {places, plural, one {# casa decimal} other {# casas decimais}}.",
+      "range": "Use um valor entre 0 e {max, number}.",
+      "required": "Informe o peso."
+    }
+  },
   "QualityPage": {
     "title": "Qualidade",
     "description": "Problemas nas peças, remessas ao fornecedor e custo por fornecedor",
@@ -2141,6 +2300,7 @@
       "DAMAGE": "Avaria",
       "TARNISH": "Escurecimento",
       "TONE_MISMATCH": "Tom diferente",
+      "OUT_OF_SPEC": "Fora do combinado",
       "OTHER": "Outro"
     },
     "origins": {
@@ -2307,6 +2467,11 @@
     "exportFileName": "qualidade-fornecedores",
     "records": "Qualidade por fornecedor",
     "outcomesSection": "Desfechos",
+    "itemsConferred": "Itens conferidos",
+    "itemsOutOfSpec": "Itens fora do combinado",
+    "avgWeightDeviation": "Desvio médio de peso",
+    "noDeviation": "—",
+    "conferenceSection": "Conferência",
     "resultsSection": "Resumo"
   },
   "AdminSidebar": {

@@ -1,0 +1,208 @@
+'use client'
+
+import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
+import type {
+  BaseMetal,
+  ItemSpecEvaluationDto,
+  ItemSpecEvaluationDtoStatus
+} from '@/api/model'
+import { Skeleton } from '@/components/ui/skeleton'
+import { ErrorState } from '@/components/ui/error-state'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue
+} from '@/components/ui/select'
+import {
+  BASE_METALS,
+  type FieldError,
+  criteriaRows,
+  formatDeviation
+} from '@/lib/specs'
+import { useFormatters } from '@/lib/use-formatters'
+import { cn } from '@/lib/utils'
+
+const STATUS_STYLES: Record<ItemSpecEvaluationDtoStatus, string> = {
+  WITHIN: 'bg-badge-4 text-badge-text-4',
+  OUT: 'bg-badge-6 text-badge-text-6',
+  NOT_CONFERRED: 'bg-muted text-muted-foreground'
+}
+
+const CRITERION_STYLES = {
+  OK: 'text-muted-foreground',
+  OUT: 'text-destructive font-medium',
+  NO_DATA: 'text-muted-foreground italic'
+} as const
+
+/** Formatadores de peso, milésimos, metal e desvio ("sem dado" quando falta). */
+export function useSpecFormat() {
+  const t = useTranslations('Specs')
+  const f = useFormatters()
+  return {
+    weight: (value: number | null | undefined) =>
+      value == null ? t('noData') : `${f.number(value)} g`,
+    plating: (value: number | null | undefined) =>
+      value == null
+        ? t('noData')
+        : t('platingValue', { value: f.number(value) }),
+    metal: (metal: BaseMetal | null | undefined) =>
+      metal ? t(`metals.${metal}`) : t('noData'),
+    deviation: (pct: number | null | undefined) =>
+      pct == null ? t('noData') : formatDeviation(pct, f.locale)
+  }
+}
+
+/** Selo Dentro / Fora / Sem conferência. Item sem registro nunca aparece "dentro". */
+export function SpecStatusBadge({
+  status
+}: {
+  status: ItemSpecEvaluationDtoStatus
+}) {
+  const t = useTranslations('Specs')
+  return (
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-medium whitespace-nowrap',
+        STATUS_STYLES[status] ?? STATUS_STYLES.NOT_CONFERRED
+      )}
+    >
+      {t(`status.${status}`)}
+    </span>
+  )
+}
+
+/** Motivo por critério (peso, banho, metal): ok, fora ou sem dado. */
+export function CriteriaList({
+  evaluation
+}: {
+  evaluation: ItemSpecEvaluationDto
+}) {
+  const t = useTranslations('Specs')
+  return (
+    <ul className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs">
+      {criteriaRows(evaluation).map(({ key, state }) => (
+        <li key={key} className={CRITERION_STYLES[state]}>
+          {t('criterionLine', {
+            criterion: t(`criteria.${key}`),
+            state: t(`criterionState.${state}`)
+          })}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function SpecsLoading() {
+  const t = useTranslations('Specs')
+  return (
+    <div role="status" aria-busy="true" className="space-y-2 py-2">
+      <span className="sr-only">{t('loading')}</span>
+      <Skeleton className="h-16 w-full" />
+      <Skeleton className="h-16 w-full" />
+    </div>
+  )
+}
+
+export function SpecsError({ onRetry }: { onRetry: () => void }) {
+  return <ErrorState className="h-auto py-6" onRetry={onRetry} />
+}
+
+export function SpecsEmpty({ children }: { children: ReactNode }) {
+  return (
+    <p className="text-muted-foreground py-6 text-center text-sm">{children}</p>
+  )
+}
+
+/** Texto do erro de um campo numérico ("no máximo 3 casas decimais"). */
+export function useFieldErrorText() {
+  const tErrors = useTranslations('Specs.errors')
+  return (error: FieldError) =>
+    tErrors(error.code, { places: error.places ?? 0, max: error.max ?? 0 })
+}
+
+/** Campo numérico em pt-BR com o erro embaixo. */
+export function NumberField({
+  id,
+  label,
+  value,
+  error,
+  placeholder,
+  hint,
+  onChange
+}: {
+  id: string
+  label: string
+  value: string
+  error?: FieldError
+  placeholder?: string
+  hint?: string
+  onChange: (value: string) => void
+}) {
+  const errorText = useFieldErrorText()
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        inputMode="decimal"
+        value={value}
+        placeholder={placeholder}
+        aria-invalid={!!error}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {hint && !error && (
+        <p className="text-muted-foreground text-xs">{hint}</p>
+      )}
+      {error && (
+        <p role="alert" className="text-destructive text-xs">
+          {errorText(error)}
+        </p>
+      )}
+    </div>
+  )
+}
+
+const NONE = 'NONE'
+
+/** Metal-base (lista fechada) com a opção "Não informado". */
+export function MetalField({
+  id,
+  label,
+  value,
+  onChange
+}: {
+  id: string
+  label: string
+  value: BaseMetal | ''
+  onChange: (value: BaseMetal | '') => void
+}) {
+  const t = useTranslations('Specs')
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <Select
+        value={value || NONE}
+        onValueChange={(next) =>
+          onChange(next === NONE ? '' : (next as BaseMetal))
+        }
+      >
+        <SelectTrigger id={id} className="w-full">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value={NONE}>{t('noMetal')}</SelectItem>
+          {BASE_METALS.map((metal) => (
+            <SelectItem key={metal} value={metal}>
+              {t(`metals.${metal}`)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  )
+}

@@ -28,6 +28,7 @@ export type Subject =
   | 'adminKpi'
   | 'quality'
   | 'qualityCost'
+  | 'specs'
 
 const ALL: Action[] = ['read', 'create', 'update', 'delete']
 
@@ -70,7 +71,10 @@ const matrix: Matrix = {
   // Custo com o fornecedor (rebanho, reembolso, perda): a spec libera para quem
   // gerencia qualidade (ADMIN e ASSISTANT) e nunca para revendedora nem site.
   // Regra de exibição na UI; o backend só entrega essas rotas a quem tem 'quality'.
-  qualityCost: { ADMIN: ['read'], ASSISTANT: ['read'] }
+  qualityCost: { ADMIN: ['read'], ASSISTANT: ['read'] },
+  // Combinado por fornecedor, conferência da chegada e comparação: mesmo
+  // conjunto da Qualidade (ManageQualityPolicy); revendedora e site nunca.
+  specs: { ADMIN: ALL, ASSISTANT: ALL }
 }
 
 export function can(

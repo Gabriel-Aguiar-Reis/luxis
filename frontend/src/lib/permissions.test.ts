@@ -59,3 +59,15 @@ describe('permissions: qualidade', () => {
     }
   })
 })
+
+describe('permissions: especificações', () => {
+  it('só administradora e suporte veem e editam combinado e conferência', () => {
+    for (const action of ['read', 'create', 'update', 'delete'] as const) {
+      expect(can('ADMIN', action, 'specs')).toBe(true)
+      expect(can('ASSISTANT', action, 'specs')).toBe(true)
+      expect(can('RESELLER', action, 'specs')).toBe(false)
+      expect(can('UNASSIGNED', action, 'specs')).toBe(false)
+      expect(can(undefined, action, 'specs')).toBe(false)
+    }
+  })
+})

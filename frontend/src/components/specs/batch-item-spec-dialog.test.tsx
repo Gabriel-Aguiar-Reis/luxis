@@ -1,0 +1,164 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { NextIntlClientProvider } from 'next-intl'
+import { describe, expect, it, vi } from 'vitest'
+import { BatchItemSpecDialog } from '@/components/specs/batch-item-spec-dialog'
+import { batchItem, outOfSpecItem } from '@/components/specs/fixtures'
+import pt from '@/messages/pt.json'
+
+vi.mock('@/components/ui/select', async () =>
+  (await import('@/test/native-select')).nativeSelectModule()
+)
+
+function setup(
+  item = batchItem(),
+  onSubmit: (...args: never[]) => unknown = vi.fn(),
+  onClose = vi.fn()
+) {
+  render(
+    <NextIntlClientProvider locale="pt" messages={pt}>
+      <BatchItemSpecDialog
+        item={item}
+        supplierName="Fornecedor A"
+        onClose={onClose}
+        onSubmit={onSubmit as never}
+      />
+    </NextIntlClientProvider>
+  )
+  return { onSubmit, onClose }
+}
+const type = (label: string, value: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value } })
+const save = () =>
+  fireEvent.click(screen.getByRole('button', { name: 'Salvar conferência' }))
+const alerts = () => screen.queryAllByRole('alert').map((n) => n.textContent)
+
+describe('BatchItemSpecDialog', () => {
+  it('traz o combinado do lote preenchido em pt-BR', () => {
+    setup()
+    expect(
+      (screen.getByLabelText('Peso combinado (g)') as HTMLInputElement).value
+    ).toBe('2,5')
+    expect(
+      (screen.getByLabelText('Tolerância de peso (%)') as HTMLInputElement)
+        .value
+    ).toBe('5')
+  })
+
+  it('recusa negativo, mais de 3 casas no peso, mais de 1 nos milésimos e tolerância fora de 0 a 100', () => {
+    const { onSubmit } = setup()
+    type('Peso médio pesado (g)', '2,3571')
+    type('Milésimos do laudo', '-1')
+    type('Milésimos combinados', '3,25')
+    type('Tolerância de peso (%)', '101')
+    save()
+    expect(onSubmit).not.toHaveBeenCalled()
+    const text = alerts().join(' | ')
+    expect(text).toMatch(/no máximo 3 casas decimais/)
+    expect(text).toMatch(/negativ/)
+    expect(text).toMatch(/no máximo 1 casa decimal/)
+    expect(text).toMatch(/entre 0 e 100/)
+  })
+
+  it.each(['1.250,5', '1250.5'])('aceita %s como 1250,5', (typed) => {
+    const { onSubmit } = setup()
+    type('Peso médio pesado (g)', typed)
+    save()
+    expect(onSubmit).toHaveBeenCalledWith(
+      expect.objectContaining({ measuredAvgWeightG: 1250.5 })
+    )
+  })
+
+  it('manda o combinado, o que veio e a referência sem espaços nas pontas', () => {
+    const { onSubmit } = setup()
+    type('Peso médio pesado (g)', '2,4')
+    type('Milésimos do laudo', '2,5')
+    fireEvent.change(screen.getByLabelText('Metal do laudo'), {
+      target: { value: 'ZAMAC' }
+    })
+    type('Referência do laudo', '  Laudo 9 ')
+    save()
+    expect(onSubmit).toHaveBeenCalledWith({
+      agreedWeightG: 2.5,
+      agreedPlatingMilesimos: 3,
+      agreedBaseMetal: 'BRASS',
+      weightTolerancePct: 5,
+      measuredAvgWeightG: 2.4,
+      declaredPlatingMilesimos: 2.5,
+      declaredBaseMetal: 'ZAMAC',
+      reportRef: 'Laudo 9'
+    })
+  })
+
+  it('só fecha depois do sucesso', async () => {
+    let finish!: () => void
+    const onSubmit = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          finish = resolve
+        })
+    )
+    const { onClose } = setup(batchItem(), onSubmit)
+    save()
+    expect(onClose).not.toHaveBeenCalled()
+    await act(async () => finish())
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+  })
+
+  it('erro mantém o diálogo e o que foi digitado', async () => {
+    const onSubmit = vi.fn().mockRejectedValue(new Error('422'))
+    const { onClose } = setup(batchItem(), onSubmit)
+    type('Peso médio pesado (g)', '2,4')
+    type('Referência do laudo', 'Laudo 9')
+    save()
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled())
+    await act(async () => {})
+    expect(onClose).not.toHaveBeenCalled()
+    expect(
+      (screen.getByLabelText('Peso médio pesado (g)') as HTMLInputElement).value
+    ).toBe('2,4')
+    expect(
+      (screen.getByLabelText('Referência do laudo') as HTMLInputElement).value
+    ).toBe('Laudo 9')
+  })
+
+  it('item ainda não conferido grava direto, sem confirmação', () => {
+    const { onSubmit } = setup()
+    type('Peso combinado (g)', '3')
+    save()
+    expect(screen.queryByText('Alterar o combinado deste lote?')).toBeNull()
+    expect(onSubmit).toHaveBeenCalled()
+  })
+
+  it('editar o combinado de um item já conferido pede confirmação', async () => {
+    const { onSubmit } = setup(outOfSpecItem)
+    type('Peso combinado (g)', '2,4')
+    save()
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(screen.getByText('Alterar o combinado deste lote?')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Alterar combinado' }))
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ agreedWeightG: 2.4 })
+      )
+    )
+  })
+
+  it('voltar da confirmação não grava e mantém o formulário', () => {
+    const { onSubmit } = setup(outOfSpecItem)
+    type('Peso combinado (g)', '2,4')
+    save()
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar' }))
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(
+      (screen.getByLabelText('Peso combinado (g)') as HTMLInputElement).value
+    ).toBe('2,4')
+  })
+
+  it('item conferido sem mexer no combinado também grava direto', () => {
+    const { onSubmit } = setup(outOfSpecItem)
+    type('Referência do laudo', 'Laudo 8')
+    save()
+    expect(screen.queryByText('Alterar o combinado deste lote?')).toBeNull()
+    expect(onSubmit).toHaveBeenCalled()
+  })
+})

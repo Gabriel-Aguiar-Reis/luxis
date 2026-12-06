@@ -4,6 +4,7 @@ import { type ReactNode, useMemo } from 'react'
 import { ShieldAlert } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { SupplierQualityDto } from '@/api/model'
+import { formatDeviation } from '@/lib/specs'
 import { useFormatters } from '@/lib/use-formatters'
 import { DataTable } from '@/components/data-table/data-table'
 import { createDataTableColumnHelper } from '@/components/data-table/features'
@@ -37,6 +38,9 @@ export function SupplierSummary({
 }) {
   const t = useTranslations('QualitySuppliers')
   const f = useFormatters()
+
+  const deviationLabel = (value: number | null) =>
+    value == null ? t('noDeviation') : formatDeviation(value, f.locale)
 
   const averageLabel = (value: number | null) =>
     value == null
@@ -125,6 +129,21 @@ export function SupplierSummary({
             <span className="tabular">{averageLabel(getValue())}</span>
           )
         }),
+        count('itemsConferred', t('itemsConferred'), 140),
+        count('itemsOutOfSpec', t('itemsOutOfSpec'), 170),
+        helper.accessor('avgWeightDeviationPct', {
+          header: t('avgWeightDeviation'),
+          size: 170,
+          sortUndefined: 'last',
+          meta: {
+            label: t('avgWeightDeviation'),
+            align: 'end',
+            format: (v) => deviationLabel(v as number | null)
+          },
+          cell: ({ getValue }) => (
+            <span className="tabular">{deviationLabel(getValue())}</span>
+          )
+        }),
         ...(showCosts
           ? [
               helper.accessor('totalCost', {
@@ -209,6 +228,20 @@ export function SupplierSummary({
           />
           <DetailDivider />
           <DetailBody>
+            <DetailSection title={t('conferenceSection')}>
+              <DetailField
+                label={t('itemsConferred')}
+                value={f.number(row.itemsConferred)}
+              />
+              <DetailField
+                label={t('itemsOutOfSpec')}
+                value={f.number(row.itemsOutOfSpec)}
+              />
+              <DetailField
+                label={t('avgWeightDeviation')}
+                value={deviationLabel(row.avgWeightDeviationPct)}
+              />
+            </DetailSection>
             <DetailSection title={t('outcomesSection')}>
               <DetailField
                 label={t('rebathed')}
