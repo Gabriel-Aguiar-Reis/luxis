@@ -369,6 +369,78 @@ d('Conferência do item do lote (Postgres real)', () => {
       expect(await rows(batch)).toBe(1)
     })
 
+    it('combinado editado à mão no item (sem conferência) não some ao pesar e remover o peso', async () => {
+      const { batch, model } = await setup({ agreedWeightG: 2 })
+      await uc.upsertItem.execute(batch as never, model, { agreedWeightG: 3 })
+      const [a] = await firstPieces(batch, 1)
+      await uc.setWeight.execute(a, 1.5)
+      await uc.setWeight.execute(a, null)
+      expect(await rows(batch)).toBe(1)
+      const [row] = await ds.query(
+        `SELECT agreed_weight_g, conferred_at FROM batch_item_specs WHERE batch_id=$1`,
+        [batch]
+      )
+      expect(Number(row.agreed_weight_g)).toBe(3)
+      expect(row.conferred_at).toBeNull()
+    })
+
+    it('tolerância editada à mão também segura a linha', async () => {
+      const { batch, model } = await setup({ agreedWeightG: 2 })
+      await uc.upsertItem.execute(batch as never, model, {
+        weightTolerancePct: 10
+      })
+      const [a] = await firstPieces(batch, 1)
+      await uc.setWeight.execute(a, 1.5)
+      await uc.setWeight.execute(a, null)
+      expect(await rows(batch)).toBe(1)
+    })
+
+    it('null numa peça que não tinha peso próprio não apaga a linha editada', async () => {
+      const { batch, model } = await setup({ agreedWeightG: 2 })
+      await uc.upsertItem.execute(batch as never, model, { agreedWeightG: 3 })
+      const [a] = await firstPieces(batch, 1)
+      await uc.setWeight.execute(a, null)
+      expect(await rows(batch)).toBe(1)
+    })
+
+    it('sem combinado cadastrado, linha criada só pela pesagem (tudo no padrão) ainda é apagada', async () => {
+      const { batch } = await setup(null)
+      const [a] = await firstPieces(batch, 1)
+      await uc.setWeight.execute(a, 1.5)
+      expect(await rows(batch)).toBe(1)
+      await uc.setWeight.execute(a, null)
+      expect(await rows(batch)).toBe(0)
+    })
+
+    it('corrida: pesar B enquanto se remove o peso de A não deixa B pesada sem cópia', async () => {
+      const { batch, model } = await setup({ agreedWeightG: 2 })
+      const [a, b] = await firstPieces(batch, 2)
+      await uc.setWeight.execute(a, 1.5)
+      // Outra transação segura a linha do item e pesa B; a remoção de A espera por ela.
+      const runner = ds.createQueryRunner()
+      await runner.connect()
+      await runner.startTransaction()
+      await runner.query(
+        `SELECT 1 FROM batch_item_specs WHERE batch_id=$1 AND model_id=$2 FOR UPDATE`,
+        [batch, model]
+      )
+      await runner.query(
+        `UPDATE products SET measured_weight_g = 1.6 WHERE id = $1`,
+        [b]
+      )
+      const removing = uc.setWeight.execute(a, null)
+      await new Promise((resolve) => setTimeout(resolve, 400))
+      await runner.commitTransaction()
+      await runner.release()
+      await removing
+      expect(await rows(batch)).toBe(1)
+      const [{ n }] = await ds.query(
+        `SELECT count(*) n FROM products WHERE batch_id=$1 AND measured_weight_g IS NOT NULL`,
+        [batch]
+      )
+      expect(Number(n)).toBe(1)
+    })
+
     it('item com conferência não perde a linha ao remover o peso', async () => {
       const { batch, model } = await setup({ agreedWeightG: 2 })
       const [a] = await firstPieces(batch, 1)

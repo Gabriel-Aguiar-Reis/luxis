@@ -24,7 +24,8 @@ export class MakeBatchItemConferredAtNullable1789081400000
     // conferência. Linha "só pesada" (sem nenhum dado de conferência) não é uma
     // conferência: apagá-la evita marcá-la como conferida (ela só guardava a
     // cópia do combinado, que nasce de novo na próxima pesagem ou conferência;
-    // o peso das peças fica em products). Linha com dado e conferred_at nulo
+    // o peso das peças fica em products). Edições manuais do combinado em linhas
+    // sem conferência também se perdem no rollback (a linha some inteira). Linha com dado e conferred_at nulo
     // (não deveria existir) recebe updated_at por causa do NOT NULL.
     await queryRunner.query(
       `DELETE FROM "batch_item_specs"

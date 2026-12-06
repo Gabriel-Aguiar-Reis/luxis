@@ -101,8 +101,10 @@ export class BatchItemSpecTypeOrmRepository implements BatchItemSpecRepository {
         model_id: UUID
         batch_id: UUID
         counts: boolean
+        had_weight: boolean
       }[] = await manager.query(
-        `SELECT model_id, batch_id, ${NOT_EXCHANGE_BORN('products')} AS counts
+        `SELECT model_id, batch_id, ${NOT_EXCHANGE_BORN('products')} AS counts,
+                measured_weight_g IS NOT NULL AS had_weight
            FROM products WHERE id = $1 FOR UPDATE`,
         [productId]
       )
@@ -113,29 +115,72 @@ export class BatchItemSpecTypeOrmRepository implements BatchItemSpecRepository {
         // Pesar congela o combinado vigente do item (sem marcá-lo como conferido).
         await this.lockBatchSupplier(manager, batchId)
         await this.writeItem(manager, batchId, modelId, {}, false)
+        // Trava a linha do item até o commit: uma remoção concorrente do último
+        // peso espera e, depois do lock, enxerga esta peça pesada.
+        if (!(await this.lockItemRow(manager, batchId, modelId))) {
+          // A linha foi apagada por uma remoção concorrente: recria e trava de novo.
+          await this.writeItem(manager, batchId, modelId, {}, false)
+          await this.lockItemRow(manager, batchId, modelId)
+        }
       }
       await manager.query(
         `UPDATE products SET measured_weight_g = $2 WHERE id = $1`,
         [productId, measuredWeightG]
       )
-      if (measuredWeightG === null) {
-        // Última peça pesada saiu e o item nunca foi conferido: a linha só
-        // guardava a cópia do combinado e travaria apagar lote/fornecedor.
-        await manager.query(
-          `DELETE FROM batch_item_specs i
-            WHERE i.batch_id = $1 AND i.model_id = $2
-              AND i.conferred_at IS NULL
-              AND i.measured_avg_weight_g IS NULL
-              AND i.declared_plating_milesimos IS NULL
-              AND i.declared_base_metal IS NULL
-              AND i.report_ref IS NULL
-              AND NOT EXISTS (SELECT 1 FROM products p
-                               WHERE p.batch_id = i.batch_id AND p.model_id = i.model_id
-                                 AND p.measured_weight_g IS NOT NULL)`,
-          [batchId, modelId]
-        )
+      if (measuredWeightG === null && found[0].had_weight) {
+        await this.dropUntouchedItemRow(manager, batchId, modelId)
       }
     })
+  }
+
+  /** `SELECT ... FOR UPDATE` na linha do item; `false` se ela não existe. */
+  private async lockItemRow(
+    manager: EntityManager,
+    batchId: UUID,
+    modelId: UUID
+  ): Promise<boolean> {
+    const rows: unknown[] = await manager.query(
+      `SELECT 1 FROM batch_item_specs WHERE batch_id = $1 AND model_id = $2 FOR UPDATE`,
+      [batchId, modelId]
+    )
+    return rows.length > 0
+  }
+
+  /**
+   * Última peça pesada saiu: apaga a linha só se ela ainda for idêntica ao que a
+   * pesagem congela (combinado vigente do par modelo x fornecedor da cópia, ou
+   * tudo nulo e tolerância 5 sem combinado) e nunca foi conferida. Edição manual
+   * do combinado no item, ou qualquer dado de conferência, mantém a linha. O lock
+   * vem antes e o DELETE é outro comando: a checagem de peças pesadas enxerga o
+   * que uma transação concorrente acabou de gravar.
+   */
+  private async dropUntouchedItemRow(
+    manager: EntityManager,
+    batchId: UUID,
+    modelId: UUID
+  ): Promise<void> {
+    if (!(await this.lockItemRow(manager, batchId, modelId))) return
+    await manager.query(
+      `DELETE FROM batch_item_specs i
+        WHERE i.batch_id = $1 AND i.model_id = $2
+          AND i.conferred_at IS NULL
+          AND i.measured_avg_weight_g IS NULL
+          AND i.declared_plating_milesimos IS NULL
+          AND i.declared_base_metal IS NULL
+          AND i.report_ref IS NULL
+          AND EXISTS (
+            SELECT 1 FROM (SELECT 1) one
+              LEFT JOIN model_supplier_specs s
+                ON s.model_id = i.model_id AND s.supplier_id = i.supplier_id
+             WHERE i.agreed_weight_g IS NOT DISTINCT FROM s.agreed_weight_g
+               AND i.agreed_plating_milesimos IS NOT DISTINCT FROM s.agreed_plating_milesimos
+               AND i.agreed_base_metal IS NOT DISTINCT FROM s.agreed_base_metal
+               AND i.weight_tolerance_pct = COALESCE(s.weight_tolerance_pct, 5))
+          AND NOT EXISTS (SELECT 1 FROM products p
+                           WHERE p.batch_id = i.batch_id AND p.model_id = i.model_id
+                             AND p.measured_weight_g IS NOT NULL)`,
+      [batchId, modelId]
+    )
   }
 
   /** Trava lote e fornecedor (FOR SHARE: apagar um deles em paralelo espera). 404/422 em pt. */
