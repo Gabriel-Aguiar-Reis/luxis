@@ -38,8 +38,13 @@ describe('plano do seed de qualidade (parte 2)', () => {
   })
 
   it('motivos e origens variados; OTHER traz texto', () => {
+    // OUT_OF_SPEC nasce da conferência (parte 2b), não do plano de qualidade
     expect(new Set(summary.reasons)).toEqual(
-      new Set(Object.values(QualityReason))
+      new Set(
+        Object.values(QualityReason).filter(
+          (r) => r !== QualityReason.OUT_OF_SPEC
+        )
+      )
     )
     expect(new Set(summary.origins)).toEqual(
       new Set(Object.values(QualityOrigin))

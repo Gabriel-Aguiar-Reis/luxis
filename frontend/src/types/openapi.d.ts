@@ -5940,7 +5940,7 @@ export interface components {
             status: "NEW" | "CONTACTED" | "SOLD" | "LOST" | "EXPIRED";
         };
         /** @enum {string} */
-        QualityReason: "DAMAGE" | "TARNISH" | "TONE_MISMATCH" | "OTHER";
+        QualityReason: "DAMAGE" | "TARNISH" | "TONE_MISMATCH" | "OUT_OF_SPEC" | "OTHER";
         /** @enum {string} */
         QualityOrigin: "ARRIVAL" | "LATER";
         OpenQualityOccurrenceDto: {

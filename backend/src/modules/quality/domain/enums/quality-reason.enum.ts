@@ -2,5 +2,6 @@ export enum QualityReason {
   DAMAGE = 'DAMAGE',
   TARNISH = 'TARNISH',
   TONE_MISMATCH = 'TONE_MISMATCH',
+  OUT_OF_SPEC = 'OUT_OF_SPEC',
   OTHER = 'OTHER'
 }

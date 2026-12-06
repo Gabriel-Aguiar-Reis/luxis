@@ -16308,6 +16308,7 @@
           "DAMAGE",
           "TARNISH",
           "TONE_MISMATCH",
+          "OUT_OF_SPEC",
           "OTHER"
         ]
       },

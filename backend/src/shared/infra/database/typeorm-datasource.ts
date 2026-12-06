@@ -9,6 +9,8 @@ import { SaleTypeOrmEntity } from '@/shared/infra/persistence/typeorm/sale/sale.
 import { SaleProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/sale/sale-product.typeorm.entity'
 import { BatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/batch/batch.typeorm.entity'
 import { CategoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/category/category.typeorm.entity'
+import { ModelSupplierSpecTypeOrmEntity } from '@/shared/infra/persistence/typeorm/specs/model-supplier-spec.typeorm.entity'
+import { BatchItemSpecTypeOrmEntity } from '@/shared/infra/persistence/typeorm/specs/batch-item-spec.typeorm.entity'
 import { QualityOccurrenceTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/quality-occurrence.typeorm.entity'
 import { SupplierDispatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/supplier-dispatch.typeorm.entity'
 import { SupplierDispatchItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/supplier-dispatch-item.typeorm.entity'
@@ -60,7 +62,9 @@ const commonConfig = {
     CustomerPortfolioCustomerTypeOrmEntity,
     QualityOccurrenceTypeOrmEntity,
     SupplierDispatchTypeOrmEntity,
-    SupplierDispatchItemTypeOrmEntity
+    SupplierDispatchItemTypeOrmEntity,
+    ModelSupplierSpecTypeOrmEntity,
+    BatchItemSpecTypeOrmEntity
   ],
   migrations,
   synchronize: false
