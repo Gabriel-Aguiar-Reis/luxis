@@ -5,6 +5,7 @@ import { Cormorant_Garamond, Inter } from 'next/font/google'
 import { notFound } from 'next/navigation'
 import type { ReactNode } from 'react'
 import { SessionProvider } from '@/components/account/SessionProvider'
+import { CartProvider } from '@/components/cart/CartProvider'
 import { Footer } from '@/components/layout/Footer'
 import { Header } from '@/components/layout/Header'
 import { brand } from '@/config/brand'
@@ -68,14 +69,16 @@ export default async function LocaleLayout({
             {t('skipToContent')}
           </a>
           <SessionProvider>
-            <Header />
-            <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
-              {children}
-            </main>
-            <Footer
-              whatsappUrl={settings.whatsappUrl}
-              instagramUrl={settings.instagramUrl}
-            />
+            <CartProvider>
+              <Header />
+              <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
+                {children}
+              </main>
+              <Footer
+                whatsappUrl={settings.whatsappUrl}
+                instagramUrl={settings.instagramUrl}
+              />
+            </CartProvider>
           </SessionProvider>
         </NextIntlClientProvider>
       </body>

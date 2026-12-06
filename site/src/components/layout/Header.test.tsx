@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
+import { CartProvider } from '../cart/CartProvider'
 import { renderIntl } from '../test-utils'
 import { Header } from './Header'
 
@@ -86,5 +87,29 @@ describe('Header', () => {
     })
     expect(openButton().getAttribute('aria-expanded')).toBe('false')
     nav.pathname = '/'
+  })
+
+  it('mostra o carrinho com a contagem no nome acessível (e sem número vazio)', async () => {
+    window.localStorage.clear()
+    const { unmount } = renderIntl(<Header />)
+    for (const link of screen.getAllByRole('link', { name: 'Carrinho' })) {
+      expect(link.getAttribute('href')).toBe('/carrinho')
+      expect(link.textContent).not.toMatch(/\d/)
+    }
+    unmount()
+
+    window.localStorage.setItem(
+      'luxis-cart:v1',
+      JSON.stringify([{ slug: 'a', quantity: 2 }])
+    )
+    renderIntl(
+      <CartProvider>
+        <Header />
+      </CartProvider>
+    )
+    expect(
+      (await screen.findAllByRole('link', { name: 'Carrinho, 2 peças' })).length
+    ).toBeGreaterThan(0)
+    window.localStorage.clear()
   })
 })

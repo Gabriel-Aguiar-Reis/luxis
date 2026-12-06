@@ -33,7 +33,9 @@
     "reseller": "Seja revendedora",
     "contact": "Contato",
     "login": "Entrar",
-    "account": "Minha conta"
+    "account": "Minha conta",
+    "cart": "Carrinho",
+    "cartCount": "Carrinho, {count, plural, one {# peça} other {# peças}}"
   },
   "Header": {
     "homeLabel": "Ir para o início",
@@ -164,7 +166,13 @@
     "descriptionTitle": "Sobre a peça",
     "errorTitle": "Não conseguimos carregar esta peça agora",
     "errorText": "Tente novamente em alguns instantes ou volte ao catálogo.",
-    "noImage": "Sem foto"
+    "noImage": "Sem foto",
+    "addToCart": {
+      "cta": "Adicionar ao carrinho",
+      "added": "No carrinho",
+      "viewCart": "Ver carrinho",
+      "full": "O carrinho está cheio (máximo de 20 peças diferentes)."
+    }
   },
   "Account": {
     "pages": {
@@ -352,5 +360,26 @@
         "save": "Não foi possível salvar agora. Tente de novo em instantes."
       }
     }
+  },
+  "Cart": {
+    "metaTitle": "Carrinho",
+    "title": "Seu carrinho",
+    "lead": "Reúna as peças que você quer e confirme o pedido.",
+    "loading": "Carregando suas peças...",
+    "emptyTitle": "Seu carrinho está vazio",
+    "emptyText": "Escolha peças no catálogo para montar seu pedido.",
+    "toCatalog": "Ver o catálogo",
+    "unavailable": "Peça indisponível",
+    "unavailableHint": "Esta peça não está mais no catálogo. Remova-a para continuar.",
+    "unitPrice": "Preço informativo: {price}",
+    "remove": "Remover",
+    "removeItem": "Remover {name} do carrinho",
+    "quantity": "Quantidade de {name}",
+    "decrease": "Diminuir quantidade de {name}",
+    "increase": "Aumentar quantidade de {name}",
+    "estimate": "Estimativa: {price}",
+    "finalNote": "O valor final é confirmado no pedido.",
+    "loadError": "Não foi possível carregar os dados desta peça agora.",
+    "clear": "Esvaziar carrinho"
   }
 }

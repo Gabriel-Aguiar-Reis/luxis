@@ -1,0 +1,99 @@
+// Carrinho do navegador: lógica pura (sem React). Guarda só slug e quantidade;
+// nome, foto e preço vêm do catálogo público, e o valor final é calculado pelo
+// servidor ao confirmar o pedido.
+export const CART_STORAGE_KEY = 'luxis-cart:v1'
+export const CART_MAX_ITEMS = 20
+export const CART_MAX_QUANTITY = 20
+
+export type CartItem = { slug: string; quantity: number }
+
+const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/
+const MAX_SLUG_LENGTH = 200
+
+const isSlug = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.length <= MAX_SLUG_LENGTH &&
+  SLUG_PATTERN.test(value)
+
+const clamp = (quantity: number) => Math.min(quantity, CART_MAX_QUANTITY)
+
+// O armazenamento é entrada hostil (outra aba, extensão, edição manual): tudo
+// que não for `{ slug válido, quantidade inteira > 0 }` é descartado.
+export function parseCart(raw: string | null): CartItem[] {
+  if (!raw) return []
+  let data: unknown
+  try {
+    data = JSON.parse(raw)
+  } catch {
+    return []
+  }
+  if (!Array.isArray(data)) return []
+  let cart: CartItem[] = []
+  for (const entry of data) {
+    if (cart.length >= CART_MAX_ITEMS && !isKnown(cart, entry)) continue
+    if (typeof entry !== 'object' || entry === null) continue
+    const { slug, quantity } = entry as Record<string, unknown>
+    if (!isSlug(slug)) continue
+    if (
+      typeof quantity !== 'number' ||
+      !Number.isInteger(quantity) ||
+      quantity <= 0
+    ) {
+      continue
+    }
+    cart = addItem(cart, slug, quantity)
+  }
+  return cart
+}
+
+function isKnown(cart: CartItem[], entry: unknown) {
+  const slug = (entry as { slug?: unknown } | null)?.slug
+  return cart.some((item) => item.slug === slug)
+}
+
+// Soma ao item existente (limite 20 por peça); o 21º item distinto é recusado.
+export function addItem(
+  cart: CartItem[],
+  slug: string,
+  quantity = 1
+): CartItem[] {
+  if (!isSlug(slug) || !Number.isInteger(quantity) || quantity <= 0) {
+    return cart
+  }
+  const existing = cart.find((item) => item.slug === slug)
+  if (existing) {
+    return cart.map((item) =>
+      item.slug === slug
+        ? { slug, quantity: clamp(item.quantity + quantity) }
+        : item
+    )
+  }
+  if (cart.length >= CART_MAX_ITEMS) return cart
+  return [...cart, { slug, quantity: clamp(quantity) }]
+}
+
+export function setQuantity(
+  cart: CartItem[],
+  slug: string,
+  quantity: number
+): CartItem[] {
+  if (!Number.isInteger(quantity) || quantity <= 0) {
+    return removeItem(cart, slug)
+  }
+  return cart.map((item) =>
+    item.slug === slug ? { slug, quantity: clamp(quantity) } : item
+  )
+}
+
+export function removeItem(cart: CartItem[], slug: string): CartItem[] {
+  return cart.filter((item) => item.slug !== slug)
+}
+
+export function removeSlugs(cart: CartItem[], slugs: string[]): CartItem[] {
+  const drop = new Set(slugs)
+  return cart.filter((item) => !drop.has(item.slug))
+}
+
+export function cartCount(cart: CartItem[]): number {
+  return cart.reduce((sum, item) => sum + item.quantity, 0)
+}

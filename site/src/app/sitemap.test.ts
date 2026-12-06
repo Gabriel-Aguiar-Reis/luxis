@@ -25,6 +25,7 @@ describe('sitemap', () => {
     data.listAllCatalogSlugs.mockResolvedValue([])
     const urls = (await sitemap()).map((e) => e.url)
     expect(urls).toHaveLength(7)
+    expect(urls.some((u) => u.includes('/carrinho'))).toBe(false)
     expect(urls.every((u) => !u.includes('/catalogo/'))).toBe(true)
   })
 })
