@@ -284,21 +284,21 @@ d('confirmação e limite de unidades da promoção (Postgres real)', () => {
     expect(await consumed(t)).toBe(1)
   })
 
-  it('preview não consome e trata a reserva do próprio pedido como dele', async () => {
+  it('preview não consome e ignora reservas de outros pedidos (reserva não é trava)', async () => {
     const t = await target(2)
     const mine = await order(t, 2)
     const lines = async (id: UUID) =>
       (await preview.execute(admin, id)).lines[0]
-    // sozinho: cabe (a reserva dele não conta contra ele)
+    // sozinho: cabe
     expect(await lines(mine.orderId)).toMatchObject({
       limitExhausted: false,
       currentUnitPrice: '80.00'
     })
-    // outro pedido reserva 1: já não cabem as 2 unidades
+    // outro pedido reserva 1: não trava nada, o consume real ainda cabe as 2
     await order(t, 1)
     expect(await lines(mine.orderId)).toMatchObject({
-      limitExhausted: true,
-      currentUnitPrice: BASE
+      limitExhausted: false,
+      currentUnitPrice: '80.00'
     })
     expect(await consumed(t)).toBe(0)
   })

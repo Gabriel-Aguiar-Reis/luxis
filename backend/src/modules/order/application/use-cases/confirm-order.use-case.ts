@@ -185,7 +185,9 @@ export class ConfirmOrderUseCase {
         : []
       ).map((u) => [u.targetId, u])
     )
-    // unidades de fato consumidas: é o que `release` devolve em qualquer falha
+    // unidades de fato consumidas: é o que `release` devolve em qualquer falha.
+    // Consumir antes do CAS pode superconsumir por instantes quando duas
+    // confirmações do mesmo pedido correm juntas: a perdedora devolve depois.
     const consumed: { targetId: UUID; units: number }[] = []
     const appliedPrices = new Map<UUID, string>()
     let from = order.status
@@ -209,7 +211,8 @@ export class ConfirmOrderUseCase {
         }
         // promoção que cabe (ou vencida por tempo, ou sem limite) mantém o
         // preço do pedido; esgotada cai para o preço base atual. Na
-        // administração mantendo o preço, esgotar não impede nada.
+        // administração mantendo o preço, esgotar não impede nada: a venda pode
+        // passar do limite e essa venda não é contada (consume falhou).
         const keepsItemPrice = useOrderPrice || (!!targetId && !exhausted)
         const price = keepsItemPrice
           ? item.unitPrice

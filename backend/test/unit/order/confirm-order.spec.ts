@@ -474,7 +474,7 @@ describe('ConfirmOrderUseCase', () => {
     const promoOrder = (over: Parameters<typeof makeOrder>[0] = {}) =>
       mkOrder({ items: [promoItem(), plainItemB()], ...over })
     const limited = (unitLimit: number | null = 10) => [
-      { targetId: target, unitLimit, unitsConsumed: 0, reserved: 0 }
+      { targetId: target, unitLimit, unitsConsumed: 0 }
     ]
     const three = [pieceA1, pieceA2, pieceOther]
     const dto3 = (over: Partial<ConfirmOrderDto> = {}) =>
@@ -621,6 +621,49 @@ describe('ConfirmOrderUseCase', () => {
       expect(b.promotions.release).toHaveBeenCalledWith(undefined, target, 3)
       expect(b.orders.revertConfirmation).not.toHaveBeenCalled()
       expect(b.createSale.execute).not.toHaveBeenCalled()
+    })
+
+    it('updateStatus falhando depois de consumir devolve as unidades', async () => {
+      const order = promoOrder({ status: OrderStatus.NEW })
+      const b = setup(order)
+      const original = new ConflictException('status')
+      b.updateStatus.execute.mockRejectedValue(original)
+      await expect(b.useCase.execute(reseller, order.id, dto3())).rejects.toBe(
+        original
+      )
+      expect(b.promotions.release).toHaveBeenCalledWith(undefined, target, 3)
+      expect(b.orders.confirm).not.toHaveBeenCalled()
+    })
+
+    it('consume do segundo item falhando devolve só o do primeiro e sobe o erro original', async () => {
+      const target2 = id()
+      const second = new OrderItem(
+        itemB,
+        modelB,
+        1,
+        '50.00',
+        OrderItemAvailability.HAVE,
+        0,
+        '60.00',
+        id(),
+        target2 as UUID
+      )
+      const order = mkOrder({ items: [promoItem(), second] })
+      const b = setup(order)
+      b.promotions.findTargetUsage.mockResolvedValue([
+        ...limited(10),
+        { targetId: target2, unitLimit: 10, unitsConsumed: 0 }
+      ])
+      const original = new Error('banco caiu')
+      b.promotions.consume
+        .mockResolvedValueOnce(true)
+        .mockRejectedValueOnce(original)
+      await expect(b.useCase.execute(reseller, order.id, dto3())).rejects.toBe(
+        original
+      )
+      expect(b.promotions.release).toHaveBeenCalledTimes(1)
+      expect(b.promotions.release).toHaveBeenCalledWith(undefined, target, 3)
+      expect(b.orders.confirm).not.toHaveBeenCalled()
     })
 
     it('falha ao devolver as unidades é logada e o erro original sobe', async () => {

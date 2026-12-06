@@ -86,35 +86,22 @@ export class PromotionTypeOrmRepository implements PromotionRepository {
     }))
   }
 
-  async findTargetUsage(
-    targetIds: UUID[],
-    excludeOrderId?: string
-  ): Promise<TargetUsage[]> {
+  async findTargetUsage(targetIds: UUID[]): Promise<TargetUsage[]> {
     if (targetIds.length === 0) return []
     const rows = (await this.dataSource.query(
-      `SELECT t.id AS target_id, t.unit_limit, t.units_consumed,
-              COALESCE((
-                SELECT SUM(oi.quantity - oi.retired_quantity)
-                  FROM order_items oi
-                  JOIN orders o ON o.id = oi.order_id
-                 WHERE oi.promotion_target_id = t.id
-                   AND o.status IN ('NEW', 'CONTACTED')
-                   AND ($2::uuid IS NULL OR o.id <> $2::uuid)
-              ), 0)::int AS reserved
+      `SELECT t.id AS target_id, t.unit_limit, t.units_consumed
          FROM promotion_targets t
         WHERE t.id = ANY($1::uuid[])`,
-      [targetIds, excludeOrderId ?? null]
+      [targetIds]
     )) as {
       target_id: string
       unit_limit: number | null
       units_consumed: number
-      reserved: number
     }[]
     return rows.map((r) => ({
       targetId: r.target_id as UUID,
       unitLimit: r.unit_limit,
-      unitsConsumed: r.units_consumed,
-      reserved: r.reserved
+      unitsConsumed: r.units_consumed
     }))
   }
 

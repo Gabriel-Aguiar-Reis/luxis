@@ -37,9 +37,9 @@ export class PreviewOrderConfirmationUseCase {
    * detalhe. Pedido migrado nunca marca mudança.
    *
    * Item de promoção: decide como a confirmação, mas SEM consumir. `restam` =
-   * limite − consumido − reservado por OUTROS pedidos (a consulta exclui o
-   * próprio pedido: a reserva dele é dele). Itens do mesmo alvo abatem do
-   * mesmo saldo, na ordem do pedido. Cabe → o preço do pedido segue valendo;
+   * limite − consumido (reserva de pedido aberto não trava nada: o
+   * `consume` real só confere consumido + unidades <= limite). Itens do mesmo
+   * alvo abatem do mesmo saldo, na ordem do pedido. Cabe → o preço do pedido segue valendo;
    * não cabe → preço base atual e `limitExhausted`.
    */
   async execute(
@@ -85,11 +85,11 @@ export class PreviewOrderConfirmationUseCase {
       )
     ]
     if (targetIds.length === 0) return states
-    const usage = await this.promotions.findTargetUsage(targetIds, order.id)
+    const usage = await this.promotions.findTargetUsage(targetIds)
     const left = new Map<string, number | null>(
       usage.map((u) => [
         u.targetId,
-        remainingUnits(u.unitLimit, u.unitsConsumed, u.reserved)
+        remainingUnits(u.unitLimit, u.unitsConsumed, 0)
       ])
     )
     for (const item of order.items) {

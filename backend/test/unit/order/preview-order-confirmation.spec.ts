@@ -36,7 +36,6 @@ describe('PreviewOrderConfirmationUseCase com promoção', () => {
     usage: {
       unitLimit: number | null
       unitsConsumed: number
-      reserved: number
     }[]
   ) => {
     const orders = {
@@ -68,7 +67,7 @@ describe('PreviewOrderConfirmationUseCase com promoção', () => {
   it('cabe no que resta: mantém o preço do pedido, sem consumir', async () => {
     const order = mk(3)
     const { useCase, promotions } = build(order, [
-      { unitLimit: 5, unitsConsumed: 1, reserved: 1 }
+      { unitLimit: 5, unitsConsumed: 1 }
     ])
     const r = await useCase.execute(reseller, order.id)
     expect(r.lines[0]).toMatchObject({
@@ -77,15 +76,12 @@ describe('PreviewOrderConfirmationUseCase com promoção', () => {
       limitExhausted: false
     })
     expect(promotions.consume).not.toHaveBeenCalled()
-    // as reservas do próprio pedido são excluídas da consulta
-    expect(promotions.findTargetUsage).toHaveBeenCalledWith([target], order.id)
+    expect(promotions.findTargetUsage).toHaveBeenCalledWith([target])
   })
 
   it('não cabe: preço base e limitExhausted', async () => {
     const order = mk(3)
-    const { useCase } = build(order, [
-      { unitLimit: 5, unitsConsumed: 1, reserved: 2 }
-    ])
+    const { useCase } = build(order, [{ unitLimit: 5, unitsConsumed: 3 }])
     const r = await useCase.execute(reseller, order.id)
     expect(r.lines[0]).toMatchObject({
       currentUnitPrice: '120.00',
@@ -97,18 +93,14 @@ describe('PreviewOrderConfirmationUseCase com promoção', () => {
 
   it('só conta quantidade menos retirada', async () => {
     const order = mk(3, 1)
-    const { useCase } = build(order, [
-      { unitLimit: 5, unitsConsumed: 1, reserved: 2 }
-    ])
+    const { useCase } = build(order, [{ unitLimit: 5, unitsConsumed: 3 }])
     const r = await useCase.execute(reseller, order.id)
     expect(r.lines[0].limitExhausted).toBe(false)
   })
 
   it('alvo sem limite mantém o preço', async () => {
     const order = mk(3)
-    const { useCase } = build(order, [
-      { unitLimit: null, unitsConsumed: 0, reserved: 0 }
-    ])
+    const { useCase } = build(order, [{ unitLimit: null, unitsConsumed: 0 }])
     const r = await useCase.execute(reseller, order.id)
     expect(r.lines[0]).toMatchObject({
       currentUnitPrice: '80.00',

@@ -8,21 +8,15 @@ export interface TargetUsage {
   /** `null` = sem limite. */
   unitLimit: number | null
   unitsConsumed: number
-  /** Unidades reservadas por pedidos NEW/CONTACTED (menos retiradas). */
-  reserved: number
 }
 
 export interface PromotionRepository {
   /**
    * Limite e consumo dos alvos, inclusive de promoção vencida ou encerrada
-   * (a confirmação honra o preço do pedido). `reserved` exclui as unidades do
-   * pedido `excludeOrderId`, para o preview tratar a reserva do próprio pedido
-   * como dele (não como de outro).
+   * (a confirmação honra o preço do pedido). Sem reservas: reserva de pedido
+   * aberto não trava nada, o `consume` só confere consumido + unidades <= limite.
    */
-  findTargetUsage(
-    targetIds: UUID[],
-    excludeOrderId?: string
-  ): Promise<TargetUsage[]>
+  findTargetUsage(targetIds: UUID[]): Promise<TargetUsage[]>
   /**
    * Alvos de promoções vigentes em `now` (`starts_at <= now < ends_at`, não
    * encerradas) que valem para algum dos modelos/categorias, com `reserved`
