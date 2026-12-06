@@ -242,8 +242,12 @@ describe('Guarda: só o CustomerCpfService decifra CPF', () => {
         /\bCPF_VAULT\b|\bCpfVault\b/.test(fs.readFileSync(f, 'utf8'))
       )
       .map((f) => path.relative(SRC, f))
-    // o módulo do cliente só registra o provider; nenhum use case o recebe
-    expect(infratores).toEqual(['modules/customer/customer.module.ts'])
+    // o módulo do cliente só registra o provider; nenhum use case o recebe.
+    // O seed de contas (só dev) recebe o cofre para cifrar os CPFs de exemplo.
+    expect(infratores.sort()).toEqual([
+      'modules/customer/customer.module.ts',
+      'shared/infra/database/seeds/accounts.seed.ts'
+    ])
   })
 
   it('o serviço chama decrypt em um único lugar (decryptOwnCpf)', () => {

@@ -5,11 +5,11 @@ import { MergeDuplicateProductModels1789080800000 } from '@/shared/infra/databas
 
 /**
  * Migração que une modelos duplicados, contra um Postgres REAL. Ative com:
- *   LUXIS_PG_TEST_DB=1 DB_PORT=5433 npm --prefix backend test -- --maxWorkers=1 merge-duplicates
+ *   LUXIS_PG_TEMP_DB=1 DB_PORT=5433 npm --prefix backend test -- --maxWorkers=1 merge-duplicates
  * Cria um banco temporário, migra até antes desta migração, insere dados
  * antigos (duplicados) e roda só a migração nova.
  */
-const enabled = process.env.LUXIS_PG_TEST_DB
+const enabled = process.env.LUXIS_PG_TEMP_DB
 const d = enabled ? describe : describe.skip
 
 const conn = {
@@ -47,7 +47,15 @@ d('MergeDuplicateProductModels (Postgres real)', () => {
     ds.query(
       `INSERT INTO product_models (id, name, category_id, suggested_price, photo_url, slug, published_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-      [id, name, cat, price, `foto-${slug}`, slug, published ? new Date() : null]
+      [
+        id,
+        name,
+        cat,
+        price,
+        `foto-${slug}`,
+        slug,
+        published ? new Date() : null
+      ]
     )
   const insertImages = async (id: string, urls: string[]) => {
     for (const [i, url] of urls.entries())
@@ -71,7 +79,12 @@ d('MergeDuplicateProductModels (Postgres real)', () => {
     await ds.query(
       `INSERT INTO leads (id, code, customer_id, product_model_id, assigned_by, status)
        VALUES ($1,$2,$3,$4,'FALLBACK_ADMIN','NEW')`,
-      [randomUUID(), randomUUID().slice(0, 6).toUpperCase(), customerId, modelId]
+      [
+        randomUUID(),
+        randomUUID().slice(0, 6).toUpperCase(),
+        customerId,
+        modelId
+      ]
     )
   }
 
@@ -95,7 +108,10 @@ d('MergeDuplicateProductModels (Postgres real)', () => {
     await insertModel(m.b1, 'Anel Solitário', catB, 'anel-4', false, 50)
     await insertModel(m.c1, 'Colar', catC, 'colar-1', true)
     await insertModel(m.c2, 'colar', catC, 'colar-2', true)
-    await insertImages(m.a1, [0, 1, 2, 3, 4, 5].map((i) => `u1-${i}`))
+    await insertImages(
+      m.a1,
+      [0, 1, 2, 3, 4, 5].map((i) => `u1-${i}`)
+    )
     await insertImages(m.a2, [
       'u1-0',
       ...[1, 2, 3, 4, 5, 6].map((i) => `u2-${i}`)
@@ -132,20 +148,33 @@ d('MergeDuplicateProductModels (Postgres real)', () => {
     )
     expect(rows).toHaveLength(3)
     expect(rows.every((r: { n: number }) => r.n === 1)).toBe(true)
-    const a = await ds.query(`SELECT id FROM product_models WHERE category_id=$1`, [catA])
+    const a = await ds.query(
+      `SELECT id FROM product_models WHERE category_id=$1`,
+      [catA]
+    )
     expect(a.map((r: { id: string }) => r.id)).toEqual([m.a1])
-    const b = await ds.query(`SELECT id FROM product_models WHERE category_id=$1`, [catB])
+    const b = await ds.query(
+      `SELECT id FROM product_models WHERE category_id=$1`,
+      [catB]
+    )
     expect(b.map((r: { id: string }) => r.id)).toEqual([m.b1])
   })
 
   it('sobra o publicado; com dois publicados, o de mais peças', async () => {
-    const c = await ds.query(`SELECT id FROM product_models WHERE category_id=$1`, [catC])
+    const c = await ds.query(
+      `SELECT id FROM product_models WHERE category_id=$1`,
+      [catC]
+    )
     expect(c.map((r: { id: string }) => r.id)).toEqual([m.c1])
   })
 
   it('não perde peças nem leads: só mudam os model_id', async () => {
-    const [{ n: pieces }] = await ds.query(`SELECT count(*)::int AS n FROM products`)
-    const [{ n: leads }] = await ds.query(`SELECT count(*)::int AS n FROM leads`)
+    const [{ n: pieces }] = await ds.query(
+      `SELECT count(*)::int AS n FROM products`
+    )
+    const [{ n: leads }] = await ds.query(
+      `SELECT count(*)::int AS n FROM leads`
+    )
     expect(pieces).toBe(8)
     expect(leads).toBe(3)
     const [{ n: orphanPieces }] = await ds.query(
@@ -153,12 +182,18 @@ d('MergeDuplicateProductModels (Postgres real)', () => {
     )
     expect(orphanPieces).toBe(0)
     const [{ n: onA1 }] = await ds.query(
-      `SELECT count(*)::int AS n FROM products WHERE model_id=$1`, [m.a1]
+      `SELECT count(*)::int AS n FROM products WHERE model_id=$1`,
+      [m.a1]
     )
     expect(onA1).toBe(4)
-    const leadModels = await ds.query(`SELECT DISTINCT product_model_id FROM leads ORDER BY 1`)
-    expect(leadModels.map((r: { product_model_id: string }) => r.product_model_id).sort())
-      .toEqual([m.a1, m.c1].sort())
+    const leadModels = await ds.query(
+      `SELECT DISTINCT product_model_id FROM leads ORDER BY 1`
+    )
+    expect(
+      leadModels
+        .map((r: { product_model_id: string }) => r.product_model_id)
+        .sort()
+    ).toEqual([m.a1, m.c1].sort())
   })
 
   it('galeria: sobrevivente primeiro, sem URL repetida, até 10; excedente no registro', async () => {
@@ -167,20 +202,37 @@ d('MergeDuplicateProductModels (Postgres real)', () => {
       [m.a1]
     )
     expect(imgs.map((r: { url: string }) => r.url)).toEqual([
-      'u1-0', 'u1-1', 'u1-2', 'u1-3', 'u1-4', 'u1-5',
-      'u2-1', 'u2-2', 'u2-3', 'u2-4'
+      'u1-0',
+      'u1-1',
+      'u1-2',
+      'u1-3',
+      'u1-4',
+      'u1-5',
+      'u2-1',
+      'u2-2',
+      'u2-3',
+      'u2-4'
     ])
-    expect(imgs.map((r: { position: number }) => r.position)).toEqual([0,1,2,3,4,5,6,7,8,9])
+    expect(imgs.map((r: { position: number }) => r.position)).toEqual([
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 9
+    ])
     const [reg] = await ds.query(
-      `SELECT overflow_image_urls FROM product_model_merges WHERE old_id=$1`, [m.a2]
+      `SELECT overflow_image_urls FROM product_model_merges WHERE old_id=$1`,
+      [m.a2]
     )
     expect(reg.overflow_image_urls).toEqual(['u2-5', 'u2-6'])
   })
 
   it('suggested_price do sobrevivente = preço da peça mais recente', async () => {
-    const [a] = await ds.query(`SELECT suggested_price FROM product_models WHERE id=$1`, [m.a1])
+    const [a] = await ds.query(
+      `SELECT suggested_price FROM product_models WHERE id=$1`,
+      [m.a1]
+    )
     expect(Number(a.suggested_price)).toBe(130)
-    const [b] = await ds.query(`SELECT suggested_price FROM product_models WHERE id=$1`, [m.b1])
+    const [b] = await ds.query(
+      `SELECT suggested_price FROM product_models WHERE id=$1`,
+      [m.b1]
+    )
     expect(Number(b.suggested_price)).toBe(50)
   })
 

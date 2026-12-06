@@ -10,4 +10,14 @@ export abstract class ProductModelRepository {
   /** Slug já usado por outro modelo (`ignoreId` exclui o próprio). */
   abstract existsBySlug(slug: string, ignoreId?: UUID): Promise<boolean>
   abstract findManyByIds(ids: UUID[]): Promise<ProductModel[]>
+  /** Modelo de mesmo nome (sem caixa, acento e espaços extras) e categoria. */
+  abstract findByIdentity(
+    name: string,
+    categoryId: UUID
+  ): Promise<ProductModel | null>
+  /**
+   * Devolve o modelo existente de mesmo nome e categoria; só cria se não houver.
+   * Seguro contra chamadas simultâneas (nunca gera duplicata).
+   */
+  abstract findOrCreate(model: ProductModel): Promise<ProductModel>
 }

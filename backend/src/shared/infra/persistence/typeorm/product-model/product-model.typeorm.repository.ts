@@ -1,13 +1,24 @@
-import { Injectable } from '@nestjs/common'
+import { ConflictException, Injectable } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
-import { In, Repository } from 'typeorm'
+import { In, QueryFailedError, Repository } from 'typeorm'
 import { ProductModel } from '@/modules/product-model/domain/entities/product-model.entity'
 import { ProductModelRepository } from '@/modules/product-model/domain/repositories/product-model.repository'
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
 import { ProductModelMapper } from '@/shared/infra/persistence/typeorm/product-model/mappers/product-model.mapper'
 import { ProductModelImageTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-image.typeorm.entity'
 import { generateUniqueSlug } from '@/modules/product-model/domain/services/generate-unique-slug'
+import { modelIdentityKey } from '@/modules/product-model/domain/model-identity-key'
 import { UUID } from 'crypto'
+
+const IDENTITY_INDEX = 'UQ_product_models_identity_category'
+const DUPLICATE_NAME_MESSAGE =
+  'Já existe um modelo com este nome nesta categoria.'
+
+function isIdentityConflict(error: unknown): boolean {
+  if (!(error instanceof QueryFailedError)) return false
+  const driver = error.driverError as { code?: string; constraint?: string }
+  return driver?.code === '23505' && driver?.constraint === IDENTITY_INDEX
+}
 
 // Galeria sempre vem junto, na ordem de exibição.
 const WITH_IMAGES = {
@@ -52,6 +63,40 @@ export class ProductModelTypeOrmRepository implements ProductModelRepository {
     return (await qb.getCount()) > 0
   }
 
+  async findByIdentity(
+    name: string,
+    categoryId: UUID
+  ): Promise<ProductModel | null> {
+    const entity = await this.repository.findOne({
+      where: { identityKey: modelIdentityKey(name), categoryId },
+      ...WITH_IMAGES
+    })
+    return entity ? ProductModelMapper.toDomain(entity) : null
+  }
+
+  async findOrCreate(model: ProductModel): Promise<ProductModel> {
+    const name = model.name.getValue()
+    // A colisão pode vir do índice (nome+categoria: outra chamada ganhou) ou do slug
+    // (outro modelo pegou o mesmo slug entre a consulta e o insert): relê e tenta de novo.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const existing = await this.findByIdentity(name, model.categoryId)
+      if (existing) return existing
+      model.slug = await generateUniqueSlug(name, this)
+      const entity = ProductModelMapper.toTypeOrm(model)
+      const inserted = await this.repository
+        .createQueryBuilder()
+        .insert()
+        .into(ProductModelTypeOrmEntity)
+        .values(entity)
+        .orIgnore()
+        .execute()
+      if (inserted.identifiers.length > 0 || inserted.raw?.length > 0) {
+        return (await this.findById(model.id)) as ProductModel
+      }
+    }
+    throw new ConflictException(DUPLICATE_NAME_MESSAGE)
+  }
+
   async create(model: ProductModel): Promise<ProductModel> {
     // Rede de segurança: criadores que não informam slug (ex.: lote) ganham um.
     if (!model.slug) {
@@ -67,6 +112,20 @@ export class ProductModelTypeOrmRepository implements ProductModelRepository {
   /** Grava o modelo e substitui a galeria na mesma transação. */
   private async persist(model: ProductModel): Promise<ProductModel> {
     const entity = ProductModelMapper.toTypeOrm(model)
+    try {
+      await this.saveWithGallery(model, entity)
+    } catch (error) {
+      if (isIdentityConflict(error))
+        throw new ConflictException(DUPLICATE_NAME_MESSAGE)
+      throw error
+    }
+    return (await this.findById(model.id)) as ProductModel
+  }
+
+  private async saveWithGallery(
+    model: ProductModel,
+    entity: ProductModelTypeOrmEntity
+  ): Promise<void> {
     await this.repository.manager.transaction(async (manager) => {
       await manager.save(entity)
       const images = manager.getRepository(ProductModelImageTypeOrmEntity)
@@ -83,7 +142,6 @@ export class ProductModelTypeOrmRepository implements ProductModelRepository {
         )
       }
     })
-    return (await this.findById(model.id)) as ProductModel
   }
 
   async delete(id: UUID): Promise<void> {

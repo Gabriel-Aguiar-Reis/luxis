@@ -7,6 +7,7 @@ import { ProductModelStatus } from '@/modules/product-model/domain/enums/product
 import { CategoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/category/category.typeorm.entity'
 import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product/product.typeorm.entity'
 import { ProductModelImageTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-image.typeorm.entity'
+import { modelIdentityKey } from '@/modules/product-model/domain/model-identity-key'
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
 
 /** Valores sensíveis da fixture: nunca podem aparecer no JSON público. */
@@ -93,9 +94,12 @@ interface ModelOpts {
 /** Cria um modelo (por padrão visível: publicado, 1 imagem, 1 unidade em estoque). */
 export async function addModel(ds: DataSource, o: ModelOpts) {
   const id = randomUUID()
+  const name = o.name ?? `Modelo ${o.slug}`
   await ds.getRepository(ProductModelTypeOrmEntity).insert({
     id,
-    name: o.name ?? `Modelo ${o.slug}`,
+    name,
+    // No Postgres real a chave vem do gatilho; o pg-mem não tem gatilho.
+    identityKey: modelIdentityKey(name),
     categoryId: o.categoryId,
     suggestedPrice: o.price ?? '89.90',
     description: o.description === undefined ? 'Descricao' : o.description,

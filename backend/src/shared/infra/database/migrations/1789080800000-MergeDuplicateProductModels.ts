@@ -41,12 +41,23 @@ export class MergeDuplicateProductModels1789080800000
     await queryRunner.query(
       `ALTER TABLE "product_models" ADD "identity_key" character varying`
     )
+    // A chave é calculada no banco por gatilho (uma só fonte da verdade): qualquer
+    // INSERT/UPDATE do nome a recalcula, inclusive cargas de teste e SQL manual.
     await queryRunner.query(
-      `UPDATE "product_models"
-          SET "identity_key" = btrim(regexp_replace(
-                translate(lower("name"), '${ACCENT_FROM}', '${ACCENT_TO}'),
-                '\\s+', ' ', 'g'))`
+      `CREATE FUNCTION "product_models_set_identity_key"() RETURNS trigger AS $$
+       BEGIN
+         NEW."identity_key" := btrim(regexp_replace(
+           translate(lower(NEW."name"), '${ACCENT_FROM}', '${ACCENT_TO}'),
+           '\\s+', ' ', 'g'));
+         RETURN NEW;
+       END $$ LANGUAGE plpgsql`
     )
+    await queryRunner.query(
+      `CREATE TRIGGER "TRG_product_models_identity_key"
+         BEFORE INSERT OR UPDATE OF "name" ON "product_models"
+         FOR EACH ROW EXECUTE FUNCTION "product_models_set_identity_key"()`
+    )
+    await queryRunner.query(`UPDATE "product_models" SET "name" = "name"`)
 
     // Ranking dentro de cada (chave, categoria): rn = 1 é o sobrevivente.
     await queryRunner.query(
@@ -143,7 +154,13 @@ export class MergeDuplicateProductModels1789080800000
 
   public async down(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`DROP INDEX "UQ_product_models_identity_category"`)
-    await queryRunner.query(`ALTER TABLE "product_models" DROP COLUMN "identity_key"`)
+    await queryRunner.query(
+      `DROP TRIGGER "TRG_product_models_identity_key" ON "product_models"`
+    )
+    await queryRunner.query(`DROP FUNCTION "product_models_set_identity_key"()`)
+    await queryRunner.query(
+      `ALTER TABLE "product_models" DROP COLUMN "identity_key"`
+    )
     await queryRunner.query(`DROP TABLE "product_model_merges"`)
   }
 }

@@ -5,6 +5,7 @@ import { ModelName } from '@/modules/product-model/domain/value-objects/model-na
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
 import { Slug } from '@/modules/product-model/domain/value-objects/slug.vo'
 import { ProductModelImage } from '@/modules/product-model/domain/entities/product-model-image.entity'
+import { modelIdentityKey } from '@/modules/product-model/domain/model-identity-key'
 import { ImageURL } from '@/modules/product-model/domain/value-objects/image-url.vo'
 
 export class ProductModelMapper {
@@ -31,6 +32,7 @@ export class ProductModelMapper {
     const entity = new ProductModelTypeOrmEntity()
     entity.id = model.id
     entity.name = model.name.getValue()
+    entity.identityKey = modelIdentityKey(entity.name)
     entity.categoryId = model.categoryId
     entity.suggestedPrice = model.suggestedPrice.getValue()
     entity.status = model.status
