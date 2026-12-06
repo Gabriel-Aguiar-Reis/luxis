@@ -244,6 +244,24 @@ export function HeavyWeightConfirm({
 }
 
 /** Combinado de 0 g ou tolerância de 100%: o peso nunca reprova; pede confirmação antes de gravar. */
+/**
+ * Aviso fixo ao abrir um combinado que JÁ faz o peso nunca reprovar (0 g ou
+ * tolerância de 100%). O diálogo de confirmação só aparece para o que o usuário
+ * muda; este mostra o que já estava gravado.
+ */
+export function NeverFailsNotice({ show }: { show: boolean }) {
+  const tNever = useTranslations('Specs.neverFails')
+  if (!show) return null
+  return (
+    <p
+      role="status"
+      className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
+    >
+      {tNever('notice')}
+    </p>
+  )
+}
+
 export function NeverFailsConfirm({
   open,
   busy,

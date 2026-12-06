@@ -2285,6 +2285,7 @@
     "removeConfirm": "Remove weight",
     "removeConfirmBack": "Back",
     "neverFails": {
+      "notice": "The current agreement (0 g or 100% tolerance) means weight never fails. If that is not intended, fix the values.",
       "title": "With 0 g or 100% the weight never fails",
       "description": "With an agreement of 0 g or a tolerance of 100%, any weight passes the check. Save this only if that is what you want.",
       "confirm": "Save anyway",
@@ -2308,6 +2309,7 @@
       "declaredMetal": "Report metal",
       "reportRef": "Report reference",
       "reportRefPlaceholder": "Report number or name",
+      "weightHint": "Use a comma for decimals (2,357). A lone dot is also a decimal: 1.250 means 1.25 g, not one thousand two hundred fifty.",
       "weightPlaceholder": "e.g. 2.357",
       "platingPlaceholder": "e.g. 3.5",
       "save": "Save check",
@@ -2318,6 +2320,7 @@
       "back": "Back"
     },
     "pieceDialog": {
+      "weightHint": "Use a comma for decimals (2,357). A lone dot is also a decimal: 1.250 means 1.25 g, not one thousand two hundred fifty.",
       "title": "Weight per piece",
       "description": "{model}. A piece's own weight takes precedence over the item's average in the check.",
       "piece": "Piece",
@@ -2369,6 +2372,7 @@
       "plating": "Agreed thousandths",
       "metal": "Agreed metal",
       "tolerance": "Weight tolerance (%)",
+      "weightHint": "Use a comma for decimals (2,357). A lone dot is also a decimal: 1.250 means 1.25 g, not one thousand two hundred fifty.",
       "toleranceHint": "Empty keeps the current tolerance (default 5%).",
       "save": "Save agreed spec",
       "cancel": "Cancel",

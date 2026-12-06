@@ -247,6 +247,29 @@ describe('BatchItemSpecDialog', () => {
     }
   )
 
+  it.each([
+    ['peso combinado 0 g', { agreedWeightG: 0 }],
+    ['tolerância de 100%', { tolerancePct: 100 }]
+  ])(
+    'ao abrir com %s já gravado, avisa na hora que o peso nunca reprova',
+    (_name, over) => {
+      setup(batchItem(over))
+      expect(screen.getByRole('status').textContent).toMatch(
+        /faz o peso nunca reprovar/
+      )
+    }
+  )
+
+  it('combinado normal abre sem aviso de peso que nunca reprova', () => {
+    setup()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('os campos de peso explicam a regra do ponto e da vírgula', () => {
+    setup()
+    expect(screen.getAllByText(/Use vírgula para decimais/).length).toBe(2)
+  })
+
   it('tolerância de 100% já existente e não mexida não reabre o aviso', async () => {
     const { onSubmit } = setup(batchItem({ tolerancePct: 100 }))
     type('Peso médio pesado (g)', '2,4')

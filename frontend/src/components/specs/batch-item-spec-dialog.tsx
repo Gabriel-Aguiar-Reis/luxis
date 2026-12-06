@@ -8,6 +8,7 @@ import {
   HeavyWeightConfirm,
   MetalField,
   NeverFailsConfirm,
+  NeverFailsNotice,
   NumberField
 } from '@/components/specs/spec-ui'
 import { Button } from '@/components/ui/button'
@@ -152,6 +153,9 @@ function ItemSpecBody({
           </DialogHeader>
 
           <div className="space-y-4">
+            <NeverFailsNotice
+              show={weightNeverFails(item.agreedWeightG, item.tolerancePct)}
+            />
             <fieldset className="space-y-3">
               <legend className="text-muted-foreground mb-1 text-[10px] font-semibold tracking-wider uppercase">
                 {t('agreedSection')}
@@ -163,6 +167,7 @@ function ItemSpecBody({
                   value={form.agreedWeight}
                   error={errors.agreedWeight}
                   placeholder={t('weightPlaceholder')}
+                  hint={t('weightHint')}
                   onChange={(value) => set('agreedWeight', value)}
                 />
                 <NumberField
@@ -200,6 +205,7 @@ function ItemSpecBody({
                   value={form.measuredWeight}
                   error={errors.measuredWeight}
                   placeholder={t('weightPlaceholder')}
+                  hint={t('weightHint')}
                   onChange={(value) => set('measuredWeight', value)}
                 />
                 <NumberField

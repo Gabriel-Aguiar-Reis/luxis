@@ -28,6 +28,7 @@ import {
   HeavyWeightConfirm,
   MetalField,
   NeverFailsConfirm,
+  NeverFailsNotice,
   NumberField
 } from '@/components/specs/spec-ui'
 import {
@@ -170,6 +171,12 @@ function Body({
           </DialogHeader>
 
           <div className="space-y-3">
+            <NeverFailsNotice
+              show={
+                !!spec &&
+                weightNeverFails(spec.agreedWeightG, spec.weightTolerancePct)
+              }
+            />
             {!spec && (
               <div className="space-y-1.5">
                 <Label htmlFor="model-spec-supplier">{t('supplier')}</Label>
@@ -211,6 +218,7 @@ function Body({
                 label={t('weight')}
                 value={form.weight}
                 error={errors.weight}
+                hint={t('weightHint')}
                 onChange={(value) => set('weight', value)}
               />
               <NumberField

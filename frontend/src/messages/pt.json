@@ -2285,6 +2285,7 @@
     "removeConfirm": "Remover peso",
     "removeConfirmBack": "Voltar",
     "neverFails": {
+      "notice": "O combinado atual (0 g ou tolerância de 100%) faz o peso nunca reprovar. Se não for intencional, corrija os valores.",
       "title": "Com 0 g ou 100% o peso nunca reprova",
       "description": "Com combinado de 0 g ou tolerância de 100%, qualquer peso passa na conferência. Grave assim só se for isso mesmo que você quer.",
       "confirm": "Gravar assim mesmo",
@@ -2308,6 +2309,7 @@
       "declaredMetal": "Metal do laudo",
       "reportRef": "Referência do laudo",
       "reportRefPlaceholder": "Número ou nome do laudo",
+      "weightHint": "Use vírgula para decimais (2,357). Um ponto sozinho também é decimal: 1.250 vale 1,25 g, não mil duzentos e cinquenta.",
       "weightPlaceholder": "ex.: 2,357",
       "platingPlaceholder": "ex.: 3,5",
       "save": "Salvar conferência",
@@ -2318,6 +2320,7 @@
       "back": "Voltar"
     },
     "pieceDialog": {
+      "weightHint": "Use vírgula para decimais (2,357). Um ponto sozinho também é decimal: 1.250 vale 1,25 g, não mil duzentos e cinquenta.",
       "title": "Peso por peça",
       "description": "{model}. O peso da peça prevalece sobre o peso médio do item na conferência.",
       "piece": "Peça",
@@ -2369,6 +2372,7 @@
       "plating": "Milésimos combinados",
       "metal": "Metal combinado",
       "tolerance": "Tolerância de peso (%)",
+      "weightHint": "Use vírgula para decimais (2,357). Um ponto sozinho também é decimal: 1.250 vale 1,25 g, não mil duzentos e cinquenta.",
       "toleranceHint": "Vazio mantém a tolerância atual (padrão 5%).",
       "save": "Salvar combinado",
       "cancel": "Cancelar",

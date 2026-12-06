@@ -182,6 +182,7 @@ function PieceWeightBody({
               label={t('weight')}
               value={weight}
               error={weightError}
+              hint={t('weightHint')}
               onChange={(value) => {
                 setWeight(value)
                 setWeightError(undefined)

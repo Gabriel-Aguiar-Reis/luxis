@@ -268,6 +268,41 @@ describe('ModelSupplierSpecs', () => {
     ).toBe(true)
   })
 
+  it('sem fornecedor livre (todos já têm combinado): adicionar fica desabilitado, com a explicação, e não abre o diálogo', () => {
+    hooks.useGetSuppliers.mockReturnValue({
+      data: [{ id: 's1', name: { value: 'Fornecedor A' } }],
+      isLoading: false,
+      isError: false
+    })
+    setup([specA])
+    const add = screen.getByRole('button', {
+      name: 'Adicionar combinado'
+    }) as HTMLButtonElement
+    expect(add.disabled).toBe(true)
+    expect(add.title).toBe('Todos os fornecedores já têm combinado.')
+    fireEvent.click(add)
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('editar um combinado que já nunca reprova (0 g ou 100%) avisa ao abrir', () => {
+    setup([{ ...specA, agreedWeightG: 0 }])
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Editar combinado de Fornecedor A' })
+    )
+    expect(screen.getByRole('status').textContent).toMatch(
+      /faz o peso nunca reprovar/
+    )
+  })
+
+  it('combinado normal abre sem esse aviso, e o campo de peso explica a vírgula', () => {
+    setup([specA])
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Editar combinado de Fornecedor A' })
+    )
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.getByText(/Use vírgula para decimais/)).toBeTruthy()
+  })
+
   it('remover pede confirmação', async () => {
     setup([specA])
     fireEvent.click(

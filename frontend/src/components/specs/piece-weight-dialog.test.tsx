@@ -40,6 +40,13 @@ const weight = (v: string) =>
   })
 
 describe('PieceWeightDialog', () => {
+  it('explica que a vírgula é o decimal e que 1.250 vale 1,25 g', () => {
+    setup()
+    expect(screen.getByText(/Use vírgula para decimais/).textContent).toMatch(
+      /1\.250 vale 1,25 g/
+    )
+  })
+
   it('grava o peso da peça escolhida', () => {
     const { onSubmit } = setup()
     pick('p2')
