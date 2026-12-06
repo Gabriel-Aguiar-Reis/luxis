@@ -36,6 +36,7 @@ const FORBIDDEN_KEYS = [
   'reportRef',
   'weightDeviationPct',
   'avgWeightDeviationPct',
+  'avgAbsWeightDeviationPct',
   'avgMeasuredWeightG',
   'itemsConferred',
   'itemsOutOfSpec',
@@ -46,6 +47,7 @@ const FORBIDDEN_KEYS = [
 const QUALITY_SUMMARY_PATH = /^\/quality\/suppliers$/
 const QUALITY_SUMMARY_KEYS = [
   'avgWeightDeviationPct',
+  'avgAbsWeightDeviationPct',
   'itemsConferred',
   'itemsOutOfSpec'
 ]

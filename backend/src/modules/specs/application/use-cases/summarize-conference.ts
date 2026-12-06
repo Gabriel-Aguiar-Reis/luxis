@@ -6,6 +6,11 @@ export interface ConferenceSummary {
   itemsOutOfSpec: number
   /** Média ponderada pelas peças contáveis dos desvios de peso dos itens conferidos. */
   avgWeightDeviationPct: number | null
+  /**
+   * Média ponderada do desvio em módulo: +5% e -5% não se anulam (o desvio
+   * médio com sinal pode esconder dois itens ruins em lados opostos).
+   */
+  avgAbsWeightDeviationPct: number | null
   /** Média ponderada pelas peças contáveis do peso médio efetivo dos itens conferidos. */
   avgMeasuredWeightG: number | null
 }
@@ -26,6 +31,7 @@ export function summarizeConference(
   let conferred = 0
   let out = 0
   let devSum = 0
+  let absSum = 0
   let devWeight = 0
   let avgSum = 0
   let avgWeight = 0
@@ -36,6 +42,7 @@ export function summarizeConference(
     if (evaluation.status === 'OUT') out += 1
     if (evaluation.weightDeviationPct !== null) {
       devSum += evaluation.weightDeviationPct * row.pieceCount
+      absSum += Math.abs(evaluation.weightDeviationPct) * row.pieceCount
       devWeight += row.pieceCount
     }
     if (row.effectiveAvgWeightG !== null) {
@@ -47,6 +54,8 @@ export function summarizeConference(
     itemsConferred: conferred,
     itemsOutOfSpec: out,
     avgWeightDeviationPct: devWeight > 0 ? round(devSum / devWeight, 2) : null,
+    avgAbsWeightDeviationPct:
+      devWeight > 0 ? round(absSum / devWeight, 2) : null,
     avgMeasuredWeightG: avgWeight > 0 ? round(avgSum / avgWeight, 3) : null
   }
 }

@@ -52,7 +52,8 @@ export class GetSupplierQualitySummaryUseCase {
             totalCost: 0,
             itemsConferred: 0,
             itemsOutOfSpec: 0,
-            avgWeightDeviationPct: null
+            avgWeightDeviationPct: null,
+            avgAbsWeightDeviationPct: null
           },
           days: [],
           cost: 0
@@ -91,6 +92,7 @@ export class GetSupplierQualitySummaryUseCase {
       dto.itemsConferred = summary.itemsConferred
       dto.itemsOutOfSpec = summary.itemsOutOfSpec
       dto.avgWeightDeviationPct = summary.avgWeightDeviationPct
+      dto.avgAbsWeightDeviationPct = summary.avgAbsWeightDeviationPct
     }
     return [...bySupplier.values()]
       .map(({ dto, days, cost }) => ({

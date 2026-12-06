@@ -54,6 +54,10 @@ function ModelComparisonBody({ modelId }: { modelId: string }) {
       value: (r) => fmt.deviation(r.weightDeviationPct)
     },
     {
+      label: t('comparison.absDeviation'),
+      value: (r) => fmt.absDeviation(r.avgAbsWeightDeviationPct)
+    },
+    {
       label: t('comparison.conferred'),
       value: (r) => f.number(r.itemsConferred)
     },

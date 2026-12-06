@@ -41,6 +41,20 @@ const ITEMS_SQL = `
    GROUP BY m.id, m.name, i.id, s.id
    ORDER BY m.name, m.id`
 
+const ORPHAN_ITEMS_SQL = `
+  SELECT i.model_id, m.name AS model_name, 0 AS piece_count,
+         NULL AS effective_avg_weight_g,
+         i.agreed_weight_g, i.agreed_plating_milesimos, i.agreed_base_metal,
+         i.weight_tolerance_pct AS tolerance_pct,
+         i.measured_avg_weight_g, i.declared_plating_milesimos, i.declared_base_metal,
+         i.report_ref, i.conferred_at
+    FROM batch_item_specs i
+    JOIN product_models m ON m.id = i.model_id
+   WHERE i.batch_id = $1
+     AND NOT EXISTS (SELECT 1 FROM products p
+                      WHERE p.batch_id = i.batch_id AND p.model_id = i.model_id
+                        AND ${NOT_EXCHANGE_BORN('p')})`
+
 @Injectable()
 export class BatchItemSpecTypeOrmRepository implements BatchItemSpecRepository {
   constructor(@InjectDataSource() private readonly dataSource: DataSource) {}
@@ -55,7 +69,21 @@ export class BatchItemSpecTypeOrmRepository implements BatchItemSpecRepository {
       ITEMS_SQL,
       [batchId, null]
     )
-    return rows.map(toItemRow)
+    // Item com registro (combinado copiado ou conferência) mas sem nenhuma peça
+    // contável (só peças de troca, ou as peças saíram do lote): a consulta acima
+    // parte das peças e o esconderia. Entra com contagem 0; a UI mostra
+    // "sem peças contáveis". Os resumos por fornecedor/modelo continuam sem ele.
+    const orphans: Record<string, unknown>[] = await this.dataSource.query(
+      ORPHAN_ITEMS_SQL,
+      [batchId]
+    )
+    return [...rows, ...orphans]
+      .map(toItemRow)
+      .sort(
+        (a, b) =>
+          a.modelName.localeCompare(b.modelName) ||
+          a.modelId.localeCompare(b.modelId)
+      )
   }
 
   async upsertItem(

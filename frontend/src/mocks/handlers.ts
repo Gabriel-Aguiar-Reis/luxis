@@ -1540,6 +1540,7 @@ function supplierConference(supplierId: string) {
   let conferred = 0
   let out = 0
   let weightSum = 0
+  let absSum = 0
   let weightPieces = 0
   for (const item of specsDb.itemSpecs) {
     if (batch(item.batchId)?.supplierId !== supplierId) continue
@@ -1549,6 +1550,7 @@ function supplierConference(supplierId: string) {
     if (dto.evaluation.status === 'OUT') out += 1
     if (dto.evaluation.weightDeviationPct != null) {
       weightSum += dto.evaluation.weightDeviationPct * dto.pieceCount
+      absSum += Math.abs(dto.evaluation.weightDeviationPct) * dto.pieceCount
       weightPieces += dto.pieceCount
     }
   }
@@ -1557,6 +1559,9 @@ function supplierConference(supplierId: string) {
     itemsOutOfSpec: out,
     avgWeightDeviationPct: weightPieces
       ? Math.round((weightSum / weightPieces) * 10) / 10
+      : null,
+    avgAbsWeightDeviationPct: weightPieces
+      ? Math.round((absSum / weightPieces) * 10) / 10
       : null
   }
 }
@@ -1733,6 +1738,11 @@ function specsRoute(
             : null,
           weightDeviationPct: weighted(
             (dto) => dto.evaluation.weightDeviationPct
+          ),
+          avgAbsWeightDeviationPct: weighted((dto) =>
+            dto.evaluation.weightDeviationPct == null
+              ? null
+              : Math.abs(dto.evaluation.weightDeviationPct)
           ),
           itemsConferred: items.length,
           itemsOutOfSpec: items.filter((dto) => dto.evaluation.status === 'OUT')

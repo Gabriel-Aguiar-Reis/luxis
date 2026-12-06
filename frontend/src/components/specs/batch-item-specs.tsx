@@ -128,7 +128,9 @@ function BatchItemSpecsBody({
                         {item.modelName}
                       </h3>
                       <p className="text-muted-foreground text-xs">
-                        {t('pieces', { count: item.pieceCount })}
+                        {item.pieceCount === 0
+                          ? t('noCountablePieces')
+                          : t('pieces', { count: item.pieceCount })}
                       </p>
                     </div>
                     <SpecStatusBadge status={evaluation.status} />

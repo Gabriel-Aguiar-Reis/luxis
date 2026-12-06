@@ -89,6 +89,13 @@ describe('BatchItemSpecs', () => {
     hooks.useOpenOutOfSpecOccurrences.mockReturnValue(openOos)
   })
 
+  it('item conferido sem peças contáveis aparece no lote com o aviso, não some', () => {
+    setup([batchItem({ modelName: 'Colar Rivière', pieceCount: 0 })])
+    const item = card('Colar Rivière')
+    expect(within(item).getByText(/Sem peças contáveis/)).toBeTruthy()
+    expect(within(item).queryByText('0 peças')).toBeNull()
+  })
+
   it('item sem registro mostra "Sem conferência" e nunca "Dentro do combinado"', () => {
     setup([batchItem()])
     const item = card('Anel Solitário')

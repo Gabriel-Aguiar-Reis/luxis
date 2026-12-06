@@ -2257,6 +2257,7 @@
     "noMetal": "Not informed",
     "noData": "no data",
     "pieces": "{count, plural, one {# piece} other {# pieces}}",
+    "noCountablePieces": "No countable pieces (only exchange pieces, or removed from the batch)",
     "agreed": "Agreed",
     "agreedLine": "{weight} · {plating} · {metal} · tolerance {tolerance}%",
     "platingValue": "{value} thousandths",
@@ -2384,6 +2385,7 @@
       "agreedMetal": "Agreed metal",
       "avgMeasured": "Weighed average weight",
       "deviation": "Weight deviation",
+      "absDeviation": "Absolute weight deviation",
       "conferred": "Items checked",
       "outOfSpec": "Items out of spec",
       "occurrences": "Out-of-spec occurrences"
@@ -2602,6 +2604,7 @@
     "itemsConferred": "Items checked",
     "itemsOutOfSpec": "Items out of spec",
     "avgWeightDeviation": "Average weight deviation",
+    "avgAbsWeightDeviation": "Mean absolute weight deviation",
     "noDeviation": "—",
     "conferenceSection": "Arrival check",
     "resultsSection": "Summary"

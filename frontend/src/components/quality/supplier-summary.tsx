@@ -41,6 +41,11 @@ export function SupplierSummary({
 
   const deviationLabel = (value: number | null) =>
     value == null ? t('noDeviation') : formatDeviation(value, f.locale)
+  // Em módulo: sem sinal, para +5% e -5% não se anularem.
+  const absDeviationLabel = (value: number | null) =>
+    value == null
+      ? t('noDeviation')
+      : `${new Intl.NumberFormat(f.locale, { maximumFractionDigits: 1 }).format(Math.round(Math.abs(value) * 10) / 10)}%`
 
   const averageLabel = (value: number | null) =>
     value == null
@@ -144,6 +149,19 @@ export function SupplierSummary({
             <span className="tabular">{deviationLabel(getValue())}</span>
           )
         }),
+        helper.accessor('avgAbsWeightDeviationPct', {
+          header: t('avgAbsWeightDeviation'),
+          size: 190,
+          sortUndefined: 'last',
+          meta: {
+            label: t('avgAbsWeightDeviation'),
+            align: 'end',
+            format: (v) => absDeviationLabel(v as number | null)
+          },
+          cell: ({ getValue }) => (
+            <span className="tabular">{absDeviationLabel(getValue())}</span>
+          )
+        }),
         ...(showCosts
           ? [
               helper.accessor('totalCost', {
@@ -240,6 +258,10 @@ export function SupplierSummary({
               <DetailField
                 label={t('avgWeightDeviation')}
                 value={deviationLabel(row.avgWeightDeviationPct)}
+              />
+              <DetailField
+                label={t('avgAbsWeightDeviation')}
+                value={absDeviationLabel(row.avgAbsWeightDeviationPct)}
               />
             </DetailSection>
             <DetailSection title={t('outcomesSection')}>

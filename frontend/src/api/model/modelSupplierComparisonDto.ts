@@ -25,6 +25,11 @@ export interface ModelSupplierComparisonDto {
      * @nullable
      */
   weightDeviationPct: number | null;
+  /**
+     * Desvio médio de peso em módulo (%), ponderado pelas peças contáveis: +5% e -5% não se anulam
+     * @nullable
+     */
+  avgAbsWeightDeviationPct: number | null;
   itemsConferred: number;
   itemsOutOfSpec: number;
   /** Ocorrências OUT_OF_SPEC não canceladas */

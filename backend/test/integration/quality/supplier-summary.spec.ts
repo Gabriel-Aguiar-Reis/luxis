@@ -270,7 +270,8 @@ d('Resumo de qualidade por fornecedor (Postgres real)', () => {
         averageDaysToResolve: 5.5,
         itemsConferred: 0,
         itemsOutOfSpec: 0,
-        avgWeightDeviationPct: null
+        avgWeightDeviationPct: null,
+        avgAbsWeightDeviationPct: null
       })
       expect(rows[1]).toEqual({
         supplierId: supB,
@@ -286,7 +287,8 @@ d('Resumo de qualidade por fornecedor (Postgres real)', () => {
         averageDaysToResolve: null,
         itemsConferred: 0,
         itemsOutOfSpec: 0,
-        avgWeightDeviationPct: null
+        avgWeightDeviationPct: null,
+        avgAbsWeightDeviationPct: null
       })
     })
 

@@ -6199,6 +6199,8 @@ export interface components {
             itemsOutOfSpec: number;
             /** @description Desvio médio de peso (%), ponderado pelas peças contáveis, só itens conferidos; null sem conferência */
             avgWeightDeviationPct: number | null;
+            /** @description Desvio médio de peso em módulo (%), ponderado pelas peças contáveis: +5% e -5% não se anulam; null sem conferência */
+            avgAbsWeightDeviationPct: number | null;
         };
         /** @enum {string} */
         BaseMetal: "BRASS" | "ZAMAC" | "COPPER" | "STEEL" | "OTHER";
@@ -6307,6 +6309,8 @@ export interface components {
             avgMeasuredWeightG: number | null;
             /** @description Desvio médio de peso (%), ponderado pelas peças contáveis, só itens conferidos */
             weightDeviationPct: number | null;
+            /** @description Desvio médio de peso em módulo (%), ponderado pelas peças contáveis: +5% e -5% não se anulam */
+            avgAbsWeightDeviationPct: number | null;
             itemsConferred: number;
             itemsOutOfSpec: number;
             /** @description Ocorrências OUT_OF_SPEC não canceladas */

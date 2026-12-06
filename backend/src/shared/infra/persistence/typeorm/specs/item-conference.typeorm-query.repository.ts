@@ -24,7 +24,7 @@ export class ItemConferenceTypeOrmQueryRepository
    * Itens conferidos com contagem e peso médio efetivo (peso da peça, senão o
    * padrão do item). O fornecedor é o da cópia (`batch_item_specs.supplier_id`,
    * FK RESTRICT: sempre existe). Combinado = a cópia do lote. Item sem peças
-   * contáveis (só peças de troca) fica de fora, como no detalhe do lote.
+   * contáveis (só peças de troca) fica de fora do resumo (o detalhe do lote o mostra, com contagem 0).
    */
   async findConferredItems(modelId?: UUID): Promise<ConferredItemRow[]> {
     const rows: Record<string, unknown>[] = await this.dataSource.query(

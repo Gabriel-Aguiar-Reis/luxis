@@ -2257,6 +2257,7 @@
     "noMetal": "Não informado",
     "noData": "sem dado",
     "pieces": "{count, plural, one {# peça} other {# peças}}",
+    "noCountablePieces": "Sem peças contáveis (só peças de troca ou já retiradas do lote)",
     "agreed": "Combinado",
     "agreedLine": "{weight} · {plating} · {metal} · tolerância {tolerance}%",
     "platingValue": "{value} milésimos",
@@ -2384,6 +2385,7 @@
       "agreedMetal": "Metal combinado",
       "avgMeasured": "Peso médio pesado",
       "deviation": "Desvio de peso",
+      "absDeviation": "Desvio de peso (módulo)",
       "conferred": "Itens conferidos",
       "outOfSpec": "Itens fora do combinado",
       "occurrences": "Ocorrências fora do combinado"
@@ -2602,6 +2604,7 @@
     "itemsConferred": "Itens conferidos",
     "itemsOutOfSpec": "Itens fora do combinado",
     "avgWeightDeviation": "Desvio médio de peso",
+    "avgAbsWeightDeviation": "Desvio médio de peso (módulo)",
     "noDeviation": "—",
     "conferenceSection": "Conferência",
     "resultsSection": "Resumo"

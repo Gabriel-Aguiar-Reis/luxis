@@ -55,7 +55,12 @@ export function useSpecFormat() {
     metal: (metal: BaseMetal | null | undefined) =>
       metal ? t(`metals.${metal}`) : t('noData'),
     deviation: (pct: number | null | undefined) =>
-      pct == null ? t('noData') : formatDeviation(pct, f.locale)
+      pct == null ? t('noData') : formatDeviation(pct, f.locale),
+    /** Desvio em módulo ("5%"): sem sinal, +5% e -5% não se anulam. */
+    absDeviation: (pct: number | null | undefined) =>
+      pct == null
+        ? t('noData')
+        : `${new Intl.NumberFormat(f.locale, { maximumFractionDigits: 1 }).format(Math.round(Math.abs(pct) * 10) / 10)}%`
   }
 }
 

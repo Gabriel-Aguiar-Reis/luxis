@@ -135,6 +135,7 @@ d('Comparação de fornecedores e resumo da conferência (Postgres real)', () =>
         agreedBaseMetal: 'BRASS',
         avgMeasuredWeightG: 1.95,
         weightDeviationPct: -2.5,
+        avgAbsWeightDeviationPct: 2.5,
         itemsConferred: 2,
         itemsOutOfSpec: 1,
         outOfSpecOccurrences: 1
@@ -145,6 +146,7 @@ d('Comparação de fornecedores e resumo da conferência (Postgres real)', () =>
         agreedBaseMetal: null,
         avgMeasuredWeightG: 3.3,
         weightDeviationPct: 10,
+        avgAbsWeightDeviationPct: 10,
         itemsConferred: 1,
         itemsOutOfSpec: 0,
         outOfSpecOccurrences: 0
@@ -206,13 +208,15 @@ d('Comparação de fornecedores e resumo da conferência (Postgres real)', () =>
         occurrences: 1 + 1, // uma OUT_OF_SPEC do modelo e uma do outro modelo (canceladas não contam)
         itemsConferred: 2,
         itemsOutOfSpec: 1,
-        avgWeightDeviationPct: -2.5
+        avgWeightDeviationPct: -2.5,
+        avgAbsWeightDeviationPct: 2.5
       })
       expect(b).toMatchObject({
         occurrences: 0,
         itemsConferred: 1,
         itemsOutOfSpec: 0,
-        avgWeightDeviationPct: 10
+        avgWeightDeviationPct: 10,
+        avgAbsWeightDeviationPct: 10
       })
     })
 
@@ -243,10 +247,37 @@ d('Comparação de fornecedores e resumo da conferência (Postgres real)', () =>
       expect(e).toMatchObject({
         itemsConferred: 1,
         itemsOutOfSpec: 0,
-        avgWeightDeviationPct: -5
+        avgWeightDeviationPct: -5,
+        avgAbsWeightDeviationPct: 5
       })
     })
   })
+  describe('desvio em módulo (itens em lados opostos)', () => {
+    it('+5% e -5% somam 0 no desvio com sinal, mas 5 no absoluto', async () => {
+      const uc = buildSpecsUseCases(ds)
+      const sup = await addSupplier(ds, 'Fornecedor G')
+      const m = await addModel(ds, 'Pulseira G')
+      await uc.upsertSpec.execute(m, sup, { agreedWeightG: 2 })
+      for (const avg of [2.1, 1.9]) {
+        const b = await addBatch(ds, sup)
+        await pieces(b, m, 4)
+        await uc.upsertItem.execute(b as never, m, { measuredAvgWeightG: avg })
+      }
+      const row = (await comparison.execute(m)).find(
+        (r) => r.supplierId === sup
+      )
+      expect(row).toMatchObject({
+        weightDeviationPct: 0,
+        avgAbsWeightDeviationPct: 5
+      })
+      const s = (await summary.execute()).find((r) => r.supplierId === sup)
+      expect(s).toMatchObject({
+        avgWeightDeviationPct: 0,
+        avgAbsWeightDeviationPct: 5
+      })
+    })
+  })
+
   describe('item conferido sem peças contáveis (M4)', () => {
     it('fica fora da comparação e do resumo por fornecedor', async () => {
       const uc = buildSpecsUseCases(ds)
@@ -275,6 +306,12 @@ d('Comparação de fornecedores e resumo da conferência (Postgres real)', () =>
       const fRow = (await summary.execute()).find((r) => r.supplierId === sup)
       expect(fRow?.itemsConferred ?? 0).toBe(0)
       expect(fRow?.itemsOutOfSpec ?? 0).toBe(0)
+      // ...mas o detalhe do lote o mostra, com contagem 0 (a UI diz "sem peças contáveis")
+      const detail = (
+        await buildSpecsUseCases(ds).getItems.execute(b as never)
+      ).find((i) => i.modelId === m)
+      expect(detail).toMatchObject({ pieceCount: 0, modelName: 'Colar F' })
+      expect(detail?.evaluation.status).toBe('OUT')
     })
   })
 })

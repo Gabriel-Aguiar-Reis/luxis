@@ -17164,6 +17164,11 @@
             "type": "number",
             "nullable": true,
             "description": "Desvio médio de peso (%), ponderado pelas peças contáveis, só itens conferidos; null sem conferência"
+          },
+          "avgAbsWeightDeviationPct": {
+            "type": "number",
+            "nullable": true,
+            "description": "Desvio médio de peso em módulo (%), ponderado pelas peças contáveis: +5% e -5% não se anulam; null sem conferência"
           }
         },
         "required": [
@@ -17180,7 +17185,8 @@
           "totalCost",
           "itemsConferred",
           "itemsOutOfSpec",
-          "avgWeightDeviationPct"
+          "avgWeightDeviationPct",
+          "avgAbsWeightDeviationPct"
         ]
       },
       "BaseMetal": {
@@ -17609,6 +17615,11 @@
             "nullable": true,
             "description": "Desvio médio de peso (%), ponderado pelas peças contáveis, só itens conferidos"
           },
+          "avgAbsWeightDeviationPct": {
+            "type": "number",
+            "nullable": true,
+            "description": "Desvio médio de peso em módulo (%), ponderado pelas peças contáveis: +5% e -5% não se anulam"
+          },
           "itemsConferred": {
             "type": "number"
           },
@@ -17628,6 +17639,7 @@
           "agreedBaseMetal",
           "avgMeasuredWeightG",
           "weightDeviationPct",
+          "avgAbsWeightDeviationPct",
           "itemsConferred",
           "itemsOutOfSpec",
           "outOfSpecOccurrences"

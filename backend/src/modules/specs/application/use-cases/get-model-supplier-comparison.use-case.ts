@@ -32,6 +32,7 @@ export class GetModelSupplierComparisonUseCase {
         agreedBaseMetal: s.agreedBaseMetal,
         avgMeasuredWeightG: summary.avgMeasuredWeightG,
         weightDeviationPct: summary.avgWeightDeviationPct,
+        avgAbsWeightDeviationPct: summary.avgAbsWeightDeviationPct,
         itemsConferred: summary.itemsConferred,
         itemsOutOfSpec: summary.itemsOutOfSpec,
         outOfSpecOccurrences: s.outOfSpecOccurrences

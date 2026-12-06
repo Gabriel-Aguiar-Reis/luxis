@@ -34,4 +34,9 @@ export interface SupplierQualityDto {
      * @nullable
      */
   avgWeightDeviationPct: number | null;
+  /**
+     * Desvio médio de peso em módulo (%), ponderado pelas peças contáveis: +5% e -5% não se anulam; null sem conferência
+     * @nullable
+     */
+  avgAbsWeightDeviationPct: number | null;
 }

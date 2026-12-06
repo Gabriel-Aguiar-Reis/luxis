@@ -30,6 +30,13 @@ export class ModelSupplierComparisonDto {
       'Desvio médio de peso (%), ponderado pelas peças contáveis, só itens conferidos'
   })
   weightDeviationPct: number | null
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description:
+      'Desvio médio de peso em módulo (%), ponderado pelas peças contáveis: +5% e -5% não se anulam'
+  })
+  avgAbsWeightDeviationPct: number | null
   @ApiProperty() itemsConferred: number
   @ApiProperty() itemsOutOfSpec: number
   @ApiProperty({ description: 'Ocorrências OUT_OF_SPEC não canceladas' })

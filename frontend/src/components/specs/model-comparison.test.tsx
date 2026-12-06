@@ -25,6 +25,7 @@ const rowA = {
   agreedBaseMetal: 'BRASS',
   avgMeasuredWeightG: 2.3,
   weightDeviationPct: -8,
+  avgAbsWeightDeviationPct: 9,
   itemsConferred: 2,
   itemsOutOfSpec: 1,
   outOfSpecOccurrences: 3
@@ -36,6 +37,7 @@ const rowB = {
   agreedBaseMetal: null,
   avgMeasuredWeightG: null,
   weightDeviationPct: null,
+  avgAbsWeightDeviationPct: null,
   itemsConferred: 0,
   itemsOutOfSpec: 0,
   outOfSpecOccurrences: 0
@@ -78,6 +80,7 @@ describe('ModelComparison', () => {
     expect(line('Peso médio pesado').textContent).toContain('2,3 g')
     expect(line('Peso médio pesado').textContent).toContain('sem dado')
     expect(line('Desvio de peso').textContent).toContain('−8%')
+    expect(line('Desvio de peso (módulo)').textContent).toContain('9%')
     expect(line('Itens conferidos').textContent).toContain('2')
     expect(line('Itens fora do combinado').textContent).toContain('1')
     expect(line('Ocorrências fora do combinado').textContent).toContain('3')
