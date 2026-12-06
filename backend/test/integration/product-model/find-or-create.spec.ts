@@ -118,4 +118,46 @@ d('achar-ou-criar modelo por (nome, categoria) (Postgres real)', () => {
     other.name = new ModelName('anel solitario')
     await expect(repo.update(other)).rejects.toBeInstanceOf(ConflictException)
   })
+
+  const newModel = (name: string, cat: UUID) =>
+    new ProductModel(
+      randomUUID() as UUID,
+      new ModelName(name),
+      cat,
+      new Currency('10.00'),
+      ProductModelStatus.USED,
+      new Description(''),
+      new ImageURL('https://x.test/a.png')
+    )
+
+  it('quem perde a corrida recebe o modelo vencedor (nunca null)', async () => {
+    const winner = await repo.create(newModel('Gargantilha Lua', catA))
+    // simula a corrida: a primeira consulta ainda não enxergava o vencedor
+    jest.spyOn(repo, 'findByIdentity').mockResolvedValueOnce(null)
+    const loser = await repo.findOrCreate(newModel('gargantilha lua', catA))
+    expect(loser).not.toBeNull()
+    expect(loser.id).toBe(winner.id)
+    expect(await count(catA)).toBeGreaterThan(0)
+  })
+
+  it('colisão de slug entre categorias não derruba: tenta de novo com outro slug', async () => {
+    const a = await repo.create(newModel('Tiara Sol', catA))
+    jest.spyOn(repo, 'existsBySlug').mockResolvedValueOnce(false)
+    const b = await repo.findOrCreate(newModel('Tiara Sol', catB))
+    expect(b.id).not.toBe(a.id)
+    expect(b.slug?.getValue()).not.toBe(a.slug?.getValue())
+  })
+
+  it('slug de modelo unido não é reaproveitado por outro modelo', async () => {
+    await ds.query(
+      `INSERT INTO product_model_merges (old_id, old_slug, kept_id) VALUES ($1,'bracelete-lua-2',$2)`,
+      [randomUUID(), randomUUID()]
+    )
+    const first = await repo.create(newModel('Bracelete Lua', catA))
+    await repo.create(newModel('Bracelete Lua', catB)).then((m) => {
+      expect(first.slug?.getValue()).toBe('bracelete-lua')
+      // o próximo candidato seria bracelete-lua-2, que é slug antigo
+      expect(m.slug?.getValue()).toBe('bracelete-lua-3')
+    })
+  })
 })

@@ -7,7 +7,11 @@ import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/pr
 import { ProductModelMapper } from '@/shared/infra/persistence/typeorm/product-model/mappers/product-model.mapper'
 import { ProductModelImageTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-image.typeorm.entity'
 import { generateUniqueSlug } from '@/modules/product-model/domain/services/generate-unique-slug'
-import { modelIdentityKey } from '@/modules/product-model/domain/model-identity-key'
+import {
+  ACCENT_FROM,
+  ACCENT_TO
+} from '@/modules/product-model/domain/model-identity-key'
+import { ProductModelMergeTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-merge.typeorm.entity'
 import { UUID } from 'crypto'
 
 const IDENTITY_INDEX = 'UQ_product_models_identity_category'
@@ -60,17 +64,33 @@ export class ProductModelTypeOrmRepository implements ProductModelRepository {
       .createQueryBuilder('m')
       .where('m.slug = :slug', { slug })
     if (ignoreId) qb.andWhere('m.id <> :ignoreId', { ignoreId })
-    return (await qb.getCount()) > 0
+    if ((await qb.getCount()) > 0) return true
+    // Slug de modelo unido a outro continua reservado: o link antigo precisa seguir
+    // levando ao sobrevivente (só o próprio sobrevivente pode voltar a usá-lo).
+    const merges = this.repository.manager
+      .getRepository(ProductModelMergeTypeOrmEntity)
+      .createQueryBuilder('g')
+      .where('g.oldSlug = :slug', { slug })
+    if (ignoreId) merges.andWhere('g.keptId <> :ignoreId', { ignoreId })
+    return (await merges.getCount()) > 0
   }
 
   async findByIdentity(
     name: string,
     categoryId: UUID
   ): Promise<ProductModel | null> {
-    const entity = await this.repository.findOne({
-      where: { identityKey: modelIdentityKey(name), categoryId },
-      ...WITH_IMAGES
-    })
+    // A chave é calculada no banco com a mesma expressão do gatilho (uma só fonte da
+    // verdade): caixa, acento e espaços não podem divergir entre TS e SQL.
+    const entity = await this.repository
+      .createQueryBuilder('m')
+      .leftJoinAndSelect('m.images', 'i')
+      .where(
+        `m.identity_key = btrim(regexp_replace(translate(lower(:name), '${ACCENT_FROM}', '${ACCENT_TO}'), '\\s+', ' ', 'g'))`,
+        { name }
+      )
+      .andWhere('m.category_id = :categoryId', { categoryId })
+      .orderBy('i.position', 'ASC')
+      .getOne()
     return entity ? ProductModelMapper.toDomain(entity) : null
   }
 
@@ -83,16 +103,18 @@ export class ProductModelTypeOrmRepository implements ProductModelRepository {
       if (existing) return existing
       model.slug = await generateUniqueSlug(name, this)
       const entity = ProductModelMapper.toTypeOrm(model)
-      const inserted = await this.repository
+      await this.repository
         .createQueryBuilder()
         .insert()
         .into(ProductModelTypeOrmEntity)
         .values(entity)
         .orIgnore()
         .execute()
-      if (inserted.identifiers.length > 0 || inserted.raw?.length > 0) {
-        return (await this.findById(model.id)) as ProductModel
-      }
+      // `identifiers` vem preenchido mesmo quando o ON CONFLICT ignorou o insert:
+      // o que vale é a linha existir. Se não existe, outra chamada ganhou (ou o slug
+      // colidiu) e a próxima volta do laço relê o vencedor ou gera outro slug.
+      const created = await this.findById(model.id)
+      if (created) return created
     }
     throw new ConflictException(DUPLICATE_NAME_MESSAGE)
   }
