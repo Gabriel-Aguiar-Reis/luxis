@@ -6282,6 +6282,8 @@ export interface components {
             currentUnitPrice: string;
             /** @description O preço atual difere do preço do pedido */
             changed: boolean;
+            /** @description O limite de unidades da promoção do item esgotou: a venda sai pelo preço base atual */
+            limitExhausted: boolean;
         };
         OrderConfirmationPreviewDto: {
             lines: components["schemas"]["OrderConfirmationLineDto"][];

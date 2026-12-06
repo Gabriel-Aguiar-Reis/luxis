@@ -17245,6 +17245,10 @@
           "changed": {
             "type": "boolean",
             "description": "O preço atual difere do preço do pedido"
+          },
+          "limitExhausted": {
+            "type": "boolean",
+            "description": "O limite de unidades da promoção do item esgotou: a venda sai pelo preço base atual"
           }
         },
         "required": [
@@ -17253,7 +17257,8 @@
           "quantity",
           "orderUnitPrice",
           "currentUnitPrice",
-          "changed"
+          "changed",
+          "limitExhausted"
         ]
       },
       "OrderConfirmationPreviewDto": {

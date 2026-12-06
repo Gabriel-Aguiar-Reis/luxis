@@ -16,4 +16,6 @@ export interface OrderConfirmationLineDto {
   currentUnitPrice: string;
   /** O preço atual difere do preço do pedido */
   changed: boolean;
+  /** O limite de unidades da promoção do item esgotou: a venda sai pelo preço base atual */
+  limitExhausted: boolean;
 }
