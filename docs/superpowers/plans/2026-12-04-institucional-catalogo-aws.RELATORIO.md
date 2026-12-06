@@ -69,11 +69,33 @@ Spec: `docs/superpowers/specs/2026-12-06-especificacoes-conferencia-design.md`; 
 - **Não verificado:** conferência visual no Chrome (extensão não conectou após 2 tentativas): detalhe do lote, detalhe do modelo e aba Fornecedores, desktop e 390px.
 - **Fora de escopo:** margem, comissão, preço por peso, preço automático, histórico de revisões do combinado, anexo de laudo, site público.
 
-## PARA A PRÓXIMA SESSÃO
-Resta, e só com a AWS real ou com você:
-1. **Ordem do KMS:** rodar `prod:cpf:reencrypt` em produção e só então acrescentar `customer_id` em `cpf_kms_required_context_keys` (seção 12 do `AWS-ATIVACAO.md`).
-2. **Aplicar o bootstrap** (política do papel OIDC) antes de ligar `DEPLOY_FRONTENDS_ENABLED`.
-3. **Nunca verificado de verdade:** Cognito, KMS e Amazon Location reais; ALB com `X-Forwarded-For` real; cobertura de CEP do Esri no Brasil (alternativa `Here`). Roteiro pronto.
-4. **Decisões tomadas em 2026-12-05:** o site fica só em pt-BR (sem tradução); a assistente passa a ver o telefone das usuárias (continua sem e-mail e sem endereço residencial); `phone` anulável fica para depois (hoje a anonimização usa um marcador por cliente e funciona).
+## PARA A PRÓXIMA SESSÃO (atualizado em 2026-12-06, depois da parte 2b)
+**Estado do código:** tudo da branch `feat/institucional-catalogo-aws` está commitado e testado (backend 145 suítes e 1373 testes em Postgres real com `--maxWorkers=1`, frontend 620, site 240; `api:check`, `tsc` dos três pacotes e `biome` limpos; drift só nas 3 FKs de base). Nada foi para `main` nem para o remoto. Falta só o que depende de você ou da AWS real.
 
-**Com o usuário (não fazer sem ele):** push e PR em rascunho, merge em `main` (H8), domínio (H2), SES produção (H3), textos legais (H4, 11 `[A PREENCHER]`), WhatsApp real (H5), fotos da marca (H6), ações AWS H9–H11 (orçamentos, upgrade, `standard`), `docker builder prune -f` (H12), MFA do raiz (risco aceito).
+### Portões humanos (nada disto o agente faz sozinho)
+**Código e entrega**
+1. **Merge em `main` e push/PR em rascunho (H8).** Revisar o PR e fazer o merge.
+2. **Conferência visual no navegador, que nunca foi feita nas telas novas** (a extensão do Chrome não conectou em nenhuma sessão): tela Qualidade (3 abas, painel da remessa, desktop e 390 px), tabela de peças com os rótulos novos, seções "Combinado por fornecedor", "Comparar fornecedores" e "Conferência da chegada" (detalhes de modelo e de lote), aba Fornecedores de Qualidade, e o card novo do catálogo (site e previewer) em 390 px. Caminho: reconectar a extensão e pedir a conferência, ou olhar à mão em `http://localhost:3001` (login `admin@luxis.dev`) e `http://localhost:3002/catalogo`.
+3. **Rodar as migrações das partes 1, 2 e 2b num dump real de produção antes do deploy** (`1789080800000` até `1789081400000`). Em dev já passaram sobre dump (peças e estados idênticos), mas produção tem dados que o seed não imita. Faça backup antes. A migração `1789080800000` (união de modelos) não tem `down` que a desfaça.
+4. **Validar com quem opera as suposições de negócio** que o agente assumiu: atraso de remessa = mais de 30 dias; tolerância padrão de peso = 5%; aviso de peso acima de 500 g por peça; troca = custo 0 e a original vira "perdida"; ASSISTANT vê custo de fornecedor e pode registrar perda e peça de troca (a spec decidiu assim); peso maior que o combinado nunca reprova.
+5. **Próximo passo de produto, quando você quiser:** margem simples (preço menos custo, com ou sem o custo de rebanho e perda), **comissão** (precisa da regra: percentual fixo, por categoria ou faixa) e preço por peso (precisa da fórmula). Nada disso foi iniciado.
+6. **Rollback de banco:** o `down` da `1789080900000` devolve peças `LOST` para `IN_STOCK` (superestima o estoque, revisar à mão) e o da `1789081400000` apaga linhas "só pesadas". Só importa se alguém precisar desfazer.
+
+**AWS e operação (inalterados, ver `AWS-ATIVACAO.md` e o STATE)**
+7. **Ordem do KMS:** rodar `prod:cpf:reencrypt` em produção e só então acrescentar `customer_id` em `cpf_kms_required_context_keys` (seção 12 do `AWS-ATIVACAO.md`).
+8. **Aplicar o bootstrap** (política do papel OIDC) antes de ligar `DEPLOY_FRONTENDS_ENABLED`.
+9. **Nunca verificado de verdade:** Cognito, KMS e Amazon Location reais; ALB com `X-Forwarded-For` real; cobertura de CEP do Esri no Brasil (alternativa `Here`). Roteiro pronto na seção 12.
+10. **Domínio (H2), SES produção (H3), textos legais (H4, 11 `[A PREENCHER]`), WhatsApp real (H5), fotos da marca (H6)** e **ações AWS H9–H11** (orçamentos, upgrade de plano, ativar o `standard`).
+11. **`docker builder prune -f` (H12)** quando o Docker voltar a ficar sem disco, e **MFA do usuário raiz** (risco aceito, reavaliar antes de dado real, do upgrade ou do `standard`).
+
+### Decisões já tomadas (não reabrir sem motivo)
+O site fica só em pt-BR; a assistente vê o telefone das usuárias (sem e-mail nem endereço residencial); `phone` anulável fica para depois; combinado é por (modelo, fornecedor) e a conferência usa uma cópia no lote que o combinado novo não altera; pesar uma peça congela a cópia mas não confere o item; metal-base e milésimos vêm do laudo, só o peso é medido.
+
+### Menores conhecidos (sem urgência, para uma sessão de acabamento)
+- Linhas antigas de `sent_at`/`closed_at` gravadas fora de UTC não são corrigidas; `seedQuality` e `seedSpecs` pulam com `SEED_SCALE=small` por falta de volume; o seed de especificações abre 13 peças numa ocorrência.
+- Sem teste do `ProductController` (staff x revendedora) para o peso por peça; o teste de vazamento por OpenAPI só vê o que está documentado.
+- `open` de ocorrência: violação do índice único sem marcador de bloqueio (inalcançável hoje); 500 por erro inesperado no lote descarta a lista `opened`; precedência de bloqueios duplicada (SQL e constante).
+- Apagar modelo, peça ou fornecedor com histórico ainda tem janela estreita de corrida entre a checagem e o `DELETE` (cai na FK, com 500).
+- Desvio médio de peso mantém o sinal (+5% e -5% se anulam); item conferido sem peças some do detalhe do lote.
+- Frontend: o aviso de peso que nunca reprova só aparece para o que o usuário mudou; falta teste do botão "Adicionar combinado" sem fornecedor livre; "1.250" vale 1,25 g no peso e 1.250 em dinheiro (regras de milhar diferentes por campo).
+- Conferências no Chrome acima (item 2) cobrem o que testes de renderização não pegam.
