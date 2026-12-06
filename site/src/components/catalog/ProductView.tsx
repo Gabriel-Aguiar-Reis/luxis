@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/Button'
 import { Container, Section } from '@/components/ui/Container'
 import { Gallery } from '@/components/ui/Gallery'
 import { AddToCartButton } from '../cart/AddToCartButton'
-import { WantButton } from './WantButton'
 import { buildWhatsappUrl } from '../../app/_lib/whatsapp'
 import { formatPrice } from '../../app/_lib/price'
 import {
@@ -81,7 +80,6 @@ export function ProductView({
             )}
             <div className="flex flex-col gap-3">
               <AddToCartButton slug={item.slug} />
-              <WantButton slug={item.slug} />
               {/* Alternativa secundária: conversa direta com a administração. */}
               {whatsappUrl ? (
                 <Button href={whatsappUrl} variant="secondary">

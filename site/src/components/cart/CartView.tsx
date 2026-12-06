@@ -10,6 +10,7 @@ import { formatPrice } from '../../app/_lib/price'
 import { Button } from '../ui/Button'
 import { Container, Section } from '../ui/Container'
 import { useCart } from './CartProvider'
+import { CheckoutButton } from './CheckoutButton'
 
 // `null` = não resolveu (404, erro ou rede): a linha vira "Peça indisponível".
 type Resolved = PublicCatalogItemDto | null
@@ -37,6 +38,9 @@ export function CartView() {
   const t = useTranslations('Cart')
   const { items, ready, setQty, remove } = useCart()
   const [catalog, setCatalog] = useState<Record<string, Resolved>>({})
+  // Pedido feito ou aviso de peças removidas: o checkout continua montado
+  // mesmo com o carrinho vazio.
+  const [outcome, setOutcome] = useState<'placed' | 'notice' | null>(null)
 
   const slugKey = items.map((item) => item.slug).join(',')
   useEffect(() => {
@@ -65,7 +69,7 @@ export function CartView() {
     )
   }
 
-  if (items.length === 0) {
+  if (items.length === 0 && !outcome) {
     return (
       <Wrapper>
         <div className="flex flex-col items-start gap-4">
@@ -91,6 +95,14 @@ export function CartView() {
 
   return (
     <Wrapper>
+      {items.length === 0 && outcome === 'notice' && (
+        <div className="mb-6 flex flex-col items-start gap-4">
+          <h2 className="text-2xl font-semibold">{t('emptyTitle')}</h2>
+          <Button href="/catalogo" size="lg">
+            {t('toCatalog')}
+          </Button>
+        </div>
+      )}
       <ul className="flex flex-col gap-4">
         {items.map((item) => {
           const found = catalog[item.slug]
@@ -181,13 +193,18 @@ export function CartView() {
           )
         })}
       </ul>
-      <div className="mt-6 flex flex-col gap-1">
-        {estimate !== null && (
-          <p className="text-lg font-medium">
-            {t('estimate', { price: formatPrice(estimate.toFixed(2)) })}
-          </p>
-        )}
-        <p className="text-sm text-muted">{t('finalNote')}</p>
+      {items.length > 0 && (
+        <div className="mt-6 flex flex-col gap-1">
+          {estimate !== null && (
+            <p className="text-lg font-medium">
+              {t('estimate', { price: formatPrice(estimate.toFixed(2)) })}
+            </p>
+          )}
+          <p className="text-sm text-muted">{t('finalNote')}</p>
+        </div>
+      )}
+      <div className="mt-6">
+        <CheckoutButton onOutcome={setOutcome} />
       </div>
     </Wrapper>
   )

@@ -150,19 +150,6 @@
     "available": "Disponível",
     "talkDirect": "Falar direto com a loja",
     "buyInstagram": "Pedir pelo Instagram",
-    "want": {
-      "cta": "Quero esta peça",
-      "loading": "Enviando seu pedido...",
-      "sent": "Pedido enviado: código {code}",
-      "openWhatsapp": "Abrir o WhatsApp",
-      "openHint": "Toque para continuar a conversa. Guarde o código do pedido.",
-      "errors": {
-        "network": "Sem conexão com o servidor. Verifique a internet e tente de novo.",
-        "notFound": "Esta peça não está mais disponível.",
-        "rate": "Muitas tentativas. Aguarde um pouco e tente de novo.",
-        "generic": "Não foi possível enviar o pedido agora. Tente de novo em instantes."
-      }
-    },
     "descriptionTitle": "Sobre a peça",
     "errorTitle": "Não conseguimos carregar esta peça agora",
     "errorText": "Tente novamente em alguns instantes ou volte ao catálogo.",
@@ -380,6 +367,20 @@
     "estimate": "Estimativa: {price}",
     "finalNote": "O valor final é confirmado no pedido.",
     "loadError": "Não foi possível carregar os dados desta peça agora.",
-    "clear": "Esvaziar carrinho"
+    "clear": "Esvaziar carrinho",
+    "checkout": {
+      "cta": "Fechar o pedido",
+      "loading": "Enviando seu pedido...",
+      "sentPrefix": "Pedido enviado: código ",
+      "openWhatsapp": "Abrir o WhatsApp",
+      "openHint": "Toque para continuar a conversa. Guarde o código do pedido.",
+      "errors": {
+        "network": "Sem conexão com o servidor. Verifique a internet e tente de novo.",
+        "notFound": "Esta peça não está mais disponível.",
+        "rate": "Muitas tentativas. Aguarde um pouco e tente de novo.",
+        "unavailable": "Algumas peças não estão mais disponíveis e saíram do carrinho. Confira as que ficaram e feche o pedido de novo.",
+        "generic": "Não foi possível enviar o pedido agora. Tente de novo em instantes."
+      }
+    }
   }
 }

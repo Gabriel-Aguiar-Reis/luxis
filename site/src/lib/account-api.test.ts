@@ -116,3 +116,33 @@ describe('account-api', () => {
     expect(fetchMock.mock.calls[0][1].method).toBe('PATCH')
   })
 })
+
+describe('createOrder (carrinho)', () => {
+  it('envia só slug e quantidade e devolve o 409 ITEMS_UNAVAILABLE com unavailableSlugs', async () => {
+    fetchMock.mockResolvedValueOnce(
+      json(409, {
+        error: 'ITEMS_UNAVAILABLE',
+        message: 'x',
+        unavailableSlugs: ['anel-lua']
+      })
+    )
+    const result = await createOrder({
+      items: [
+        { slug: 'colar', quantity: 2 },
+        { slug: 'anel-lua', quantity: 1 }
+      ]
+    })
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({
+      items: [
+        { slug: 'colar', quantity: 2 },
+        { slug: 'anel-lua', quantity: 1 }
+      ]
+    })
+    expect(result).toMatchObject({
+      ok: false,
+      status: 409,
+      error: 'ITEMS_UNAVAILABLE'
+    })
+    expect(result.data).toMatchObject({ unavailableSlugs: ['anel-lua'] })
+  })
+})

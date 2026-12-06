@@ -34,7 +34,7 @@ vi.mock('next/navigation', () => ({
   permanentRedirect: (to: string) => {
     throw new Error(`NEXT_REDIRECT:${to}`)
   },
-  // O CTA "Quero esta peça" (client) usa o roteador.
+  // O carrinho (client) usa o roteador.
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() })
 }))
 
@@ -184,8 +184,11 @@ describe('/catalogo/[slug]', () => {
     expect(screen.getByText('Banhado a ouro 18k.')).toBeTruthy()
     expect(screen.getByText('Disponível')).toBeTruthy()
 
-    // CTA principal: pedido pela conta; WhatsApp direto vira alternativa.
-    expect(screen.getByRole('button', { name: 'Quero esta peça' })).toBeTruthy()
+    // CTA principal: carrinho; WhatsApp direto vira alternativa.
+    expect(screen.queryByRole('button', { name: 'Quero esta peça' })).toBeNull()
+    expect(
+      screen.getByRole('button', { name: /Adicionar ao carrinho/ })
+    ).toBeTruthy()
     const buy = screen.getByRole('link', { name: 'Falar direto com a loja' })
     const href = buy.getAttribute('href') ?? ''
     expect(href.startsWith('https://wa.me/5511999998888?text=')).toBe(true)

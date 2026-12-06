@@ -11,6 +11,10 @@ import { renderIntl } from '../test-utils'
 import { CartProvider } from './CartProvider'
 import { CartView } from './CartView'
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() })
+}))
+
 const item = (slug: string, name: string, price: string) => ({
   slug,
   name,
@@ -135,5 +139,40 @@ describe('CartView', () => {
     renderView()
     expect(await screen.findByText('Peça indisponível')).toBeTruthy()
     expect(screen.getAllByRole('button', { name: /Remover/ }).length).toBe(1)
+  })
+
+  it('fechar o pedido troca a lista pelo código e pelo link, sem nenhum valor', async () => {
+    window.localStorage.setItem('luxis_sessao', '1')
+    seed([
+      { slug: 'colar-estrela', quantity: 1 },
+      { slug: 'anel-lua', quantity: 1 }
+    ])
+    fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      const path = String(url)
+      if (path.endsWith('/auth/session')) {
+        return { ...reply(200, {}), headers: new Headers() }
+      }
+      if (path.endsWith('/orders') && init?.method === 'POST') {
+        return {
+          ...reply(201, {
+            code: 'XYZ789',
+            waUrl: 'https://wa.me/55?text=XYZ789',
+            assignedTo: {}
+          }),
+          headers: new Headers({ 'content-type': 'application/json' })
+        }
+      }
+      const slug = decodeURIComponent(path.split('/').pop() as string)
+      return slug in CATALOG ? reply(200, CATALOG[slug]) : reply(404)
+    })
+    renderView()
+    await screen.findByText('Colar Estrela')
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar o pedido' }))
+
+    expect(await screen.findByText('XYZ789')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Abrir o WhatsApp' })).toBeTruthy()
+    expect(screen.queryByText('Colar Estrela')).toBeNull()
+    expect(screen.queryByText('Seu carrinho está vazio')).toBeNull()
+    expect(document.body.textContent).not.toMatch(/R\$|Estimativa/)
   })
 })
