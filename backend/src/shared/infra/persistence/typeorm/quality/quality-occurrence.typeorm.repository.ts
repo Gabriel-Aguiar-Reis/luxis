@@ -1,7 +1,8 @@
 import {
   ConflictException,
   Injectable,
-  NotFoundException
+  NotFoundException,
+  UnprocessableEntityException
 } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
 import { UUID } from 'crypto'
@@ -50,6 +51,20 @@ export class QualityOccurrenceTypeOrmRepository
         if (status !== ProductStatus.IN_STOCK) {
           throw new ConflictException(
             `Só peças em estoque podem ser reservadas; situação atual: ${status}`
+          )
+        }
+        // Lote sem fornecedor (apagado): a peça não poderia ir em remessa nenhuma.
+        const suppliers: unknown[] = await manager.query(
+          `SELECT 1
+             FROM products p
+             JOIN batches b ON b.id = p.batch_id
+             JOIN suppliers s ON s.id = b.supplier_id
+            WHERE p.id = $1`,
+          [input.productId]
+        )
+        if (suppliers.length === 0) {
+          throw new UnprocessableEntityException(
+            'O fornecedor do lote não existe mais; não dá para enviar a peça em remessa.'
           )
         }
         if (input.returnId) {
@@ -188,20 +203,21 @@ export class QualityOccurrenceTypeOrmRepository
     }
     if (filter.supplierId) {
       params.push(filter.supplierId)
-      where.push(`s.id = $${params.length}`)
+      where.push(`b.supplier_id = $${params.length}`)
     }
     const rows: Record<string, unknown>[] = await this.repository.manager.query(
       `SELECT o.id, o.product_id, p.serial_number, m.name AS model_name,
-              s.id AS supplier_id, s.name AS supplier_name,
+              b.supplier_id AS supplier_id,
+              coalesce(s.name, 'Fornecedor removido') AS supplier_name,
               o.reason, o.reason_note, o.origin, o.status, o.outcome,
               o.rebath_cost, o.refund_amount, p.unit_cost,
               o.opened_at, o.closed_at,
-              floor(extract(epoch FROM (now() - fs.first_sent_at)) / 86400)::int AS days_at_supplier
+              floor(extract(epoch FROM (coalesce(o.closed_at, now()) - fs.first_sent_at)) / 86400)::int AS days_at_supplier
          FROM quality_occurrences o
          JOIN products p ON p.id = o.product_id
          JOIN product_models m ON m.id = p.model_id
          JOIN batches b ON b.id = p.batch_id
-         JOIN suppliers s ON s.id = b.supplier_id
+         LEFT JOIN suppliers s ON s.id = b.supplier_id
          LEFT JOIN (
            SELECT occurrence_id, MIN(sent_at) AS first_sent_at
              FROM supplier_dispatch_items

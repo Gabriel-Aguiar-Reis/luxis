@@ -172,7 +172,7 @@ describe('Estados novos da peça: isolamento (unidade)', () => {
         delete: jest.fn()
       }
       await expect(
-        new DeleteProductUseCase(repo as never).execute(randomUUID() as UUID)
+        new DeleteProductUseCase(repo as never, world.dataSource as never).execute(randomUUID() as UUID)
       ).rejects.toThrow(ConflictException)
       expect(repo.delete).not.toHaveBeenCalled()
     })

@@ -1,3 +1,4 @@
+import { DataSource } from 'typeorm'
 import { InventoryService } from '@/modules/inventory/application/services/inventory.service'
 import { CreateProductUseCase } from '@/modules/product/application/use-cases/create-product.use-case'
 import { DeleteProductUseCase } from '@/modules/product/application/use-cases/delete-product.use-case'
@@ -26,6 +27,11 @@ import { CaslAbilityFactory } from '@/shared/infra/auth/casl/casl-ability.factor
   ],
   controllers: [ProductController],
   providers: [
+    {
+      provide: 'DataSource',
+      useFactory: (connection: DataSource) => connection,
+      inject: [DataSource]
+    },
     AppConfigService,
     CustomLogger,
     CreateProductUseCase,

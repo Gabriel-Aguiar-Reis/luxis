@@ -1,18 +1,51 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common'
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException
+} from '@nestjs/common'
 import { SupplierRepository } from '@/modules/supplier/domain/repositories/supplier.repository'
+import { DataSource } from 'typeorm'
 import { UUID } from 'crypto'
 
 @Injectable()
 export class DeleteSupplierUseCase {
   constructor(
     @Inject('SupplierRepository')
-    private readonly supplierRepository: SupplierRepository
+    private readonly supplierRepository: SupplierRepository,
+    @Inject('DataSource') private readonly dataSource: DataSource
   ) {}
 
   async execute(id: UUID): Promise<void> {
     const supplier = await this.supplierRepository.findById(id)
     if (!supplier) {
       throw new NotFoundException('Supplier not found')
+    }
+
+    // Histórico de qualidade (parte 2): remessas e ocorrências de peças dos lotes
+    // dele impedem a exclusão (as FKs são RESTRICT; aqui vira 409 claro).
+    const dispatches: unknown[] = await this.dataSource.query(
+      `SELECT 1 FROM supplier_dispatches WHERE supplier_id = $1 LIMIT 1`,
+      [id]
+    )
+    if (dispatches.length > 0) {
+      throw new ConflictException(
+        'Este fornecedor tem remessa de qualidade registrada; não pode ser excluído.'
+      )
+    }
+    const occurrences: unknown[] = await this.dataSource.query(
+      `SELECT 1
+         FROM quality_occurrences o
+         JOIN products p ON p.id = o.product_id
+         JOIN batches b ON b.id = p.batch_id
+        WHERE b.supplier_id = $1
+        LIMIT 1`,
+      [id]
+    )
+    if (occurrences.length > 0) {
+      throw new ConflictException(
+        'Este fornecedor tem peça com ocorrência de qualidade registrada; não pode ser excluído.'
+      )
     }
 
     await this.supplierRepository.delete(id)

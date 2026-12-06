@@ -42,6 +42,17 @@ export class DeleteBatchUseCase {
       }
 
       const productIds = new Set(products.map((product) => product.id))
+      if (productIds.size > 0) {
+        const history: unknown[] = await manager.query(
+          `SELECT 1 FROM quality_occurrences WHERE product_id = ANY($1::uuid[]) LIMIT 1`,
+          [[...productIds]]
+        )
+        if (history.length > 0) {
+          throw new ConflictException(
+            'Não é possível excluir o lote: há peça dele com ocorrência de qualidade registrada.'
+          )
+        }
+      }
       const openShipments = await manager.find(ShipmentTypeOrmEntity, {
         where: {
           status: In([ShipmentStatus.PENDING, ShipmentStatus.APPROVED])
