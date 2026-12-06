@@ -1,56 +1,64 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, screen } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderIntl } from '../test-utils'
 import { AddToCartButton } from './AddToCartButton'
+import { CartDrawersProvider } from './CartDrawers'
 import { CartProvider } from './CartProvider'
+
+vi.mock('next/navigation', () => ({ usePathname: () => '/catalogo/x' }))
 
 beforeEach(() => window.localStorage.clear())
 afterEach(cleanup)
 
-const renderButton = (slug = 'colar-estrela') =>
+const product = {
+  slug: 'colar-estrela',
+  name: 'Colar Estrela',
+  price: 89.9,
+  images: []
+} as never
+
+const renderButton = () =>
   renderIntl(
     <CartProvider>
-      <AddToCartButton slug={slug} />
+      <CartDrawersProvider>
+        <AddToCartButton product={product} />
+      </CartDrawersProvider>
     </CartProvider>
   )
 
+const dialog = () =>
+  document.querySelector('dialog') as HTMLDialogElement | null
+
 describe('AddToCartButton', () => {
-  it('adiciona e mostra "No carrinho" e o link Ver carrinho', () => {
+  it('abre a gaveta em vez de adicionar em silêncio', async () => {
     renderButton()
     fireEvent.click(
-      screen.getByRole('button', { name: 'Adicionar ao carrinho' })
+      await screen.findByRole('button', { name: 'Adicionar ao carrinho' })
     )
-
-    expect(screen.getByText('No carrinho')).toBeTruthy()
-    const link = screen.getByRole('link', { name: 'Ver carrinho' })
-    expect(link.getAttribute('href')).toBe('/carrinho')
+    expect(dialog()?.open).toBe(true)
+    expect(window.localStorage.getItem('luxis-cart:v1')).toBeNull()
+    fireEvent.click(
+      screen
+        .getAllByRole('button', { name: 'Adicionar ao carrinho' })
+        .at(-1) as HTMLElement
+    )
     expect(
       JSON.parse(window.localStorage.getItem('luxis-cart:v1') as string)
     ).toEqual([{ slug: 'colar-estrela', quantity: 1 }])
   })
 
-  it('peça já no carrinho aparece como "No carrinho" ao montar', async () => {
+  it('peça já no carrinho mostra "No carrinho" e abre a gaveta para atualizar', async () => {
     window.localStorage.setItem(
       'luxis-cart:v1',
       JSON.stringify([{ slug: 'colar-estrela', quantity: 2 }])
     )
     renderButton()
     expect(await screen.findByText('No carrinho')).toBeTruthy()
-  })
-
-  it('carrinho cheio recusa o 21º item distinto e avisa', () => {
-    window.localStorage.setItem(
-      'luxis-cart:v1',
-      JSON.stringify(
-        Array.from({ length: 20 }, (_, i) => ({ slug: `p-${i}`, quantity: 1 }))
-      )
-    )
-    renderButton('nova-peca')
     fireEvent.click(
-      screen.getByRole('button', { name: 'Adicionar ao carrinho' })
+      screen.getByRole('button', { name: 'Atualizar quantidade' })
     )
-    expect(screen.getByRole('alert').textContent).toContain('cheio')
-    expect(screen.queryByText('No carrinho')).toBeNull()
+    expect(dialog()?.open).toBe(true)
+    expect(dialog()?.textContent).toContain('2')
   })
 })

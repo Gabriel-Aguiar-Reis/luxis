@@ -93,7 +93,7 @@ describe('/catalogo', () => {
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
       'Catálogo'
     )
-    const card = screen.getByRole('link', { name: /Colar Estrela/ })
+    const card = screen.getByRole('link', { name: /Colar Estrela R\$/ })
     expect(card.getAttribute('href')).toBe('/catalogo/colar-estrela')
     expect(card.textContent).toContain('R$')
 

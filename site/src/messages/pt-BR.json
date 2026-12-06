@@ -23,7 +23,8 @@
   },
   "Common": {
     "skipToContent": "Pular para o conteúdo",
-    "loading": "Carregando"
+    "loading": "Carregando",
+    "close": "Fechar"
   },
   "Nav": {
     "label": "Navegação principal",
@@ -158,7 +159,22 @@
       "cta": "Adicionar ao carrinho",
       "added": "No carrinho",
       "viewCart": "Ver carrinho",
-      "full": "O carrinho está cheio (máximo de 20 peças diferentes)."
+      "full": "O carrinho está cheio (máximo de 20 peças diferentes).",
+      "cardCta": "Adicionar",
+      "cardLabel": "Adicionar {name} ao carrinho",
+      "details": "Detalhes",
+      "detailsLabel": "Detalhes de {name}",
+      "update": "Atualizar quantidade",
+      "drawerTitle": "Adicionar ao carrinho",
+      "drawerTitleUpdate": "Quantidade no carrinho",
+      "inCartHint": "Esta peça já está no carrinho.",
+      "quantity": "Quantidade",
+      "decrease": "Diminuir quantidade",
+      "increase": "Aumentar quantidade",
+      "maxQuantity": "Máximo de 20 unidades por peça.",
+      "addedTitle": "Peça adicionada ao carrinho",
+      "updatedTitle": "Quantidade atualizada",
+      "continue": "Continuar vendo"
     }
   },
   "Account": {
@@ -351,6 +367,7 @@
   "Cart": {
     "metaTitle": "Carrinho",
     "title": "Seu carrinho",
+    "openPage": "Abrir página do carrinho",
     "lead": "Reúna as peças que você quer e confirme o pedido.",
     "loading": "Carregando suas peças...",
     "emptyTitle": "Seu carrinho está vazio",

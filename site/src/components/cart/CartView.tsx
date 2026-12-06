@@ -11,6 +11,7 @@ import { Button } from '../ui/Button'
 import { Container, Section } from '../ui/Container'
 import { useCart } from './CartProvider'
 import { CheckoutButton } from './CheckoutButton'
+import { QuantityStepper } from './QuantityStepper'
 
 // `null` = não resolveu (404, erro ou rede): a linha vira "Peça indisponível".
 type Resolved = PublicCatalogItemDto | null
@@ -28,13 +29,14 @@ async function fetchItem(slug: string): Promise<Resolved> {
   }
 }
 
-const qtyButton =
-  'inline-flex size-11 items-center justify-center rounded-md border border-border text-lg font-medium hover:bg-secondary/60 disabled:pointer-events-none disabled:opacity-50'
-
 // Nome, foto e preço vêm do catálogo público a cada visita; o carrinho guarda
 // só slug e quantidade. O preço é informativo: o valor final é confirmado no
 // pedido, calculado pelo servidor.
-export function CartView() {
+export function CartView({
+  variant = 'page'
+}: {
+  variant?: 'page' | 'drawer'
+}) {
   const t = useTranslations('Cart')
   const { items, ready, setQty, remove } = useCart()
   const [catalog, setCatalog] = useState<Record<string, Resolved>>({})
@@ -61,7 +63,7 @@ export function CartView() {
 
   if (!ready) {
     return (
-      <Wrapper>
+      <Wrapper variant={variant}>
         <p role="status" className="min-h-40 text-muted">
           {t('loading')}
         </p>
@@ -71,7 +73,7 @@ export function CartView() {
 
   if (items.length === 0 && !outcome) {
     return (
-      <Wrapper>
+      <Wrapper variant={variant}>
         <div className="flex flex-col items-start gap-4">
           <h2 className="text-2xl font-semibold">{t('emptyTitle')}</h2>
           <p className="max-w-prose">{t('emptyText')}</p>
@@ -94,7 +96,7 @@ export function CartView() {
     : null
 
   return (
-    <Wrapper>
+    <Wrapper variant={variant}>
       {items.length === 0 && outcome === 'notice' && (
         <div className="mb-6 flex flex-col items-start gap-4">
           <h2 className="text-2xl font-semibold">{t('emptyTitle')}</h2>
@@ -148,36 +150,13 @@ export function CartView() {
                 )}
                 <div className="mt-auto flex flex-wrap items-center gap-2">
                   {found && (
-                    <div
-                      role="group"
-                      aria-label={t('quantity', { name })}
-                      className="flex items-center gap-1"
-                    >
-                      <button
-                        type="button"
-                        className={qtyButton}
-                        aria-label={t('decrease', { name })}
-                        disabled={item.quantity <= 1}
-                        onClick={() => setQty(item.slug, item.quantity - 1)}
-                      >
-                        −
-                      </button>
-                      <span
-                        aria-live="polite"
-                        className="min-w-8 text-center text-lg font-medium"
-                      >
-                        {item.quantity}
-                      </span>
-                      <button
-                        type="button"
-                        className={qtyButton}
-                        aria-label={t('increase', { name })}
-                        disabled={item.quantity >= 20}
-                        onClick={() => setQty(item.slug, item.quantity + 1)}
-                      >
-                        +
-                      </button>
-                    </div>
+                    <QuantityStepper
+                      value={item.quantity}
+                      onChange={(next) => setQty(item.slug, next)}
+                      groupLabel={t('quantity', { name })}
+                      decreaseLabel={t('decrease', { name })}
+                      increaseLabel={t('increase', { name })}
+                    />
                   )}
                   <Button
                     variant="ghost"
@@ -193,24 +172,40 @@ export function CartView() {
           )
         })}
       </ul>
-      {items.length > 0 && (
-        <div className="mt-6 flex flex-col gap-1">
-          {estimate !== null && (
-            <p className="text-lg font-medium">
-              {t('estimate', { price: formatPrice(estimate.toFixed(2)) })}
-            </p>
-          )}
-          <p className="text-sm text-muted">{t('finalNote')}</p>
+      <div
+        className={
+          variant === 'drawer'
+            ? 'sticky bottom-0 -mx-4 mt-6 border-t border-border bg-background px-4 pb-1 pt-4 sm:-mx-6 sm:px-6'
+            : undefined
+        }
+      >
+        {items.length > 0 && (
+          <div className="flex flex-col gap-1">
+            {estimate !== null && (
+              <p className="text-lg font-medium">
+                {t('estimate', { price: formatPrice(estimate.toFixed(2)) })}
+              </p>
+            )}
+            <p className="text-sm text-muted">{t('finalNote')}</p>
+          </div>
+        )}
+        <div className="mt-4">
+          <CheckoutButton onOutcome={setOutcome} />
         </div>
-      )}
-      <div className="mt-6">
-        <CheckoutButton onOutcome={setOutcome} />
       </div>
     </Wrapper>
   )
 }
 
-function Wrapper({ children }: { children: React.ReactNode }) {
+function Wrapper({
+  children,
+  variant
+}: {
+  children: React.ReactNode
+  variant: 'page' | 'drawer'
+}) {
+  // Na gaveta, o próprio painel já dá o espaçamento e a largura.
+  if (variant === 'drawer') return <div>{children}</div>
   return (
     <Section>
       <Container className="max-w-3xl">{children}</Container>

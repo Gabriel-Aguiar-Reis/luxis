@@ -79,7 +79,7 @@ export function ProductView({
               </div>
             )}
             <div className="flex flex-col gap-3">
-              <AddToCartButton slug={item.slug} />
+              <AddToCartButton product={item} />
               {/* Alternativa secundária: conversa direta com a administração. */}
               {whatsappUrl ? (
                 <Button href={whatsappUrl} variant="secondary">

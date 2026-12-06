@@ -1,8 +1,15 @@
 // @vitest-environment jsdom
-import { cleanup, render } from '@testing-library/react'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { PublicCatalogItemDto } from '@/api/model'
+import { CartDrawersProvider } from '../cart/CartDrawers'
+import { CartProvider } from '../cart/CartProvider'
+import { renderIntl } from '../test-utils'
 import { ProductCard } from './ProductCard'
+
+import { vi } from 'vitest'
+
+vi.mock('next/navigation', () => ({ usePathname: () => '/catalogo' }))
 
 afterEach(cleanup)
 
@@ -13,19 +20,37 @@ const item = {
   images: []
 } as unknown as PublicCatalogItemDto
 
+const renderCard = () =>
+  renderIntl(
+    <CartProvider>
+      <CartDrawersProvider>
+        <ul>
+          <ProductCard item={item} />
+        </ul>
+      </CartDrawersProvider>
+    </CartProvider>
+  )
+
 describe('ProductCard', () => {
-  it('no celular mostra só o texto discreto: o botão fica num wrapper hidden sm:block', () => {
-    const { container } = render(<ProductCard item={item} />)
-    const labels = [...container.querySelectorAll('span')].filter(
-      (el) => el.children.length === 0 && el.textContent === 'Detalhes'
+  it('tem link Detalhes e botão Adicionar, e o botão não fica dentro de um <a>', () => {
+    renderCard()
+    const details = screen.getByRole('link', { name: 'Detalhes de Anel Teste' })
+    expect(details.getAttribute('href')).toBe('/catalogo/anel')
+    const add = screen.getByRole('button', {
+      name: 'Adicionar Anel Teste ao carrinho'
+    })
+    expect(add.closest('a')).toBeNull()
+    expect(add.className).toMatch(/min-h-11/)
+  })
+
+  it('Adicionar abre a gaveta com a peça e a quantidade 1', () => {
+    renderCard()
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Adicionar Anel Teste ao carrinho' })
     )
-    expect(labels).toHaveLength(2)
-    const [button, discreet] = labels
-    // `hidden` e `inline-flex` no mesmo elemento: o inline-flex ganha e o botão aparece no celular
-    expect(button.className).not.toMatch(/\bhidden\b/)
-    expect(button.parentElement?.className).toMatch(/\bhidden\b/)
-    expect(button.parentElement?.className).toMatch(/\bsm:block\b/)
-    expect(discreet.className).toMatch(/\bsm:hidden\b/)
-    expect(discreet.className).toMatch(/\bborder-b\b/)
+    const dialog = document.querySelector('dialog') as HTMLDialogElement
+    expect(dialog.open).toBe(true)
+    expect(dialog.textContent).toContain('Anel Teste')
+    expect(dialog.textContent).toMatch(/84,90/)
   })
 })

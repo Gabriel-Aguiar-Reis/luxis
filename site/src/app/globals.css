@@ -70,3 +70,39 @@
     }
   }
 }
+
+/*
+ * Drawer (components/ui/Drawer.tsx): painel lateral a partir de md, folha que
+ * sobe do rodape abaixo disso. So anima quando o usuario nao pediu menos movimento.
+ */
+@keyframes drawer-in-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes drawer-in-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes drawer-fade {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open].drawer > .drawer-panel {
+    animation: drawer-in-up 0.25s ease-out;
+  }
+  dialog[open].drawer::backdrop {
+    animation: drawer-fade 0.25s ease-out;
+  }
+  @media (min-width: 48rem) {
+    dialog[open].drawer > .drawer-panel {
+      animation-name: drawer-in-right;
+    }
+  }
+}
+dialog.drawer::backdrop {
+  background: rgb(43 33 24 / 0.45);
+}
