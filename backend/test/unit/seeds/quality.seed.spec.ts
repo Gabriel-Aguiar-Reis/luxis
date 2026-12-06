@@ -2,6 +2,10 @@ import {
   buildQualityPlan,
   summarizeQualityPlan
 } from '@/shared/infra/database/seeds/quality.seed'
+import {
+  buildSpecsPlan,
+  summarizeSpecsPlan
+} from '@/shared/infra/database/seeds/specs.seed'
 import { QualityOutcome } from '@/modules/quality/domain/enums/quality-outcome.enum'
 import { QualityReason } from '@/modules/quality/domain/enums/quality-reason.enum'
 import { QualityOrigin } from '@/modules/quality/domain/enums/quality-origin.enum'
@@ -38,14 +42,16 @@ describe('plano do seed de qualidade (parte 2)', () => {
   })
 
   it('motivos e origens variados; OTHER traz texto', () => {
-    // OUT_OF_SPEC nasce da conferência (parte 2b), não do plano de qualidade
-    expect(new Set(summary.reasons)).toEqual(
-      new Set(
-        Object.values(QualityReason).filter(
-          (r) => r !== QualityReason.OUT_OF_SPEC
-        )
-      )
-    )
+    // OUT_OF_SPEC nasce da conferência (parte 2b): o plano de qualidade cobre
+    // os outros motivos e o seed de especificações cobre OUT_OF_SPEC; juntos,
+    // todo motivo aparece em algum seed.
+    expect(summary.reasons).not.toContain(QualityReason.OUT_OF_SPEC)
+    expect(
+      new Set([
+        ...summary.reasons,
+        ...summarizeSpecsPlan(buildSpecsPlan()).reasons
+      ])
+    ).toEqual(new Set(Object.values(QualityReason)))
     expect(new Set(summary.origins)).toEqual(
       new Set(Object.values(QualityOrigin))
     )

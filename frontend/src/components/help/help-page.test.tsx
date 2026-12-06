@@ -276,6 +276,52 @@ describe('Ajuda da parte 2: qualidade e rebanho', () => {
   })
 })
 
+describe('Ajuda: combinado e conferência (2b)', () => {
+  it('Como faço…: combinar, conferir a chegada, ocorrência fora do combinado e comparar fornecedores', async () => {
+    await renderHelp('admin')
+    expect(openHowTo('Combinar peso, banho e metal com o fornecedor')).toMatch(
+      /tolerância[\s\S]*5%/
+    )
+    expect(openHowTo('Conferir a chegada do lote (peso e laudo)')).toMatch(
+      /Sem conferência/
+    )
+    expect(openHowTo('Abrir ocorrência de peça fora do combinado')).toMatch(
+      /ignorada e listada com o motivo/
+    )
+    expect(openHowTo('Comparar fornecedores')).toMatch(
+      /revendedoras não veem combinado/
+    )
+  })
+
+  it('Status: combinado, laudo, tolerância, dentro, fora e sem conferência', async () => {
+    await renderHelp('admin')
+    expect(
+      screen.getByText('Combinado e conferência (peso, banho e metal)')
+    ).toBeTruthy()
+    for (const name of [
+      'Combinado',
+      'Laudo',
+      'Tolerância',
+      'Dentro do combinado',
+      'Fora do combinado',
+      'Sem conferência'
+    ]) {
+      expect(screen.getAllByText(name).length, name).toBeGreaterThan(0)
+    }
+  })
+
+  it('Revendedora não vê nada de combinado nem de conferência', async () => {
+    role = 'RESELLER'
+    await renderHelp('reseller')
+    expect(
+      screen.queryByText('Combinado e conferência (peso, banho e metal)')
+    ).toBeNull()
+    expect(
+      screen.queryByRole('button', { name: 'Comparar fornecedores' })
+    ).toBeNull()
+  })
+})
+
 describe('mensagens pt e en', () => {
   const shape = (value: unknown): unknown =>
     Array.isArray(value)

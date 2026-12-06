@@ -49,6 +49,10 @@ import { OwnershipTransferStatus } from '@/modules/ownership-transfer/domain/enu
 import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
 import { bulkFactor, seedBulk } from '@/shared/infra/database/seeds/bulk.seed'
 import { seedQuality } from '@/shared/infra/database/seeds/quality.seed'
+import {
+  buildSpecsSeedUseCases,
+  seedSpecs
+} from '@/shared/infra/database/seeds/specs.seed'
 import { OpenQualityOccurrenceUseCase } from '@/modules/quality/application/use-cases/open-quality-occurrence.use-case'
 import { CancelQualityOccurrenceUseCase } from '@/modules/quality/application/use-cases/cancel-quality-occurrence.use-case'
 import { DiscardQualityOccurrenceUseCase } from '@/modules/quality/application/use-cases/discard-quality-occurrence.use-case'
@@ -801,6 +805,22 @@ async function run(app: AppContext) {
       : `  qualidade: ${quality.occurrences} ocorrências em ${quality.dispatches} remessas (+ avulsas)`
   )
 
+  // ---- 8c. Especificações: combinado e conferência da chegada (parte 2b) -----
+  // Pelos casos de uso reais, depois da qualidade (a ocorrência fora do
+  // combinado usa o mesmo `open`). Fora dos modelos do catálogo de exemplo.
+  const specs = await seedSpecs({
+    ds,
+    userId: admin.id,
+    supplierIds,
+    daysAgo,
+    ...buildSpecsSeedUseCases(ds, app.get(OpenQualityOccurrenceUseCase))
+  })
+  console.log(
+    specs.skipped
+      ? `  ${specs.skipped}`
+      : `  especificações: ${specs.items} itens conferidos, ${specs.pieceWeights} pesos por peça, ${specs.occurrences} ocorrências fora do combinado`
+  )
+
   // ---- 9. Catálogo de exemplo (publicados, destaques, galerias) ---------------
   // Imagens placeholder; as fotos reais da marca (H6) substituem.
   await seedCatalog({
@@ -885,6 +905,12 @@ async function printSummary(ds: DataSource) {
     [
       'Ocorrências de qualidade',
       `SELECT status || '/' || coalesce(outcome::text, '-') k, count(*) n FROM quality_occurrences GROUP BY 1 ORDER BY 1`
+    ],
+    [
+      'Especificações (combinados, conferências, ocorrências fora do combinado)',
+      `SELECT 'combinados' k, count(*) n FROM model_supplier_specs UNION ALL
+       SELECT 'conferências', count(*) FROM batch_item_specs UNION ALL
+       SELECT 'fora do combinado', count(*) FROM quality_occurrences WHERE reason = 'OUT_OF_SPEC'`
     ],
     [
       'Remessas ao fornecedor',

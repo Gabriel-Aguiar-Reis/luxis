@@ -114,7 +114,10 @@ export function HelpPage({ area }: HelpPageProps) {
   const statusGroups = (t.raw('status.groups') as StatusGroup[]).filter(
     (group) =>
       !(group.id === 'lead' && profile === 'assistant') &&
-      !(group.id === 'quality' && profile === 'reseller')
+      !(
+        (group.id === 'quality' || group.id === 'specs') &&
+        profile === 'reseller'
+      )
   )
   const faq = t.raw(`faq.${profile}`) as Faq[]
   // Artigo "Catálogo do site": só a administradora gerencia o catálogo.

@@ -1228,7 +1228,11 @@
         },
         "quality": {
           "title": "Quality: faulty pieces and suppliers",
-          "description": "When a piece arrives or comes back faulty, log the problem: it is reserved and leaves sellable stock. Then build a supplier dispatch, send it and check piece by piece what came back. Each outcome has its own cost (rebathing, exchange, refund or loss)."
+          "description": "When a piece arrives or comes back faulty, log the problem: it is reserved and leaves sellable stock. Then build a supplier dispatch, send it and check piece by piece what came back. Each outcome has its own cost (rebathing, exchange, refund or loss). A piece out of agreement also becomes an occurrence."
+        },
+        "conference": {
+          "title": "Agreement and arrival check",
+          "description": "In the batch detail, check what arrived (average weight, plating and metal from the report) against the agreement with the supplier. The item comes out Within agreement, Out of agreement or Not checked, and you can open occurrences for the pieces out. In Models, compare suppliers side by side."
         }
       }
     },
@@ -1270,7 +1274,11 @@
         },
         "quality": {
           "title": "Quality: faulty pieces and suppliers",
-          "description": "When a piece arrives or comes back faulty, log the problem: it is reserved and leaves sellable stock. Then build a supplier dispatch, send it and check piece by piece what came back. Each outcome has its own cost (rebathing, exchange, refund or loss)."
+          "description": "When a piece arrives or comes back faulty, log the problem: it is reserved and leaves sellable stock. Then build a supplier dispatch, send it and check piece by piece what came back. Each outcome has its own cost (rebathing, exchange, refund or loss). A piece out of agreement also becomes an occurrence."
+        },
+        "conference": {
+          "title": "Agreement and supplier comparison",
+          "description": "In the model detail, see each supplier's agreement (weight, plating and metal) and compare what came in each batch. An item out of agreement, beyond the tolerance, can become a quality occurrence."
         }
       }
     },
@@ -1581,6 +1589,40 @@
             "When you tap Close dispatch, whatever did not come back stays pending: the pieces stay at the supplier and can go in a new dispatch without resetting the count. Pending for more than 30 days shows as Overdue.",
             "In Quality, on the Suppliers tab, see pending items, outcomes and total cost per supplier."
           ]
+        },
+        {
+          "title": "Agree on weight, plating and metal with the supplier",
+          "steps": [
+            "Open the model detail (Models menu) and go to Agreement by supplier. Tap Add agreement and pick the supplier.",
+            "Enter the agreed weight per piece (in grams), the plating in thousandths and the base metal. All are optional: anything left blank is not checked.",
+            "The weight tolerance defaults to 5%. A weight exactly at the tolerance is accepted, and a weight above the agreement never fails.",
+            "Changing the agreement later does not change batches already checked: each batch keeps a copy of what applied at its first check."
+          ]
+        },
+        {
+          "title": "Check a batch on arrival (weight and report)",
+          "steps": [
+            "Open the batch detail (Batches menu). Each model in the batch is an item, with a Within agreement, Out of agreement or Not checked badge.",
+            "Tap Check on the item and enter the weighed average weight, plating and base metal from the report. You can also note the report reference.",
+            "To weigh a single piece, use Weigh piece: its weight enters the item average. To go back to the item default, clear the piece weight.",
+            "An item with nothing recorded never shows as Within agreement: it stays Not checked. Pieces born from an exchange are not in the average."
+          ]
+        },
+        {
+          "title": "Open occurrences for pieces out of agreement",
+          "steps": [
+            "On the item out of agreement, tap Open occurrences (Out of agreement) and, if you want, add a note.",
+            "The system reserves each in-stock piece of the item, as with the usual problem log. Pieces already sold, in a shipment, reserved or from a batch without supplier are skipped and listed with the reason.",
+            "Then follow the normal Quality flow: supplier dispatch and an outcome for each piece."
+          ]
+        },
+        {
+          "title": "Compare suppliers",
+          "steps": [
+            "In the model detail, the comparison shows each supplier's agreement side by side with what actually came in the checked batches.",
+            "In Quality, Suppliers tab, see per supplier how many items were checked, how many fell out of agreement and the average weight deviation.",
+            "These screens are for administration and support only: resellers never see agreements, reports or checks."
+          ]
         }
       ],
       "assistant": [
@@ -1664,6 +1706,40 @@
             "Unresolved: the supplier kept the piece; the cost is the whole piece cost (full loss).",
             "When you tap Close dispatch, whatever did not come back stays pending: the pieces stay at the supplier and can go in a new dispatch without resetting the count. Pending for more than 30 days shows as Overdue.",
             "In Quality, on the Suppliers tab, see pending items, outcomes and total cost per supplier."
+          ]
+        },
+        {
+          "title": "Agree on weight, plating and metal with the supplier",
+          "steps": [
+            "Open the model detail (Models menu) and go to Agreement by supplier. Tap Add agreement and pick the supplier.",
+            "Enter the agreed weight per piece (in grams), the plating in thousandths and the base metal. All are optional: anything left blank is not checked.",
+            "The weight tolerance defaults to 5%. A weight exactly at the tolerance is accepted, and a weight above the agreement never fails.",
+            "Changing the agreement later does not change batches already checked: each batch keeps a copy of what applied at its first check."
+          ]
+        },
+        {
+          "title": "Check a batch on arrival (weight and report)",
+          "steps": [
+            "Open the batch detail (Batches menu). Each model in the batch is an item, with a Within agreement, Out of agreement or Not checked badge.",
+            "Tap Check on the item and enter the weighed average weight, plating and base metal from the report. You can also note the report reference.",
+            "To weigh a single piece, use Weigh piece: its weight enters the item average. To go back to the item default, clear the piece weight.",
+            "An item with nothing recorded never shows as Within agreement: it stays Not checked. Pieces born from an exchange are not in the average."
+          ]
+        },
+        {
+          "title": "Open occurrences for pieces out of agreement",
+          "steps": [
+            "On the item out of agreement, tap Open occurrences (Out of agreement) and, if you want, add a note.",
+            "The system reserves each in-stock piece of the item, as with the usual problem log. Pieces already sold, in a shipment, reserved or from a batch without supplier are skipped and listed with the reason.",
+            "Then follow the normal Quality flow: supplier dispatch and an outcome for each piece."
+          ]
+        },
+        {
+          "title": "Compare suppliers",
+          "steps": [
+            "In the model detail, the comparison shows each supplier's agreement side by side with what actually came in the checked batches.",
+            "In Quality, Suppliers tab, see per supplier how many items were checked, how many fell out of agreement and the average weight deviation.",
+            "These screens are for administration and support only: resellers never see agreements, reports or checks."
           ]
         }
       ],
@@ -1926,6 +2002,36 @@
             {
               "name": "Unresolved",
               "meaning": "The supplier kept the piece and returned nothing. Cost: the whole piece cost."
+            }
+          ]
+        },
+        {
+          "id": "specs",
+          "title": "Agreement and check (weight, plating and metal)",
+          "items": [
+            {
+              "name": "Agreement",
+              "meaning": "What the supplier committed to deliver for a model: weight per piece, plating in thousandths and base metal. Each supplier can have its own."
+            },
+            {
+              "name": "Report",
+              "meaning": "What was weighed or declared when the batch arrived (average weight, plating, base metal and the report reference)."
+            },
+            {
+              "name": "Tolerance",
+              "meaning": "How far below the agreed weight a piece may be without failing (default 5%). Exactly at the tolerance is still accepted; a higher weight never fails."
+            },
+            {
+              "name": "Within agreement",
+              "meaning": "Data was recorded and no criterion fell below the agreement. A criterion with no data neither fails nor passes."
+            },
+            {
+              "name": "Out of agreement",
+              "meaning": "At least one criterion failed: weight below the tolerance, lower plating or a different metal. You can open occurrences for the item's pieces."
+            },
+            {
+              "name": "Not checked",
+              "meaning": "Nothing was recorded to compare with the agreement. It is never treated as within agreement."
             }
           ]
         }

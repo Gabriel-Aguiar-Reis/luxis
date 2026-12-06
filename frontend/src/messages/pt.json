@@ -1228,7 +1228,11 @@
         },
         "quality": {
           "title": "Qualidade: peças com problema e fornecedor",
-          "description": "Quando uma peça chega ou volta com defeito, registre o problema: ela fica reservada e sai do estoque vendável. Depois monte a remessa de um fornecedor, envie e confira peça a peça o que voltou. Cada desfecho tem o seu custo (rebanho, troca, reembolso ou perda)."
+          "description": "Quando uma peça chega ou volta com defeito, registre o problema: ela fica reservada e sai do estoque vendável. Depois monte a remessa de um fornecedor, envie e confira peça a peça o que voltou. Cada desfecho tem o seu custo (rebanho, troca, reembolso ou perda). Peça fora do combinado também vira ocorrência."
+        },
+        "conference": {
+          "title": "Combinado e conferência da chegada",
+          "description": "No detalhe do lote, confira o que chegou (peso médio, milésimos e metal do laudo) contra o combinado com o fornecedor. O item sai Dentro do combinado, Fora do combinado ou Sem conferência, e dá para abrir ocorrência das peças fora. Em Modelos, compare fornecedores lado a lado."
         }
       }
     },
@@ -1270,7 +1274,11 @@
         },
         "quality": {
           "title": "Qualidade: peças com problema e fornecedor",
-          "description": "Quando uma peça chega ou volta com defeito, registre o problema: ela fica reservada e sai do estoque vendável. Depois monte a remessa de um fornecedor, envie e confira peça a peça o que voltou. Cada desfecho tem o seu custo (rebanho, troca, reembolso ou perda)."
+          "description": "Quando uma peça chega ou volta com defeito, registre o problema: ela fica reservada e sai do estoque vendável. Depois monte a remessa de um fornecedor, envie e confira peça a peça o que voltou. Cada desfecho tem o seu custo (rebanho, troca, reembolso ou perda). Peça fora do combinado também vira ocorrência."
+        },
+        "conference": {
+          "title": "Combinado e comparação de fornecedores",
+          "description": "No detalhe do modelo, veja o combinado de cada fornecedor (peso, milésimos e metal) e compare o que veio em cada lote. O item fora do combinado, acima da tolerância, pode virar ocorrência de qualidade."
         }
       }
     },
@@ -1581,6 +1589,40 @@
             "Ao tocar em Encerrar remessa, o que não voltou fica pendente: as peças seguem no fornecedor e podem ir em uma nova remessa, sem zerar a contagem. Pendente há mais de 30 dias aparece como Atrasada.",
             "Em Qualidade, aba Fornecedores, veja por fornecedor as pendências, os desfechos e o custo total."
           ]
+        },
+        {
+          "title": "Combinar peso, banho e metal com o fornecedor",
+          "steps": [
+            "Abra o detalhe do modelo (menu Modelos) e vá em Combinado por fornecedor. Toque em Adicionar combinado e escolha o fornecedor.",
+            "Informe o peso combinado por peça (em gramas), o banho em milésimos e o metal-base. Todos são opcionais: o que ficar em branco não é conferido.",
+            "A tolerância do peso vem em 5%. Peso exatamente na tolerância é aceito e peso maior que o combinado nunca reprova.",
+            "Mudar o combinado depois não altera lotes que já foram conferidos: cada lote guarda uma cópia do que valia na primeira conferência."
+          ]
+        },
+        {
+          "title": "Conferir a chegada do lote (peso e laudo)",
+          "steps": [
+            "Abra o detalhe do lote (menu Lotes). Cada modelo do lote é um item, com o selo Dentro do combinado, Fora do combinado ou Sem conferência.",
+            "Toque em Conferir no item e informe o peso médio pesado, os milésimos e o metal-base do laudo. Se quiser, anote a referência do laudo.",
+            "Para pesar uma peça sozinha, use Pesar peça: o peso dela entra na média do item. Para voltar ao padrão do item, apague o peso da peça.",
+            "Item sem nada registrado nunca aparece como Dentro do combinado: fica Sem conferência. Peças nascidas de troca não entram na média."
+          ]
+        },
+        {
+          "title": "Abrir ocorrência de peça fora do combinado",
+          "steps": [
+            "No item fora do combinado, toque em Abrir ocorrências (Fora do combinado) e, se quiser, escreva uma observação.",
+            "O sistema reserva cada peça em estoque do item, como no registro de problema comum. Peça já vendida, em romaneio, reservada ou de lote sem fornecedor é ignorada e listada com o motivo.",
+            "Depois siga o fluxo normal de Qualidade: remessa ao fornecedor e desfecho de cada peça."
+          ]
+        },
+        {
+          "title": "Comparar fornecedores",
+          "steps": [
+            "No detalhe do modelo, a comparação mostra lado a lado o combinado de cada fornecedor e o que de fato veio nos lotes conferidos.",
+            "Em Qualidade, aba Fornecedores, veja por fornecedor quantos itens foram conferidos, quantos ficaram fora do combinado e o desvio médio de peso.",
+            "Essas telas são só para a administração e o suporte: revendedoras não veem combinado, laudo nem conferência."
+          ]
         }
       ],
       "assistant": [
@@ -1664,6 +1706,40 @@
             "Sem resolução: o fornecedor ficou com a peça; custo da peça (perda integral).",
             "Ao tocar em Encerrar remessa, o que não voltou fica pendente: as peças seguem no fornecedor e podem ir em uma nova remessa, sem zerar a contagem. Pendente há mais de 30 dias aparece como Atrasada.",
             "Em Qualidade, aba Fornecedores, veja por fornecedor as pendências, os desfechos e o custo total."
+          ]
+        },
+        {
+          "title": "Combinar peso, banho e metal com o fornecedor",
+          "steps": [
+            "Abra o detalhe do modelo (menu Modelos) e vá em Combinado por fornecedor. Toque em Adicionar combinado e escolha o fornecedor.",
+            "Informe o peso combinado por peça (em gramas), o banho em milésimos e o metal-base. Todos são opcionais: o que ficar em branco não é conferido.",
+            "A tolerância do peso vem em 5%. Peso exatamente na tolerância é aceito e peso maior que o combinado nunca reprova.",
+            "Mudar o combinado depois não altera lotes que já foram conferidos: cada lote guarda uma cópia do que valia na primeira conferência."
+          ]
+        },
+        {
+          "title": "Conferir a chegada do lote (peso e laudo)",
+          "steps": [
+            "Abra o detalhe do lote (menu Lotes). Cada modelo do lote é um item, com o selo Dentro do combinado, Fora do combinado ou Sem conferência.",
+            "Toque em Conferir no item e informe o peso médio pesado, os milésimos e o metal-base do laudo. Se quiser, anote a referência do laudo.",
+            "Para pesar uma peça sozinha, use Pesar peça: o peso dela entra na média do item. Para voltar ao padrão do item, apague o peso da peça.",
+            "Item sem nada registrado nunca aparece como Dentro do combinado: fica Sem conferência. Peças nascidas de troca não entram na média."
+          ]
+        },
+        {
+          "title": "Abrir ocorrência de peça fora do combinado",
+          "steps": [
+            "No item fora do combinado, toque em Abrir ocorrências (Fora do combinado) e, se quiser, escreva uma observação.",
+            "O sistema reserva cada peça em estoque do item, como no registro de problema comum. Peça já vendida, em romaneio, reservada ou de lote sem fornecedor é ignorada e listada com o motivo.",
+            "Depois siga o fluxo normal de Qualidade: remessa ao fornecedor e desfecho de cada peça."
+          ]
+        },
+        {
+          "title": "Comparar fornecedores",
+          "steps": [
+            "No detalhe do modelo, a comparação mostra lado a lado o combinado de cada fornecedor e o que de fato veio nos lotes conferidos.",
+            "Em Qualidade, aba Fornecedores, veja por fornecedor quantos itens foram conferidos, quantos ficaram fora do combinado e o desvio médio de peso.",
+            "Essas telas são só para a administração e o suporte: revendedoras não veem combinado, laudo nem conferência."
           ]
         }
       ],
@@ -1926,6 +2002,36 @@
             {
               "name": "Sem resolução",
               "meaning": "O fornecedor ficou com a peça e não devolveu nada. Custo: o custo da peça inteiro."
+            }
+          ]
+        },
+        {
+          "id": "specs",
+          "title": "Combinado e conferência (peso, banho e metal)",
+          "items": [
+            {
+              "name": "Combinado",
+              "meaning": "O que o fornecedor se comprometeu a entregar para um modelo: peso por peça, banho em milésimos e metal-base. Cada fornecedor pode ter o seu."
+            },
+            {
+              "name": "Laudo",
+              "meaning": "O que foi pesado ou declarado na chegada do lote (peso médio, milésimos, metal-base e a referência do laudo)."
+            },
+            {
+              "name": "Tolerância",
+              "meaning": "Quanto o peso pode ficar abaixo do combinado sem reprovar (padrão 5%). Exatamente na tolerância ainda é aceito; peso maior nunca reprova."
+            },
+            {
+              "name": "Dentro do combinado",
+              "meaning": "Há dado registrado e nenhum critério ficou abaixo do combinado. Critério sem dado não reprova nem aprova."
+            },
+            {
+              "name": "Fora do combinado",
+              "meaning": "Pelo menos um critério reprovou: peso abaixo da tolerância, milésimos menores ou metal diferente. Dá para abrir ocorrência para as peças do item."
+            },
+            {
+              "name": "Sem conferência",
+              "meaning": "Nada foi registrado para comparar com o combinado. Nunca é tratado como dentro do combinado."
             }
           ]
         }

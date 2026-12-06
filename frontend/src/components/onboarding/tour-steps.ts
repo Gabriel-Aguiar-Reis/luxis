@@ -5,6 +5,7 @@ import {
   BarChart3,
   Box,
   CircleHelp,
+  ClipboardCheck,
   FileBox,
   GalleryHorizontalEnd,
   Globe,
@@ -125,6 +126,8 @@ const STEPS: Record<TourRole, TourStep[]> = {
     menuStep('batches', PackageOpen, '/home/batches'),
     // Qualidade (ADMIN e ASSISTANT): fica no menu depois de Produtos, junto dos cadastros.
     menuStep('quality', ShieldAlert, '/home/quality'),
+    // Combinado e conferência (2b): vive no detalhe do lote, no menu Lotes.
+    menuStep('conference', ClipboardCheck, '/home/batches'),
     menuStep('shipments', Truck, '/home/shipments'),
     menuStep('sales', ShoppingBag, '/home/sales'),
     menuStep('returns', ArrowLeftRight, '/home/returns', '/home/transfers'),
@@ -143,6 +146,8 @@ const STEPS: Record<TourRole, TourStep[]> = {
     { id: 'welcome', kind: 'intro', icon: Sparkles },
     menuStep('models', FileBox, '/home/models'),
     menuStep('quality', ShieldAlert, '/home/quality'),
+    // Combinado e comparação de fornecedores: no detalhe do modelo.
+    menuStep('conference', ClipboardCheck, '/home/models'),
     menuStep('shipments', Truck, '/home/shipments'),
     menuStep('returns', ArrowLeftRight, '/home/returns', '/home/transfers'),
     search,

@@ -166,8 +166,8 @@ describe('passos do tour', () => {
   })
 
   it('número de passos por perfil (muda de propósito quando o tour muda)', () => {
-    expect(getTourSteps('ADMIN')).toHaveLength(16)
-    expect(getTourSteps('ASSISTANT')).toHaveLength(9)
+    expect(getTourSteps('ADMIN')).toHaveLength(17)
+    expect(getTourSteps('ASSISTANT')).toHaveLength(10)
     expect(getTourSteps('RESELLER')).toHaveLength(10)
   })
 
@@ -186,6 +186,42 @@ describe('passos do tour', () => {
       expect(english.description).toMatch(/reserv/i)
       expect(english.description).toMatch(/cost/i)
     }
+  })
+
+  it('Combinado e conferência: ADMIN (Lotes) e ASSISTANT (Modelos) têm o passo; a revendedora não', () => {
+    const admin = getTourSteps('ADMIN')
+    const assistant = getTourSteps('ASSISTANT')
+    expect(admin.find((s) => s.id === 'conference')?.target?.at(-1)).toBe(
+      '[data-sidebar="menu-button"][href$="/home/batches"]'
+    )
+    expect(assistant.find((s) => s.id === 'conference')?.target?.at(-1)).toBe(
+      '[data-sidebar="menu-button"][href$="/home/models"]'
+    )
+    const ids = admin.map((s) => s.id)
+    expect(ids.indexOf('conference')).toBeGreaterThan(ids.indexOf('quality'))
+    expect(ids.indexOf('conference')).toBeLessThan(ids.indexOf('shipments'))
+    expect(getTourSteps('RESELLER').map((s) => s.id)).not.toContain(
+      'conference'
+    )
+  })
+
+  it('o texto do tour de conferência explica combinado, laudo, fora do combinado e comparação (pt e en)', () => {
+    const adminPt = (
+      pt.Onboarding.admin.steps as Record<string, { description: string }>
+    ).conference.description
+    expect(adminPt).toMatch(/combinado/)
+    expect(adminPt).toMatch(/laudo/)
+    expect(adminPt).toMatch(/Fora do combinado/)
+    expect(adminPt).toMatch(/compare fornecedores/)
+    const assistantPt = (
+      pt.Onboarding.assistant.steps as Record<string, { description: string }>
+    ).conference.description
+    expect(assistantPt).toMatch(/tolerância/)
+    const adminEn = (
+      en.Onboarding.admin.steps as Record<string, { description: string }>
+    ).conference.description
+    expect(adminEn).toMatch(/agreement/)
+    expect(adminEn).toMatch(/Out of agreement/)
   })
 
   it('passo opcional sai do tour quando o alvo não existe', () => {
