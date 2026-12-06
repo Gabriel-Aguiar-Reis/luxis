@@ -91,10 +91,13 @@ export class CreateOrderUseCase {
       [...wanted.keys()].filter((slug) => !bySlug.has(slug))
     )
     // o preço é sempre o do servidor; modelo fora do catálogo ou sem preço sai em `unavailable`
-    const cartLines: CartLine[] = models.map((m) => ({
-      productModelId: m.modelId,
-      quantity: wanted.get(m.slug) as number
-    }))
+    // na ordem em que a cliente pediu: a consulta não tem ORDER BY e o texto do WhatsApp lista só os 5 primeiros
+    const cartLines: CartLine[] = [...wanted.keys()].flatMap((slug) => {
+      const m = bySlug.get(slug)
+      return m
+        ? [{ productModelId: m.modelId, quantity: wanted.get(slug) as number }]
+        : []
+    })
     const quote = await this.pricing.quoteForCheckout(cartLines)
     const slugOf = new Map(models.map((m) => [m.modelId, m.slug]))
     for (const id of quote.unavailable) {

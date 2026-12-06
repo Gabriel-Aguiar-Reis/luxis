@@ -52,6 +52,8 @@ describe('CreateOrderUseCase', () => {
         resellerPhone?: string | null
       }
       settings?: Partial<typeof SETTINGS>
+      /** o repositório devolve os modelos em ordem inversa à pedida (a consulta não tem ORDER BY) */
+      reverseModels?: boolean
     } = {}
   ) => {
     const customers = {
@@ -69,11 +71,12 @@ describe('CreateOrderUseCase', () => {
     const orders = {
       findModelsBySlugs: jest
         .fn()
-        .mockImplementation(async (slugs: string[]) =>
-          slugs
+        .mockImplementation(async (slugs: string[]) => {
+          const found = slugs
             .filter((slug) => known.includes(slug) && MODELS[slug])
             .map((slug) => ({ slug, ...MODELS[slug] }))
-        ),
+          return over.reverseModels ? found.reverse() : found
+        }),
       routeAndCreate: jest.fn().mockResolvedValue({
         order: over.routed?.order ?? makeOrder({ code: 'K7M2QX' }),
         reused: over.routed?.reused ?? false,
@@ -249,6 +252,25 @@ describe('CreateOrderUseCase', () => {
       idempotencyWindowMs: ORDER_IDEMPOTENCY_WINDOW_MS
     })
     expect(ORDER_IDEMPOTENCY_WINDOW_MS).toBe(600_000)
+  })
+
+  it('a mensagem e as linhas do pedido seguem a ordem do carrinho, mesmo com o repositório devolvendo outra', async () => {
+    const { useCase, orders } = build({ reverseModels: true })
+    const res = await useCase.execute(principal, [
+      { slug: 'anel', quantity: 1 },
+      { slug: 'brinco', quantity: 2 },
+      { slug: 'anel', quantity: 1 }
+    ])
+    const text = decodeURIComponent(res.waUrl.split('?text=')[1])
+    expect(text.indexOf('2x Anel Sol')).toBeGreaterThan(-1)
+    expect(text.indexOf('2x Anel Sol')).toBeLessThan(
+      text.indexOf('2x Brinco Lua')
+    )
+    expect(
+      orders.routeAndCreate.mock.calls[0][0].lines.map(
+        (l: { productModelId: string }) => l.productModelId
+      )
+    ).toEqual(['model-anel', 'model-brinco'])
   })
 
   it('a mensagem não leva dado pessoal da cliente', async () => {
