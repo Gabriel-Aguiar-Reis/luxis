@@ -27,8 +27,7 @@ const renderButton = () =>
     </CartProvider>
   )
 
-const dialog = () =>
-  document.querySelector('dialog') as HTMLDialogElement | null
+const dialog = () => screen.queryByRole('dialog')
 
 describe('AddToCartButton', () => {
   it('abre a gaveta em vez de adicionar em silêncio', async () => {
@@ -36,7 +35,7 @@ describe('AddToCartButton', () => {
     fireEvent.click(
       await screen.findByRole('button', { name: 'Adicionar ao carrinho' })
     )
-    expect(dialog()?.open).toBe(true)
+    expect(dialog()).toBeTruthy()
     expect(window.localStorage.getItem('luxis-cart:v1')).toBeNull()
     fireEvent.click(
       screen
@@ -58,7 +57,7 @@ describe('AddToCartButton', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Atualizar quantidade' })
     )
-    expect(dialog()?.open).toBe(true)
+    expect(dialog()).toBeTruthy()
     expect(dialog()?.textContent).toContain('2')
   })
 })

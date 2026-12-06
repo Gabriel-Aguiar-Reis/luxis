@@ -13,20 +13,34 @@ function Providers({ children }: { children: ReactNode }) {
 
 // Renderiza com as mensagens reais de pt-BR (os testes leem o mesmo texto da interface).
 // `wrapper` faz o `rerender` manter o provider.
-// jsdom ainda não implementa <dialog>.showModal()/close(): simula o essencial
-// (atributo open, evento close e cancel no Esc, que o navegador dispara sozinho).
-if (typeof HTMLDialogElement !== 'undefined') {
-  const proto = HTMLDialogElement.prototype
-  if (!proto.showModal) {
-    proto.showModal = function showModal(this: HTMLDialogElement) {
-      this.setAttribute('open', '')
-    }
-    proto.close = function close(this: HTMLDialogElement) {
-      if (!this.hasAttribute('open')) return
-      this.removeAttribute('open')
-      this.dispatchEvent(new Event('close'))
+// jsdom não tem matchMedia, ResizeObserver nem PointerEvent/pointer capture,
+// que o vaul (Radix) usa. Largura de desktop por padrão (painel lateral).
+if (typeof window !== 'undefined') {
+  if (!window.matchMedia) {
+    window.matchMedia = (query: string) =>
+      ({
+        matches: /min-width/.test(query),
+        media: query,
+        onchange: null,
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        addListener: () => {},
+        removeListener: () => {},
+        dispatchEvent: () => false
+      }) as MediaQueryList
+  }
+  if (!window.ResizeObserver) {
+    window.ResizeObserver = class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
     }
   }
+  const el = Element.prototype
+  el.setPointerCapture ??= () => {}
+  el.releasePointerCapture ??= () => {}
+  el.hasPointerCapture ??= () => false
+  el.scrollIntoView ??= () => {}
 }
 
 export function renderIntl(ui: ReactElement) {

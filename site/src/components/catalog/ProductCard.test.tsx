@@ -48,8 +48,7 @@ describe('ProductCard', () => {
     fireEvent.click(
       screen.getByRole('button', { name: 'Adicionar Anel Teste ao carrinho' })
     )
-    const dialog = document.querySelector('dialog') as HTMLDialogElement
-    expect(dialog.open).toBe(true)
+    const dialog = screen.getByRole('dialog')
     expect(dialog.textContent).toContain('Anel Teste')
     expect(dialog.textContent).toMatch(/84,90/)
   })

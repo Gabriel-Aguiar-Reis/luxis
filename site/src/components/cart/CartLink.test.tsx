@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { renderIntl } from '../test-utils'
 import { CartLink } from './CartLink'
@@ -61,10 +61,9 @@ describe('CartLink', () => {
   it('abre o carrinho em gaveta ao clicar', async () => {
     window.localStorage.clear()
     renderLink()
-    expect(document.querySelector('dialog')).toBeNull()
+    expect(screen.queryByRole('dialog')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Carrinho' }))
-    const dialog = document.querySelector('dialog') as HTMLDialogElement
-    expect(dialog.open).toBe(true)
+    expect(screen.getByRole('dialog')).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Seu carrinho' })).toBeTruthy()
     expect(
       screen
@@ -72,6 +71,6 @@ describe('CartLink', () => {
         .getAttribute('href')
     ).toBe('/carrinho')
     fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
-    expect(dialog.open).toBe(false)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })

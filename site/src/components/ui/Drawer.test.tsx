@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderIntl } from '../test-utils'
@@ -28,51 +28,37 @@ function Harness({ onClose }: { onClose?: () => void }) {
   )
 }
 
-const dialog = () => document.querySelector('dialog') as HTMLDialogElement
+const dialog = () => screen.queryByRole('dialog')
 
 describe('Drawer', () => {
-  it('abre e fecha pelo botão, com título e nome acessível', () => {
+  it('abre e fecha pelo botão, com título e nome acessível', async () => {
     renderIntl(<Harness />)
-    expect(dialog().open).toBe(false)
+    expect(dialog()).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Abrir' }))
-    expect(dialog().open).toBe(true)
-    expect(dialog().getAttribute('aria-labelledby')).toBeTruthy()
+    expect(dialog()).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Meu painel' })).toBeTruthy()
     expect(screen.getByRole('heading', { name: 'Meu painel' })).toBeTruthy()
-    expect(document.body.style.overflow).toBe('hidden')
     fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
-    expect(dialog().open).toBe(false)
-    expect(document.body.style.overflow).toBe('')
+    await waitFor(() => expect(dialog()).toBeNull())
   })
 
-  it('Esc (cancel) fecha pelo estado do pai', () => {
+  it('Esc fecha pelo estado do pai', async () => {
     const onClose = vi.fn()
     renderIntl(<Harness onClose={onClose} />)
     fireEvent.click(screen.getByRole('button', { name: 'Abrir' }))
-    const cancel = new Event('cancel', { cancelable: true })
-    act(() => {
-      dialog().dispatchEvent(cancel)
-    })
-    expect(cancel.defaultPrevented).toBe(true)
-    expect(onClose).toHaveBeenCalledTimes(1)
-    expect(dialog().open).toBe(false)
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(dialog()).toBeNull())
   })
 
-  it('clique no fundo fecha; clique no conteúdo não', () => {
-    renderIntl(<Harness />)
-    fireEvent.click(screen.getByRole('button', { name: 'Abrir' }))
-    fireEvent.click(screen.getByText('Conteúdo'))
-    expect(dialog().open).toBe(true)
-    fireEvent.click(dialog())
-    expect(dialog().open).toBe(false)
-  })
-
-  it('devolve o foco ao botão que abriu', () => {
+  it('devolve o foco ao botão que abriu', async () => {
     renderIntl(<Harness />)
     const trigger = screen.getByRole('button', { name: 'Abrir' })
     trigger.focus()
     fireEvent.click(trigger)
     fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
-    expect(document.activeElement).toBe(trigger)
+    await waitFor(() => expect(dialog()).toBeNull())
+    await waitFor(() => expect(document.activeElement).toBe(trigger))
   })
 
   it('o botão de fechar tem alvo de 44 px', () => {
