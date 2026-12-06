@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import en from '@/messages/en.json'
 import pt from '@/messages/pt.json'
 import { loadMessages } from '@/lib/i18n/load-messages'
+import { SUPPLIER_OVERDUE_DAYS } from '@/lib/quality'
 import { HelpPage } from './help-page'
 
 let role: 'ADMIN' | 'ASSISTANT' | 'RESELLER' = 'ADMIN'
@@ -247,13 +248,20 @@ describe('Ajuda da parte 2: qualidade e rebanho', () => {
     )
   })
 
-  it('FAQ: peça reservada não aparece para venda e o prazo de 30 dias', async () => {
+  it('FAQ: peça reservada sai do estoque vendável; o prazo de 30 dias está no passo a passo', async () => {
     await renderHelp('admin')
-    expect(
+    fireEvent.click(
       screen.getByRole('button', {
         name: 'Reservei uma peça e ela sumiu do estoque'
       })
-    ).toBeTruthy()
+    )
+    expect(
+      screen.getByText(/fica fora do estoque vendável/).textContent
+    ).toMatch(/Perdida/)
+    // O prazo vem da mesma constante que o backend e a tela de fornecedores.
+    expect(openHowTo('Conferir o que voltou e fechar a remessa')).toContain(
+      `${SUPPLIER_OVERDUE_DAYS} dias`
+    )
   })
 
   it('Revendedora não vê nada de qualidade', async () => {
