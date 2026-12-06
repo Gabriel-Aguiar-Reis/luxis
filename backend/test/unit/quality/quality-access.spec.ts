@@ -40,14 +40,34 @@ const routesOf = (controller: Ctor): string[] =>
       Reflect.hasMetadata(METHOD_METADATA, controller.prototype[name] as object)
   )
 
+const EXPECTED_ROUTES = [
+  'QualityOccurrenceController.cancel',
+  'QualityOccurrenceController.discard',
+  'QualityOccurrenceController.list',
+  'QualityOccurrenceController.open',
+  'SupplierDispatchController.addOccurrences',
+  'SupplierDispatchController.cancel',
+  'SupplierDispatchController.close',
+  'SupplierDispatchController.create',
+  'SupplierDispatchController.get',
+  'SupplierDispatchController.list',
+  'SupplierDispatchController.removeOccurrence',
+  'SupplierDispatchController.resolve',
+  'SupplierDispatchController.send',
+  'SupplierQualityController.summary'
+]
+
 describe('Controllers do módulo de qualidade: acesso', () => {
   const reflector = new Reflector()
 
-  it('o módulo tem controllers e o de resumo por fornecedor está entre eles', () => {
-    expect(controllers.length).toBeGreaterThanOrEqual(3)
+  it('o módulo tem exatamente estes controllers (um novo precisa entrar aqui, de propósito)', () => {
     expect(
-      controllers.map((c) => (c as unknown as { name: string }).name)
-    ).toContain('SupplierQualityController')
+      controllers.map((c) => (c as unknown as { name: string }).name).sort()
+    ).toEqual([
+      'QualityOccurrenceController',
+      'SupplierDispatchController',
+      'SupplierQualityController'
+    ])
   })
 
   it.each(
@@ -64,10 +84,10 @@ describe('Controllers do módulo de qualidade: acesso', () => {
 
   it('toda rota de todo controller exige ManageQualityPolicy (rota nova sem política falha)', () => {
     const missing: string[] = []
-    let total = 0
+    const all: string[] = []
     for (const controller of controllers) {
       for (const route of routesOf(controller)) {
-        total += 1
+        all.push(`${(controller as unknown as { name: string }).name}.${route}`)
         const handler = controller.prototype[route] as () => unknown
         const policies = reflector.get<unknown[]>(CHECK_POLICIES_KEY, handler)
         const ok =
@@ -81,7 +101,8 @@ describe('Controllers do módulo de qualidade: acesso', () => {
         }
       }
     }
-    expect(total).toBeGreaterThanOrEqual(14)
+    // lista fechada: rota nova ou removida muda este teste de propósito
+    expect(all.sort()).toEqual(EXPECTED_ROUTES)
     expect(missing).toEqual([])
   })
 })

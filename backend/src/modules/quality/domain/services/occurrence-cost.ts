@@ -27,7 +27,13 @@ export function occurrenceCost(input: OccurrenceCostInput): number {
     case QualityOutcome.EXCHANGED:
       return 0
     case QualityOutcome.REFUNDED:
-      return round2(input.unitCost - (input.refundAmount ?? 0))
+      // Defesa em profundidade: a regra de resolução já recusa reembolso fora de
+      // [0, custo], mas dado antigo/inconsistente nunca gera custo negativo
+      // nem maior que a peça (nulo = nada reembolsado).
+      return round2(
+        input.unitCost -
+          Math.min(Math.max(input.refundAmount ?? 0, 0), input.unitCost)
+      )
     case QualityOutcome.UNRESOLVED_LOSS:
       return round2(input.unitCost)
     default:

@@ -63,4 +63,59 @@ describe('occurrenceCost', () => {
       })
     ).toBe(0)
   })
+  it('OPEN com desfecho preenchido (dado inconsistente) = 0', () => {
+    expect(
+      occurrenceCost({
+        ...base,
+        status: OccurrenceStatus.OPEN,
+        outcome: QualityOutcome.UNRESOLVED_LOSS
+      })
+    ).toBe(0)
+  })
+  it('fechada sem desfecho = 0', () => {
+    expect(occurrenceCost({ ...base, outcome: null })).toBe(0)
+  })
+  it('reembolso nulo (dado inconsistente): nada foi reembolsado = custo inteiro', () => {
+    expect(
+      occurrenceCost({
+        ...base,
+        outcome: QualityOutcome.REFUNDED,
+        refundAmount: null
+      })
+    ).toBe(100)
+  })
+  it('reembolso maior que o custo nunca gera custo negativo', () => {
+    expect(
+      occurrenceCost({
+        ...base,
+        outcome: QualityOutcome.REFUNDED,
+        refundAmount: 130
+      })
+    ).toBe(0)
+  })
+  it('reembolso negativo (dado inconsistente) não aumenta o custo além da peça', () => {
+    expect(
+      occurrenceCost({
+        ...base,
+        outcome: QualityOutcome.REFUNDED,
+        refundAmount: -5
+      })
+    ).toBe(100)
+  })
+  it('arredonda a centavos', () => {
+    expect(
+      occurrenceCost({
+        ...base,
+        unitCost: 10.005,
+        outcome: QualityOutcome.UNRESOLVED_LOSS
+      })
+    ).toBe(10.01)
+    expect(
+      occurrenceCost({
+        ...base,
+        outcome: QualityOutcome.REBATHED,
+        rebathCost: 0.1 + 0.2
+      })
+    ).toBe(0.3)
+  })
 })
