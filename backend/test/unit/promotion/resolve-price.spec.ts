@@ -111,6 +111,14 @@ describe('resolvePrice', () => {
     ])
     expect(r.promotionId).toBeNull()
   })
+  it('reservas acima do limite: sem promoção e remaining nunca negativo', () => {
+    const r = run('240.00', [
+      cand({ unitLimit: 4, unitsConsumed: 3, reserved: 9 })
+    ])
+    expect(r.promotionId).toBeNull()
+    expect(r.remaining).toBeNull()
+  })
+
   it('remaining = remainingUnits', () => {
     const r = run('240.00', [
       cand({ unitLimit: 10, unitsConsumed: 3, reserved: 2 })

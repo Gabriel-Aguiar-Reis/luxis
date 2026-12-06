@@ -196,5 +196,25 @@ describe('UpdatePromotionUseCase', () => {
       })
       await refuses(p.id, { endsAt: at(100) }, /encerrada/i)
     })
+
+    it('por prazo vencido (sem ended_at): prorrogar endsAt é permitido', async () => {
+      const p = repo.seed(makeView({ startsAt: at(-50), endsAt: at(-1) }))
+      const dto = await run(p.id, { endsAt: at(72) })
+      expect(dto.endsAt).toEqual(at(72))
+      expect(dto.endedAt).toBeNull()
+    })
+
+    it('à mão: nome sim; prazo, início, tipo e alvos não (mesmo no futuro)', async () => {
+      const p = repo.seed(
+        makeView({ startsAt: at(-5), endedAt: at(-1), endsAt: at(50) })
+      )
+      await refuses(p.id, { endsAt: at(500) }, /encerrada/i)
+      await refuses(p.id, { startsAt: at(-5) }, /encerrada/i)
+      await refuses(p.id, { kind: PromotionKind.PERCENT_OFF }, /encerrada/i)
+      await refuses(p.id, { targets: [{ value: '1.00' }] }, /encerrada/i)
+      const dto = await run(p.id, { name: 'Só o nome' })
+      expect(dto.name).toBe('Só o nome')
+      expect(dto.endsAt).toEqual(at(50))
+    })
   })
 })

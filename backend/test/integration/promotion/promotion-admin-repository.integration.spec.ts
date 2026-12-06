@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto'
 import type { UUID } from 'crypto'
+import { ConflictException } from '@nestjs/common'
 import { DataSource } from 'typeorm'
 import {
   PromotionKind,
@@ -8,6 +9,8 @@ import {
 import { CatalogTypeOrmQueryRepository } from '@/modules/catalog/infrastructure/catalog.typeorm-query.repository'
 import { PricingService } from '@/modules/pricing/application/services/pricing.service'
 import { PromotionTypeOrmRepository } from '@/modules/promotion/infra/promotion.typeorm.repository'
+import { GetPromotionUseCase } from '@/modules/promotion/application/use-cases/get-promotion.use-case'
+import { UpdatePromotionUseCase } from '@/modules/promotion/application/use-cases/update-promotion.use-case'
 import { PromotionAdminTypeOrmRepository } from '@/modules/promotion/infra/promotion-admin.typeorm.repository'
 import { createMigratedTempDb, pgEnabled } from '../helpers/migrated-temp-db'
 
@@ -163,22 +166,26 @@ d('PromotionAdminTypeOrmRepository (Postgres real)', () => {
       `UPDATE promotion_targets SET units_consumed = 4 WHERE id = $1`,
       [t1.id]
     )
-    await repo.update(id, {
-      name: 'B',
-      // trocar o tipo com alvo de categoria: os alvos saem e voltam, mesmo id e consumido
-      kind: PromotionKind.PERCENT_OFF,
-      endsAt: at(40),
-      targets: [
-        {
-          id: t1.id,
-          productModelId: t1.productModelId,
-          categoryId: null,
-          value: '45.00',
-          unitLimit: 20
-        },
-        { categoryId, productModelId: null, value: '5', unitLimit: null }
-      ]
-    })
+    await repo.update(
+      id,
+      {
+        name: 'B',
+        // trocar o tipo com alvo de categoria: os alvos saem e voltam, mesmo id e consumido
+        kind: PromotionKind.PERCENT_OFF,
+        endsAt: at(40),
+        targets: [
+          {
+            id: t1.id,
+            productModelId: t1.productModelId,
+            categoryId: null,
+            value: '45.00',
+            unitLimit: 20
+          },
+          { categoryId, productModelId: null, value: '5', unitLimit: null }
+        ]
+      },
+      NOW
+    )
     const view = await repo.findById(id)
     expect(view?.name).toBe('B')
     expect(view?.kind).toBe(PromotionKind.PERCENT_OFF)
@@ -193,6 +200,251 @@ d('PromotionAdminTypeOrmRepository (Postgres real)', () => {
     })
     expect(view?.targets.some((t) => t.productModelId === model2Id)).toBe(false)
     expect(view?.targets.some((t) => t.categoryId === categoryId)).toBe(true)
+  })
+
+  describe('edição reconferida sob lock', () => {
+    const startNow = (id: UUID) =>
+      ds.query(`UPDATE promotions SET starts_at = $2 WHERE id = $1`, [
+        id,
+        at(-2)
+      ])
+    const targetRows = (id: UUID) =>
+      ds.query(
+        `SELECT id, value::text AS value, unit_limit, units_consumed, product_model_id
+           FROM promotion_targets WHERE promotion_id = $1 ORDER BY id`,
+        [id]
+      ) as Promise<
+        {
+          id: string
+          value: string
+          unit_limit: number | null
+          units_consumed: number
+        }[]
+      >
+    const write = (
+      t: { id: string },
+      over: { value?: string; unitLimit?: number | null } = {}
+    ) => ({
+      id: t.id as UUID,
+      productModelId: modelId,
+      categoryId: null,
+      value: over.value ?? '50.00',
+      unitLimit: over.unitLimit === undefined ? 10 : over.unitLimit
+    })
+
+    it('começou entre a leitura e a gravação: alvos, valor e tipo ficam como estavam', async () => {
+      const id = await create('Corrida', at(5), at(30), [
+        { productModelId: modelId, value: '50.00', unitLimit: 10 },
+        { productModelId: model2Id, value: '40.00', unitLimit: 5 }
+      ])
+      const before = await targetRows(id)
+      await startNow(id) // a leitura do caso de uso ainda dizia "agendada"
+      const [t1] = before
+      await expect(
+        repo.update(
+          id,
+          {
+            kind: PromotionKind.PERCENT_OFF,
+            startsAt: at(8),
+            targets: [{ ...write(t1), value: '5' }]
+          },
+          NOW
+        )
+      ).rejects.toBeInstanceOf(ConflictException)
+      await expect(
+        repo.update(id, { targets: [write(t1, { value: '1.00' })] }, NOW)
+      ).rejects.toThrow(/já começou/)
+      expect(await targetRows(id)).toEqual(before)
+      expect((await repo.findById(id))?.kind).toBe(PromotionKind.FIXED_PRICE)
+    })
+
+    it('caso de uso: início passa entre a validação e a gravação, nada muda e o consumo fica', async () => {
+      const id = await create('Corrida 2', at(5), at(30))
+      const [t1] = await targetRows(id)
+      await item(t1.id, 'NEW', 2)
+      await ds.query(
+        `UPDATE promotion_targets SET units_consumed = 3 WHERE id = $1`,
+        [t1.id]
+      )
+      // lê como "agendada" (ainda não começou) e só então a data passa
+      const racing = Object.create(repo) as PromotionAdminTypeOrmRepository
+      let first = true
+      racing.findById = async (pid) => {
+        const view = await repo.findById(pid)
+        if (first) {
+          first = false
+          await ds.query(`UPDATE promotions SET starts_at = $2 WHERE id = $1`, [
+            pid,
+            at(-1)
+          ])
+        }
+        return view
+      }
+      const useCase = new UpdatePromotionUseCase(
+        racing,
+        new CatalogTypeOrmQueryRepository(ds)
+      )
+      await expect(
+        useCase.execute(
+          id,
+          { targets: [{ productModelId: model2Id, value: '10.00' }] } as never,
+          NOW
+        )
+      ).rejects.toBeInstanceOf(ConflictException)
+      const rows = await targetRows(id)
+      expect(rows).toHaveLength(1)
+      expect(rows[0]).toMatchObject({
+        id: t1.id,
+        units_consumed: 3,
+        unit_limit: 10
+      })
+      const [{ n }] = await ds.query(
+        `SELECT COUNT(*)::int AS n FROM order_items WHERE promotion_target_id = $1`,
+        [t1.id]
+      )
+      expect(n).toBe(1)
+    })
+
+    it('nunca apaga alvo com consumo ou pedido, nem recria na troca de tipo com pedido', async () => {
+      const id = await create('Antes', at(5), at(30), [
+        { productModelId: modelId, value: '50.00', unitLimit: 10 },
+        { productModelId: model2Id, value: '40.00', unitLimit: 5 }
+      ])
+      const [t1, t2] = await targetRows(id)
+      await ds.query(
+        `UPDATE promotion_targets SET units_consumed = 1 WHERE id = $1`,
+        [t2.id]
+      )
+      await expect(
+        repo.update(id, { targets: [write(t1)] }, NOW)
+      ).rejects.toBeInstanceOf(ConflictException)
+      await ds.query(
+        `UPDATE promotion_targets SET units_consumed = 0 WHERE id = $1`,
+        [t2.id]
+      )
+      await item(t2.id, 'NEW', 1)
+      await expect(
+        repo.update(id, { targets: [write(t1)] }, NOW)
+      ).rejects.toBeInstanceOf(ConflictException)
+      await expect(
+        repo.update(
+          id,
+          {
+            kind: PromotionKind.PERCENT_OFF,
+            targets: [
+              { ...write(t1), value: '5', unitLimit: null },
+              {
+                ...write(t2),
+                productModelId: model2Id,
+                value: '5',
+                unitLimit: null
+              }
+            ]
+          },
+          NOW
+        )
+      ).rejects.toBeInstanceOf(ConflictException)
+      expect(await targetRows(id)).toHaveLength(2)
+    })
+
+    it('depois de começar: só o limite sobe; baixar, ganhar limite ou passar do atual é 409', async () => {
+      const id = await create('Em curso', at(-3), at(30), [
+        { productModelId: modelId, value: '50.00', unitLimit: 10 },
+        { productModelId: model2Id, value: '40.00' }
+      ])
+      const before = await targetRows(id)
+      const limited = before.find((t) => t.unit_limit === 10) as {
+        id: string
+      }
+      const open = before.find((t) => t.unit_limit === null) as { id: string }
+      await ds.query(
+        `UPDATE promotion_targets SET units_consumed = 4 WHERE id = $1`,
+        [limited.id]
+      )
+      const both = (limit: number | null, openLimit: number | null = null) => [
+        write(limited, { unitLimit: limit }),
+        {
+          ...write(open, { value: '40.00', unitLimit: openLimit }),
+          productModelId: model2Id
+        }
+      ]
+      await expect(repo.update(id, { targets: both(9) }, NOW)).rejects.toThrow(
+        /só pode aumentar/
+      )
+      await expect(
+        repo.update(id, { targets: both(10, 3) }, NOW)
+      ).rejects.toThrow(/só pode aumentar/)
+      await repo.update(id, { targets: both(25) }, NOW)
+      const after = await targetRows(id)
+      expect(after.find((t) => t.id === limited.id)).toMatchObject({
+        unit_limit: 25,
+        units_consumed: 4
+      })
+    })
+
+    it('duas edições concorrentes (mesma leitura velha) não corrompem o limite', async () => {
+      const id = await create('Concorrente', at(-3), at(30))
+      const [t1] = await targetRows(id)
+      await ds.query(
+        `UPDATE promotion_targets SET units_consumed = 4 WHERE id = $1`,
+        [t1.id]
+      )
+      const results = await Promise.allSettled([
+        repo.update(id, { targets: [write(t1, { unitLimit: 20 })] }, NOW),
+        repo.update(id, { targets: [write(t1, { unitLimit: 15 })] }, NOW),
+        repo.update(id, { targets: [write(t1, { unitLimit: 12 })] }, NOW)
+      ])
+      const [row] = await targetRows(id)
+      // qualquer ordem: o limite final é o maior pedido e nunca baixa
+      expect(row.unit_limit).toBe(20)
+      expect(row.units_consumed).toBe(4)
+      for (const r of results) {
+        if (r.status === 'rejected') {
+          expect(r.reason).toBeInstanceOf(ConflictException)
+        }
+      }
+      // uma leitura velha que tenta baixar depois do aumento é recusada
+      await expect(
+        repo.update(id, { targets: [write(t1, { unitLimit: 15 })] }, NOW)
+      ).rejects.toBeInstanceOf(ConflictException)
+      expect((await targetRows(id))[0].unit_limit).toBe(20)
+    })
+  })
+
+  describe('reservas acima do limite', () => {
+    it('admin e vitrine: remaining em 0 (nunca negativo) e sem promoção na vitrine', async () => {
+      const id = await create('Estourada', at(-1), at(30), [
+        { productModelId: modelId, value: '50.00', unitLimit: 4 }
+      ])
+      const [t1] = (await repo.findById(id))?.targets ?? []
+      await ds.query(
+        `UPDATE promotion_targets SET units_consumed = 3 WHERE id = $1`,
+        [t1.id]
+      )
+      await item(t1.id, 'NEW', 5)
+      await item(t1.id, 'CONTACTED', 4)
+      const dto = await new GetPromotionUseCase(repo).execute(id, NOW)
+      expect(dto.targets[0]).toMatchObject({
+        consumed: 3,
+        reserved: 9,
+        remaining: 0
+      })
+      const pricing = new PricingService(
+        new CatalogTypeOrmQueryRepository(ds),
+        new PromotionTypeOrmRepository(ds)
+      )
+      const got = (
+        await pricing.resolveForCatalog(
+          [{ modelId, categoryId, basePrice: '100.00' }],
+          NOW
+        )
+      ).get(modelId)
+      expect(got).toMatchObject({
+        promotionId: null,
+        unitPrice: '100.00',
+        remaining: null
+      })
+    })
   })
 
   it('end grava ended_at', async () => {

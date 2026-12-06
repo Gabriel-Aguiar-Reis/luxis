@@ -126,7 +126,8 @@ export class FakeAdminRepo implements PromotionAdminRepository {
         value: string
         unitLimit: number | null
       }[]
-    }
+    },
+    _now?: Date
   ): Promise<void> {
     const row = this.rows.get(id) as PromotionView
     const { targets, ...rest } = patch

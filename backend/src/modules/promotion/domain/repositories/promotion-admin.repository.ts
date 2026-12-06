@@ -60,7 +60,10 @@ export interface PromotionAdminRepository {
   /**
    * Com `targets`, a lista passa a ser exatamente esta: ids existentes são
    * atualizados (valor e limite, mantendo o consumido), os sem id entram e os
-   * que ficaram de fora saem.
+   * que ficaram de fora saem. As regras de edição são reconferidas sob o lock
+   * da promoção, com `now`: lança 409 se ela já começou e o patch mexe no que
+   * só vale antes (início, tipo, alvos, valores), ou baixa um limite; 400 se
+   * está encerrada à mão; 409 ao apagar alvo com consumo ou pedido.
    */
   update(
     id: UUID,
@@ -70,7 +73,8 @@ export interface PromotionAdminRepository {
       startsAt?: Date
       endsAt?: Date
       targets?: PromotionTargetWrite[]
-    }
+    },
+    now?: Date
   ): Promise<void>
   /** Grava `ended_at`. */
   end(id: UUID, now: Date): Promise<void>

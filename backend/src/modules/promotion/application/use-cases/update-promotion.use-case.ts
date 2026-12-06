@@ -74,7 +74,8 @@ export class UpdatePromotionUseCase {
       await this.applyScheduled(view, dto, patch)
     }
 
-    if (Object.keys(patch).length > 0) await this.promotions.update(id, patch)
+    if (Object.keys(patch).length > 0)
+      await this.promotions.update(id, patch, now)
     const fresh = await this.promotions.findById(id)
     if (!fresh) throw new NotFoundException('Promoção não encontrada.')
     return toPromotionDto(fresh, now)

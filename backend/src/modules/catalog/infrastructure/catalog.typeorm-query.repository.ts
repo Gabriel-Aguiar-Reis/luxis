@@ -10,14 +10,14 @@ import {
   ModelPriceRow
 } from '@/modules/catalog/domain/repositories/catalog-query.repository'
 import { CategoryStatus } from '@/modules/category/domain/enums/category.enum'
+import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
+import { ProductModelStatus } from '@/modules/product-model/domain/enums/product-model-status.enum'
+import { CategoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/category/category.typeorm.entity'
 import {
   geoParams,
   HAVERSINE_KM_SQL,
   RESELLER_IN_BOX_SQL
 } from '@/shared/infra/persistence/typeorm/geo-sql'
-import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
-import { ProductModelStatus } from '@/modules/product-model/domain/enums/product-model-status.enum'
-import { CategoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/category/category.typeorm.entity'
 import { ProductModelMergeTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-merge.typeorm.entity'
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
 

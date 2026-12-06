@@ -103,9 +103,65 @@ describe('promotions: HTTP (guards, validação e formato dos erros)', () => {
     payload?: unknown
   ) => app.inject({ method, url, headers, payload: payload as never })
 
-  it('sem login: 401', async () => {
-    expect((await call('GET', '/promotions/page', {})).statusCode).toBe(401)
-    expect((await call('POST', '/promotions', {}, body())).statusCode).toBe(401)
+  const routes = (id: string) =>
+    [
+      ['GET', '/promotions/page'],
+      ['GET', `/promotions/${id}`],
+      ['POST', '/promotions'],
+      ['PATCH', `/promotions/${id}`],
+      ['POST', `/promotions/${id}/end`],
+      ['POST', `/promotions/${id}/duplicate`]
+    ] as const
+  const payloadFor = (method: string, url: string) =>
+    method === 'POST' && url === '/promotions'
+      ? body()
+      : method === 'PATCH'
+        ? { name: 'x' }
+        : undefined
+
+  it('sem login: 401 nas 6 rotas', async () => {
+    const id = repo.seed(makeView()).id
+    for (const [method, url] of routes(id)) {
+      const res = await call(method, url, {}, payloadFor(method, url))
+      expect([method, url, res.statusCode]).toEqual([method, url, 401])
+    }
+    expect(repo.rows.size).toBe(1)
+  })
+
+  it('token de cliente (papel CUSTOMER, ou assinado por outra chave): 401/403 nas 6 rotas', async () => {
+    const id = repo.seed(makeView()).id
+    const claims = {
+      sub: randomUUID(),
+      email: 'cli@example.com',
+      role: 'CUSTOMER',
+      status: 'ACTIVE',
+      name: 'Cli'
+    }
+    const foreign = new JwtService({ secret: 'outra-chave-qualquer' })
+    for (const bearer of [jwt.sign(claims), foreign.sign(claims)]) {
+      for (const [method, url] of routes(id)) {
+        const res = await call(
+          method,
+          url,
+          { authorization: `Bearer ${bearer}` },
+          payloadFor(method, url)
+        )
+        expect([401, 403]).toContain(res.statusCode)
+      }
+    }
+    expect(repo.rows.size).toBe(1)
+    expect(repo.rows.get(id)?.name).toBe('Black Friday')
+  })
+
+  it('encerrar promoção já encerrada: 409', async () => {
+    const id = repo.seed(
+      makeView({
+        startsAt: new Date(Date.now() - 10 * 3_600_000),
+        endedAt: new Date()
+      })
+    ).id
+    const res = await call('POST', `/promotions/${id}/end`, auth(Role.ADMIN))
+    expect(res.statusCode).toBe(409)
   })
 
   it('revendedora recebe 403 em todas as rotas', async () => {

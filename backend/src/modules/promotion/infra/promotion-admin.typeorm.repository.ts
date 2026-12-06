@@ -1,4 +1,9 @@
-import { Injectable } from '@nestjs/common'
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException
+} from '@nestjs/common'
 import { InjectDataSource } from '@nestjs/typeorm'
 import { randomUUID, type UUID } from 'crypto'
 import type { DataSource, EntityManager } from 'typeorm'
@@ -94,14 +99,21 @@ export class PromotionAdminTypeOrmRepository
       startsAt?: Date
       endsAt?: Date
       targets?: PromotionTargetWrite[]
-    }
+    },
+    now: Date = new Date()
   ): Promise<void> {
     await this.dataSource.transaction(async (m) => {
       const [current] = (await m.query(
-        `SELECT kind FROM promotions WHERE id = $1 FOR UPDATE`,
+        `SELECT kind, starts_at, ends_at, ended_at FROM promotions WHERE id = $1 FOR UPDATE`,
         [id]
-      )) as { kind: string }[]
-      if (!current) return
+      )) as {
+        kind: string
+        starts_at: Date
+        ends_at: Date
+        ended_at: Date | null
+      }[]
+      if (!current) throw new NotFoundException('Promoção não encontrada.')
+      await this.assertEditable(m, id, current, patch, now)
       const kindChanged =
         patch.kind !== undefined && patch.kind !== current.kind
       // Os gatilhos conferem tipo x alvos: ao trocar o tipo, os alvos saem e
@@ -166,6 +178,144 @@ export class PromotionAdminTypeOrmRepository
         }
       }
     })
+  }
+
+  /**
+   * Reconfere sob o lock da promoção (o caso de uso leu fora da transação):
+   * começar, encerrar ou consumir entre a leitura e a gravação não pode deixar
+   * trocar alvos, valores ou tipo, nem baixar um limite, nem apagar alvo que
+   * já foi usado ou referenciado por pedido.
+   */
+  private async assertEditable(
+    m: EntityManager,
+    id: UUID,
+    current: {
+      kind: string
+      starts_at: Date
+      ends_at: Date
+      ended_at: Date | null
+    },
+    patch: {
+      name?: string
+      kind?: PromotionKind
+      startsAt?: Date
+      endsAt?: Date
+      targets?: PromotionTargetWrite[]
+    },
+    now: Date
+  ): Promise<void> {
+    const structural =
+      patch.kind !== undefined ||
+      patch.startsAt !== undefined ||
+      patch.targets !== undefined
+    if (current.ended_at !== null) {
+      if (structural || patch.endsAt !== undefined) {
+        throw new BadRequestException(
+          'Promoção encerrada: só o nome pode ser alterado.'
+        )
+      }
+      return
+    }
+    const startsAt = patch.startsAt ?? new Date(current.starts_at)
+    const endsAt = patch.endsAt ?? new Date(current.ends_at)
+    if (!(endsAt.getTime() > startsAt.getTime())) {
+      throw new BadRequestException(
+        'A data de término deve ser depois da data de início.'
+      )
+    }
+    const started = new Date(current.starts_at).getTime() <= now.getTime()
+    const STARTED = 'A promoção já começou: '
+    const targets = (await m.query(
+      `SELECT t.id, t.product_model_id, t.category_id, t.value::text AS value,
+              t.unit_limit, t.units_consumed,
+              EXISTS (SELECT 1 FROM order_items oi WHERE oi.promotion_target_id = t.id) AS referenced
+         FROM promotion_targets t WHERE t.promotion_id = $1 FOR UPDATE OF t`,
+      [id]
+    )) as {
+      id: string
+      product_model_id: string | null
+      category_id: string | null
+      value: string
+      unit_limit: number | null
+      units_consumed: number
+      referenced: boolean
+    }[]
+    const byId = new Map(targets.map((t) => [t.id as string, t]))
+
+    if (started) {
+      if (
+        patch.startsAt !== undefined &&
+        patch.startsAt.getTime() !== new Date(current.starts_at).getTime()
+      ) {
+        throw new ConflictException(
+          `${STARTED}a data de início não pode mudar.`
+        )
+      }
+      if (patch.kind !== undefined && patch.kind !== current.kind) {
+        throw new ConflictException(`${STARTED}o tipo não pode mudar.`)
+      }
+    }
+    if (patch.targets === undefined) return
+
+    const sentIds = patch.targets.flatMap((t) => (t.id ? [t.id as string] : []))
+    if (sentIds.some((sid) => !byId.has(sid))) {
+      throw new BadRequestException(
+        'O alvo informado não pertence a esta promoção.'
+      )
+    }
+    const sent = new Set(sentIds)
+    const dropped = targets.filter((t) => !sent.has(t.id))
+    const kindChanged = patch.kind !== undefined && patch.kind !== current.kind
+    if (started) {
+      if (
+        patch.targets.length !== targets.length ||
+        sent.size !== sentIds.length ||
+        sentIds.length !== patch.targets.length
+      ) {
+        throw new ConflictException(
+          `${STARTED}não é possível adicionar, remover nem trocar alvos.`
+        )
+      }
+    } else if (
+      dropped.some((t) => t.units_consumed > 0 || t.referenced) ||
+      (kindChanged && targets.some((t) => t.referenced))
+    ) {
+      // Apagar alvo zeraria `order_items.promotion_target_id` (SET NULL) e
+      // perderia o consumo. Trocar o tipo recria os alvos com o mesmo id e o
+      // mesmo consumido, mas só se nenhum pedido aponta para eles.
+      throw new ConflictException(
+        'Há alvo com unidades consumidas ou pedidos: ele não pode ser removido nem recriado.'
+      )
+    }
+    for (const w of patch.targets) {
+      const old = w.id ? byId.get(w.id) : undefined
+      if (!old) continue
+      const sameScope =
+        (w.productModelId ?? null) === old.product_model_id &&
+        (w.categoryId ?? null) === old.category_id
+      const sameValue = Number(w.value) === Number(old.value)
+      if (started) {
+        if (!sameScope) {
+          throw new ConflictException(`${STARTED}o alvo não pode ser trocado.`)
+        }
+        if (!sameValue) {
+          throw new ConflictException(`${STARTED}o valor não pode mudar.`)
+        }
+      }
+      // Limite novo nunca fica abaixo do atual nem do consumido (nem ganha
+      // limite onde não havia: sem limite só "sai", nunca "entra" depois).
+      if (started && w.unitLimit !== null) {
+        if (
+          old.unit_limit === null ||
+          w.unitLimit < old.unit_limit ||
+          w.unitLimit < old.units_consumed
+        ) {
+          throw new ConflictException(
+            'O limite de unidades só pode aumentar depois que a promoção começa.'
+          )
+        }
+      }
+    }
   }
 
   async end(id: UUID, now: Date): Promise<void> {
