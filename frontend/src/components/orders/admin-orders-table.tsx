@@ -10,16 +10,11 @@ import {
   DataTable
 } from '@/components/data-table/data-table'
 import {
-  DetailActions,
-  DetailBody,
-  DetailDivider,
   DetailField,
-  DetailFooter,
-  DetailHeader,
-  DetailPanel,
   DetailSection
 } from '@/components/data-table/detail-panel'
 import { createDataTableColumnHelper } from '@/components/data-table/features'
+import { OrderDetailPanel } from '@/components/orders/order-detail-panel'
 import { OrderStatusChip } from '@/components/orders/order-status-chip'
 import { useOrdersPage, useUpdateOrderStatus } from '@/hooks/use-orders'
 import { useServerPage } from '@/hooks/use-server-page'
@@ -108,13 +103,38 @@ export function AdminOrdersTable() {
             <span className="tabular">{f.date(getValue())}</span>
           )
         }),
-        helper.accessor('productName', {
+        helper.accessor('itemsSummary', {
           enableSorting: false,
-          header: t('piece'),
-          size: 220,
-          meta: { label: t('piece') },
+          header: t('items'),
+          size: 260,
+          meta: { label: t('items') },
+          cell: ({ row }) => (
+            <span
+              className="flex min-w-0 items-center gap-2"
+              title={row.original.itemsSummary}
+            >
+              <span className="truncate font-medium">
+                {row.original.itemsSummary}
+              </span>
+              {row.original.itemCount > 1 && (
+                <span className="bg-muted text-muted-foreground shrink-0 rounded-full px-1.5 text-xs tabular">
+                  {row.original.itemCount}
+                </span>
+              )}
+            </span>
+          )
+        }),
+        helper.accessor('total', {
+          enableSorting: false,
+          header: t('total'),
+          size: 120,
+          meta: {
+            label: t('total'),
+            format: (v) => f.currency(v),
+            export: { value: (row: AdminOrderRow) => f.currency(row.total) }
+          },
           cell: ({ getValue }) => (
-            <span className="truncate font-medium">{getValue()}</span>
+            <span className="tabular">{f.currency(getValue())}</span>
           )
         }),
         helper.accessor('customerName', {
@@ -246,7 +266,7 @@ export function AdminOrdersTable() {
       renderMobileItem={(row) => (
         <div className="flex items-start gap-3">
           <div className="min-w-0 flex-1">
-            <div className="truncate font-medium">{row.productName}</div>
+            <div className="truncate font-medium">{row.itemsSummary}</div>
             <div className="truncate text-sm">
               {row.customer.name}
               {row.customer.cpfMask && (
@@ -257,26 +277,23 @@ export function AdminOrdersTable() {
               )}
             </div>
             <div className="text-muted-foreground truncate text-xs">
-              {resellerLabel(row)} · {f.date(row.createdAt)}
+              {f.currency(row.total)} · {resellerLabel(row)} ·{' '}
+              {f.date(row.createdAt)}
             </div>
           </div>
           <OrderStatusChip status={row.status} />
         </div>
       )}
       renderDetail={(row, ctx) => (
-        <DetailPanel>
-          <DetailHeader
-            overline={`${t('overline')} #${row.code}`}
-            title={row.productName}
-            subtitle={f.dateTime(row.createdAt)}
-            onClose={ctx.close}
-            onNext={ctx.next}
-            onPrevious={ctx.previous}
-          />
-          <DetailDivider />
-          <DetailBody>
-            <DetailSection title={t('customer')}>
-              <DetailField label={t('name')} value={row.customer.name} />
+        <OrderDetailPanel
+          orderId={row.id}
+          onClose={ctx.close}
+          onNext={ctx.next}
+          onPrevious={ctx.previous}
+          // A confirmação (diálogo) entra na próxima etapa: sem ela não há botão.
+          onConfirm={undefined}
+          extra={
+            <DetailSection title={t('request')}>
               <DetailField
                 label={t('cpf')}
                 value={row.customer.cpfMask ?? '—'}
@@ -284,12 +301,6 @@ export function AdminOrdersTable() {
               <DetailField
                 label={t('email')}
                 value={row.customer.email ?? '—'}
-              />
-            </DetailSection>
-            <DetailSection title={t('request')}>
-              <DetailField
-                label={t('status')}
-                value={<OrderStatusChip status={row.status} />}
               />
               <DetailField label={t('reseller')} value={resellerLabel(row)} />
               <DetailField
@@ -309,12 +320,8 @@ export function AdminOrdersTable() {
                 value={row.waOpenedAt ? f.dateTime(row.waOpenedAt) : '—'}
               />
             </DetailSection>
-          </DetailBody>
-          <DetailDivider />
-          <DetailFooter>
-            <DetailActions actions={rowActions(row)} />
-          </DetailFooter>
-        </DetailPanel>
+          }
+        />
       )}
     />
   )

@@ -65,6 +65,34 @@ export function patchOrderStatusInCache(
   }
 }
 
+type DetailEnvelope = {
+  data?: { items?: { id: string; availability: string; nearby?: unknown[] }[] }
+}
+
+/**
+ * Troca a conferência de um item dentro do detalhe em cache (envelope
+ * `{ data: { items } }`), para a atualização otimista. A proximidade só vale
+ * para "Não tenho" e quem a calcula é o servidor, então sai daqui vazia.
+ */
+export function patchItemAvailabilityInCache(
+  old: unknown,
+  itemId: string,
+  availability: string
+): unknown {
+  const envelope = old as DetailEnvelope | undefined
+  const items = envelope?.data?.items
+  if (!envelope || !items) return old
+  return {
+    ...envelope,
+    data: {
+      ...envelope.data,
+      items: items.map((item) =>
+        item.id === itemId ? { ...item, availability, nearby: [] } : item
+      )
+    }
+  }
+}
+
 type Range = { from?: string; to?: string } | undefined
 
 /**

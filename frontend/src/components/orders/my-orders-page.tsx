@@ -5,8 +5,10 @@ import { MessageCircle, Phone, Inbox } from 'lucide-react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import type { ResellerOrderDto } from '@/api/model'
+import { OrderDetailPanel } from '@/components/orders/order-detail-panel'
 import { OrderStatusChip } from '@/components/orders/order-status-chip'
 import { Button } from '@/components/ui/button'
+import { Sheet, SheetContent, SheetTitle } from '@/components/ui/sheet'
 import { EmptyState } from '@/components/ui/empty-state'
 import { ErrorState } from '@/components/ui/error-state'
 import { ListSkeleton } from '@/components/ui/list-skeleton'
@@ -39,10 +41,13 @@ const ACTION_VARIANT: Record<OrderAction, 'default' | 'outline'> = {
 export function OrderCard({
   order,
   onChangeStatus,
+  onOpen,
   isUpdating = false
 }: {
   order: ResellerOrderDto
   onChangeStatus: (id: string, status: OrderAction) => void
+  /** Abre o detalhe do pedido (itens e conferência). */
+  onOpen?: (id: string) => void
   isUpdating?: boolean
 }) {
   const t = useTranslations('MyOrders')
@@ -56,9 +61,12 @@ export function OrderCard({
     <li className="bg-card flex flex-col gap-3 rounded-lg border p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <p className="truncate font-medium">{order.productName}</p>
+          <p className="truncate font-medium" title={order.itemsSummary}>
+            {order.itemsSummary}
+          </p>
           <p className="text-muted-foreground text-xs">
-            #{order.code} · {f.relative(order.createdAt)}
+            #{order.code} · {f.relative(order.createdAt)} ·{' '}
+            <span className="tabular">{f.currency(order.total)}</span>
           </p>
         </div>
         <OrderStatusChip status={order.status} />
@@ -100,6 +108,16 @@ export function OrderCard({
         )}
       </div>
 
+      {onOpen && (
+        <Button
+          variant="outline"
+          className="min-h-11"
+          onClick={() => onOpen(order.id)}
+        >
+          {t('details')}
+        </Button>
+      )}
+
       {actions.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {actions.map((status) => (
@@ -130,6 +148,7 @@ type MyOrdersViewProps = {
   onPageChange: (page: number) => void
   onRetry: () => void
   onChangeStatus: (id: string, status: OrderAction) => void
+  onOpen?: (id: string) => void
   isUpdating?: boolean
 }
 
@@ -145,6 +164,7 @@ export function MyOrdersView({
   onPageChange,
   onRetry,
   onChangeStatus,
+  onOpen,
   isUpdating
 }: MyOrdersViewProps) {
   const t = useTranslations('MyOrders')
@@ -221,6 +241,7 @@ export function MyOrdersView({
               order={order}
               isUpdating={isUpdating}
               onChangeStatus={onChangeStatus}
+              onOpen={onOpen}
             />
           ))}
         </ul>
@@ -256,6 +277,7 @@ export function MyOrdersView({
 
 /** "Meus contatos": orders de clientes do site atribuídos à revendedora. */
 export function MyOrdersPage() {
+  const t = useTranslations('MyOrders')
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
   const [filter, setFilter] = useState<FilterId>('ALL')
@@ -265,22 +287,44 @@ export function MyOrdersPage() {
     ...(filter === 'ALL' ? {} : { status: filter })
   })
   const update = useUpdateOrderStatus(queryClient)
+  const [openId, setOpenId] = useState<string | null>(null)
 
   return (
-    <MyOrdersView
-      orders={data?.items ?? []}
-      total={data?.total ?? 0}
-      page={page}
-      isLoading={isLoading}
-      isError={isError}
-      filter={filter}
-      onFilterChange={(next) => {
-        setFilter(next)
-        setPage(1)
-      }}
-      onPageChange={setPage}
-      onRetry={() => void refetch()}
-      onChangeStatus={update.mutate}
-    />
+    <>
+      <MyOrdersView
+        orders={data?.items ?? []}
+        total={data?.total ?? 0}
+        page={page}
+        isLoading={isLoading}
+        isError={isError}
+        filter={filter}
+        onFilterChange={(next) => {
+          setFilter(next)
+          setPage(1)
+        }}
+        onPageChange={setPage}
+        onRetry={() => void refetch()}
+        onChangeStatus={update.mutate}
+        onOpen={setOpenId}
+      />
+      <Sheet
+        open={openId !== null}
+        onOpenChange={(open) => !open && setOpenId(null)}
+      >
+        <SheetContent
+          side="right"
+          className="w-full gap-0 p-0 sm:max-w-md"
+          showCloseButton={false}
+        >
+          <SheetTitle className="sr-only">{t('details')}</SheetTitle>
+          {openId && (
+            <OrderDetailPanel
+              orderId={openId}
+              onClose={() => setOpenId(null)}
+            />
+          )}
+        </SheetContent>
+      </Sheet>
+    </>
   )
 }

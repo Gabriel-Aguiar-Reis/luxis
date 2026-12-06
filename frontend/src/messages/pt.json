@@ -4808,6 +4808,7 @@
     "whatsapp": "WhatsApp",
     "call": "Ligar",
     "noPhone": "Sem telefone",
+    "details": "Ver pedido",
     "actions": {
       "CONTACTED": "Marcar como contatado",
       "CONFIRMED": "Confirmei",
@@ -4826,6 +4827,40 @@
     "next": "Próxima",
     "pageOf": "Página {page} de {pages}"
   },
+  "OrderDetail": {
+    "overline": "Pedido",
+    "loading": "Carregando...",
+    "loadError": "Não foi possível abrir o pedido",
+    "retry": "Tentar de novo",
+    "migrated": "Pedido antigo",
+    "assignedTo": {
+      "RESELLER": "Com a revendedora",
+      "ADMIN": "Com a administração"
+    },
+    "customer": "Cliente",
+    "name": "Nome",
+    "phone": "Telefone",
+    "noPhone": "Sem telefone",
+    "whatsapp": "WhatsApp",
+    "call": "Ligar",
+    "items": "Itens",
+    "total": "Total",
+    "availabilityOf": "Conferência de {name}",
+    "availability": {
+      "UNKNOWN": "Não conferido",
+      "HAVE": "Tenho",
+      "MISSING": "Não tenho"
+    },
+    "availabilityError": "Não foi possível salvar a conferência. Nada foi alterado.",
+    "nearbyTitle": "Quem tem perto",
+    "nearbyUnits": "{count, plural, one {# unidade} other {# unidades}}",
+    "nearbyEmpty": "Ninguém por perto com essa peça",
+    "actions": {
+      "CONTACTED": "Contatado",
+      "LOST": "Perdido"
+    },
+    "confirm": "Confirmar pedido"
+  },
   "AdminCustomers": {
     "adminOnly": "Só a administração e a assistente acessam todas as clientes."
   },
@@ -4837,6 +4872,8 @@
     "code": "Código",
     "date": "Data",
     "piece": "Peça",
+    "items": "Itens",
+    "total": "Total",
     "customer": "Cliente",
     "name": "Nome",
     "cpf": "CPF",

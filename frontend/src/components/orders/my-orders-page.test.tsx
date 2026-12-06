@@ -9,6 +9,11 @@ vi.mock('@/hooks/use-orders', () => ({
   useUpdateOrderStatus: () => ({ mutate: vi.fn() })
 }))
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({}) }))
+vi.mock('@/components/orders/order-detail-panel', () => ({
+  OrderDetailPanel: ({ orderId }: { orderId: string }) => (
+    <div data-testid="panel">{orderId}</div>
+  )
+}))
 
 vi.mock('next-intl', () => ({
   useLocale: () => 'pt',
@@ -53,7 +58,7 @@ function view(over: Partial<React.ComponentProps<typeof MyOrdersView>> = {}) {
 describe('Meus contatos', () => {
   it('mostra peça, cliente, telefone formatado e status', () => {
     view()
-    expect(screen.getByText('Brinco Ouro Pérola')).toBeTruthy()
+    expect(screen.getByText('1x Brinco Ouro Pérola')).toBeTruthy()
     expect(screen.getByText('Maria Souza')).toBeTruthy()
     expect(screen.getByText('(11) 98765-4321')).toBeTruthy()
     expect(document.querySelector('[data-status="NEW"]')?.textContent).toBe(
@@ -105,8 +110,8 @@ describe('Meus contatos', () => {
   it('mostra o que o servidor devolveu, sem refiltrar na tela', () => {
     view({
       orders: [
-        order({ id: 'a', productName: 'Anel A', status: 'NEW' }),
-        order({ id: 'b', productName: 'Colar B', status: 'CONFIRMED' })
+        order({ id: 'a', itemsSummary: 'Anel A', status: 'NEW' }),
+        order({ id: 'b', itemsSummary: 'Colar B', status: 'CONFIRMED' })
       ],
       total: 2,
       filter: 'CONFIRMED'
@@ -180,5 +185,36 @@ describe('MyOrdersPage: filtro de status vai ao servidor', () => {
     })
     fireEvent.click(within(group).getByText('filterAll'))
     expect(useMyOrdersMock).toHaveBeenLastCalledWith({ page: 1, limit: 20 })
+  })
+})
+
+describe('MyOrdersPage: detalhe do pedido da revendedora', () => {
+  it('mostra itens e total no cartão e abre o painel só do pedido dela', () => {
+    useMyOrdersMock.mockReturnValue({
+      data: {
+        items: [
+          order({
+            id: 'meu',
+            itemsSummary: '2x Brinco Lua, 1x Colar Sol',
+            itemCount: 2,
+            total: '110.00'
+          })
+        ],
+        total: 1,
+        page: 1,
+        limit: 20
+      },
+      isLoading: false,
+      isError: false,
+      refetch: vi.fn()
+    })
+    render(<MyOrdersPage />)
+    expect(screen.getByText('2x Brinco Lua, 1x Colar Sol')).toBeTruthy()
+    expect(document.body.textContent?.replace(/\s/g, ' ')).toContain(
+      'R$ 110,00'
+    )
+    expect(screen.queryByTestId('panel')).toBeNull()
+    fireEvent.click(screen.getByText('details'))
+    expect(screen.getByTestId('panel').textContent).toBe('meu')
   })
 })

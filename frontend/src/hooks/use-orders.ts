@@ -1,4 +1,8 @@
-import { keepPreviousData, type QueryClient } from '@tanstack/react-query'
+import {
+  keepPreviousData,
+  type QueryClient,
+  useQueryClient
+} from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import {
@@ -6,6 +10,8 @@ import {
   useGetOrdersByReseller as useGetOrdersByResellerRaw
 } from '@/api/admins-kpis-orders/admins-kpis-orders'
 import {
+  useGetOrder as useGetOrderRaw,
+  useSetOrderItemAvailability as useSetOrderItemAvailabilityRaw,
   useGetOrdersPage as useGetOrdersPageRaw,
   useGetMyOrders as useGetMyOrdersRaw,
   useUpdateOrderStatus as useUpdateOrderStatusRaw
@@ -15,6 +21,7 @@ import type {
   GetOrderKpiSummaryParams,
   GetOrdersByResellerParams,
   GetOrdersPageParams,
+  OrderDetailDto,
   GetMyOrdersParams,
   OrderKpiSummaryDto,
   OrdersByResellerDto,
@@ -23,6 +30,7 @@ import type {
 import {
   customerEntersPortfolio,
   type OrderAction,
+  patchItemAvailabilityInCache,
   patchOrderStatusInCache
 } from '@/lib/orders'
 import { queryKeys } from '@/lib/query-keys'
@@ -52,6 +60,18 @@ export function useOrdersPage(params: GetOrdersPageParams, enabled = true) {
     }
   })
   return { ...result, data: unwrapResponse<AdminOrderPageDto>(result.data) }
+}
+
+/** Detalhe de um pedido (itens, conferência e, nos faltantes, quem tem perto). */
+export function useOrder(id: string | null | undefined, enabled = true) {
+  const result = useGetOrderRaw(id ?? '', {
+    query: {
+      enabled: enabled && !!id,
+      queryKey: queryKeys.orders.detail(id ?? ''),
+      staleTime: 15 * 1000
+    }
+  })
+  return { ...result, data: unwrapResponse<OrderDetailDto>(result.data) }
 }
 
 export function useOrderKpiSummary(params: GetOrderKpiSummaryParams) {
@@ -148,4 +168,45 @@ export function useUpdateOrderStatus(queryClient: QueryClient) {
         }
       )
   }
+}
+
+/**
+ * Marca o item como "Tenho", "Não tenho" ou volta a "Não conferido" com
+ * atualização otimista no detalhe; se o servidor recusar, volta ao que estava
+ * e avisa. Ao fim, recarrega o detalhe e as listas de pedidos.
+ */
+export function useSetOrderItemAvailability() {
+  const t = useTranslations('OrderDetail')
+  const queryClient = useQueryClient()
+
+  return useSetOrderItemAvailabilityRaw<
+    Error & { status?: number },
+    { snapshot: Snapshot }
+  >({
+    mutation: {
+      onMutate: async ({ id, itemId, data }) => {
+        const key = queryKeys.orders.detail(id)
+        await queryClient.cancelQueries({ queryKey: key })
+        const snapshot = queryClient.getQueriesData({
+          queryKey: key
+        }) as Snapshot
+        queryClient.setQueriesData({ queryKey: key }, (old) =>
+          patchItemAvailabilityInCache(old, itemId, data.availability)
+        )
+        return { snapshot }
+      },
+      onError: (_error, _vars, context) => {
+        for (const [key, value] of context?.snapshot ?? []) {
+          queryClient.setQueryData(key, value)
+        }
+        toast.error(t('availabilityError'))
+      },
+      onSuccess: (response, { id }) => {
+        // A resposta traz o pedido já com a proximidade calculada.
+        queryClient.setQueryData(queryKeys.orders.detail(id), response)
+      },
+      onSettled: () =>
+        queryClient.invalidateQueries({ queryKey: queryKeys.orders.all() })
+    }
+  })
 }

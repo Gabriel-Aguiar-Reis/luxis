@@ -4803,6 +4803,7 @@
     "whatsapp": "WhatsApp",
     "call": "Call",
     "noPhone": "No phone",
+    "details": "View order",
     "actions": {
       "CONTACTED": "Mark as contacted",
       "CONFIRMED": "Confirmed",
@@ -4821,6 +4822,40 @@
     "next": "Next",
     "pageOf": "Page {page} of {pages}"
   },
+  "OrderDetail": {
+    "overline": "Order",
+    "loading": "Loading...",
+    "loadError": "Could not open the order",
+    "retry": "Try again",
+    "migrated": "Legacy order",
+    "assignedTo": {
+      "RESELLER": "With the reseller",
+      "ADMIN": "With the administration"
+    },
+    "customer": "Customer",
+    "name": "Name",
+    "phone": "Phone",
+    "noPhone": "No phone",
+    "whatsapp": "WhatsApp",
+    "call": "Call",
+    "items": "Items",
+    "total": "Total",
+    "availabilityOf": "Stock check for {name}",
+    "availability": {
+      "UNKNOWN": "Not checked",
+      "HAVE": "I have it",
+      "MISSING": "I don't have it"
+    },
+    "availabilityError": "Could not save the stock check. Nothing was changed.",
+    "nearbyTitle": "Who has it nearby",
+    "nearbyUnits": "{count, plural, one {# unit} other {# units}}",
+    "nearbyEmpty": "Nobody nearby has this piece",
+    "actions": {
+      "CONTACTED": "Contacted",
+      "LOST": "Lost"
+    },
+    "confirm": "Confirm order"
+  },
   "AdminCustomers": {
     "adminOnly": "Only the administration and assistants can access all customers."
   },
@@ -4832,6 +4867,8 @@
     "code": "Code",
     "date": "Date",
     "piece": "Piece",
+    "items": "Items",
+    "total": "Total",
     "customer": "Customer",
     "name": "Name",
     "cpf": "CPF",

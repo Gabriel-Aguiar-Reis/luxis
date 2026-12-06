@@ -114,6 +114,33 @@ describe('AdminOrdersTable', () => {
     ).toBe('12,4 km')
   })
 
+  it('mostra o resumo dos itens (com a contagem e o texto completo no title) e o total em reais', () => {
+    items = [
+      order({
+        itemCount: 2,
+        itemsSummary: '2x Brinco Lua, 1x Colar Sol',
+        total: '110.00'
+      })
+    ]
+    const { container } = render(<AdminOrdersTable />)
+    const cell = container.querySelector('[data-col="itemsSummary"]')
+    expect(cell?.textContent).toContain('2x Brinco Lua, 1x Colar Sol')
+    expect(cell?.querySelector('[title]')?.getAttribute('title')).toBe(
+      '2x Brinco Lua, 1x Colar Sol'
+    )
+    expect(cell?.textContent).toMatch(/2x Brinco Lua, 1x Colar Sol\s*2$/)
+    const total = container.querySelector('[data-col="total"]')?.textContent
+    expect((total ?? '').replace(/\s/g, ' ')).toBe('R$ 110,00')
+  })
+
+  it('pedido de um item não mostra a contagem', () => {
+    items = [order()]
+    const { container } = render(<AdminOrdersTable />)
+    expect(
+      container.querySelector('[data-col="itemsSummary"]')?.textContent
+    ).toBe('1x Brinco Lua')
+  })
+
   it('sem revendedora: distância vira traço e a atribuição é a de falta', () => {
     items = [
       order({
