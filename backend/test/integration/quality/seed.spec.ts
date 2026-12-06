@@ -128,6 +128,73 @@ d('seed de qualidade (Postgres real)', () => {
   })
   afterAll(async () => drop?.())
 
+  const ctx = () => ({
+    ds,
+    userId: randomUUID() as UUID,
+    supplierIds,
+    daysAgo: (n: number) => {
+      const dt = new Date()
+      dt.setDate(dt.getDate() - n)
+      dt.setHours(12, 0, 0, 0)
+      return dt
+    },
+    ...buildQualityUseCases(ds)
+  })
+
+  it('rodar de novo não duplica nada: a guarda avisa e o banco fica igual', async () => {
+    const snapshot = async () => [
+      await count(`SELECT count(*) n FROM quality_occurrences`),
+      await count(`SELECT count(*) n FROM supplier_dispatches`),
+      await count(`SELECT count(*) n FROM supplier_dispatch_items`),
+      await count(`SELECT count(*) n FROM products`)
+    ]
+    const before = await snapshot()
+    const again = await seedQuality(ctx())
+    expect(again.skipped).toMatch(/já existem/)
+    expect(again).toMatchObject({ occurrences: 0, dispatches: 0, pieces: 0 })
+    expect(await snapshot()).toEqual(before)
+  })
+
+  it('volume pequeno (SEED_SCALE baixo): pula com mensagem clara em vez de derrubar o seed', async () => {
+    const small = await createMigratedTempDb([
+      ProductTypeOrmEntity,
+      ReturnTypeOrmEntity,
+      SupplierTypeOrmEntity,
+      BatchTypeOrmEntity,
+      QualityOccurrenceTypeOrmEntity,
+      SupplierDispatchTypeOrmEntity,
+      SupplierDispatchItemTypeOrmEntity
+    ])
+    try {
+      const ids: UUID[] = []
+      for (const name of ['A', 'B', 'C']) {
+        const id = randomUUID() as UUID
+        ids.push(id)
+        await small.ds.query(
+          `INSERT INTO suppliers (id, name, phone) VALUES ($1, $2, '11999999999')`,
+          [id, name]
+        )
+      }
+      const result = await seedQuality({
+        ...ctx(),
+        ds: small.ds,
+        supplierIds: ids,
+        ...buildQualityUseCases(small.ds)
+      })
+      expect(result.skipped).toMatch(/SEED_SCALE/)
+      expect(result).toMatchObject({ occurrences: 0, dispatches: 0, pieces: 0 })
+      expect(
+        Number(
+          (
+            await small.ds.query(`SELECT count(*) n FROM quality_occurrences`)
+          )[0].n
+        )
+      ).toBe(0)
+    } finally {
+      await small.drop()
+    }
+  })
+
   it('uma ocorrência por estado e por desfecho', async () => {
     const byStatus = await rows<{ status: string }>(
       `SELECT DISTINCT status FROM quality_occurrences`
@@ -166,7 +233,7 @@ d('seed de qualidade (Postgres real)', () => {
     expect(
       await count(
         `SELECT count(*) n FROM supplier_dispatches
-          WHERE status='SENT' AND sent_at < now() - interval '${SUPPLIER_OVERDUE_DAYS} days'`
+          WHERE status='SENT' AND sent_at < timezone('UTC', now()) - interval '${SUPPLIER_OVERDUE_DAYS} days'`
       )
     ).toBeGreaterThan(0)
     expect(
@@ -180,7 +247,7 @@ d('seed de qualidade (Postgres real)', () => {
 
   it('peças pendentes seguem AT_SUPPLIER com ocorrência OPEN e dias do primeiro envio', async () => {
     const pending = await rows<{ status: string; days: number }>(
-      `SELECT p.status, (now()::date - min(i.sent_at)::date) days
+      `SELECT p.status, (timezone('UTC', now())::date - min(i.sent_at)::date) days
          FROM quality_occurrences o
          JOIN products p ON p.id=o.product_id
          JOIN supplier_dispatch_items i ON i.occurrence_id=o.id
@@ -274,9 +341,31 @@ d('seed de qualidade (Postgres real)', () => {
       `SELECT model_id, count(*) n FROM products WHERE status='IN_STOCK' GROUP BY 1`
     )
     const map = new Map(stock.map((r) => [r.model_id, Number(r.n)]))
+    // conta exata por modelo: estoque depois = antes - peças reservadas que não
+    // voltaram ao estoque + peças nascidas de troca
+    const leftStock = new Map(
+      (
+        await rows<{ model_id: string; n: string }>(
+          `SELECT model_id, count(*) n FROM products
+            WHERE status <> 'IN_STOCK' AND id IN (SELECT product_id FROM quality_occurrences)
+            GROUP BY 1`
+        )
+      ).map((r) => [r.model_id, Number(r.n)])
+    )
+    const born = new Map(
+      (
+        await rows<{ model_id: string; n: string }>(
+          `SELECT model_id, count(*) n FROM products
+            WHERE id IN (SELECT exchange_product_id FROM quality_occurrences)
+            GROUP BY 1`
+        )
+      ).map((r) => [r.model_id, Number(r.n)])
+    )
     for (const [modelId, n] of stockPerModelBefore) {
       expect(map.get(modelId) ?? 0).toBeGreaterThan(0)
-      expect(map.get(modelId) ?? 0).toBeGreaterThanOrEqual(n - 4 - 1)
+      expect(map.get(modelId) ?? 0).toBe(
+        n - (leftStock.get(modelId) ?? 0) + (born.get(modelId) ?? 0)
+      )
     }
   })
 })

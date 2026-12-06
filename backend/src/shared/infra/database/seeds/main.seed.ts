@@ -796,7 +796,9 @@ async function run(app: AppContext) {
     closeDispatch: app.get(CloseSupplierDispatchUseCase)
   })
   console.log(
-    `  qualidade: ${quality.occurrences} ocorrências em ${quality.dispatches} remessas (+ avulsas)`
+    quality.skipped
+      ? `  ${quality.skipped}`
+      : `  qualidade: ${quality.occurrences} ocorrências em ${quality.dispatches} remessas (+ avulsas)`
   )
 
   // ---- 9. Catálogo de exemplo (publicados, destaques, galerias) ---------------

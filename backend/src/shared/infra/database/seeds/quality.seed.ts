@@ -345,9 +345,14 @@ export interface QualitySeedResult {
   occurrences: number
   dispatches: number
   pieces: number
+  /** Preenchido quando o seed foi pulado (e por quê); nunca derruba o seed geral. */
+  skipped?: string
 }
 
-/** Peças IN_STOCK do fornecedor, sem esvaziar nenhum modelo (ver cabeçalho). */
+/**
+ * Peças IN_STOCK do fornecedor, sem esvaziar nenhum modelo (ver cabeçalho).
+ * Pode devolver menos que `quantity` (volume pequeno): quem chama decide.
+ */
 async function pickPieces(
   ds: DataSource,
   supplierId: UUID,
@@ -370,13 +375,18 @@ async function pickPieces(
       LIMIT $2`,
     [supplierId, quantity]
   )
-  if (rows.length < quantity) {
-    throw new Error(
-      `seed de qualidade: o fornecedor ${supplierId} tem só ${rows.length} peças elegíveis em estoque (precisa de ${quantity}).`
-    )
-  }
   return rows.map((r) => ({ id: r.id, unitCost: Number(r.unit_cost) }))
 }
+
+const skippedSeed = (reason: string): QualitySeedResult => ({
+  occurrences: 0,
+  dispatches: 0,
+  pieces: 0,
+  skipped: `seed de qualidade pulado: ${reason}`
+})
+
+/** Data de parede em UTC, como as colunas `timestamp` do módulo (ver utc-now.ts). */
+const utcWall = (d: Date): string => d.toISOString().replace('Z', '')
 
 const money = (value: number) => Math.round(value * 100) / 100
 
@@ -385,6 +395,18 @@ export async function seedQuality(
 ): Promise<QualitySeedResult> {
   const plan = buildQualityPlan()
   const { ds } = ctx
+  const ago = (n: number): string => utcWall(ctx.daysAgo(n))
+
+  // Idempotência: o seed de qualidade monta um cenário fechado. Se já existe
+  // ocorrência (segunda execução sem dev:reset), não empilha outro cenário.
+  const [{ n: existing }] = await ds.query(
+    `SELECT count(*)::int AS n FROM quality_occurrences`
+  )
+  if (Number(existing) > 0) {
+    return skippedSeed(
+      'já existem ocorrências de qualidade; nada foi criado (use dev:reset para recomeçar).'
+    )
+  }
 
   // Reserva as peças de cada fornecedor de uma vez, na ordem em que o plano as usa.
   const needed = new Map<number, number>()
@@ -396,9 +418,18 @@ export async function seedQuality(
   const pools = new Map<number, { id: UUID; unitCost: number }[]>()
   for (const [supplier, quantity] of needed) {
     const supplierId = ctx.supplierIds[supplier]
-    if (!supplierId)
-      throw new Error(`seed de qualidade: falta o fornecedor ${supplier}`)
-    pools.set(supplier, await pickPieces(ds, supplierId, quantity))
+    if (!supplierId) {
+      return skippedSeed(
+        `faltam fornecedores curados (precisa do índice ${supplier}); rode o seed completo.`
+      )
+    }
+    const picked = await pickPieces(ds, supplierId, quantity)
+    if (picked.length < quantity) {
+      return skippedSeed(
+        `o fornecedor ${supplierId} tem só ${picked.length} peças elegíveis em estoque (precisa de ${quantity}, em modelos com 6 ou mais peças); aumente o volume com SEED_SCALE.`
+      )
+    }
+    pools.set(supplier, picked)
   }
   const take = (supplier: number) => {
     const piece = pools.get(supplier)?.shift()
@@ -460,7 +491,7 @@ export async function seedQuality(
     if (d.status === 'OPEN') {
       await ds.query(
         `UPDATE supplier_dispatches SET created_at = $1 WHERE id = $2`,
-        [ctx.daysAgo(2), dispatch.id]
+        [ago(2), dispatch.id]
       )
       continue
     }
@@ -481,14 +512,12 @@ export async function seedQuality(
     if (d.status === 'CLOSED') await ctx.closeDispatch.execute(dispatch.id)
 
     // Datas: o caso de uso gravou "agora".
-    const sent = ctx.daysAgo(d.sentDaysAgo ?? 0)
-    const closed =
-      d.closedDaysAgo !== undefined ? ctx.daysAgo(d.closedDaysAgo) : null
-    const returned =
-      closed ?? ctx.daysAgo(Math.max(1, (d.sentDaysAgo ?? 1) - 4))
+    const sent = ago(d.sentDaysAgo ?? 0)
+    const closed = d.closedDaysAgo !== undefined ? ago(d.closedDaysAgo) : null
+    const returned = closed ?? ago(Math.max(1, (d.sentDaysAgo ?? 1) - 4))
     await ds.query(
       `UPDATE supplier_dispatches SET created_at = $1, sent_at = $2, closed_at = $3 WHERE id = $4`,
-      [ctx.daysAgo((d.sentDaysAgo ?? 0) + 1), sent, closed, dispatch.id]
+      [ago((d.sentDaysAgo ?? 0) + 1), sent, closed, dispatch.id]
     )
     await ds.query(
       `UPDATE supplier_dispatch_items SET sent_at = $1 WHERE dispatch_id = $2`,
@@ -504,7 +533,7 @@ export async function seedQuality(
             SET opened_at = $1,
                 closed_at = CASE WHEN status = 'CLOSED' THEN $2::timestamp ELSE NULL END
           WHERE id = ANY($3)`,
-        [ctx.daysAgo((d.sentDaysAgo ?? 0) + 3), returned, ownIds]
+        [ago((d.sentDaysAgo ?? 0) + 3), returned, ownIds]
       )
     }
   }
@@ -521,11 +550,7 @@ export async function seedQuality(
           SET opened_at = $1,
               closed_at = CASE WHEN status = 'OPEN' THEN NULL ELSE $2::timestamp END
         WHERE id = $3`,
-      [
-        ctx.daysAgo(l.openedDaysAgo),
-        ctx.daysAgo(Math.max(0, l.openedDaysAgo - 1)),
-        created.id
-      ]
+      [ago(l.openedDaysAgo), ago(Math.max(0, l.openedDaysAgo - 1)), created.id]
     )
   }
 
