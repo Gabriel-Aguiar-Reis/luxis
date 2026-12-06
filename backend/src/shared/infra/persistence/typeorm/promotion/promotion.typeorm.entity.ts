@@ -23,19 +23,19 @@ export class PromotionTypeOrmEntity {
   @Column('varchar', { name: 'kind', length: 16 })
   kind: string
 
-  @Column('timestamp', { name: 'starts_at' })
+  @Column('timestamptz', { name: 'starts_at' })
   startsAt: Date
 
-  @Column('timestamp', { name: 'ends_at' })
+  @Column('timestamptz', { name: 'ends_at' })
   endsAt: Date
 
-  @Column('timestamp', { name: 'ended_at', nullable: true })
+  @Column('timestamptz', { name: 'ended_at', nullable: true })
   endedAt: Date | null
 
   @ForeignKey(() => UserTypeOrmEntity, { name: 'FK_promotions_created_by' })
   @Column('uuid', { name: 'created_by' })
   createdBy: UUID
 
-  @Column('timestamp', { name: 'created_at', default: () => 'now()' })
+  @Column('timestamptz', { name: 'created_at', default: () => 'now()' })
   createdAt: Date
 }

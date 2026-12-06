@@ -117,6 +117,31 @@ d('PromotionTypeOrmRepository (Postgres real)', () => {
     expect(t).toEqual([ok])
   })
 
+  it('fronteiras da janela valem em qualquer fuso do Node (offsets explícitos)', async () => {
+    const id = randomUUID()
+    await ds.query(
+      `INSERT INTO promotions (id, name, kind, starts_at, ends_at, created_by)
+       VALUES ($1,'P','FIXED_PRICE',$2,$3,$4)`,
+      [id, '2026-12-06T12:00:00-03:00', '2026-12-06T18:00:00-03:00', userId]
+    )
+    await target(id)
+    const at = async (iso: string) =>
+      (await repo.findCandidates([modelId], [categoryId], new Date(iso))).length
+    // 12:00-03:00 == 15:00Z; 18:00-03:00 == 21:00Z
+    expect(await at('2026-12-06T14:59:59Z')).toBe(0)
+    expect(await at('2026-12-06T15:00:00Z')).toBe(1) // início inclusivo
+    expect(await at('2026-12-06T20:59:59Z')).toBe(1)
+    expect(await at('2026-12-06T21:00:00Z')).toBe(0) // fim exclusivo
+    const [row] = await ds.query(
+      `SELECT to_char(starts_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS') AS s,
+              pg_typeof(starts_at)::text AS ty
+         FROM promotions WHERE id = $1`,
+      [id]
+    )
+    expect(row.s).toBe('2026-12-06T15:00:00')
+    expect(row.ty).toBe('timestamp with time zone')
+  })
+
   it('ignora promoção encerrada à mão (ended_at)', async () => {
     const p = await promo(
       '2026-12-01T00:00:00Z',
@@ -165,6 +190,21 @@ d('PromotionTypeOrmRepository (Postgres real)', () => {
     expect(c.unitsConsumed).toBe(0)
     expect(c.value).toBe('50.00')
     expect(c.startsAt).toBeInstanceOf(Date)
+  })
+
+  it('reserved não vaza entre alvos e soma vários pedidos do mesmo alvo', async () => {
+    const p = await promo('2026-12-01T00:00:00Z', '2026-12-31T00:00:00Z')
+    const t1 = await target(p, 20)
+    const t2 = await target(p, 20)
+    await item(t1, 'NEW', 2)
+    await item(t1, 'CONTACTED', 3) // outro pedido, mesmo alvo
+    await item(t2, 'NEW', 7)
+    await item(t2, 'LOST', 9)
+    const byTarget = new Map(
+      (await find()).map((c) => [c.targetId, c.reserved])
+    )
+    expect(byTarget.get(t1)).toBe(5)
+    expect(byTarget.get(t2)).toBe(7)
   })
 
   it('alvo sem pedidos tem reserved 0', async () => {
