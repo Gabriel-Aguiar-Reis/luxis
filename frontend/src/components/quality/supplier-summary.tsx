@@ -237,6 +237,7 @@ export function SupplierSummary({
             onPrevious={ctx.previous}
           />
           <DetailStats
+            className="max-sm:grid-cols-2"
             items={[
               { label: t('occurrences'), value: f.number(row.occurrences) },
               { label: t('open'), value: f.number(row.openCount) },

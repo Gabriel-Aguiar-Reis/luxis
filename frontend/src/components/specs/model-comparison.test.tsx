@@ -80,7 +80,7 @@ describe('ModelComparison', () => {
     expect(line('Peso médio pesado').textContent).toContain('2,3 g')
     expect(line('Peso médio pesado').textContent).toContain('sem dado')
     expect(line('Desvio de peso').textContent).toContain('−8%')
-    expect(line('Desvio de peso (módulo)').textContent).toContain('9%')
+    expect(line('Desvio absoluto de peso').textContent).toContain('9%')
     expect(line('Itens conferidos').textContent).toContain('2')
     expect(line('Itens fora do combinado').textContent).toContain('1')
     expect(line('Ocorrências fora do combinado').textContent).toContain('3')

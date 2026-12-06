@@ -78,7 +78,7 @@ describe('SupplierSummary: conferência', () => {
     const rowA = screen.getByText('Fornecedor A').closest('tr') as HTMLElement
     expect(rowA.textContent).toContain('−3,5%')
     // O desvio em módulo é uma coluna à parte (sem sinal): +5% e −5% não se anulam.
-    expect(headers.join('|')).toMatch(/Desvio médio de peso \(módulo\)/)
+    expect(headers.join('|')).toMatch(/Desvio absoluto médio de peso/)
     expect(rowA.textContent).toContain('5,2%')
     const rowB = screen.getByText('Fornecedor B').closest('tr') as HTMLElement
     // Sem conferência não é desvio zero: mostra traço.

@@ -60,7 +60,7 @@ const PRODUCT_STATUS_BADGE: Record<string, string> = {
   SOLD: 'bg-badge-4 text-badge-text-4',
   QUARANTINE: 'bg-badge-3 text-badge-text-3',
   AT_SUPPLIER: 'bg-badge-2 text-badge-text-2',
-  LOST: 'bg-badge-4 text-badge-text-4'
+  LOST: 'bg-badge-6 text-badge-text-6'
 }
 
 const helper = createDataTableColumnHelper<BatchRow>()

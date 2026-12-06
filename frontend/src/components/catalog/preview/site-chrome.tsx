@@ -7,6 +7,9 @@ import { cn } from '@/lib/utils'
 export type Device = 'mobile' | 'desktop'
 
 /** Largura da moldura de cada aparelho (px). */
+/** Borda da moldura do celular (10 px de cada lado): a tela de dentro fica com os 390 px do site. */
+const MOBILE_BORDER = 20
+
 export const DEVICE_WIDTH: Record<Device, number> = {
   mobile: 390,
   desktop: 1024
@@ -61,7 +64,7 @@ export function DeviceFrame({
       data-scale={scale}
       style={
         isMobile
-          ? { width, maxWidth: '100%' }
+          ? { width: width + MOBILE_BORDER, maxWidth: '100%' }
           : {
               width,
               height: `${100 / scale}%`,

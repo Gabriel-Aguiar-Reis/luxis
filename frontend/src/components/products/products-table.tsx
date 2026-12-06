@@ -109,8 +109,8 @@ const STATUS_STYLES: Record<
     tone: 'info'
   },
   LOST: {
-    badge: 'bg-badge-4 text-badge-text-4',
-    dot: 'bg-badge-text-4',
+    badge: 'bg-badge-6 text-badge-text-6',
+    dot: 'bg-badge-text-6',
     tone: 'neutral'
   }
 }

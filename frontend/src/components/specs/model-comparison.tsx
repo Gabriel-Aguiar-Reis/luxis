@@ -105,7 +105,7 @@ function ModelComparisonBody({ modelId }: { modelId: string }) {
                   <tr key={line.label}>
                     <th
                       scope="row"
-                      className="text-muted-foreground py-1.5 pr-3 text-left font-normal"
+                      className="text-muted-foreground max-w-28 py-1.5 pr-3 text-left font-normal whitespace-normal"
                     >
                       {line.label}
                     </th>

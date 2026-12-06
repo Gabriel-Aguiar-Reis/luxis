@@ -155,6 +155,7 @@ export function DispatchDetailPanel({
         onPrevious={context.previous}
       />
       <DetailStats
+        className="max-sm:grid-cols-2"
         items={[
           {
             label: t('columns.status'),
@@ -195,11 +196,11 @@ export function DispatchDetailPanel({
                     className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5"
                   >
                     <div className="min-w-0 flex-1">
-                      <div className="truncate text-sm font-medium">
+                      <div className="text-sm font-medium">
                         <span className="font-mono text-xs">
                           {occ.serialNumber}
                         </span>
-                        <span className="text-muted-foreground ml-2 text-xs font-normal">
+                        <span className="text-muted-foreground block truncate text-xs font-normal">
                           {occ.modelName}
                         </span>
                       </div>

@@ -96,6 +96,7 @@ const SCENARIOS = [
       '/pt/home/returns',
       '/pt/home/transfers',
       '/pt/home/catalog',
+      '/pt/home/quality',
       '/pt/home/leads',
       '/pt/home/customers',
       '/pt/home/site-settings',
