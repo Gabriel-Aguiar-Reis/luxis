@@ -1,6 +1,6 @@
 # Promoções por peça (projeto 2a de 3 das campanhas sazonais)
 
-Projeto 2 ("Campanha e preços reais") dividido em **2a** (este: promoção de/por por peça, com agendamento, quantidade limitada e vitrine) e **2b** (regras de carrinho: compre X leve Y, combos, primeira compra, desconto por quantidade ou valor; spec própria depois). Banner e tema da campanha são o projeto 3.
+Projeto 2 ("Campanha e preços reais") dividido em **2a** (este: promoção de/por por peça, com agendamento, quantidade limitada e vitrine) e **2b** (regras de carrinho: **cupom com limite de uso**, compre X leve Y, combos, primeira compra, desconto por quantidade ou valor; spec própria depois). Banner e tema da campanha são o projeto 3.
 
 ## Intenção
 
@@ -24,7 +24,7 @@ A administradora faz uma promoção real ("de R$ 240 por R$ 160"), com início e
 
 ## Não-objetivos
 
-- Regras de carrinho (2b), banner e tema (3), comissão de quem cede a peça, prazo de reserva automático (a reserva é só a contagem dos pedidos em aberto, sem expirar sozinha), promoção por cliente ou cupom.
+- Regras de carrinho (2b), banner e tema (3), comissão de quem cede a peça, prazo de reserva automático (a reserva é só a contagem dos pedidos em aberto, sem expirar sozinha), promoção por cliente.
 
 ## Desenho (escolhas minhas, para você corrigir)
 
@@ -43,6 +43,17 @@ A administradora faz uma promoção real ("de R$ 240 por R$ 160"), com início e
 **Confirmação.** Dentro da transação da venda: para cada item com promoção, `UPDATE ... SET units_consumed = units_consumed + q WHERE units_consumed + q <= unit_limit`. Se a promoção expirou **por tempo**, vale para o pedido (extensão). Se o **limite** esgotou, o item volta ao preço atual, o diff da confirmação mostra a mudança (mecanismo do projeto 1), e a administração pode manter o preço do pedido. Confirmação parcial só consome as unidades que saem na venda; unidades retiradas não consomem.
 
 **Admin.** Página "Promoções": lista com estado, janela, alvos e consumo (consumidas/reservadas/limite); formulário com escolha do alvo, tipo, valor, datas e limite, prévia do preço final de um modelo escolhido; encerrar antes do prazo e duplicar. Só administração cria e edita; revendedora vê a promoção no catálogo e nos pedidos.
+
+## Cupom com limite de uso (previsto no 2b; o 2a já deixa a base)
+
+Exemplo do dono: "as 300 primeiras a usar o cupom XPTO ganham XYZ". Escolhas minhas:
+
+- Cupom = promoção **com código** que a cliente digita no carrinho. Tem janela de datas, `max_uses` (opcional) e `uses_consumed`, com a mesma regra da promoção por peça: **consome na confirmação**, de forma atômica (`UPDATE ... WHERE uses_consumed < max_uses`), e as "reservadas" são os pedidos em aberto com o cupom.
+- A recompensa ("XYZ") é um **desconto** em percentual ou em reais, sobre o pedido todo ou sobre peças/categoria escolhidas. Brinde (peça de graça) fica de fora até alguém precisar.
+- Um cupom por pedido; opcionalmente **um uso por cliente**. Cupom e promoção por peça se somam? Padrão: o cupom incide sobre o preço já promocional, e o preço final nunca fica abaixo de zero.
+- O pedido grava o cupom e o desconto; o site mostra quantos usos restam. Se o limite esgotar antes da confirmação, vale a regra da promoção: o diff mostra a perda e só a administração mantém o desconto.
+
+Para o 2a servir de base sem retrabalho: o contador consumido/limite e o consumo atômico ficam num serviço compartilhado (`UsageLimit`), usado pela promoção por peça agora e pelo cupom no 2b.
 
 ## Abordagens consideradas
 
