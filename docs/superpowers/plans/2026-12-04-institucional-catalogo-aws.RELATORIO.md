@@ -70,7 +70,7 @@ Spec: `docs/superpowers/specs/2026-12-06-especificacoes-conferencia-design.md`; 
 - **Fora de escopo:** margem, comissão, preço por peso, preço automático, histórico de revisões do combinado, anexo de laudo, site público.
 
 ## PARA A PRÓXIMA SESSÃO (atualizado em 2026-12-06, depois da parte 2b)
-**Estado do código:** tudo da branch `feat/institucional-catalogo-aws` está commitado e testado (backend 145 suítes e 1373 testes em Postgres real com `--maxWorkers=1`, frontend 620, site 240; `api:check`, `tsc` dos três pacotes e `biome` limpos; drift só nas 3 FKs de base). Nada foi para `main` nem para o remoto. Falta só o que depende de você ou da AWS real.
+**Estado do código:** tudo da branch `feat/institucional-catalogo-aws` está commitado e testado (backend 149 suítes e 1390 testes em Postgres real com `--maxWorkers=1`, frontend 631, site 240; `api:check`, `tsc` dos três pacotes e `biome` limpos; drift só nas 3 FKs de base). Nada foi para `main` nem para o remoto. Falta só o que depende de você ou da AWS real.
 
 ### Portões humanos (nada disto o agente faz sozinho)
 **Código e entrega**
