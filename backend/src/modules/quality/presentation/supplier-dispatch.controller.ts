@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   ParseUUIDPipe,
@@ -26,6 +27,8 @@ import {
   SupplierDispatchQueryDto
 } from '@/modules/quality/application/dtos/supplier-dispatch.dto'
 import { AddOccurrencesToDispatchUseCase } from '@/modules/quality/application/use-cases/add-occurrences-to-dispatch.use-case'
+import { CancelSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/cancel-supplier-dispatch.use-case'
+import { RemoveOccurrenceFromDispatchUseCase } from '@/modules/quality/application/use-cases/remove-occurrence-from-dispatch.use-case'
 import { CloseSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/close-supplier-dispatch.use-case'
 import { CreateSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/create-supplier-dispatch.use-case'
 import { GetSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/get-supplier-dispatch.use-case'
@@ -51,6 +54,8 @@ export class SupplierDispatchController {
     private readonly sendUseCase: SendSupplierDispatchUseCase,
     private readonly resolveUseCase: ResolveDispatchItemUseCase,
     private readonly closeUseCase: CloseSupplierDispatchUseCase,
+    private readonly cancelUseCase: CancelSupplierDispatchUseCase,
+    private readonly removeUseCase: RemoveOccurrenceFromDispatchUseCase,
     private readonly getUseCase: GetSupplierDispatchUseCase,
     private readonly listUseCase: ListSupplierDispatchesUseCase,
     private readonly logger: CustomLogger
@@ -143,6 +148,50 @@ export class SupplierDispatchController {
       'SupplierDispatchController'
     )
     return await this.closeUseCase.execute(id)
+  }
+
+  @ApiOperation({
+    summary: 'Cancel an open dispatch (items leave, occurrences stay open)',
+    operationId: 'cancelSupplierDispatch'
+  })
+  @ApiParam({ name: 'id', type: String })
+  @ApiResponse({ status: 201, type: SupplierDispatchDetailDto })
+  @ApiResponse({ status: 404, description: 'Dispatch not found' })
+  @ApiResponse({ status: 409, description: 'Dispatch not open' })
+  @CheckPolicies(new ManageQualityPolicy())
+  @Post('dispatches/:id/cancel')
+  async cancel(
+    @Param('id', ParseUUIDPipe) id: UUID,
+    @CurrentUser() user: UserPayload
+  ): Promise<SupplierDispatchDetailDto> {
+    this.logger.warn(
+      `Cancelling supplier dispatch ${id} - Requested by user ${user.id}`,
+      'SupplierDispatchController'
+    )
+    return await this.cancelUseCase.execute(id)
+  }
+
+  @ApiOperation({
+    summary: 'Remove an unsent occurrence from an open dispatch',
+    operationId: 'removeOccurrenceFromSupplierDispatch'
+  })
+  @ApiParam({ name: 'id', type: String })
+  @ApiParam({ name: 'occurrenceId', type: String })
+  @ApiResponse({ status: 200, type: SupplierDispatchDetailDto })
+  @ApiResponse({ status: 404, description: 'Dispatch or item not found' })
+  @ApiResponse({ status: 409, description: 'Dispatch not open' })
+  @CheckPolicies(new ManageQualityPolicy())
+  @Delete('dispatches/:id/occurrences/:occurrenceId')
+  async removeOccurrence(
+    @Param('id', ParseUUIDPipe) id: UUID,
+    @Param('occurrenceId', ParseUUIDPipe) occurrenceId: UUID,
+    @CurrentUser() user: UserPayload
+  ): Promise<SupplierDispatchDetailDto> {
+    this.logger.warn(
+      `Removing occurrence ${occurrenceId} from dispatch ${id} - Requested by user ${user.id}`,
+      'SupplierDispatchController'
+    )
+    return await this.removeUseCase.execute(id, occurrenceId)
   }
 
   @ApiOperation({

@@ -56,6 +56,10 @@ export interface SupplierDispatchRepository {
   send(dispatchId: UUID): Promise<void>
   /** Remessa SENT (409): fecha; ocorrências sem desfecho seguem OPEN/AT_SUPPLIER. */
   close(dispatchId: UUID): Promise<void>
+  /** Remessa OPEN (409) e item ainda não enviado (404 se não está nela): tira o item; ocorrência e peça seguem como estavam. */
+  removeOccurrence(dispatchId: UUID, occurrenceId: UUID): Promise<void>
+  /** Remessa OPEN (409): apaga os itens não enviados e marca CANCELLED. */
+  cancel(dispatchId: UUID): Promise<void>
   /** Confere um item da remessa SENT e fecha a ocorrência; devolve o id da ocorrência. */
   resolveItem(itemId: UUID, resolution: NormalizedResolution): Promise<UUID>
   list(filter: DispatchListFilter): Promise<DispatchRow[]>

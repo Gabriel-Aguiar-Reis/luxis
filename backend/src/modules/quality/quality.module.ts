@@ -5,6 +5,8 @@ import { CancelQualityOccurrenceUseCase } from '@/modules/quality/application/us
 import { ListQualityOccurrencesUseCase } from '@/modules/quality/application/use-cases/list-quality-occurrences.use-case'
 import { OpenQualityOccurrenceUseCase } from '@/modules/quality/application/use-cases/open-quality-occurrence.use-case'
 import { AddOccurrencesToDispatchUseCase } from '@/modules/quality/application/use-cases/add-occurrences-to-dispatch.use-case'
+import { CancelSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/cancel-supplier-dispatch.use-case'
+import { RemoveOccurrenceFromDispatchUseCase } from '@/modules/quality/application/use-cases/remove-occurrence-from-dispatch.use-case'
 import { CloseSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/close-supplier-dispatch.use-case'
 import { CreateSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/create-supplier-dispatch.use-case'
 import { DiscardQualityOccurrenceUseCase } from '@/modules/quality/application/use-cases/discard-quality-occurrence.use-case'
@@ -44,6 +46,8 @@ import { QualityOccurrenceTypeOrmRepository } from '@/shared/infra/persistence/t
     SendSupplierDispatchUseCase,
     ResolveDispatchItemUseCase,
     CloseSupplierDispatchUseCase,
+    CancelSupplierDispatchUseCase,
+    RemoveOccurrenceFromDispatchUseCase,
     GetSupplierDispatchUseCase,
     ListSupplierDispatchesUseCase,
     SupplierDispatchReader,

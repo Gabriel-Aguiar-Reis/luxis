@@ -8,6 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm'
 import { randomUUID, UUID } from 'crypto'
 import { EntityManager, Repository } from 'typeorm'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
+import { SerialNumber } from '@/modules/product/domain/value-objects/serial-number.vo'
 import { DispatchStatus } from '@/modules/quality/domain/enums/dispatch-status.enum'
 import { OccurrenceStatus } from '@/modules/quality/domain/enums/occurrence-status.enum'
 import { QualityOutcome } from '@/modules/quality/domain/enums/quality-outcome.enum'
@@ -211,6 +212,66 @@ export class SupplierDispatchTypeOrmRepository
     })
   }
 
+  async removeOccurrence(dispatchId: UUID, occurrenceId: UUID): Promise<void> {
+    await this.repository.manager.transaction(async (manager) => {
+      const dispatch = await this.lockDispatch(manager, dispatchId)
+      if (dispatch.status !== DispatchStatus.OPEN) {
+        throw new ConflictException(
+          'Só remessas abertas (ainda não enviadas) podem perder itens'
+        )
+      }
+      // ordem global: remessa, ocorrência, peça (aqui só até a ocorrência)
+      await manager.query(
+        `SELECT id FROM quality_occurrences WHERE id = $1 FOR UPDATE`,
+        [occurrenceId]
+      )
+      const removable: { id: UUID }[] = await manager.query(
+        `SELECT id FROM supplier_dispatch_items
+          WHERE dispatch_id = $1 AND occurrence_id = $2 AND sent_at IS NULL
+            FOR UPDATE`,
+        [dispatchId, occurrenceId]
+      )
+      if (removable.length === 0) {
+        throw new NotFoundException(
+          'A ocorrência não está (ou já foi enviada) nesta remessa'
+        )
+      }
+      await manager.query(`DELETE FROM supplier_dispatch_items WHERE id = $1`, [
+        removable[0].id
+      ])
+    })
+  }
+
+  async cancel(dispatchId: UUID): Promise<void> {
+    await this.repository.manager.transaction(async (manager) => {
+      const dispatch = await this.lockDispatch(manager, dispatchId)
+      if (dispatch.status !== DispatchStatus.OPEN) {
+        throw new ConflictException(
+          'Só remessas abertas (ainda não enviadas) podem ser canceladas'
+        )
+      }
+      const items: { occurrence_id: UUID }[] = await manager.query(
+        `SELECT occurrence_id FROM supplier_dispatch_items WHERE dispatch_id = $1`,
+        [dispatchId]
+      )
+      if (items.length > 0) {
+        await manager.query(
+          `SELECT id FROM quality_occurrences
+            WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE`,
+          [items.map((i) => i.occurrence_id).sort()]
+        )
+      }
+      await manager.query(
+        `DELETE FROM supplier_dispatch_items WHERE dispatch_id = $1 AND sent_at IS NULL`,
+        [dispatchId]
+      )
+      await manager.query(
+        `UPDATE supplier_dispatches SET status = $2, closed_at = now() WHERE id = $1`,
+        [dispatchId, DispatchStatus.CANCELLED]
+      )
+    })
+  }
+
   async resolveItem(
     itemId: UUID,
     resolution: NormalizedResolution
@@ -402,15 +463,21 @@ export class SupplierDispatchTypeOrmRepository
   /**
    * Número de série da peça de troca: mesmo prefixo da original
    * (mês/ano+lote-categoria-modelo) com o próximo sequencial livre. Serializado
-   * por prefixo com trava consultiva da transação. Série fora do padrão ganha
-   * o sufixo `-T<n>`.
+   * por prefixo com trava consultiva da transação. Série original fora do
+   * padrão do `SerialNumber` (o VO valida ao ler) recusa a troca com 422: nunca
+   * se grava série que o VO recusa.
    */
   private async nextExchangeSerial(
     manager: EntityManager,
     original: string
   ): Promise<string> {
     const match = SERIAL_PATTERN.exec(original)
-    const prefix = match ? match[1] : original
+    if (!match || !SerialNumber.isValid(original)) {
+      throw new UnprocessableEntityException(
+        `A série da peça original (${original}) não segue o padrão MMYYL-CC-MOD-NNN; não dá para gerar a série da peça de troca. Resolva esta peça com outro desfecho.`
+      )
+    }
+    const prefix = match[1]
     await manager.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [
       `serial:${prefix}`
     ])
@@ -418,12 +485,6 @@ export class SupplierDispatchTypeOrmRepository
       `SELECT serial_number FROM products WHERE starts_with(serial_number, $1)`,
       [`${prefix}-`]
     )
-    if (!match) {
-      const used = new Set(rows.map((r) => r.serial_number))
-      let n = 1
-      while (used.has(`${original}-T${n}`)) n += 1
-      return `${original}-T${n}`
-    }
     let max = 0
     for (const r of rows) {
       const m = SERIAL_PATTERN.exec(r.serial_number)
@@ -434,7 +495,13 @@ export class SupplierDispatchTypeOrmRepository
         'Acabaram os números de série livres deste lote/modelo'
       )
     }
-    return `${prefix}-${String(max + 1).padStart(3, '0')}`
+    const next = `${prefix}-${String(max + 1).padStart(3, '0')}`
+    if (!SerialNumber.isValid(next)) {
+      throw new UnprocessableEntityException(
+        `Série gerada inválida para a peça de troca: ${next}`
+      )
+    }
+    return next
   }
 }
 

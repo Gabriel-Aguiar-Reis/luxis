@@ -12,6 +12,10 @@ import { OccurrenceStatus } from '@/modules/quality/domain/enums/occurrence-stat
 import { QualityOrigin } from '@/modules/quality/domain/enums/quality-origin.enum'
 import { QualityOutcome } from '@/modules/quality/domain/enums/quality-outcome.enum'
 import { QualityReason } from '@/modules/quality/domain/enums/quality-reason.enum'
+import { CancelSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/cancel-supplier-dispatch.use-case'
+import { RemoveOccurrenceFromDispatchUseCase } from '@/modules/quality/application/use-cases/remove-occurrence-from-dispatch.use-case'
+import { SerialNumber } from '@/modules/product/domain/value-objects/serial-number.vo'
+import { ProductTypeOrmRepository } from '@/shared/infra/persistence/typeorm/product/product.typeorm.repository'
 import { AddOccurrencesToDispatchUseCase } from '@/modules/quality/application/use-cases/add-occurrences-to-dispatch.use-case'
 import { CancelQualityOccurrenceUseCase } from '@/modules/quality/application/use-cases/cancel-quality-occurrence.use-case'
 import { CloseSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/close-supplier-dispatch.use-case'
@@ -55,6 +59,9 @@ d('Remessas ao fornecedor e conferência peça a peça (Postgres real)', () => {
   let getDispatch: GetSupplierDispatchUseCase
   let listDispatches: ListSupplierDispatchesUseCase
   let batchRepo: BatchTypeOrmRepository
+  let productRepo: ProductTypeOrmRepository
+  let removeItem: RemoveOccurrenceFromDispatchUseCase
+  let cancelDispatch: CancelSupplierDispatchUseCase
 
   const supplierId = randomUUID() as UUID
   const otherSupplierId = randomUUID() as UUID
@@ -76,7 +83,7 @@ d('Remessas ao fornecedor e conferência peça a peça (Postgres real)', () => {
        VALUES ($1, $2, $3, $4, $5, 30, $6)`,
       [
         id,
-        `SN-${serialSeq}-${id.slice(0, 6)}`,
+        `1126A-BR-BGO-${String(serialSeq % 1000).padStart(3, '0')}`,
         modelId,
         batch,
         unitCost,
@@ -166,6 +173,11 @@ d('Remessas ao fornecedor e conferência peça a peça (Postgres real)', () => {
     getDispatch = new GetSupplierDispatchUseCase(reader)
     listDispatches = new ListSupplierDispatchesUseCase(reader)
     batchRepo = new BatchTypeOrmRepository(ds.getRepository(BatchTypeOrmEntity))
+    productRepo = new ProductTypeOrmRepository(
+      ds.getRepository(ProductTypeOrmEntity)
+    )
+    removeItem = new RemoveOccurrenceFromDispatchUseCase(dispatchRepo, reader)
+    cancelDispatch = new CancelSupplierDispatchUseCase(dispatchRepo, reader)
   })
   afterAll(async () => drop?.())
 
@@ -494,6 +506,12 @@ d('Remessas ao fornecedor e conferência peça a peça (Postgres real)', () => {
         /^[0-9]{4}[A-Z]-[A-Z]{2}-[A-Z]{2,4}-[0-9]{3}$/
       )
       expect(novo.serial_number.startsWith('1126A-BR-BGO-')).toBe(true)
+      expect(SerialNumber.isValid(novo.serial_number)).toBe(true)
+      // carrega pelo repositório real de produtos (o VO valida ao ler)
+      const loaded = await productRepo.findById(occ.exchange_product_id)
+      expect(loaded?.serialNumber.getValue()).toBe(novo.serial_number)
+      const inBatch = await productRepo.findByBatchId(original.batch_id)
+      expect(inBatch.length).toBeGreaterThan(1)
       expect(novo).toMatchObject({
         model_id: original.model_id,
         batch_id: original.batch_id,
@@ -501,6 +519,32 @@ d('Remessas ao fornecedor e conferência peça a peça (Postgres real)', () => {
       })
       expect(Number(novo.unit_cost)).toBe(Number(original.unit_cost))
       expect(Number(novo.sale_price)).toBe(Number(original.sale_price))
+    })
+
+    it('série original fora do padrão: troca recusada com 422 e nada muda', async () => {
+      const s = await sent()
+      await ds.query(
+        `UPDATE products SET serial_number='SN-ANTIGA' WHERE id=$1`,
+        [s.productId]
+      )
+      const countBefore = (
+        await ds.query(`SELECT count(*)::int AS n FROM products`)
+      )[0].n
+      await expect(
+        resolve.execute(s.itemId, { outcome: QualityOutcome.EXCHANGED })
+      ).rejects.toBeInstanceOf(UnprocessableEntityException)
+      expect(await statusOf(s.productId)).toBe(ProductStatus.AT_SUPPLIER)
+      const occ = await occRow(s.occurrenceId)
+      expect(occ.status).toBe(OccurrenceStatus.OPEN)
+      expect(occ.exchange_product_id).toBeNull()
+      expect((await items(s.dispatchId))[0].returned_at).toBeNull()
+      expect(
+        (await ds.query(`SELECT count(*)::int AS n FROM products`))[0].n
+      ).toBe(countBefore)
+      // segue resolvível por outro desfecho
+      await resolve.execute(s.itemId, {
+        outcome: QualityOutcome.UNRESOLVED_LOSS
+      })
     })
 
     it('trocas seguidas no mesmo lote geram números de série distintos', async () => {
@@ -814,6 +858,126 @@ d('Remessas ao fornecedor e conferência peça a peça (Postgres real)', () => {
       await expect(
         add.execute(second, { occurrenceIds: [o.occurrenceId] })
       ).rejects.toBeInstanceOf(ConflictException)
+    })
+  })
+
+  describe('sair de uma remessa OPEN', () => {
+    it('remover item: ocorrência segue OPEN/QUARANTINE e pode ir a outra remessa', async () => {
+      const first = await newDispatch()
+      const a = await occurrence()
+      const b = await occurrence()
+      await add.execute(first, {
+        occurrenceIds: [a.occurrenceId, b.occurrenceId]
+      })
+      const detail = await removeItem.execute(first, a.occurrenceId)
+      expect(detail.itemCount).toBe(1)
+      expect(await statusOf(a.productId)).toBe(ProductStatus.QUARANTINE)
+      expect((await occRow(a.occurrenceId)).status).toBe(OccurrenceStatus.OPEN)
+      const second = await newDispatch()
+      const moved = await add.execute(second, {
+        occurrenceIds: [a.occurrenceId]
+      })
+      expect(moved.itemCount).toBe(1)
+      expect((await send.execute(first)).itemCount).toBe(1)
+    })
+
+    it('remover: item inexistente 404; remessa SENT ou CLOSED 409; remessa inexistente 404', async () => {
+      const id = await newDispatch()
+      const a = await occurrence()
+      await expect(
+        removeItem.execute(id, a.occurrenceId)
+      ).rejects.toBeInstanceOf(NotFoundException)
+      await add.execute(id, { occurrenceIds: [a.occurrenceId] })
+      await expect(
+        removeItem.execute(randomUUID() as UUID, a.occurrenceId)
+      ).rejects.toBeInstanceOf(NotFoundException)
+      await send.execute(id)
+      await expect(
+        removeItem.execute(id, a.occurrenceId)
+      ).rejects.toBeInstanceOf(ConflictException)
+      await close.execute(id)
+      await expect(
+        removeItem.execute(id, a.occurrenceId)
+      ).rejects.toBeInstanceOf(ConflictException)
+      expect(await items(id)).toHaveLength(1)
+      expect(await statusOf(a.productId)).toBe(ProductStatus.AT_SUPPLIER)
+    })
+
+    it('cancelar remessa OPEN vazia', async () => {
+      const id = await newDispatch()
+      const result = await cancelDispatch.execute(id)
+      expect(result.status).toBe(DispatchStatus.CANCELLED)
+      expect(result.closedAt).not.toBeNull()
+      await expect(send.execute(id)).rejects.toBeInstanceOf(ConflictException)
+    })
+
+    it('cancelar remessa OPEN com itens: itens somem, ocorrências e peças seguem, ocorrências livres para outra remessa; remessa cancelada não envia nem recebe', async () => {
+      const id = await newDispatch()
+      const a = await occurrence()
+      const b = await occurrence()
+      await add.execute(id, {
+        occurrenceIds: [a.occurrenceId, b.occurrenceId]
+      })
+      const result = await cancelDispatch.execute(id)
+      expect(result).toMatchObject({
+        status: DispatchStatus.CANCELLED,
+        itemCount: 0
+      })
+      expect(await items(id)).toHaveLength(0)
+      for (const o of [a, b]) {
+        expect(await statusOf(o.productId)).toBe(ProductStatus.QUARANTINE)
+        expect((await occRow(o.occurrenceId)).status).toBe(
+          OccurrenceStatus.OPEN
+        )
+      }
+      await expect(send.execute(id)).rejects.toBeInstanceOf(ConflictException)
+      await expect(
+        add.execute(id, { occurrenceIds: [a.occurrenceId] })
+      ).rejects.toBeInstanceOf(ConflictException)
+      const other = await newDispatch()
+      expect(
+        (
+          await add.execute(other, {
+            occurrenceIds: [a.occurrenceId, b.occurrenceId]
+          })
+        ).itemCount
+      ).toBe(2)
+      await expect(cancelDispatch.execute(id)).rejects.toBeInstanceOf(
+        ConflictException
+      )
+    })
+
+    it('cancelar remessa SENT ou CLOSED: 409 e nada muda; inexistente 404', async () => {
+      const id = await newDispatch()
+      const a = await occurrence()
+      await add.execute(id, { occurrenceIds: [a.occurrenceId] })
+      await send.execute(id)
+      await expect(cancelDispatch.execute(id)).rejects.toBeInstanceOf(
+        ConflictException
+      )
+      await close.execute(id)
+      await expect(cancelDispatch.execute(id)).rejects.toBeInstanceOf(
+        ConflictException
+      )
+      expect((await dispatchRow(id)).status).toBe(DispatchStatus.CLOSED)
+      expect(await items(id)).toHaveLength(1)
+      await expect(
+        cancelDispatch.execute(randomUUID() as UUID)
+      ).rejects.toBeInstanceOf(NotFoundException)
+    })
+
+    it('cancelar remessa e enviar ao mesmo tempo: só uma vence', async () => {
+      const id = await newDispatch()
+      const a = await occurrence()
+      await add.execute(id, { occurrenceIds: [a.occurrenceId] })
+      const results = await Promise.allSettled([
+        send.execute(id),
+        cancelDispatch.execute(id)
+      ])
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
+      const status = (await dispatchRow(id)).status
+      expect([DispatchStatus.SENT, DispatchStatus.CANCELLED]).toContain(status)
+      expect(await items(id)).toHaveLength(status === 'SENT' ? 1 : 0)
     })
   })
 
