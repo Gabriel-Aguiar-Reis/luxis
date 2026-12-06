@@ -4315,6 +4315,7 @@
       "label": "Controles de edição"
     },
     "card": {
+      "details": "Detalhes",
       "open": "Ver {name} como a cliente vê",
       "controls": "Controles de {name}",
       "before": "Mover {name} para antes",

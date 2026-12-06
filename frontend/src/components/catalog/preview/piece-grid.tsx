@@ -78,7 +78,7 @@ type PieceGridProps = {
 }
 
 /**
- * Grade de cartões idêntica à do site (foto, categoria, nome e preço) com os
+ * Grade de cartões idêntica à do site (foto, nome, botão Detalhes e preço) com os
  * controles de curadoria por baixo: antes/depois, destaque e editar. Também
  * aceita arrastar e soltar (API nativa do HTML5); os botões servem ao teclado.
  */
@@ -162,16 +162,35 @@ export function PieceGrid({
                 className="block h-full w-full text-left"
               >
                 <PieceImage item={item} />
-                <span className="flex flex-col gap-1 p-3 sm:p-4">
-                  <span className="text-site-muted text-sm">
-                    {item.categoryName}
-                  </span>
-                  <span className="font-site-heading text-site-text text-lg leading-tight font-semibold">
+                <span className="flex flex-col gap-3 p-3 sm:p-5">
+                  <span className="text-site-text line-clamp-2 leading-snug font-semibold">
                     {item.name}
                   </span>
-                  <span className="text-site-primary font-medium">
-                    {formatSitePrice(item.price)}
-                  </span>
+                  {device === 'mobile' ? (
+                    <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                      <span className="text-site-primary text-lg font-medium whitespace-nowrap">
+                        {formatSitePrice(item.price)}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className="border-site-muted/40 text-site-muted border-b text-[11px] leading-tight"
+                      >
+                        {t('details')}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                      <span
+                        aria-hidden="true"
+                        className="bg-site-secondary text-site-text inline-flex min-h-11 items-center justify-center rounded-md px-4 text-sm font-medium"
+                      >
+                        {t('details')}
+                      </span>
+                      <span className="text-site-primary ml-auto text-lg font-medium whitespace-nowrap">
+                        {formatSitePrice(item.price)}
+                      </span>
+                    </span>
+                  )}
                 </span>
               </button>
             </div>

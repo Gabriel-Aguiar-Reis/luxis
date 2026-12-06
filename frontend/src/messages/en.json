@@ -4310,6 +4310,7 @@
       "label": "Editing controls"
     },
     "card": {
+      "details": "Details",
       "open": "See {name} as the customer sees it",
       "controls": "Controls for {name}",
       "before": "Move {name} earlier",
