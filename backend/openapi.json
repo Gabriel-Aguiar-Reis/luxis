@@ -16485,6 +16485,13 @@
           "notes": {
             "type": "string",
             "description": "Observações da remessa"
+          },
+          "occurrenceIds": {
+            "description": "Ocorrências OPEN já incluídas na criação (tudo ou nada: uma inválida cancela a remessa)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [

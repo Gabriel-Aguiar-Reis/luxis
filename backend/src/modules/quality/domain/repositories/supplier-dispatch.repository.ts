@@ -7,6 +7,8 @@ export interface NewDispatch {
   supplierId: UUID
   notes: string | null
   createdBy: UUID
+  /** Ocorrências já incluídas na criação (mesma transação; mesmas regras de addOccurrences). */
+  occurrenceIds?: UUID[]
 }
 
 export interface DispatchListFilter {
@@ -44,7 +46,7 @@ export interface DispatchItemRow {
  * `closed_at` usam o relógio do banco em UTC (`timezone('UTC', now())`, ver utc-now.ts).
  */
 export interface SupplierDispatchRepository {
-  /** 404 se o fornecedor não existe. */
+  /** 404 se o fornecedor não existe; com `occurrenceIds`, tudo ou nada. */
   create(input: NewDispatch): Promise<void>
   /**
    * Remessa precisa estar OPEN (409). Cada ocorrência: existe (404), está OPEN,

@@ -24,7 +24,8 @@ export class CreateSupplierDispatchUseCase {
       id,
       supplierId: dto.supplierId,
       notes: dto.notes?.trim() || null,
-      createdBy: userId
+      createdBy: userId,
+      occurrenceIds: dto.occurrenceIds
     })
     return await this.reader.detail(id)
   }

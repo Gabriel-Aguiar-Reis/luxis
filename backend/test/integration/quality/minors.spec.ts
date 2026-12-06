@@ -588,4 +588,52 @@ d('menores da parte 2 (Postgres real)', () => {
       }
     })
   })
+
+  describe('criar remessa já com as ocorrências (uma chamada, atômica)', () => {
+    it('cria a remessa com os itens de uma vez', async () => {
+      const s = await supplier()
+      const b = await batch(s)
+      const a = await open(await product(b))
+      const c = await open(await product(b))
+      const detail = await create.execute(
+        { supplierId: s, occurrenceIds: [a.id, c.id] },
+        user
+      )
+      expect(detail.itemCount).toBe(2)
+      expect(detail.items.map((i) => i.occurrence.id).sort()).toEqual(
+        [a.id, c.id].sort()
+      )
+    })
+
+    it('uma ocorrência inválida desfaz tudo: nenhuma remessa nasce', async () => {
+      const s = await supplier()
+      const other = await supplier()
+      const b = await batch(s)
+      const ob = await batch(other)
+      const good = await open(await product(b))
+      const foreign = await open(await product(ob)) // outro fornecedor: 422
+      const before = await count(`SELECT count(*) n FROM supplier_dispatches`)
+      await expect(
+        create.execute(
+          { supplierId: s, occurrenceIds: [good.id, foreign.id] },
+          user
+        )
+      ).rejects.toBeInstanceOf(UnprocessableEntityException)
+      expect(await count(`SELECT count(*) n FROM supplier_dispatches`)).toBe(
+        before
+      )
+      expect(
+        await count(
+          `SELECT count(*) n FROM supplier_dispatch_items WHERE occurrence_id=$1`,
+          [good.id]
+        )
+      ).toBe(0)
+    })
+
+    it('sem occurrenceIds segue criando remessa vazia (compatível)', async () => {
+      const s = await supplier()
+      const detail = await create.execute({ supplierId: s }, user)
+      expect(detail.itemCount).toBe(0)
+    })
+  })
 })

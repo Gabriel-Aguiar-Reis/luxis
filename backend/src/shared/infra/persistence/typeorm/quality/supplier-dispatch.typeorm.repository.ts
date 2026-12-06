@@ -71,79 +71,91 @@ export class SupplierDispatchTypeOrmRepository
           input.createdBy
         ]
       )
+      if (input.occurrenceIds?.length) {
+        const dispatch = await this.lockDispatch(manager, input.id)
+        await this.addInTransaction(manager, dispatch, input.occurrenceIds)
+      }
     })
   }
 
   async addOccurrences(dispatchId: UUID, occurrenceIds: UUID[]): Promise<void> {
-    const ids = [...new Set(occurrenceIds)].sort()
     await this.repository.manager.transaction(async (manager) => {
       const dispatch = await this.lockDispatch(manager, dispatchId)
-      if (dispatch.status !== DispatchStatus.OPEN) {
-        throw new ConflictException(
-          'Só remessas abertas (ainda não enviadas) recebem ocorrências'
-        )
-      }
-      const occurrences: {
-        id: UUID
-        status: OccurrenceStatus
-        product_id: UUID
-      }[] = await manager.query(
-        `SELECT id, status, product_id FROM quality_occurrences
+      await this.addInTransaction(manager, dispatch, occurrenceIds)
+    })
+  }
+
+  /** Regras de inclusão com a remessa já travada (usada por create e addOccurrences). */
+  private async addInTransaction(
+    manager: EntityManager,
+    dispatch: { id: UUID; status: DispatchStatus; supplier_id: UUID },
+    occurrenceIds: UUID[]
+  ): Promise<void> {
+    const ids = [...new Set(occurrenceIds)].sort()
+    const dispatchId = dispatch.id
+    if (dispatch.status !== DispatchStatus.OPEN) {
+      throw new ConflictException(
+        'Só remessas abertas (ainda não enviadas) recebem ocorrências'
+      )
+    }
+    const occurrences: {
+      id: UUID
+      status: OccurrenceStatus
+      product_id: UUID
+    }[] = await manager.query(
+      `SELECT id, status, product_id FROM quality_occurrences
           WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE`,
-        [ids]
+      [ids]
+    )
+    if (occurrences.length !== ids.length) {
+      throw new NotFoundException('Ocorrência não encontrada')
+    }
+    const notOpen = occurrences.find((o) => o.status !== OccurrenceStatus.OPEN)
+    if (notOpen) {
+      throw new ConflictException(
+        'Só ocorrências abertas podem entrar numa remessa'
       )
-      if (occurrences.length !== ids.length) {
-        throw new NotFoundException('Ocorrência não encontrada')
-      }
-      const notOpen = occurrences.find(
-        (o) => o.status !== OccurrenceStatus.OPEN
-      )
-      if (notOpen) {
+    }
+    const pieces = await this.lockPieces(
+      manager,
+      occurrences.map((o) => o.product_id)
+    )
+    const pieceById = new Map(pieces.map((p) => [p.id, p]))
+    for (const o of occurrences) {
+      const piece = pieceById.get(o.product_id)
+      if (
+        piece?.status !== ProductStatus.QUARANTINE &&
+        piece?.status !== ProductStatus.AT_SUPPLIER
+      ) {
         throw new ConflictException(
-          'Só ocorrências abertas podem entrar numa remessa'
+          `A peça precisa estar em quarentena ou no fornecedor; esta peça está ${productStatusLabel(piece?.status ?? '')}.`
         )
       }
-      const pieces = await this.lockPieces(
-        manager,
-        occurrences.map((o) => o.product_id)
-      )
-      const pieceById = new Map(pieces.map((p) => [p.id, p]))
-      for (const o of occurrences) {
-        const piece = pieceById.get(o.product_id)
-        if (
-          piece?.status !== ProductStatus.QUARANTINE &&
-          piece?.status !== ProductStatus.AT_SUPPLIER
-        ) {
-          throw new ConflictException(
-            `A peça precisa estar em quarentena ou no fornecedor; esta peça está ${productStatusLabel(piece?.status ?? '')}.`
-          )
-        }
-      }
-      const busy: { occurrence_id: UUID }[] = await manager.query(
-        `SELECT i.occurrence_id
+    }
+    const busy: { occurrence_id: UUID }[] = await manager.query(
+      `SELECT i.occurrence_id
            FROM supplier_dispatch_items i
            JOIN supplier_dispatches d ON d.id = i.dispatch_id
           WHERE i.occurrence_id = ANY($1::uuid[]) AND d.status NOT IN ($2, $3)`,
-        [ids, DispatchStatus.CLOSED, DispatchStatus.CANCELLED]
+      [ids, DispatchStatus.CLOSED, DispatchStatus.CANCELLED]
+    )
+    if (busy.length > 0) {
+      throw new ConflictException(
+        'A ocorrência já está numa remessa não encerrada'
       )
-      if (busy.length > 0) {
-        throw new ConflictException(
-          'A ocorrência já está numa remessa não encerrada'
-        )
-      }
-      if (pieces.some((p) => p.supplier_id !== dispatch.supplier_id)) {
-        throw new UnprocessableEntityException(
-          'Todas as peças da remessa precisam ser do fornecedor da remessa'
-        )
-      }
-      for (const id of ids) {
-        await manager.query(
-          `INSERT INTO supplier_dispatch_items (id, dispatch_id, occurrence_id)
+    }
+    if (pieces.some((p) => p.supplier_id !== dispatch.supplier_id)) {
+      throw new UnprocessableEntityException(
+        'Todas as peças da remessa precisam ser do fornecedor da remessa'
+      )
+    }
+    for (const id of ids) {
+      await manager.query(
+        `INSERT INTO supplier_dispatch_items (id, dispatch_id, occurrence_id)
            VALUES ($1, $2, $3)`,
-          [randomUUID(), dispatchId, id]
-        )
-      }
-    })
+        [randomUUID(), dispatchId, id]
+      )
+    }
   }
 
   async send(dispatchId: UUID): Promise<void> {

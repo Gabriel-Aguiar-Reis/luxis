@@ -28,6 +28,17 @@ export class CreateSupplierDispatchDto {
   @IsString()
   @MaxLength(500)
   notes?: string
+
+  @ApiPropertyOptional({
+    type: [String],
+    description:
+      'Ocorrências OPEN já incluídas na criação (tudo ou nada: uma inválida cancela a remessa)'
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(200)
+  @IsUUID('all', { each: true })
+  occurrenceIds?: UUID[]
 }
 
 export class AddOccurrencesToDispatchDto {

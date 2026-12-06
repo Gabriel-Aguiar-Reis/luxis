@@ -11,4 +11,6 @@ export interface CreateSupplierDispatchDto {
   supplierId: string;
   /** Observações da remessa */
   notes?: string;
+  /** Ocorrências OPEN já incluídas na criação (tudo ou nada: uma inválida cancela a remessa) */
+  occurrenceIds?: string[];
 }

@@ -5986,6 +5986,8 @@ export interface components {
             supplierId: string;
             /** @description Observações da remessa */
             notes?: string;
+            /** @description Ocorrências OPEN já incluídas na criação (tudo ou nada: uma inválida cancela a remessa) */
+            occurrenceIds?: string[];
         };
         /** @enum {string} */
         DispatchStatus: "OPEN" | "SENT" | "CLOSED" | "CANCELLED";
