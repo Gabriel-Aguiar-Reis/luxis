@@ -371,6 +371,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/product-models/prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Faixa e detalhe de preços por modelo (derivados das peças)
+         * @description Só admin e assistente. Traz preço de venda, quantidade, lotes e fornecedores; nunca o custo.
+         */
+        get: operations["getProductModelPrices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/product-models/{id}": {
         parameters: {
             query?: never;
@@ -3123,6 +3143,28 @@ export interface components {
             sortOrder: number;
             /** @description Ordered image gallery (position 0 is the main photo) */
             images: components["schemas"]["ProductModelImage"][];
+        };
+        ModelPriceLineDto: {
+            /** @example 120 */
+            salePrice: number;
+            /** @description Peças com este preço */
+            quantity: number;
+            /** @description Lotes de origem (8 primeiros caracteres do id) */
+            batchCodes: string[];
+            /** @description Fornecedores de origem */
+            suppliers: string[];
+            /** Format: date-time */
+            lastArrivalAt: string;
+        };
+        ModelPricesDto: {
+            /** Format: uuid */
+            modelId: string;
+            /** @description Peças em estoque (IN_STOCK ou ASSIGNED) */
+            inStockCount: number;
+            /** @description Menor preço entre as peças em estoque (sem estoque, entre todas) */
+            minPrice: number | null;
+            maxPrice: number | null;
+            prices: components["schemas"]["ModelPriceLineDto"][];
         };
         CreateProductModelDto: {
             /**
@@ -6908,6 +6950,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductModel"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getProductModelPrices: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Preços por modelo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelPricesDto"][];
                 };
             };
             /** @description Unauthorized */

@@ -163,6 +163,8 @@ export * from './meProfileDto';
 export * from './meProfileDtoStatus';
 export * from './meUpdateDto';
 export * from './modelName';
+export * from './modelPriceLineDto';
+export * from './modelPricesDto';
 export * from './monthlySalesDto';
 export * from './name';
 export * from './ownershipTransfer';

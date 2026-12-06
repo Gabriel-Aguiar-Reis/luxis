@@ -26,6 +26,7 @@ import type {
 
 import type {
   CreateProductModelDto,
+  ModelPricesDto,
   ProductModel,
   ReplaceProductModelImagesDto,
   SetProductModelFeaturedDto,
@@ -417,7 +418,132 @@ export const useCreateProductModel = <TError = ErrorType<void>,
       > => {
       return useMutation(getCreateProductModelMutationOptions(options), queryClient);
     }
-    export type getOneProductModelResponse200 = {
+    export type getProductModelPricesResponse200 = {
+  data: ModelPricesDto[]
+  status: 200
+}
+
+export type getProductModelPricesResponse401 = {
+  data: void
+  status: 401
+}
+
+export type getProductModelPricesResponse403 = {
+  data: void
+  status: 403
+}
+
+export type getProductModelPricesResponseSuccess = (getProductModelPricesResponse200) & {
+  headers: Headers;
+};
+export type getProductModelPricesResponseError = (getProductModelPricesResponse401 | getProductModelPricesResponse403) & {
+  headers: Headers;
+};
+
+export type getProductModelPricesResponse = (getProductModelPricesResponseSuccess | getProductModelPricesResponseError)
+
+export const getGetProductModelPricesUrl = () => {
+
+
+
+
+  return `/product-models/prices`
+}
+
+/**
+ * Só admin e assistente. Traz preço de venda, quantidade, lotes e fornecedores; nunca o custo.
+ * @summary Faixa e detalhe de preços por modelo (derivados das peças)
+ */
+export const getProductModelPrices = async ( options?: Parameters<typeof customInstance>[1]): Promise<getProductModelPricesResponse> => {
+
+  return customInstance<getProductModelPricesResponse>(getGetProductModelPricesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetProductModelPricesQueryKey = () => {
+    return [
+    `/product-models/prices`
+    ] as const;
+    }
+
+
+export const getGetProductModelPricesQueryOptions = <TData = Awaited<ReturnType<typeof getProductModelPrices>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductModelPrices>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetProductModelPricesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getProductModelPrices>>> = ({ signal }) => getProductModelPrices({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getProductModelPrices>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetProductModelPricesQueryResult = NonNullable<Awaited<ReturnType<typeof getProductModelPrices>>>
+export type GetProductModelPricesQueryError = ErrorType<void>
+
+
+export function useGetProductModelPrices<TData = Awaited<ReturnType<typeof getProductModelPrices>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductModelPrices>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductModelPrices>>,
+          TError,
+          Awaited<ReturnType<typeof getProductModelPrices>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductModelPrices<TData = Awaited<ReturnType<typeof getProductModelPrices>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductModelPrices>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getProductModelPrices>>,
+          TError,
+          Awaited<ReturnType<typeof getProductModelPrices>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetProductModelPrices<TData = Awaited<ReturnType<typeof getProductModelPrices>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductModelPrices>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Faixa e detalhe de preços por modelo (derivados das peças)
+ */
+
+export function useGetProductModelPrices<TData = Awaited<ReturnType<typeof getProductModelPrices>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductModelPrices>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetProductModelPricesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type getOneProductModelResponse200 = {
   data: ProductModel
   status: 200
 }

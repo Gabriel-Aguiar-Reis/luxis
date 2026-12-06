@@ -2,6 +2,8 @@ import { CreateProductModelUseCase } from '@/modules/product-model/application/u
 import { DeleteProductModelUseCase } from '@/modules/product-model/application/use-cases/delete-product-model.use-case'
 import { GetAllProductModelUseCase } from '@/modules/product-model/application/use-cases/get-all/get-all-product-model.use-case'
 import { GetOneProductModelUseCase } from '@/modules/product-model/application/use-cases/get-one-product-model.use-case'
+import { GetModelPricesUseCase } from '@/modules/product-model/application/use-cases/get-model-prices.use-case'
+import { ProductModelPriceTypeOrmQuery } from '@/shared/infra/persistence/typeorm/product-model/product-model-price.typeorm-query'
 import { UpdateProductModelUseCase } from '@/modules/product-model/application/use-cases/update-product-model.use-case'
 import { SetProductModelPublicationUseCase } from '@/modules/product-model/application/use-cases/set-product-model-publication.use-case'
 import { SetProductModelFeaturedUseCase } from '@/modules/product-model/application/use-cases/set-product-model-featured.use-case'
@@ -36,6 +38,7 @@ import { CustomLogger } from '@/shared/infra/logging/logger.service'
     CreateProductModelUseCase,
     GetAllProductModelUseCase,
     GetOneProductModelUseCase,
+    GetModelPricesUseCase,
     UpdateProductModelUseCase,
     DeleteProductModelUseCase,
     SetProductModelPublicationUseCase,
@@ -47,6 +50,10 @@ import { CustomLogger } from '@/shared/infra/logging/logger.service'
     GetAllProductModelAdminStrategy,
     GetAllProductModelResellerStrategy,
     GetAllProductModelAssistantStrategy,
+    {
+      provide: 'ProductModelPriceQuery',
+      useClass: ProductModelPriceTypeOrmQuery
+    },
     {
       provide: 'ProductModelRepository',
       useClass: ProductModelTypeOrmRepository

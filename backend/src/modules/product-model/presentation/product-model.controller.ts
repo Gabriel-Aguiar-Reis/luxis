@@ -50,6 +50,9 @@ import {
   ApiBearerAuth
 } from '@nestjs/swagger'
 import { ProductModel } from '@/modules/product-model/domain/entities/product-model.entity'
+import { GetModelPricesUseCase } from '@/modules/product-model/application/use-cases/get-model-prices.use-case'
+import { ModelPricesDto } from '@/modules/product-model/application/dtos/model-prices.dto'
+import { ReadProductModelPricesPolicy } from '@/shared/infra/auth/policies/product-model/read-product-model-prices.policy'
 import { GetAllProductModelUseCase } from '@/modules/product-model/application/use-cases/get-all/get-all-product-model.use-case'
 
 @ApiTags('Product Models')
@@ -63,6 +66,7 @@ export class ProductModelController {
     private readonly deleteProductModelUseCase: DeleteProductModelUseCase,
     private readonly getAllProductModelUseCase: GetAllProductModelUseCase,
     private readonly getOneProductModelUseCase: GetOneProductModelUseCase,
+    private readonly getModelPricesUseCase: GetModelPricesUseCase,
     private readonly setPublicationUseCase: SetProductModelPublicationUseCase,
     private readonly setFeaturedUseCase: SetProductModelFeaturedUseCase,
     private readonly setSortOrderUseCase: SetProductModelSortOrderUseCase,
@@ -107,6 +111,26 @@ export class ProductModelController {
       'ProductModelController'
     )
     return await this.getAllProductModelUseCase.execute(user)
+  }
+
+  @ApiOperation({
+    summary: 'Faixa e detalhe de preços por modelo (derivados das peças)',
+    description:
+      'Só admin e assistente. Traz preço de venda, quantidade, lotes e fornecedores; nunca o custo.',
+    operationId: 'getProductModelPrices'
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Preços por modelo',
+    type: [ModelPricesDto]
+  })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ReadProductModelPricesPolicy())
+  @HttpCode(200)
+  @Get('prices')
+  async getPrices(): Promise<ModelPricesDto[]> {
+    return await this.getModelPricesUseCase.execute()
   }
 
   @ApiOperation({

@@ -1569,6 +1569,43 @@
         ]
       }
     },
+    "/product-models/prices": {
+      "get": {
+        "description": "Só admin e assistente. Traz preço de venda, quantidade, lotes e fornecedores; nunca o custo.",
+        "operationId": "getProductModelPrices",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Preços por modelo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ModelPricesDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Faixa e detalhe de preços por modelo (derivados das peças)",
+        "tags": [
+          "Product Models"
+        ]
+      }
+    },
     "/product-models/{id}": {
       "get": {
         "operationId": "getOneProductModel",
@@ -10636,6 +10673,79 @@
           "isFeatured",
           "sortOrder",
           "images"
+        ]
+      },
+      "ModelPriceLineDto": {
+        "type": "object",
+        "properties": {
+          "salePrice": {
+            "type": "number",
+            "example": 120
+          },
+          "quantity": {
+            "type": "number",
+            "description": "Peças com este preço"
+          },
+          "batchCodes": {
+            "description": "Lotes de origem (8 primeiros caracteres do id)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "suppliers": {
+            "description": "Fornecedores de origem",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lastArrivalAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "salePrice",
+          "quantity",
+          "batchCodes",
+          "suppliers",
+          "lastArrivalAt"
+        ]
+      },
+      "ModelPricesDto": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "inStockCount": {
+            "type": "number",
+            "description": "Peças em estoque (IN_STOCK ou ASSIGNED)"
+          },
+          "minPrice": {
+            "type": "number",
+            "nullable": true,
+            "description": "Menor preço entre as peças em estoque (sem estoque, entre todas)"
+          },
+          "maxPrice": {
+            "type": "number",
+            "nullable": true
+          },
+          "prices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelPriceLineDto"
+            }
+          }
+        },
+        "required": [
+          "modelId",
+          "inStockCount",
+          "minPrice",
+          "maxPrice",
+          "prices"
         ]
       },
       "CreateProductModelDto": {
