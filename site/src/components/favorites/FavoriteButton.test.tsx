@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SessionProvider } from '../account/SessionProvider'
+import { CartDrawersProvider } from '../cart/CartDrawers'
+import { CartProvider } from '../cart/CartProvider'
 import { renderIntl } from '../test-utils'
 import { FavoriteButton } from './FavoriteButton'
 import { FavoritesLink } from './FavoritesLink'
@@ -50,21 +52,35 @@ describe('FavoriteButton', () => {
 })
 
 describe('FavoritesLink', () => {
-  it('leva a /favoritos, com contador que some quando 0', async () => {
-    wrap(
-      <>
-        <FavoriteButton slug="a" name="A" />
-        <FavoritesLink />
-      </>
+  it('abre a gaveta dos favoritos, com contador que some quando 0', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({ items: [], missing: [] })
+      })
     )
-    const link = screen.getByRole('link', { name: 'Favoritos' })
-    expect(link.getAttribute('href')).toBe('/favoritos')
+    wrap(
+      <CartProvider>
+        <CartDrawersProvider>
+          <FavoriteButton slug="a" name="A" />
+          <FavoritesLink />
+        </CartDrawersProvider>
+      </CartProvider>
+    )
+    const link = screen.getByRole('button', { name: 'Favoritos' })
     expect(link.textContent).not.toMatch(/\d/)
     fireEvent.click(await screen.findByRole('button', { name: 'Favoritar A' }))
-    await waitFor(() =>
-      expect(
-        screen.getByRole('link', { name: 'Favoritos, 1 peça' }).textContent
-      ).toContain('1')
-    )
+    const withCount = await screen.findByRole('button', {
+      name: 'Favoritos, 1 peça'
+    })
+    expect(withCount.textContent).toContain('1')
+    fireEvent.click(withCount)
+    const dialog = await screen.findByRole('dialog')
+    expect(dialog.textContent).toContain('Seus favoritos')
+    expect(
+      screen.getByRole('link', { name: 'Abrir página dos favoritos' })
+    ).toBeTruthy()
+    vi.unstubAllGlobals()
   })
 })

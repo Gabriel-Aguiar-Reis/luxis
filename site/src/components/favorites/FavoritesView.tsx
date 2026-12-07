@@ -10,6 +10,24 @@ import { Container, Section } from '../ui/Container'
 import { useSession } from '../account/SessionProvider'
 import { useFavorites } from './FavoritesProvider'
 
+// Na página: Section + Container; na gaveta: só o conteúdo.
+function Wrapper({
+  variant,
+  className,
+  children
+}: {
+  variant: 'page' | 'drawer'
+  className?: string
+  children: React.ReactNode
+}) {
+  if (variant === 'drawer') return <div className={className}>{children}</div>
+  return (
+    <Section>
+      <Container className={className}>{children}</Container>
+    </Section>
+  )
+}
+
 type Resolved = {
   items: Record<string, PublicCatalogItemDto>
   missing: Set<string>
@@ -30,7 +48,11 @@ async function fetchBySlugs(slugs: string[]): Promise<Resolved> {
 
 // Peças salvas: os mesmos cartões do catálogo, buscados em lote. Peça que saiu
 // do catálogo nunca aparece como à venda: vira "saiu do catálogo" com remover.
-export function FavoritesView() {
+export function FavoritesView({
+  variant = 'page'
+}: {
+  variant?: 'page' | 'drawer'
+}) {
   const t = useTranslations('Favorites')
   const { slugs, ready, remove } = useFavorites()
   const { status } = useSession()
@@ -66,13 +88,11 @@ export function FavoritesView() {
 
   if (!ready) {
     return (
-      <Section>
-        <Container>
-          <p role="status" className="min-h-40 text-muted">
-            {t('loading')}
-          </p>
-        </Container>
-      </Section>
+      <Wrapper variant={variant}>
+        <p role="status" className="min-h-40 text-muted">
+          {t('loading')}
+        </p>
+      </Wrapper>
     )
   }
 
@@ -83,14 +103,12 @@ export function FavoritesView() {
 
   if (slugs.length === 0) {
     return (
-      <Section>
-        <Container className="flex flex-col items-start gap-4">
-          <h2 className="text-2xl font-semibold">{t('emptyTitle')}</h2>
-          <p>{t('emptyText')}</p>
-          <Button href="/catalogo">{t('toCatalog')}</Button>
-          {notice}
-        </Container>
-      </Section>
+      <Wrapper variant={variant} className="flex flex-col items-start gap-4">
+        <h2 className="text-2xl font-semibold">{t('emptyTitle')}</h2>
+        <p>{t('emptyText')}</p>
+        <Button href="/catalogo">{t('toCatalog')}</Button>
+        {notice}
+      </Wrapper>
     )
   }
 
@@ -101,42 +119,46 @@ export function FavoritesView() {
   }))
 
   return (
-    <Section>
-      <Container className="flex flex-col gap-6">
-        {notice}
-        {failed && (
-          <div role="alert" className="flex flex-col items-start gap-3">
-            <p>{t('loadError')}</p>
-            <Button type="button" variant="secondary" onClick={retry}>
-              {t('retry')}
-            </Button>
-          </div>
-        )}
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">
-          {rows.map(({ slug, item, gone }) => {
-            if (item) return <ProductCard key={slug} item={item} />
-            if (!gone) return null
-            return (
-              <li
-                key={slug}
-                className="flex flex-col items-start gap-3 self-start rounded-lg bg-secondary/50 p-4"
+    <Wrapper variant={variant} className="flex flex-col gap-6">
+      {notice}
+      {failed && (
+        <div role="alert" className="flex flex-col items-start gap-3">
+          <p>{t('loadError')}</p>
+          <Button type="button" variant="secondary" onClick={retry}>
+            {t('retry')}
+          </Button>
+        </div>
+      )}
+      <ul
+        className={
+          variant === 'drawer'
+            ? 'grid grid-cols-2 gap-x-3 gap-y-6'
+            : 'grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4'
+        }
+      >
+        {rows.map(({ slug, item, gone }) => {
+          if (item) return <ProductCard key={slug} item={item} />
+          if (!gone) return null
+          return (
+            <li
+              key={slug}
+              className="flex flex-col items-start gap-3 self-start rounded-lg bg-secondary/50 p-4"
+            >
+              <p className="font-medium">{t('gone')}</p>
+              <p className="text-sm text-muted">{slug}</p>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                aria-label={t('removeLabel', { name: slug })}
+                onClick={() => remove(slug)}
               >
-                <p className="font-medium">{t('gone')}</p>
-                <p className="text-sm text-muted">{slug}</p>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  size="sm"
-                  aria-label={t('removeLabel', { name: slug })}
-                  onClick={() => remove(slug)}
-                >
-                  {t('remove')}
-                </Button>
-              </li>
-            )
-          })}
-        </ul>
-      </Container>
-    </Section>
+                {t('remove')}
+              </Button>
+            </li>
+          )
+        })}
+      </ul>
+    </Wrapper>
   )
 }

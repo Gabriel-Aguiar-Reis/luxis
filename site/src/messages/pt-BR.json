@@ -380,7 +380,8 @@
     "gone": "Esta peça saiu do catálogo",
     "remove": "Remover",
     "addLabel": "Favoritar {name}",
-    "removeLabel": "Remover {name} dos favoritos"
+    "removeLabel": "Remover {name} dos favoritos",
+    "openPage": "Abrir página dos favoritos"
   },
   "Cart": {
     "metaTitle": "Carrinho",
