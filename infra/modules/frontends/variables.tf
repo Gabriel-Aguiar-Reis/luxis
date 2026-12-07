@@ -142,3 +142,9 @@ variable "site_trust_proxy_hops" {
     error_message = "site_trust_proxy_hops deve ser um inteiro >= 1."
   }
 }
+
+variable "media_public_base_url" {
+  description = "URL pública base das imagens (saída public_base_url do módulo media). O site a lê no build (next/image) e no servidor."
+  type        = string
+  default     = ""
+}

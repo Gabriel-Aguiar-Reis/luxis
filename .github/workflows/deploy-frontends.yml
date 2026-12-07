@@ -8,6 +8,7 @@
 #   AWS_REGION               obrigatoria: regiao (ex.: us-east-2)
 #   NEXT_PUBLIC_API_URL      obrigatoria: URL publica da API, ex.: https://api.<dominio> (vira build-arg do painel)
 #   NEXT_PUBLIC_SITE_URL     obrigatoria: URL publica do site, ex.: https://<dominio> (build-arg do painel e do site)
+#   MEDIA_PUBLIC_BASE_URL    opcional: https://<dominio-cloudfront> (saida media_public_base_url do Terraform; build-arg do site, libera o host no next/image)
 #   DEPLOY_SITE_ENABLED      opcional, padrao true: "false" publica so o painel (site_enabled = false no Terraform)
 #   ECS_CLUSTER              opcional, padrao luxis-cluster (o mesmo do backend)
 #   ECR_REPOSITORY_ADMIN     opcional, padrao luxis-admin   (${name_prefix}-admin, modulo frontends)
@@ -111,6 +112,7 @@ jobs:
           # O site nao declara NEXT_PUBLIC_API_URL (so o painel): evita aviso de build-arg nao consumido.
           build-args: |
             NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL }}
+            ${{ matrix.app == 'site' && format('MEDIA_PUBLIC_BASE_URL={0}', vars.MEDIA_PUBLIC_BASE_URL) || '' }}
             ${{ matrix.app == 'admin' && format('NEXT_PUBLIC_API_URL={0}', vars.NEXT_PUBLIC_API_URL) || '' }}
           cache-from: type=gha,scope=${{ matrix.app }}
           cache-to: type=gha,mode=max,scope=${{ matrix.app }}

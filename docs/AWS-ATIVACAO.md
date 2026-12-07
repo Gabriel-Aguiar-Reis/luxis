@@ -395,7 +395,8 @@ Decisão (R1): o repositório exige Node >= 26.8.2; o build do Amplify é docume
     --build-arg NEXT_PUBLIC_API_URL=https://api.$D --build-arg NEXT_PUBLIC_SITE_URL=https://$D --push .
   # site (com site_enabled = true):
   docker buildx build --platform linux/arm64 -f site/Dockerfile -t "$ECR_SITE:bootstrap" \
-    --build-arg NEXT_PUBLIC_SITE_URL=https://$D --push .
+    --build-arg NEXT_PUBLIC_SITE_URL=https://$D \
+    --build-arg MEDIA_PUBLIC_BASE_URL=$(terraform -chdir=infra/envs/prod output -raw media_public_base_url) --push .
   ```
 
   Os repositórios `luxis-admin` e `luxis-site` só existem **depois** do `apply` (módulo `frontends`); como os serviços sobem na mesma `apply`, o primeiro `apply` deixa os serviços de front-end tentando puxar uma imagem inexistente até o push (o circuit breaker marca falha e o ECS repete). Alternativa: `apply -target=module.frontends[0].aws_ecr_repository.this` primeiro, empurrar as imagens e então o `apply` completo. As imagens foram construídas e executadas localmente (porta 3000, `healthy`, usuário não-root); **o deploy no ECS nunca foi verificado**. As imagens seguintes (tag = SHA) são publicadas pelo workflow `deploy-frontends.yml` (passo 7.1).
@@ -466,6 +467,7 @@ Variáveis de repositório (nenhum segredo; as `NEXT_PUBLIC_*` são públicas po
 | `AWS_DEPLOY_ROLE_ARN`, `AWS_REGION` | sim | as mesmas do passo 7 |
 | `NEXT_PUBLIC_API_URL` | sim | `https://api.<dominio>` (build-arg do painel; igual a `backend_url` do Terraform) |
 | `NEXT_PUBLIC_SITE_URL` | sim | `https://<dominio>` (build-arg do painel e do site) |
+| `MEDIA_PUBLIC_BASE_URL` | recomendada | `https://<dominio-cloudfront>` (saída `media_public_base_url` do Terraform; build-arg do site, senão `next/image` recusa as fotos) |
 | `DEPLOY_SITE_ENABLED` | não (padrão `true`) | `false` se `site_enabled = false` no Terraform: publica só o painel |
 | `ECS_CLUSTER` | não | padrão `luxis-cluster` |
 | `ECR_REPOSITORY_ADMIN`, `ECR_REPOSITORY_SITE` | não | padrões `luxis-admin`, `luxis-site` |

@@ -70,7 +70,7 @@ module "media" {
   source = "../../modules/media"
 
   task_role_name  = local.is_standard ? module.backend[0].task_role_name : ""
-  allowed_origins = local.cors_origin_list != [] ? local.cors_origin_list : ["https://sem-dominio.invalid"]
+  allowed_origins = length(local.cors_origin_list) > 0 ? local.cors_origin_list : ["https://sem-dominio.invalid"]
 }
 
 module "backend" {
@@ -122,13 +122,14 @@ module "frontends" {
   source = "../../modules/frontends"
   count  = local.is_standard ? 1 : 0
 
-  frontend_hosting    = var.frontend_hosting
-  site_enabled        = var.site_enabled
-  domain_name         = var.domain_name
-  backend_url         = local.backend_url
-  github_repository   = var.github_repository
-  github_access_token = var.github_access_token
-  enable_auto_build   = var.enable_auto_build
+  frontend_hosting      = var.frontend_hosting
+  site_enabled          = var.site_enabled
+  domain_name           = var.domain_name
+  backend_url           = local.backend_url
+  media_public_base_url = module.media.public_base_url
+  github_repository     = var.github_repository
+  github_access_token   = var.github_access_token
+  enable_auto_build     = var.enable_auto_build
 
   cluster_arn           = module.backend[0].cluster_arn
   listener_arn          = module.backend[0].listener_arn

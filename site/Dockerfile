@@ -3,7 +3,8 @@
 # Imagem de produção do site institucional (Next.js standalone), usada no modo `ecs` do perfil
 # standard do Terraform (infra/modules/frontends). O contexto de build é a RAIZ do monorepo:
 #   docker build -f site/Dockerfile -t luxis-site:local \
-#     --build-arg NEXT_PUBLIC_SITE_URL=https://<dominio> .
+#     --build-arg NEXT_PUBLIC_SITE_URL=https://<dominio> \
+#     --build-arg MEDIA_PUBLIC_BASE_URL=https://<dominio-cloudfront> .
 #
 # Com BuildKit, `site/Dockerfile.dockerignore` é lido no lugar do `.dockerignore` da raiz.
 #
@@ -18,6 +19,10 @@ ENV NEXT_TELEMETRY_DISABLED=1
 
 ARG NEXT_PUBLIC_SITE_URL=""
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
+
+# O next.config.ts lê MEDIA_PUBLIC_BASE_URL no build (remotePatterns do next/image): vai como --build-arg.
+ARG MEDIA_PUBLIC_BASE_URL=""
+ENV MEDIA_PUBLIC_BASE_URL=$MEDIA_PUBLIC_BASE_URL
 
 # Manifestos primeiro (cache das dependências). O package-lock.json da raiz descreve os três
 # workspaces, então todos os package.json entram.

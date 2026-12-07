@@ -35,6 +35,8 @@ locals {
           # 1 = só o ALB; 2 (ou mais) se houver um CDN na frente do site.
           { name = "TRUST_PROXY_HOPS", value = tostring(var.site_trust_proxy_hops) },
           { name = "NEXT_PUBLIC_SITE_URL", value = local.has_domain ? "https://${var.domain_name}" : "" },
+          # Também vai como --build-arg na imagem (next.config.ts lê no build); aqui vale para o servidor.
+          { name = "MEDIA_PUBLIC_BASE_URL", value = var.media_public_base_url },
         ]
         # Mesmo segredo do backend: habilita o x-luxis-client-ip (limites de taxa por IP real).
         secrets = var.site_proxy_secret_enabled ? [
@@ -92,6 +94,8 @@ resource "aws_amplify_app" "this" {
     AMPLIFY_MONOREPO_APP_ROOT = each.value.app_root
     BACKEND_URL               = var.backend_url
     NEXT_PUBLIC_API_URL       = var.backend_url
+    # next.config.ts do site lê no `next build` (remotePatterns do next/image); o painel ignora.
+    MEDIA_PUBLIC_BASE_URL = var.media_public_base_url
   }
 }
 

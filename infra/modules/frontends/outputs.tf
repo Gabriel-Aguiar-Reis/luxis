@@ -32,3 +32,8 @@ output "app_environment_names" {
   description = "Nomes das variáveis de ambiente extras por app do modo ecs (além das comuns)."
   value       = { for k, a in local.ecs_apps : k => { for e in a.env : e.name => e.value } }
 }
+
+output "amplify_environment_variables" {
+  description = "Variáveis de ambiente de cada app Amplify (modo amplify)."
+  value       = { for k, a in aws_amplify_app.this : k => a.environment_variables }
+}

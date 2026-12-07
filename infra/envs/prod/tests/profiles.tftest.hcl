@@ -176,6 +176,11 @@ run "standard_com_dominio_ecs" {
   }
 
   assert {
+    condition     = contains(keys(module.frontends[0].app_environment_names["site"]), "MEDIA_PUBLIC_BASE_URL")
+    error_message = "a tarefa ECS do site recebe MEDIA_PUBLIC_BASE_URL"
+  }
+
+  assert {
     condition     = length(module.monitoring[0].budget_names) == 0
     error_message = "enable_budgets=false não cria orçamentos"
   }
@@ -194,6 +199,11 @@ run "standard_com_dominio_amplify" {
   assert {
     condition     = length(module.frontends[0].ecr_repository_urls) == 0 && length(module.frontends[0].amplify_app_ids) == 2
     error_message = "modo amplify cria 2 apps e nenhum ECR/serviço de front-end"
+  }
+
+  assert {
+    condition     = contains(keys(module.frontends[0].amplify_environment_variables["site"]), "MEDIA_PUBLIC_BASE_URL")
+    error_message = "o app Amplify do site recebe MEDIA_PUBLIC_BASE_URL (next.config.ts lê no build)"
   }
 }
 
@@ -329,6 +339,20 @@ run "media_free" {
   assert {
     condition     = module.media.task_policy_count == 0 && module.media.task_policy_attachment_count == 0
     error_message = "free não tem backend: sem política IAM nem anexo"
+  }
+}
+
+run "media_cors_nunca_vazio_sem_dominio" {
+  command = plan
+
+  variables {
+    deployment_profile = "free"
+    enable_budgets     = false
+  }
+
+  assert {
+    condition     = length(module.media.cors_allowed_origins) == 1 && contains(module.media.cors_allowed_origins, "https://sem-dominio.invalid")
+    error_message = "sem domínio, o CORS do bucket usa a origem .invalid (nunca lista vazia)"
   }
 }
 

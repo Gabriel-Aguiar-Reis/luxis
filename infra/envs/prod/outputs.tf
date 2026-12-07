@@ -62,3 +62,8 @@ output "site_proxy_secret_parameter_name" {
   description = "Nome do parâmetro SSM do SITE_PROXY_SECRET (só o nome; o valor nunca sai do SSM). Vazio no free."
   value       = local.is_standard ? "/luxis/prod/site-proxy-secret" : ""
 }
+
+output "media_public_base_url" {
+  description = "URL pública base das imagens do catálogo (CloudFront); usar como MEDIA_PUBLIC_BASE_URL no build do site."
+  value       = module.media.public_base_url
+}
