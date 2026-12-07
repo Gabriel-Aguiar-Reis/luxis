@@ -23,6 +23,7 @@ import { GetAllProductModelAssistantStrategy } from '@/modules/product-model/app
 import { AppConfigService } from '@/shared/config/app-config.service'
 import { AppModule } from '@/app.module'
 import { forwardRef, Module } from '@nestjs/common'
+import { PricingModule } from '@/modules/pricing/pricing.module'
 import { CaslAbilityFactory } from '@/shared/infra/auth/casl/casl-ability.factory'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
 @Module({
@@ -30,7 +31,8 @@ import { CustomLogger } from '@/shared/infra/logging/logger.service'
     TypeOrmModule.forFeature([ProductModelTypeOrmEntity]),
     forwardRef(() => AppModule),
     MediaModule,
-    FavoriteModule
+    FavoriteModule,
+    PricingModule
   ],
   controllers: [ProductModelController],
   providers: [

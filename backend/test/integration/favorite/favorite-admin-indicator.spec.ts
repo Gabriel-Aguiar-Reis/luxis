@@ -4,6 +4,8 @@ import { DataSource } from 'typeorm'
 import { PostgresQueryRunner } from 'typeorm/driver/postgres/PostgresQueryRunner'
 import { GetAllCategoryUseCase } from '@/modules/category/application/use-cases/get-all-category.use-case'
 import { FavoriteCountsService } from '@/modules/favorite/application/services/favorite-counts.service'
+import { GetAllProductModelAssistantStrategy } from '@/modules/product-model/application/use-cases/get-all/strategies/get-all-product-model-assistant.strategy'
+import { GetAllProductModelResellerStrategy } from '@/modules/product-model/application/use-cases/get-all/strategies/get-all-product-model-reseller.strategy'
 import { GetAllProductModelAdminStrategy } from '@/modules/product-model/application/use-cases/get-all/strategies/get-all-product-model-admin.strategy'
 import { Role } from '@/modules/user/domain/enums/user-role.enum'
 import { UserStatus } from '@/modules/user/domain/enums/user-status.enum'
@@ -18,6 +20,10 @@ import { createMigratedTempDb, pgEnabled } from '../helpers/migrated-temp-db'
  * Indicador de favoritos nas listagens do admin (Postgres REAL migrado):
  *   LUXIS_PG_TEMP_DB=1 DB_PORT=5433 npx jest --maxWorkers=1 favorite-admin-indicator
  */
+const noPromotionPricing = {
+  resolveForCatalog: async () => new Map()
+} as never
+
 const d = pgEnabled ? describe : describe.skip
 
 const admin = {
@@ -99,7 +105,8 @@ d('indicador de favoritos nas listagens do admin (Postgres real)', () => {
       new ProductModelTypeOrmRepository(
         ds.getRepository(ProductModelTypeOrmEntity)
       ),
-      counts
+      counts,
+      noPromotionPricing
     )
     categories = new GetAllCategoryUseCase(
       new CategoryTypeOrmRepository(ds.getRepository(CategoryTypeOrmEntity)),
@@ -147,6 +154,25 @@ d('indicador de favoritos nas listagens do admin (Postgres real)', () => {
     for (const c of list) expect(c).not.toHaveProperty('favorites')
     const semUsuario = await categories.execute()
     for (const c of semUsuario) expect(c).not.toHaveProperty('favorites')
+  })
+
+  it('modelos: quem não é admin não recebe `favorites` (assistente e revendedora)', async () => {
+    const repository = new ProductModelTypeOrmRepository(
+      ds.getRepository(ProductModelTypeOrmEntity)
+    )
+    const reseller = { ...admin, role: Role.RESELLER } as UserPayload
+    const casos = [
+      await new GetAllProductModelAssistantStrategy(repository).execute(
+        assistant
+      ),
+      await new GetAllProductModelResellerStrategy(repository).execute(reseller)
+    ]
+    for (const list of casos) {
+      expect(list.length).toBeGreaterThan(0)
+      for (const m of list) expect(m).not.toHaveProperty('favorites')
+    }
+    // E o admin estratégia recusa quem não é admin.
+    await expect(models.execute(assistant)).rejects.toThrow(/Only admin/)
   })
 
   it('sem N+1: a contagem custa 2 consultas (uma por tabela) com 4 ou com 24 modelos', async () => {
