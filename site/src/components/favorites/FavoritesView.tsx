@@ -32,6 +32,7 @@ function Wrapper({
 type Resolved = {
   items: Record<string, PublicCatalogItemDto>
   missing: Set<string>
+  renamed: Record<string, string>
 }
 
 async function fetchBySlugs(slugs: string[]): Promise<Resolved> {
@@ -43,7 +44,8 @@ async function fetchBySlugs(slugs: string[]): Promise<Resolved> {
   const data = (await res.json()) as PublicCatalogBySlugsDto
   return {
     items: Object.fromEntries(data.items.map((item) => [item.slug, item])),
-    missing: new Set(data.missing)
+    missing: new Set(data.missing),
+    renamed: data.renamed ?? {}
   }
 }
 
@@ -55,12 +57,13 @@ export function FavoritesView({
   variant?: 'page' | 'drawer'
 }) {
   const t = useTranslations('Favorites')
-  const { slugs, ready, remove } = useFavorites()
+  const { slugs, ready, remove, applyRenamed } = useFavorites()
   const { status } = useSession()
   const { close } = useCartDrawers()
   const [resolved, setResolved] = useState<Resolved>({
     items: {},
-    missing: new Set()
+    missing: new Set(),
+    renamed: {}
   })
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -69,14 +72,19 @@ export function FavoritesView({
   useEffect(() => {
     if (!ready) return
     const unseen = slugs.filter(
-      (slug) => !(slug in resolved.items) && !resolved.missing.has(slug)
+      (slug) =>
+        !(slug in resolved.items) &&
+        !resolved.missing.has(slug) &&
+        !(slug in resolved.renamed)
     )
     if (unseen.length === 0) return
     let alive = true
     setFailed(false)
     fetchBySlugs(slugs)
       .then((next) => {
-        if (alive) setResolved(next)
+        if (!alive) return
+        setResolved(next)
+        applyRenamed(next.renamed)
       })
       .catch(() => {
         if (alive) setFailed(true)
@@ -121,8 +129,8 @@ export function FavoritesView({
 
   const rows = slugs.map((slug) => ({
     slug,
-    item: resolved.items[slug],
-    gone: resolved.missing.has(slug)
+    item: resolved.items[resolved.renamed[slug] ?? slug],
+    gone: !(slug in resolved.renamed) && resolved.missing.has(slug)
   }))
 
   return (

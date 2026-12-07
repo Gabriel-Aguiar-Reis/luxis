@@ -18,6 +18,7 @@ import {
   setAnonymousFavorite
 } from '@/lib/account-api'
 import {
+  applyRenames,
   ensureVisitorId,
   FAVORITES_KEY,
   FAVORITES_MAX,
@@ -34,6 +35,8 @@ type FavoritesContextValue = {
   isFavorite: (slug: string) => boolean
   toggle: (slug: string) => void
   remove: (slug: string) => void
+  // Slugs renomeados no catálogo (antigo -> atual): troca no aparelho e na exibição.
+  applyRenamed: (renamed: Record<string, string>) => void
   count: number
   source: 'local' | 'server'
   // false até a sessão e a lista serem resolvidas no navegador.
@@ -49,6 +52,7 @@ const FavoritesContext = createContext<FavoritesContextValue>({
   isFavorite: () => false,
   toggle: noop,
   remove: noop,
+  applyRenamed: noop,
   count: 0,
   source: 'local',
   ready: false,
@@ -201,12 +205,30 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     [status, applyServer]
   )
 
+  const applyRenamed = useCallback(
+    (renamed: Record<string, string>) => {
+      if (Object.keys(renamed).length === 0) return
+      // O servidor guarda por id: a lista dele só ajusta a exibição, sem chamada.
+      if (serverRef.current !== null && status === 'authenticated') {
+        const next = applyRenames(serverRef.current, renamed)
+        if (next !== serverRef.current) applyServer(next)
+        return
+      }
+      const saved = readLocalFavorites()
+      const next = applyRenames(saved, renamed)
+      if (next !== saved) writeLocalFavorites(next)
+      setLocal(next)
+    },
+    [status, applyServer]
+  )
+
   const value = useMemo<FavoritesContextValue>(
     () => ({
       slugs,
       isFavorite: (slug) => slugs.includes(slug),
       toggle: (slug) => change(slug, 'toggle'),
       remove: (slug) => change(slug, false),
+      applyRenamed,
       count: slugs.length,
       source: loggedIn ? 'server' : 'local',
       limitReached,
@@ -219,6 +241,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     [
       slugs,
       change,
+      applyRenamed,
       loggedIn,
       localReady,
       status,

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  applyRenames,
   FAVORITES_MAX,
   parseFavorites,
   removeSlug,
@@ -33,5 +34,20 @@ describe('favorites (lógica pura)', () => {
   it('removeSlug é idempotente', () => {
     expect(removeSlug(['a', 'b'], 'a')).toEqual(['b'])
     expect(removeSlug(['b'], 'a')).toEqual(['b'])
+  })
+
+  it('applyRenames troca o slug antigo pelo novo, na mesma posição, sem duplicar', () => {
+    expect(applyRenames(['a', 'old', 'c'], { old: 'new' })).toEqual([
+      'a',
+      'new',
+      'c'
+    ])
+    expect(applyRenames(['old', 'a', 'new'], { old: 'new' })).toEqual([
+      'new',
+      'a'
+    ])
+    expect(applyRenames(['a'], {})).toEqual(['a'])
+    const full = Array.from({ length: FAVORITES_MAX }, (_, i) => `p${i}`)
+    expect(applyRenames(full, { p3: 'x' })).toHaveLength(FAVORITES_MAX)
   })
 })

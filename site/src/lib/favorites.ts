@@ -23,6 +23,18 @@ export function removeSlug(slugs: string[], slug: string): string[] {
   return slugs.filter((s) => s !== slug)
 }
 
+// Slug renomeado no catálogo: troca o antigo pelo novo na mesma posição, sem
+// duplicar se o novo já estiver na lista (vale o primeiro) e respeitando o teto.
+export function applyRenames(
+  slugs: string[],
+  renamed: Record<string, string>
+): string[] {
+  if (!slugs.some((s) => s in renamed)) return slugs
+  const seen = new Set<string>()
+  for (const s of slugs) seen.add(renamed[s] ?? s)
+  return [...seen].slice(0, FAVORITES_MAX)
+}
+
 export function toggleSlug(slugs: string[], slug: string): string[] {
   if (slugs.includes(slug)) return removeSlug(slugs, slug)
   // Cheio: recusa o novo (mesma regra do servidor), nunca descarta o mais antigo.

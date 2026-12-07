@@ -288,3 +288,42 @@ describe('FavoritesProvider sair da conta', () => {
     })
   })
 })
+
+describe('FavoritesProvider applyRenamed', () => {
+  it('anônima: troca o slug antigo pelo novo no estado e no localStorage', async () => {
+    window.localStorage.setItem(
+      'luxis.favorites',
+      JSON.stringify(['a', 'old', 'new2'])
+    )
+    renderAll()
+    await waitFor(() => expect(out()).toContain(':true'))
+    act(() => ctx.applyRenamed({ old: 'new' }))
+    expect(out()).toBe('local:a,new,new2:true')
+    expect(ctx.isFavorite('new')).toBe(true)
+    expect(
+      JSON.parse(window.localStorage.getItem('luxis.favorites') ?? '')
+    ).toEqual(['a', 'new', 'new2'])
+  })
+
+  it('anônima: não duplica quando o novo já existe', async () => {
+    window.localStorage.setItem(
+      'luxis.favorites',
+      JSON.stringify(['old', 'b', 'new'])
+    )
+    renderAll()
+    await waitFor(() => expect(out()).toContain(':true'))
+    act(() => ctx.applyRenamed({ old: 'new' }))
+    expect(out()).toBe('local:new,b:true')
+  })
+
+  it('logada: ajusta só a exibição, sem chamar o servidor', async () => {
+    api.checkSession.mockResolvedValue(true)
+    api.mergeMyFavorites.mockResolvedValue(ok({ slugs: ['old', 'z'] }))
+    renderAll()
+    await waitFor(() => expect(out()).toBe('server:old,z:true'))
+    act(() => ctx.applyRenamed({ old: 'new' }))
+    expect(out()).toBe('server:new,z:true')
+    expect(api.addMyFavorite).not.toHaveBeenCalled()
+    expect(api.removeMyFavorite).not.toHaveBeenCalled()
+  })
+})

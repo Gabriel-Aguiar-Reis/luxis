@@ -42,10 +42,14 @@ const item = (slug: string, name: string) => ({
   images: [],
   promotion: null
 })
-const reply = (items: unknown[], missing: string[]) =>
+const reply = (
+  items: unknown[],
+  missing: string[],
+  renamed: Record<string, string> = {}
+) =>
   fetchMock.mockResolvedValue({
     ok: true,
-    json: async () => ({ items, missing })
+    json: async () => ({ items, missing, renamed })
   })
 
 const renderView = () =>
@@ -98,6 +102,27 @@ describe('FavoritesView', () => {
     expect(
       JSON.parse(window.localStorage.getItem('luxis.favorites') ?? '')
     ).toEqual(['anel'])
+  })
+
+  it('peça renomeada vira cartão normal, troca o slug salvo e o coração acende', async () => {
+    window.localStorage.setItem('luxis.favorites', JSON.stringify(['old', 'b']))
+    reply([item('new', 'Anel Novo'), item('b', 'Brinco B')], [], {
+      old: 'new'
+    })
+    renderView()
+    expect(await screen.findByText('Anel Novo')).toBeTruthy()
+    expect(screen.queryByText('Esta peça saiu do catálogo')).toBeNull()
+    await waitFor(() =>
+      expect(
+        JSON.parse(window.localStorage.getItem('luxis.favorites') ?? '')
+      ).toEqual(['new', 'b'])
+    )
+    expect(
+      screen
+        .getAllByRole('button', { pressed: true })
+        .some((b) => /Anel Novo/.test(b.getAttribute('aria-label') ?? ''))
+    ).toBe(true)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it('falha na busca mostra mensagem e permite tentar de novo', async () => {
