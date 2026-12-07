@@ -39,6 +39,7 @@ export const envSchema = z.object({
   MEDIA_REGION: z.string().optional(),
   MEDIA_PUBLIC_BASE_URL: z.string().url().optional(),
   MEDIA_ENDPOINT: z.string().url().optional(),
+  MEDIA_INTERNAL_ENDPOINT: z.string().url().optional(),
   DB_HOST: z.string().optional(),
   DB_PORT: z.string().transform(Number).optional(),
   DB_USER: z.string().optional(),

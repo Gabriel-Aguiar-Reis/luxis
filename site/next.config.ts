@@ -36,6 +36,9 @@ const nextConfig: NextConfig = {
   agentRules: false,
   poweredByHeader: false,
   images: {
+    // Dev em Docker: o otimizador do Next roda no container e não alcança o
+    // `localhost:4010` do navegador (mídia simulada); o compose liga isto no site.
+    unoptimized: process.env.IMAGES_UNOPTIMIZED === 'true',
     remotePatterns: [
       ...mediaPattern,
       ...extraImageHosts.map((hostname) => ({

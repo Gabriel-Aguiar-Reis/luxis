@@ -124,7 +124,7 @@ describe('MediaService.deleteByPublicUrl', () => {
   })
 
   it.each([
-    'https://res.cloudinary.com/demo/image/upload/m.jpg',
+    'https://legado.example.test/image/upload/m.jpg',
     'https://cdn.example.test.evil.com/product-models/a.jpg',
     'https://outro.example.test/product-models/a.jpg',
     'http://cdn.example.test/product-models/a.jpg',
@@ -160,7 +160,7 @@ describe('MediaService.assertOwnUrl', () => {
       service.assertOwnUrl(`${BASE}/product-models/${UUID}.jpg`)
     ).not.toThrow()
     expect(() =>
-      service.assertOwnUrl('https://res.cloudinary.com/x/a.jpg')
+      service.assertOwnUrl('https://legado.example.test/x/a.jpg')
     ).toThrow(BadRequestException)
     expect(() =>
       service.assertOwnUrl('https://cdn.example.test.evil.com/a.jpg')
@@ -184,5 +184,36 @@ describe('MediaService.assertOwnUrl', () => {
     expect(() =>
       service.assertOwnUrl(`${BASE}/product-models/${UUID}.jpg`)
     ).toThrow(BadRequestException)
+  })
+})
+
+describe('MediaService: endpoints em dev (Docker)', () => {
+  const make = (internal: string | undefined) => {
+    const config = {
+      getMediaBucket: () => 'luxis-media-dev',
+      getMediaRegion: () => 'us-east-2',
+      getMediaPublicBaseUrl: () => 'http://localhost:4010/media/files',
+      getMediaEndpoint: () => 'http://localhost:4010/media',
+      getMediaInternalEndpoint: () => internal ?? 'http://localhost:4010/media'
+    }
+    return new MediaService(config as never)
+  }
+  const endpointOf = async (client: S3Client) =>
+    (await client.config.endpoint?.())?.hostname
+
+  it('a exclusão usa o endpoint interno; o POST pré-assinado, o do navegador', async () => {
+    const service = make('http://mocks:4010/media') as unknown as {
+      getClient(): S3Client
+      getServerClient(): S3Client
+    }
+    expect(await endpointOf(service.getServerClient())).toBe('mocks')
+    expect(await endpointOf(service.getClient())).toBe('localhost')
+  })
+
+  it('sem endpoint interno a exclusão cai no endpoint comum', async () => {
+    const service = make(undefined) as unknown as {
+      getServerClient(): S3Client
+    }
+    expect(await endpointOf(service.getServerClient())).toBe('localhost')
   })
 })

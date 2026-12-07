@@ -207,6 +207,18 @@ export class AppConfigService {
     return this.config.get<string>('MEDIA_ENDPOINT') || undefined
   }
 
+  /**
+   * Só em dev: endpoint do S3 simulado como o BACKEND o enxerga (no Docker o
+   * `localhost` do navegador não é o do container). Usado só na exclusão;
+   * sem ele vale o `MEDIA_ENDPOINT`.
+   */
+  getMediaInternalEndpoint(): string | undefined {
+    return (
+      this.config.get<string>('MEDIA_INTERNAL_ENDPOINT') ||
+      this.getMediaEndpoint()
+    )
+  }
+
   getDatabaseHost(): string | undefined {
     return this.config.get<string>('DB_HOST')
   }

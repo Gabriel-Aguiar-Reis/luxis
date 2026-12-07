@@ -35,6 +35,7 @@ export interface MediaUploadPolicy {
 export class MediaService {
   private readonly logger = new Logger(MediaService.name)
   private client?: S3Client
+  private serverClient?: S3Client
 
   // `client` só é injetado nos testes; em produção usa a cadeia padrão de
   // credenciais da AWS (papel da tarefa) e, em dev, o endpoint simulado.
@@ -43,6 +44,7 @@ export class MediaService {
     @Optional() client?: S3Client
   ) {
     this.client = client
+    this.serverClient = client
   }
 
   async createUploadPolicy(
@@ -97,7 +99,7 @@ export class MediaService {
     const bucket = this.config.getMediaBucket()
     if (!key || !bucket) return
     try {
-      await this.getClient().send(
+      await this.getServerClient().send(
         new DeleteObjectCommand({ Bucket: bucket, Key: key })
       )
     } catch (error) {
@@ -147,20 +149,30 @@ export class MediaService {
     return base
   }
 
+  // O POST pré-assinado aponta para o endereço que o NAVEGADOR enxerga.
   private getClient(): S3Client {
-    if (!this.client) {
-      const endpoint = this.config.getMediaEndpoint()
-      this.client = new S3Client({
-        region: this.config.getMediaRegion(),
-        ...(endpoint
-          ? {
-              endpoint,
-              forcePathStyle: true,
-              credentials: { accessKeyId: 'dev', secretAccessKey: 'dev' }
-            }
-          : {})
-      })
-    }
+    this.client ??= this.buildClient(this.config.getMediaEndpoint())
     return this.client
+  }
+
+  // A exclusão sai do backend: em dev usa o endereço que o backend enxerga.
+  private getServerClient(): S3Client {
+    this.serverClient ??= this.buildClient(
+      this.config.getMediaInternalEndpoint()
+    )
+    return this.serverClient
+  }
+
+  private buildClient(endpoint: string | undefined): S3Client {
+    return new S3Client({
+      region: this.config.getMediaRegion(),
+      ...(endpoint
+        ? {
+            endpoint,
+            forcePathStyle: true,
+            credentials: { accessKeyId: 'dev', secretAccessKey: 'dev' }
+          }
+        : {})
+    })
   }
 }
