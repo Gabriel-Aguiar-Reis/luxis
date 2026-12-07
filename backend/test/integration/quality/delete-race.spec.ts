@@ -120,7 +120,7 @@ d('apagar com histórico que chega durante o DELETE (Postgres real)', () => {
         `UPDATE product_models SET photo_url=$2, slug=$3 WHERE id=$1`,
         [
           id,
-          'https://cdn.example.test/product-models/m.jpg',
+          `https://cdn.example.test/product-models/${id}.jpg`,
           `modelo-${id.slice(0, 8)}`
         ]
       )
