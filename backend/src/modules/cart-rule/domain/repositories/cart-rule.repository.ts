@@ -42,11 +42,16 @@ export interface CartRuleRepository {
   ): Promise<boolean>
   /** `release` na própria transação (apaga o resgate e devolve o uso juntos). */
   releaseAtomic(ruleId: UUID, orderId: UUID): Promise<void>
-  /** A cliente tem venda confirmada (qualquer status fora PENDING/CANCELLED). */
+  /**
+   * A cliente já comprou: venda com status fora de PENDING/CANCELLED ou pedido
+   * CONFIRMED (a venda criada pela administração nasce PENDING).
+   */
   hasConfirmedSale(customerId: UUID): Promise<boolean>
   /**
-   * Consome um uso e grava o resgate da cliente. `false` se o limite total ou
-   * o limite por cliente já foi atingido. Idempotente por (regra, pedido).
+   * Consome um uso e grava o resgate da cliente (também de regra sem nenhum
+   * limite: o contador e o relatório de usos valem para todas). `false` se o
+   * limite total ou o limite por cliente (1 para primeira compra) já foi
+   * atingido. Idempotente por (regra, pedido).
    * Rode dentro de uma transação: a trava da linha da regra serializa os
    * consumos concorrentes até o commit.
    */

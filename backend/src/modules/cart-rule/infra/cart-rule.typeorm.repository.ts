@@ -12,6 +12,7 @@ import type {
   ActiveCartRule,
   CartRuleRepository
 } from '@/modules/cart-rule/domain/repositories/cart-rule.repository'
+import { effectivePerCustomerUses } from '@/modules/cart-rule/domain/services/cart-rule-limits'
 import {
   consumeUsage,
   releaseUsage,
@@ -66,10 +67,13 @@ const SELECT_RULES = (
          FROM cart_rules r`
 
 const toActive = (r: Raw): ActiveCartRule => {
+  const perCustomer = effectivePerCustomerUses({
+    perCustomerUses: r.per_customer_uses,
+    firstPurchaseOnly: r.first_purchase_only
+  })
   const exhausted =
     (r.max_uses !== null && r.uses_consumed >= r.max_uses) ||
-    (r.per_customer_uses !== null &&
-      r.customer_redemptions >= r.per_customer_uses)
+    (perCustomer !== null && r.customer_redemptions >= perCustomer)
   return {
     id: r.id as UUID,
     name: r.name,
@@ -149,6 +153,9 @@ export class CartRuleTypeOrmRepository implements CartRuleRepository {
     const rows = (await this.dataSource.query(
       `SELECT 1 FROM sales
         WHERE customer_id = $1 AND status NOT IN ('PENDING', 'CANCELLED')
+        UNION ALL
+       SELECT 1 FROM orders
+        WHERE customer_id = $1 AND status = 'CONFIRMED'
         LIMIT 1`,
       [customerId]
     )) as unknown[]
@@ -166,9 +173,9 @@ export class CartRuleTypeOrmRepository implements CartRuleRepository {
     // 1. trava a linha da regra: consumos concorrentes da mesma regra
     //    (inclusive o limite por cliente) passam um de cada vez.
     const rule = (await m.query(
-      `SELECT per_customer_uses FROM cart_rules WHERE id = $1 FOR UPDATE`,
+      `SELECT per_customer_uses, first_purchase_only FROM cart_rules WHERE id = $1 FOR UPDATE`,
       [ruleId]
-    )) as { per_customer_uses: number | null }[]
+    )) as { per_customer_uses: number | null; first_purchase_only: boolean }[]
     if (rule.length === 0) return false
     // 2. mesmo pedido já resgatou: nada a fazer
     const done = (await m.query(
@@ -177,7 +184,10 @@ export class CartRuleTypeOrmRepository implements CartRuleRepository {
     )) as unknown[]
     if (done.length > 0) return true
     // 3. limite por cliente
-    const per = rule[0].per_customer_uses
+    const per = effectivePerCustomerUses({
+      perCustomerUses: rule[0].per_customer_uses,
+      firstPurchaseOnly: rule[0].first_purchase_only
+    })
     if (per !== null) {
       const [{ n }] = (await m.query(
         `SELECT COUNT(*)::int AS n FROM cart_rule_redemptions

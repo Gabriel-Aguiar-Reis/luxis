@@ -67,6 +67,7 @@ d('confirmação com regras de carrinho (Postgres real)', () => {
     kind?: string
     params?: object
     minItems?: number | null
+    firstPurchase?: boolean
     /** vencida e encerrada: o pedido existente ainda vale */
     expired?: boolean
   }
@@ -74,9 +75,9 @@ d('confirmação com regras de carrinho (Postgres real)', () => {
     const id = randomUUID() as UUID
     await ds.query(
       `INSERT INTO cart_rules (id, name, kind, code, starts_at, ends_at, ended_at, max_uses,
-                               uses_consumed, per_customer_uses, min_items, params, created_by, scope)
+                               uses_consumed, per_customer_uses, min_items, params, created_by, scope, first_purchase_only)
        VALUES ($1,'Regra',$2,$3,'2020-01-01','2020-02-01',$4,$5,$6,$7,$8,$9,$10,
-               '{"all": true, "models": [], "categories": []}')`,
+               '{"all": true, "models": [], "categories": []}', $11)`,
       [
         id,
         o.kind ?? 'ORDER_DISCOUNT',
@@ -87,7 +88,8 @@ d('confirmação com regras de carrinho (Postgres real)', () => {
         o.perCustomer ?? null,
         o.minItems ?? null,
         JSON.stringify(o.params ?? { discountKind: 'AMOUNT', value: '10.01' }),
-        adminId
+        adminId,
+        o.firstPurchase ?? false
       ]
     )
     return id
@@ -254,7 +256,7 @@ d('confirmação com regras de carrinho (Postgres real)', () => {
     expect(red.customer_id).toBe(customerId)
   })
 
-  it('regra sem limite aplica o desconto e não grava resgate', async () => {
+  it('regra sem limite aplica o desconto e grava o resgate (contador informativo)', async () => {
     const r = await rule({ params: { discountKind: 'PERCENT', value: '10' } })
     const { orderId, itemId } = await order([r], 2, '20.00')
     const { saleId } = await useCase.execute(
@@ -263,7 +265,31 @@ d('confirmação com regras de carrinho (Postgres real)', () => {
       dto(itemId, await pieces(2))
     )
     expect(sum(await appliedCents(saleId))).toBe(18000)
-    expect(await rule1(r)).toEqual({ uses_consumed: 0, reds: 0 })
+    expect(await rule1(r)).toEqual({ uses_consumed: 1, reds: 1 })
+  })
+
+  it('primeira compra: dois pedidos abertos da cliente, só o primeiro a confirmar leva o desconto; a prévia do segundo mostra CUSTOMER_LIMIT', async () => {
+    const r = await rule({
+      params: { discountKind: 'AMOUNT', value: '10.00' },
+      firstPurchase: true
+    })
+    const a = await order([r], 1, '10.00')
+    const b = await order([r], 1, '10.00')
+    const first = await useCase.execute(
+      admin,
+      a.orderId,
+      dto(a.itemId, await pieces(1))
+    )
+    expect(sum(await appliedCents(first.saleId))).toBe(9000)
+    const pv = await preview.execute(admin, b.orderId)
+    expect(pv.ruleLost.map((l) => l.kind)).toEqual(['CUSTOMER_LIMIT'])
+    const second = await useCase.execute(
+      admin,
+      b.orderId,
+      dto(b.itemId, await pieces(1))
+    )
+    expect(sum(await appliedCents(second.saleId))).toBe(10000)
+    expect(await rule1(r)).toEqual({ uses_consumed: 1, reds: 1 })
   })
 
   it('parcial que quebra o mínimo de peças: a regra cai sem consumir e o preço sai cheio', async () => {

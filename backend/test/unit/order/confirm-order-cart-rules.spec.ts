@@ -83,6 +83,8 @@ describe('ConfirmOrderUseCase com regras de carrinho', () => {
   function build(opts: {
     rules: ActiveCartRule[]
     itemDiscount?: [string, string]
+    /** Desconto gravado de cada regra do pedido (padrão 1,00). */
+    ruleDiscount?: string
     qtyA?: number
     priceA?: string
     withB?: boolean
@@ -108,7 +110,14 @@ describe('ConfirmOrderUseCase com regras de carrinho', () => {
       status: OrderStatus.CONTACTED,
       items,
       appliedRules: opts.rules.map(
-        (r) => new OrderAppliedRule(r.code, r.name, '1.00', r.id, `row-${r.id}`)
+        (r) =>
+          new OrderAppliedRule(
+            r.code,
+            r.name,
+            opts.ruleDiscount ?? '1.00',
+            r.id,
+            `row-${r.id}`
+          )
       )
     })
     let status = base.status
@@ -219,12 +228,69 @@ describe('ConfirmOrderUseCase com regras de carrinho', () => {
       expect(Number(p)).toBeGreaterThanOrEqual(0)
   })
 
-  it('regra sem limite não consome nada e ainda rateia', async () => {
+  it('regra sem limite também grava o resgate (informativo) e rateia', async () => {
     const auto = activeRule(CartRuleKind.ORDER_DISCOUNT, percentOff('10.00'))
     const t = build({ rules: [auto], withB: false })
     await t.useCase.execute(admin, 'x', dto(3, {}, false))
-    expect(t.cartRules.consumeAtomic).not.toHaveBeenCalled()
+    expect(t.cartRules.consumeAtomic).toHaveBeenCalledTimes(1)
+    expect(t.cartRules.consumeAtomic.mock.calls[0][0]).toBe(auto.id)
     expect(cents(t.sold())).toBe(27000)
+  })
+
+  it('primeira compra já consumida por outro pedido aberto da cliente: perde o desconto na confirmação', async () => {
+    const first = activeRule(CartRuleKind.ORDER_DISCOUNT, percentOff('10.00'), {
+      firstPurchaseOnly: true
+    })
+    const t = build({
+      rules: [first],
+      withB: false,
+      consume: () => false
+    })
+    await t.useCase.execute(admin, 'x', dto(3, {}, false))
+    expect(cents(t.sold())).toBe(30000)
+    // nada consumido, nada a devolver
+    expect(t.cartRules.releaseAtomic).not.toHaveBeenCalled()
+  })
+
+  it('KEEP_ORDER: o desconto de cada regra vem de allocateDiscount e a soma das regras fecha com o do item', async () => {
+    const rules = [1, 2, 3].map(() =>
+      activeRule(CartRuleKind.ORDER_DISCOUNT, amountOff('1.00'))
+    )
+    const t = build({
+      rules,
+      withB: false,
+      qtyA: 3,
+      itemDiscount: ['3.00', '0.00']
+    })
+    // retira 1 das 3 peças: sobram 2,00 de desconto (dividido nas 3 regras)
+    await t.useCase.execute(
+      admin,
+      'x',
+      dto(
+        2,
+        {
+          priceMode: 'KEEP_ORDER',
+          keepPriceReason: 'combinado agora',
+          retired: [{ itemId: itemA, quantity: 1 }]
+        },
+        false
+      )
+    )
+    const ruleRows = t.orders.saveConfirmedOutcome.mock.calls[0][2] as {
+      id: string
+      discount: string
+    }[]
+    const sum = ruleRows.reduce(
+      (x, r) => x + Math.round(Number(r.discount) * 100),
+      0
+    )
+    expect(sum).toBe(200)
+    const itemRows = t.orders.saveConfirmedOutcome.mock.calls[0][1] as {
+      discount: string
+    }[]
+    expect(
+      itemRows.reduce((x, r) => x + Math.round(Number(r.discount) * 100), 0)
+    ).toBe(200)
   })
 
   it('parcial: a faixa por peças desfeita derruba a regra, sem consumir, total sem desconto', async () => {
@@ -409,7 +475,11 @@ describe('ConfirmOrderUseCase com regras de carrinho', () => {
       code: 'CUPOM',
       maxUses: 1
     })
-    const t = build({ rules: [coupon], itemDiscount: ['10.01', '0.00'] })
+    const t = build({
+      rules: [coupon],
+      itemDiscount: ['10.01', '0.00'],
+      ruleDiscount: '10.01'
+    })
     await t.useCase.execute(
       admin,
       'x',
@@ -428,8 +498,8 @@ describe('ConfirmOrderUseCase com regras de carrinho', () => {
     ])
     expect(rules).toHaveLength(1)
     expect(rules[0].id).toBe(`row-${coupon.id}`)
-    // a regra gravada vale 1,00 no fixture: proporcional ao que fica (6,68 de 10,01)
-    expect(rules[0].discount).toBe('0.67')
+    // a regra gravada vale 10,01 (= item): fica o que ficou no item
+    expect(rules[0].discount).toBe('6.68')
     expect(
       t.orders.saveConfirmedOutcome.mock.invocationCallOrder[0]
     ).toBeLessThan(t.createSale.execute.mock.invocationCallOrder[0])

@@ -266,4 +266,49 @@ describe('evaluateOrderRules', () => {
     })
     expect(out.totalDiscountCents).toBe(1000)
   })
+
+  it('exclusividade não é reavaliada: cliente que saiu da lista depois do pedido mantém a regra', async () => {
+    const r = activeRule(CartRuleKind.ORDER_DISCOUNT, amountOff('10.00'), {
+      code: 'VIP',
+      eligibleCustomerIds: [id()]
+    })
+    const out = await evaluateOrderRules({
+      lines: [line('i1', modelA, 1, 10000)],
+      stored: [stored(r)],
+      rules: [r],
+      customerId,
+      gate: previewGate
+    })
+    expect(out.totalDiscountCents).toBe(1000)
+    expect(out.lost).toEqual([])
+  })
+
+  it('primeira compra já consumida pela cliente: CUSTOMER_LIMIT (sem limite por cliente configurado)', async () => {
+    const r = activeRule(CartRuleKind.ORDER_DISCOUNT, amountOff('10.00'), {
+      firstPurchaseOnly: true,
+      customerRedemptions: 1
+    })
+    const out = await evaluateOrderRules({
+      lines: [line('i1', modelA, 1, 10000)],
+      stored: [stored(r)],
+      rules: [r],
+      customerId,
+      gate: previewGate
+    })
+    expect(out.totalDiscountCents).toBe(0)
+    expect(kinds(out)).toEqual(['CUSTOMER_LIMIT'])
+  })
+
+  it('regra sem limite também passa pelo gate (consumo/resgate informativo)', async () => {
+    const r = activeRule(CartRuleKind.ORDER_DISCOUNT, amountOff('10.00'))
+    const gate = jest.fn().mockResolvedValue(null)
+    await evaluateOrderRules({
+      lines: [line('i1', modelA, 1, 10000)],
+      stored: [stored(r)],
+      rules: [r],
+      customerId,
+      gate
+    })
+    expect(gate).toHaveBeenCalledTimes(1)
+  })
 })

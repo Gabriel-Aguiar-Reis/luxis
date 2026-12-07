@@ -160,13 +160,14 @@ d('CartRuleAdminTypeOrmRepository (Postgres real)', () => {
     expect(await repo.findById(randomUUID() as UUID)).toBeNull()
   })
 
-  it('código duplicado, sem diferenciar maiúsculas: 409 (criar e editar)', async () => {
+  it('código duplicado (já normalizado pelo caso de uso): 409 (criar e editar); o banco recusa código fora do padrão', async () => {
     await create({ code: 'BLACK10' })
-    await expect(create({ code: 'black10' })).rejects.toBeInstanceOf(
+    await expect(create({ code: ' black10' })).rejects.toThrow()
+    await expect(create({ code: 'BLACK10' })).rejects.toBeInstanceOf(
       ConflictException
     )
     const other = await create({ startsAt: at(5) })
-    await expect(upd(other, { code: 'Black10' })).rejects.toBeInstanceOf(
+    await expect(upd(other, { code: 'BLACK10' })).rejects.toBeInstanceOf(
       ConflictException
     )
     expect((await row(other)).code).toBeNull()
@@ -736,7 +737,7 @@ d('CartRuleAdminTypeOrmRepository (Postgres real)', () => {
     it('dois códigos iguais criados ao mesmo tempo: um 201, o outro 409', async () => {
       const res = await Promise.allSettled([
         create({ code: 'DUELO' }),
-        create({ code: 'duelo' })
+        create({ code: 'DUELO' })
       ])
       expect(res.filter((r) => r.status === 'fulfilled')).toHaveLength(1)
       const bad = res.find(

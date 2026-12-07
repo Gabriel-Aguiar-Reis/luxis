@@ -5,6 +5,7 @@ import type {
 } from '@/modules/cart-rule/domain/cart-rule.types'
 import type { ActiveCartRule } from '@/modules/cart-rule/domain/repositories/cart-rule.repository'
 import { evaluateCart } from '@/modules/cart-rule/domain/services/cart-rule-engine'
+import { effectivePerCustomerUses } from '@/modules/cart-rule/domain/services/cart-rule-limits'
 import type { OrderAppliedRule } from '@/modules/order/domain/entities/order-applied-rule.entity'
 
 /** Por que uma regra do pedido deixou de valer na confirmação. */
@@ -53,9 +54,6 @@ export type LimitGate = (
   discountCents: number
 ) => Promise<RuleLostKind | null>
 
-export const hasLimit = (r: ActiveCartRule): boolean =>
-  r.maxUses !== null || r.perCustomerUses !== null
-
 const FAR_PAST = new Date(0)
 const FAR_FUTURE = new Date(8.64e15)
 
@@ -74,10 +72,8 @@ function forOrder(rule: ActiveCartRule): EngineRule {
 export const previewGate: LimitGate = async (rule) => {
   if (rule.maxUses !== null && rule.usesConsumed >= rule.maxUses)
     return 'LIMIT_EXHAUSTED'
-  if (
-    rule.perCustomerUses !== null &&
-    rule.customerRedemptions >= rule.perCustomerUses
-  )
+  const perCustomer = effectivePerCustomerUses(rule)
+  if (perCustomer !== null && rule.customerRedemptions >= perCustomer)
     return 'CUSTOMER_LIMIT'
   return null
 }
@@ -87,9 +83,11 @@ export const previewGate: LimitGate = async (rule) => {
  * tempo e o encerramento manual não excluem regra do pedido (valem para o
  * pedido aberto); condições (mínimos, faixas, X leve Y, combo) são refeitas
  * sobre as peças restantes e a regra que deixa de fechar sai com
- * `CONDITION_NOT_MET`. Primeira compra e exclusividade seguem como no pedido.
- * Regra com limite passa por `gate`; recusada, sai do cálculo e o motor
- * recalcula sem ela (a ordem e a combinação mudam), até estabilizar.
+ * `CONDITION_NOT_MET`. Primeira compra e exclusividade seguem como no pedido
+ * (valem as da hora do pedido, não se reavaliam: tirar a cliente da lista
+ * depois do pedido não derruba o desconto). Toda regra aplicada passa por
+ * `gate` (consumo e resgate, com ou sem limite); recusada, sai do cálculo e o
+ * motor recalcula sem ela (a ordem e a combinação mudam), até estabilizar.
  */
 export async function evaluateOrderRules(input: {
   lines: RuleLine[]
@@ -125,11 +123,6 @@ export async function evaluateOrderRules(input: {
     unitCents: l.unitCents,
     promoted: l.promoted
   }))
-  const eligibleCustomerIds = new Map<UUID, UUID[]>()
-  for (const r of candidates)
-    if (r.eligibleCustomerIds !== null)
-      eligibleCustomerIds.set(r.id, r.eligibleCustomerIds)
-
   // `gated`: regras que o limite já recusou ou que a conferência já liberou
   const refused = new Set<UUID>()
   const cleared = new Set<UUID>()
@@ -165,12 +158,14 @@ export async function evaluateOrderRules(input: {
             isFirstPurchase: true,
             customerId: input.customerId,
             couponCode: coupon,
-            eligibleCustomerIds
+            // PROPOSITAL: sem lista de exclusivas; a elegibilidade valeu na
+            // hora do pedido e não se reavalia aqui
+            eligibleCustomerIds: new Map()
           })
     let refusedNow = false
     for (const res of ev.applied) {
       const rule = byId.get(res.ruleId) as ActiveCartRule
-      if (!hasLimit(rule) || cleared.has(rule.id)) continue
+      if (cleared.has(rule.id)) continue
       const kind = await input.gate(rule, res.discountCents)
       if (kind === null) {
         cleared.add(rule.id)

@@ -16,13 +16,14 @@ import {
   CART_RULE_REPOSITORY,
   CartRuleRepository
 } from '@/modules/cart-rule/domain/repositories/cart-rule.repository'
-import { splitAcrossUnits } from '@/modules/cart-rule/domain/services/allocate-discount'
+import {
+  allocateDiscount,
+  splitAcrossUnits
+} from '@/modules/cart-rule/domain/services/allocate-discount'
+import { effectivePerCustomerUses } from '@/modules/cart-rule/domain/services/cart-rule-limits'
 import { toCents } from '@/modules/cart-rule/domain/services/money'
 import { Order } from '@/modules/order/domain/entities/order.entity'
-import {
-  evaluateOrderRules,
-  hasLimit
-} from '@/modules/order/domain/services/order-cart-rules'
+import { evaluateOrderRules } from '@/modules/order/domain/services/order-cart-rules'
 import { UpdateOrderStatusUseCase } from '@/modules/order/application/use-cases/update-order-status.use-case'
 import { OrderStatus } from '@/modules/order/domain/enums/order-status.enum'
 import {
@@ -95,13 +96,15 @@ export class ConfirmOrderUseCase {
    * está decidido), recalcula as regras GRAVADAS no pedido sobre as peças que
    * saem (quantidade − retiradas); janela de tempo não exclui regra do pedido,
    * mas condição que deixou de fechar, limite esgotado ou limite por cliente
-   * sim (saem do recálculo; a prévia mostra o motivo). Cada regra com limite
-   * consome numa transação com o resgate (trava da regra serializa a disputa
-   * pelo último uso). O desconto de cada regra vira desconto por peça
+   * sim (saem do recálculo; a prévia mostra o motivo). Exclusividade e primeira
+   * compra valem como no pedido (não se reavaliam). TODA regra aplicada consome
+   * numa transação com o resgate, com ou sem limite (trava da regra serializa a
+   * disputa pelo último uso; o resgate de regra sem limite é informativo;
+   * primeira compra só se consome uma vez por cliente). O desconto de cada regra vira desconto por peça
    * (proporcional por linha, resto na maior; por unidade, resto nas
    * primeiras) e a soma dos `applied_price` tem de bater com o total
    * recalculado, senão nada é vendido. `KEEP_ORDER` mantém o desconto gravado,
-   * tenta consumir e segue mesmo sem limite. Qualquer falha depois do swap
+   * tenta consumir e segue mesmo se o consumo for recusado. Qualquer falha depois do swap
    * devolve também o uso das regras.
    */
   async execute(
@@ -406,7 +409,7 @@ export class ConfirmOrderUseCase {
   /**
    * Regras de carrinho do pedido: devolve, por item, o desconto por peça
    * (índice = ordem das peças escolhidas). Sem regras, mapa vazio. Consome o
-   * uso das regras com limite (cada consumo numa transação com o resgate); o
+   * uso das regras (cada consumo numa transação com o resgate); o
    * que o limite recusa sai do recálculo. `consumedRules` recebe o que ficou
    * com resgate gravado, para a compensação.
    */
@@ -438,7 +441,7 @@ export class ConfirmOrderUseCase {
       const byId = new Map(rules.map((r) => [r.id, r]))
       for (const stored of order.appliedRules) {
         const rule = stored.ruleId ? byId.get(stored.ruleId) : undefined
-        if (!rule || !hasLimit(rule)) continue
+        if (!rule) continue
         if (
           await this.cartRules.consumeAtomic(
             rule.id,
@@ -466,16 +469,14 @@ export class ConfirmOrderUseCase {
         }
       }
       const keptCents = storedCents - retiredShareCents
-      for (const stored of order.appliedRules) {
-        if (!stored.id) continue
-        const total = toCents(stored.discount)
-        ruleDiscounts.set(
-          stored.id,
-          storedCents === 0
-            ? total
-            : Math.round((total * keptCents) / storedCents)
-        )
-      }
+      // desconto que fica de cada regra: rateio exato do mantido pelos totais
+      // gravados, para a soma das regras bater com a dos itens
+      const withId = order.appliedRules.filter((r) => r.id)
+      const perRule = allocateDiscount(
+        withId.map((r) => toCents(r.discount)),
+        keptCents
+      )
+      withId.forEach((r, k) => ruleDiscounts.set(r.id as string, perRule[k]))
       return { shares, ruleDiscounts, discountCents: keptCents }
     }
 
@@ -507,8 +508,12 @@ export class ConfirmOrderUseCase {
           consumedRules.add(rule.id)
           return null
         }
-        return rule.perCustomerUses !== null &&
-          rule.customerRedemptions >= rule.perCustomerUses
+        // sem limite total, a recusa só pode ser o limite por cliente (os
+        // contadores lidos antes podem estar velhos se outro pedido consumiu
+        // no meio); com limite total vale a conferência dos contadores lidos
+        const perCustomer = effectivePerCustomerUses(rule)
+        return rule.maxUses === null ||
+          (perCustomer !== null && rule.customerRedemptions >= perCustomer)
           ? 'CUSTOMER_LIMIT'
           : 'LIMIT_EXHAUSTED'
       }

@@ -28,13 +28,14 @@ d('CartRuleTypeOrmRepository (Postgres real)', () => {
       maxUses?: number | null
       consumed?: number
       perCustomer?: number | null
+      firstPurchase?: boolean
     } = {}
   ) => {
     const id = randomUUID() as UUID
     await ds.query(
       `INSERT INTO cart_rules (id, name, kind, code, starts_at, ends_at, ended_at,
-                               max_uses, uses_consumed, per_customer_uses, params, created_by)
-       VALUES ($1,'R','ORDER_DISCOUNT',$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+                               max_uses, uses_consumed, per_customer_uses, params, created_by, first_purchase_only)
+       VALUES ($1,'R','ORDER_DISCOUNT',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
       [
         id,
         over.code ?? null,
@@ -45,7 +46,8 @@ d('CartRuleTypeOrmRepository (Postgres real)', () => {
         over.consumed ?? 0,
         over.perCustomer ?? null,
         JSON.stringify({ discountKind: 'PERCENT', value: '10' }),
-        userId
+        userId,
+        over.firstPurchase ?? false
       ]
     )
     return id
@@ -201,6 +203,16 @@ d('CartRuleTypeOrmRepository (Postgres real)', () => {
     expect(await repo.hasConfirmedSale(otherCustomerId)).toBe(false)
   })
 
+  it('primeira compra: pedido já CONFIRMED (venda ainda não criada ou PENDING) também conta', async () => {
+    await order('NEW')
+    await order('CONTACTED')
+    await order('LOST')
+    expect(await repo.hasConfirmedSale(customerId)).toBe(false)
+    await order('CONFIRMED')
+    expect(await repo.hasConfirmedSale(customerId)).toBe(true)
+    expect(await repo.hasConfirmedSale(otherCustomerId)).toBe(false)
+  })
+
   describe('consume/release', () => {
     const uses = async (id: string) =>
       (
@@ -250,6 +262,38 @@ d('CartRuleTypeOrmRepository (Postgres real)', () => {
       const other = await order('NEW', otherCustomerId)
       expect(
         await tx((m) => repo.consume(m, r, otherCustomerId, other, '1.00'))
+      ).toBe(true)
+    })
+
+    it('regra sem nenhum limite também grava o resgate e sobe o contador; release desfaz', async () => {
+      const r = await rule()
+      const o = await order('NEW')
+      expect(await tx((m) => repo.consume(m, r, customerId, o, '3.00'))).toBe(
+        true
+      )
+      expect(await uses(r)).toBe(1)
+      expect(await redemptions(r)).toBe(1)
+      await tx((m) => repo.release(m, r, o))
+      expect(await uses(r)).toBe(0)
+      expect(await redemptions(r)).toBe(0)
+    })
+
+    it('primeira compra é consumida uma vez por cliente, mesmo sem limite por cliente, e sob concorrência', async () => {
+      const r = await rule({ firstPurchase: true })
+      const os = [await order('NEW'), await order('NEW'), await order('NEW')]
+      const res = await Promise.all(
+        os.map((o) => tx((m) => repo.consume(m, r, customerId, o, '1.00')))
+      )
+      expect(res.filter(Boolean)).toHaveLength(1)
+      expect(await uses(r)).toBe(1)
+      // a lista já mostra a regra como esgotada para quem a usou
+      const mine = await repo.findActive(NOW, null, customerId)
+      expect(mine.find((x) => x.id === r)?.exhausted).toBe(true)
+      const other = await repo.findActive(NOW, null, otherCustomerId)
+      expect(other.find((x) => x.id === r)?.exhausted).toBe(false)
+      const o2 = await order('NEW', otherCustomerId)
+      expect(
+        await tx((m) => repo.consume(m, r, otherCustomerId, o2, '1.00'))
       ).toBe(true)
     })
 
