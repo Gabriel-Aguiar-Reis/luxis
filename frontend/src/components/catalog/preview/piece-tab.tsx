@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ExternalLink, Pencil, TriangleAlert } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { Thumb } from '@/components/ui/thumb'
 import { Combobox } from '@/components/ui/combobox'
 import { Button } from '@/components/ui/button'
 import { siteCatalogUrl } from '@/lib/catalog-page'
@@ -198,11 +199,13 @@ function PieceDetail({
                           : 'border-site-border'
                       )}
                     >
-                      <img
+                      <Thumb
                         src={image.url}
                         alt=""
+                        width={96}
+                        height={128}
                         style={{ objectPosition: photoObjectPosition(image) }}
-                        className="size-full object-cover"
+                        className="size-full"
                       />
                     </button>
                   </li>

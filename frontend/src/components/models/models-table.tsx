@@ -30,6 +30,7 @@ import {
 } from '@/lib/favorites-indicator'
 import { useFormatters } from '@/lib/use-formatters'
 import { useRouter } from '@/lib/i18n/navigation'
+import { Thumb } from '@/components/ui/thumb'
 import { cn } from '@/lib/utils'
 import {
   type DataTableAction,
@@ -123,12 +124,10 @@ function ModelThumb({
   className?: string
 }) {
   return model.photoUrl?.value ? (
-    <img
+    <Thumb
       src={model.photoUrl.value}
       alt={model.modelName}
-      loading="lazy"
-      decoding="async"
-      className={cn('shrink-0 rounded-md object-cover', className)}
+      className={cn('shrink-0 rounded-md', className)}
     />
   ) : (
     <span
@@ -439,12 +438,10 @@ export function ModelsTable({
         <div className="flex h-full flex-col">
           <div className="relative">
             {row.photoUrl?.value ? (
-              <img
+              <Thumb
                 src={row.photoUrl.value}
                 alt={row.modelName}
-                loading="lazy"
-                decoding="async"
-                className="aspect-square w-full object-cover"
+                className="aspect-square w-full"
               />
             ) : (
               <span className="bg-muted text-muted-foreground flex aspect-square w-full items-center justify-center">
@@ -537,12 +534,10 @@ export function ModelsTable({
           <DetailDivider />
           <DetailBody>
             {row.photoUrl?.value ? (
-              <img
+              <Thumb
                 src={row.photoUrl.value}
                 alt={row.modelName}
-                loading="lazy"
-                decoding="async"
-                className="bg-muted mb-3 h-44 w-full rounded-lg object-cover"
+                className="bg-muted mb-3 h-44 w-full rounded-lg"
               />
             ) : (
               <div className="bg-muted text-muted-foreground mb-3 flex h-24 w-full flex-col items-center justify-center gap-1 rounded-lg text-xs">

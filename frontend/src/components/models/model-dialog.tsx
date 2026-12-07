@@ -16,6 +16,7 @@ import {
   FormInput,
   FormShell
 } from '@/components/form'
+import { Thumb } from '@/components/ui/thumb'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useMediaUpload } from '@/hooks/use-media-upload'
@@ -250,10 +251,10 @@ export function ModelDialog({
           content: (
             <div className="flex flex-col gap-3">
               {preview && (
-                <img
+                <Thumb
                   src={preview}
                   alt={t('imagePreviewAlt')}
-                  className="size-28 rounded-lg border object-cover"
+                  className="size-28 rounded-lg border"
                 />
               )}
               <Tabs defaultValue="url">

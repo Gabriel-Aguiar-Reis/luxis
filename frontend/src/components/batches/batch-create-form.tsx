@@ -9,6 +9,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { SupplierCreateDialog } from '@/components/suppliers/supplier-create-dialog'
 import { NewModelDialog } from '@/components/models/new-model-dialog'
+import { Thumb } from '@/components/ui/thumb'
 import { Button } from '@/components/ui/button'
 import { useCreateSupplier, useGetSuppliers } from '@/hooks/use-suppliers'
 import { useGetModels } from '@/hooks/use-product-models'
@@ -215,11 +216,10 @@ export function BatchCreateForm() {
               className="flex items-center gap-3 px-3 py-3"
             >
               {photo ? (
-                <img
+                <Thumb
                   src={photo}
                   alt={name}
-                  loading="lazy"
-                  className="ring-border size-11 shrink-0 rounded-md object-cover ring-1"
+                  className="ring-border size-11 shrink-0 rounded-md ring-1"
                 />
               ) : (
                 <span className="bg-muted text-muted-foreground flex size-11 shrink-0 items-center justify-center rounded-md">

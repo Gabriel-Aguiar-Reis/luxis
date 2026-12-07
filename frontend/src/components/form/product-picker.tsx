@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { isSellableStatus } from '@/lib/quality'
+import { Thumb as PhotoThumb } from '@/components/ui/thumb'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -262,12 +263,10 @@ function Thumb({
     )
   }
   return (
-    <img
+    <PhotoThumb
       src={src}
       alt={alt}
-      loading="lazy"
-      decoding="async"
-      className={cn(box, 'ring-border shrink-0 rounded-md object-cover ring-1')}
+      className={cn(box, 'ring-border shrink-0 rounded-md ring-1')}
     />
   )
 }
@@ -819,15 +818,7 @@ function PickerImage({ src, alt }: { src?: string; alt: string }) {
       </span>
     )
   }
-  return (
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      decoding="async"
-      className="aspect-square w-full object-cover"
-    />
-  )
+  return <Thumb src={src} alt={alt} className="aspect-square w-full" />
 }
 
 function FilterChip({

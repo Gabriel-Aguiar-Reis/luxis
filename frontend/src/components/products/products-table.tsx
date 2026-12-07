@@ -21,6 +21,7 @@ import { useProductHolders, useProductsPage } from '@/hooks/use-products'
 import { toProductsPageParams } from '@/components/products/products-query'
 import { useFormatters } from '@/lib/use-formatters'
 import { useRouter } from '@/lib/i18n/navigation'
+import { Thumb } from '@/components/ui/thumb'
 import { cn } from '@/lib/utils'
 import {
   type DataTableAction,
@@ -131,12 +132,10 @@ function ProductThumb({
   className?: string
 }) {
   return row.photoUrl ? (
-    <img
+    <Thumb
       src={row.photoUrl}
       alt={row.modelName}
-      loading="lazy"
-      decoding="async"
-      className={cn('shrink-0 rounded-md object-cover', className)}
+      className={cn('shrink-0 rounded-md', className)}
     />
   ) : (
     <span
@@ -566,12 +565,10 @@ export function ProductsTable({
         <div className="flex h-full flex-col">
           <div className="relative">
             {row.photoUrl ? (
-              <img
+              <Thumb
                 src={row.photoUrl}
                 alt={row.modelName}
-                loading="lazy"
-                decoding="async"
-                className="aspect-square w-full object-cover"
+                className="aspect-square w-full"
               />
             ) : (
               <span className="bg-muted text-muted-foreground flex aspect-square w-full items-center justify-center">

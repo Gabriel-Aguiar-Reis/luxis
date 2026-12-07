@@ -27,6 +27,7 @@ import {
   type WithFavorites
 } from '@/lib/favorites-indicator'
 import { useFormatters } from '@/lib/use-formatters'
+import { Thumb as PhotoThumb } from '@/components/ui/thumb'
 import { cn } from '@/lib/utils'
 import {
   type DataTableAction,
@@ -95,12 +96,10 @@ function Thumb({
   className?: string
 }) {
   return row.thumbUrl ? (
-    <img
+    <PhotoThumb
       src={row.thumbUrl}
       alt=""
-      loading="lazy"
-      decoding="async"
-      className={cn('shrink-0 rounded-md object-cover', className)}
+      className={cn('shrink-0 rounded-md', className)}
     />
   ) : (
     <span

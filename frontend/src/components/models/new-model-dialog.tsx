@@ -13,6 +13,7 @@ import {
   FormInput,
   FormShell
 } from '@/components/form'
+import { Thumb } from '@/components/ui/thumb'
 import { Input } from '@/components/ui/input'
 import { NewCategoryDialog } from '@/components/categories/new-category-dialog'
 import { useMediaUpload } from '@/hooks/use-media-upload'
@@ -235,10 +236,10 @@ export function NewModelDialog({
                         disabled={uploadingImage}
                       />
                       {photoUrl && (
-                        <img
+                        <Thumb
                           src={photoUrl}
                           alt={t('imagePreviewAlt')}
-                          className="mt-2 size-16 rounded object-cover"
+                          className="mt-2 size-16 rounded"
                         />
                       )}
                     </>

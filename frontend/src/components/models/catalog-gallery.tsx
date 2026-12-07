@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 import { ArrowDown, ArrowUp, Crosshair, ImagePlus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { Thumb } from '@/components/ui/thumb'
 import { Button } from '@/components/ui/button'
 import { FocusPickerDialog } from '@/components/models/focus-picker-dialog'
 import {
@@ -90,10 +91,12 @@ export function CatalogGallery({
               className="flex items-center gap-2 rounded-lg border p-2"
             >
               <div className="bg-secondary/50 aspect-[3/4] w-12 shrink-0 overflow-hidden rounded-md">
-                <img
+                <Thumb
                   src={image.url}
                   alt={image.alt || t('photoAlt', { position: index + 1 })}
-                  className="size-full object-cover"
+                  width={96}
+                  height={128}
+                  className="size-full"
                   style={{ objectPosition: photoObjectPosition(image) }}
                 />
               </div>
