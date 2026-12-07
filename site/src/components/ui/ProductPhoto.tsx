@@ -1,3 +1,4 @@
+'use client'
 import { type ReactNode, useState } from 'react'
 import Image from 'next/image'
 import { photoObjectPosition } from '@/lib/photo'
