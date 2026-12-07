@@ -447,7 +447,7 @@ describe('alternância celular / computador', () => {
       screen.getByRole('region', { name: 'Prévia da página inicial do site' })
     expect(frame().getAttribute('data-device')).toBe('mobile')
     expect(frame().getAttribute('data-width')).toBe('390')
-    // 10 px de borda de cada lado: a tela de dentro tem os 390 px do site (o preço e o "Detalhes" cabem na mesma linha)
+    // 10 px de borda de cada lado: a tela de dentro tem os 390 px do site (o cartão de 2 colunas cabe sem cortar)
     expect(frame().style.width).toBe('410px')
     expect(strip().getAttribute('data-columns')).toBe('2')
     expect(

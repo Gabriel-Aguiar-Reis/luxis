@@ -4858,7 +4858,7 @@
       "label": "Editing controls"
     },
     "card": {
-      "details": "Details",
+      "favoriteInactive": "Favorites heart (not active yet)",
       "open": "See {name} as the customer sees it",
       "controls": "Controls for {name}",
       "before": "Move {name} earlier",

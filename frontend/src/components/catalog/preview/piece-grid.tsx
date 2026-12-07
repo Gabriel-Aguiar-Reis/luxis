@@ -5,8 +5,10 @@ import {
   ChevronLeft,
   ChevronRight,
   GripVertical,
+  Heart,
   ImageOff,
   Pencil,
+  ShoppingCartPlus,
   Star
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -16,6 +18,7 @@ import {
   neighborInGroup,
   type PreviewItem
 } from '@/lib/catalog-preview'
+import { photoObjectPosition } from '@/lib/photo'
 import { cn } from '@/lib/utils'
 import { DEVICE_COLUMNS, type Device } from './site-chrome'
 
@@ -31,37 +34,130 @@ export type PreviewActions = {
   onOpen: (item: PreviewItem) => void
 }
 
-/** Foto da peça como o site mostra: quadrada, ou o espaço vazio sem foto. */
+/** Foto da peça como o site mostra: 3:4 com o ponto de foco, ou o espaço vazio sem foto. */
 export function PieceImage({
   item,
-  className,
-  width = 600
+  className
 }: {
   item: PreviewItem
   className?: string
+  /** Mantido por compatibilidade: a imagem é a original, o recorte é CSS. */
   width?: number
 }) {
   const t = useTranslations('CatalogPage')
   const image = item.images[0]
-  return image ? (
-    <img
-      src={image.url}
-      alt={image.alt || item.name}
-      loading="lazy"
-      decoding="async"
-      className={cn('aspect-square w-full object-cover', className)}
-    />
-  ) : (
-    <span
-      role="img"
-      aria-label={t('noPhoto')}
+  return (
+    <div
       className={cn(
-        'bg-site-secondary/50 text-site-muted flex aspect-square w-full items-center justify-center',
+        'bg-site-secondary/50 relative aspect-[3/4] w-full overflow-hidden',
         className
       )}
     >
-      <ImageOff className="size-6" aria-hidden="true" />
-    </span>
+      {image ? (
+        <img
+          src={image.url}
+          alt={image.alt || item.name}
+          loading="lazy"
+          decoding="async"
+          style={{ objectPosition: photoObjectPosition(image) }}
+          className="absolute inset-0 size-full object-cover"
+        />
+      ) : (
+        <span
+          role="img"
+          aria-label={t('noPhoto')}
+          className="text-site-muted absolute inset-0 flex items-center justify-center"
+        >
+          <ImageOff className="size-6" aria-hidden="true" />
+        </span>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Preço como o `PromoPrice` do site (cartão): com promoção vigente, base riscado
+ * e promocional dentro de um `@container` (a fonte encolhe e, se não couber, o
+ * riscado some). Sem promoção, só o preço normal.
+ */
+export function PreviewPrice({
+  price,
+  promotionPrice
+}: {
+  price: string
+  promotionPrice?: string | null
+}) {
+  if (!promotionPrice) {
+    return (
+      <p className="text-site-primary mt-auto text-lg font-medium">
+        {formatSitePrice(price)}
+      </p>
+    )
+  }
+  return (
+    <div className="@container">
+      <div className="flex items-center gap-2 whitespace-nowrap @max-[10rem]:gap-1">
+        <span className="text-site-muted text-sm @max-[13rem]:text-xs @max-[10rem]:text-[0.625rem] @max-[6.5rem]:hidden">
+          <s>{formatSitePrice(price)}</s>
+        </span>
+        <p className="text-site-primary text-lg font-semibold @max-[13rem]:text-base @max-[10rem]:text-sm">
+          {formatSitePrice(promotionPrice)}
+        </p>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Cartão do previewer com a mesma estrutura do `ProductCard` do site: foto 3:4,
+ * nome (até 2 linhas), preço (a linha do preço reserva o espaço do carrinho),
+ * carrinho no canto inferior direito e coração inativo no superior direito.
+ * Carrinho e coração são só visuais (`span`): nunca um botão dentro de botão.
+ */
+export function PieceCard({
+  item,
+  onOpen
+}: {
+  item: PreviewItem
+  onOpen: () => void
+}) {
+  const t = useTranslations('CatalogPage.card')
+  return (
+    <div className="group relative">
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-label={t('open', { name: item.name })}
+        className="flex w-full flex-col text-left"
+      >
+        <PieceImage item={item} />
+        <span className="block p-3 pb-2">
+          <span className="text-site-text line-clamp-2 block leading-snug font-light">
+            {item.name}
+          </span>
+          <span className="block pr-11">
+            <PreviewPrice
+              price={item.price}
+              promotionPrice={item.promotionPrice}
+            />
+          </span>
+        </span>
+      </button>
+      <span
+        role="img"
+        aria-disabled="true"
+        aria-label={t('favoriteInactive')}
+        className="bg-site-surface/80 text-site-primary pointer-events-none absolute top-2 right-2 flex min-h-11 min-w-11 items-center justify-center rounded-full"
+      >
+        <Heart className="size-5" aria-hidden="true" />
+      </span>
+      <span
+        aria-hidden="true"
+        className="text-site-primary pointer-events-none absolute right-0 bottom-0 flex min-h-11 min-w-11 items-center justify-center rounded-md"
+      >
+        <ShoppingCartPlus className="size-5" />
+      </span>
+    </div>
   )
 }
 
@@ -77,7 +173,7 @@ type PieceGridProps = {
 }
 
 /**
- * Grade de cartões idêntica à do site (foto, nome, botão Detalhes e preço) com os
+ * Grade de cartões idêntica à do site (foto 3:4, nome, preço, carrinho e coração) com os
  * controles de curadoria por baixo: antes/depois, destaque e editar. Também
  * aceita arrastar e soltar (API nativa do HTML5); os botões servem ao teclado.
  */
@@ -153,46 +249,7 @@ export function PieceGrid({
                 'outline-site-accent-strong rounded-[1.25rem] outline-2 outline-dashed'
             )}
           >
-            <div className="border-site-border bg-site-surface shadow-site-card flex-1 overflow-hidden rounded-[1.25rem] border">
-              <button
-                type="button"
-                onClick={() => actions.onOpen(item)}
-                aria-label={t('open', { name: item.name })}
-                className="block h-full w-full text-left"
-              >
-                <PieceImage item={item} />
-                <span className="flex flex-col gap-3 p-3 sm:p-5">
-                  <span className="text-site-text line-clamp-2 leading-snug font-semibold">
-                    {item.name}
-                  </span>
-                  {device === 'mobile' ? (
-                    <span className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                      <span className="text-site-primary text-lg font-medium whitespace-nowrap">
-                        {formatSitePrice(item.price)}
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className="border-site-muted/40 text-site-muted border-b text-[11px] leading-tight"
-                      >
-                        {t('details')}
-                      </span>
-                    </span>
-                  ) : (
-                    <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                      <span
-                        aria-hidden="true"
-                        className="bg-site-secondary text-site-text inline-flex min-h-11 items-center justify-center rounded-md px-4 text-sm font-medium"
-                      >
-                        {t('details')}
-                      </span>
-                      <span className="text-site-primary ml-auto text-lg font-medium whitespace-nowrap">
-                        {formatSitePrice(item.price)}
-                      </span>
-                    </span>
-                  )}
-                </span>
-              </button>
-            </div>
+            <PieceCard item={item} onOpen={() => actions.onOpen(item)} />
             {actions.showControls && (
               <div
                 role="group"

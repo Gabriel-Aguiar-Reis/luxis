@@ -40,7 +40,9 @@ export type PreviewItem = {
   featured: boolean
   sortOrder: number
   publishedAt: string | null
-  images: { url: string; alt?: string }[]
+  images: { url: string; alt?: string; focusX?: number; focusY?: number }[]
+  /** Preço promocional vigente (decimal com 2 casas); o previewer só o mostra se vier preenchido. */
+  promotionPrice?: string | null
 }
 
 export type HiddenItem = { item: PreviewItem; reasons: HideReason[] }
@@ -104,6 +106,8 @@ export function buildSitePreview({
       publishedAt: model.publishedAt,
       images: (model.images ?? []).map((image) => ({
         url: image.url,
+        focusX: image.focusX,
+        focusY: image.focusY,
         ...(image.alt ? { alt: image.alt } : {})
       }))
     }

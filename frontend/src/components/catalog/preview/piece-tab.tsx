@@ -11,6 +11,7 @@ import {
   type PreviewItem,
   type SitePreview
 } from '@/lib/catalog-preview'
+import { photoObjectPosition } from '@/lib/photo'
 import { cn } from '@/lib/utils'
 import { useHideReasonLabel } from './hide-reasons'
 import { DeviceFrame, type Device, SiteButton } from './site-chrome'
@@ -165,13 +166,16 @@ function PieceDetail({
         <div className={cn('grid items-start gap-6', desktop && 'grid-cols-2')}>
           <div className="flex flex-col gap-2">
             {main ? (
-              <img
-                src={main.url}
-                alt={main.alt || item.name}
-                className="border-site-border aspect-square w-full rounded-[1.25rem] border object-cover"
-              />
+              <div className="bg-site-secondary/50 relative aspect-[3/4] w-full overflow-hidden">
+                <img
+                  src={main.url}
+                  alt={main.alt || item.name}
+                  style={{ objectPosition: photoObjectPosition(main) }}
+                  className="absolute inset-0 size-full object-cover"
+                />
+              </div>
             ) : (
-              <div className="bg-site-secondary/50 text-site-muted flex aspect-square items-center justify-center rounded-[1.25rem]">
+              <div className="bg-site-secondary/50 text-site-muted flex aspect-[3/4] items-center justify-center">
                 {t('site.noImage')}
               </div>
             )}
@@ -188,7 +192,7 @@ function PieceDetail({
                       aria-current={i === index}
                       onClick={() => setIndex(i)}
                       className={cn(
-                        'size-14 overflow-hidden rounded-md border-2',
+                        'aspect-[3/4] w-12 overflow-hidden rounded-md border-2',
                         i === index
                           ? 'border-site-primary'
                           : 'border-site-border'
@@ -197,6 +201,7 @@ function PieceDetail({
                       <img
                         src={image.url}
                         alt=""
+                        style={{ objectPosition: photoObjectPosition(image) }}
                         className="size-full object-cover"
                       />
                     </button>

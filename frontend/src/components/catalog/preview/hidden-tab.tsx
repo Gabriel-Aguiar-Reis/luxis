@@ -71,7 +71,7 @@ export function HiddenTab({
                 className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-center"
               >
                 <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <div className="size-14 shrink-0 overflow-hidden rounded-md">
+                  <div className="w-14 shrink-0 overflow-hidden rounded-md">
                     <PieceImage item={item} width={160} />
                   </div>
                   <div className="min-w-0 flex-1">
