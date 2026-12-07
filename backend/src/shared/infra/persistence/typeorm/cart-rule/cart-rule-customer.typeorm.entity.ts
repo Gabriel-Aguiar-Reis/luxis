@@ -15,7 +15,8 @@ export class CartRuleCustomerTypeOrmEntity {
   ruleId: UUID
 
   @ForeignKey(() => CustomerTypeOrmEntity, {
-    name: 'FK_cart_rule_customers_customer'
+    name: 'FK_cart_rule_customers_customer',
+    onDelete: 'CASCADE'
   })
   @PrimaryColumn('uuid', { name: 'customer_id' })
   customerId: UUID

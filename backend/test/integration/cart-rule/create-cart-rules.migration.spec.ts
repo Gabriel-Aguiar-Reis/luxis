@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm'
 import { migrations } from '@/shared/infra/database/migrations'
 import { CreateCartRules1789082000000 } from '@/shared/infra/database/migrations/1789082000000-CreateCartRules'
 import { AddConfirmedDiscount1789082100000 } from '@/shared/infra/database/migrations/1789082100000-AddConfirmedDiscount'
+import { HardenCartRules1789082200000 } from '@/shared/infra/database/migrations/1789082200000-HardenCartRules'
 
 /**
  * Migração de regras de carrinho contra um Postgres REAL. Ative com:
@@ -83,7 +84,8 @@ d('CreateCartRules (Postgres real)', () => {
       migrations: migrations.filter(
         (mig) =>
           mig !== CreateCartRules1789082000000 &&
-          mig !== AddConfirmedDiscount1789082100000
+          mig !== AddConfirmedDiscount1789082100000 &&
+          mig !== HardenCartRules1789082200000
       ),
       migrationsRun: false
     }).initialize()

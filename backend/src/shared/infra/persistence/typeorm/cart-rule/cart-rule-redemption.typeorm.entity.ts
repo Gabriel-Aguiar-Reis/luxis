@@ -33,7 +33,8 @@ export class CartRuleRedemptionTypeOrmEntity {
   orderId: UUID
 
   @ForeignKey(() => CustomerTypeOrmEntity, {
-    name: 'FK_cart_rule_redemptions_customer'
+    name: 'FK_cart_rule_redemptions_customer',
+    onDelete: 'CASCADE'
   })
   @Column('uuid', { name: 'customer_id' })
   customerId: UUID

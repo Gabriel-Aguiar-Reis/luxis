@@ -28,6 +28,8 @@ import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.
   'CHK_cart_rules_per_customer',
   `"per_customer_uses" IS NULL OR "per_customer_uses" >= 1`
 )
+@Check('CHK_cart_rules_max_uses', `"max_uses" IS NULL OR "max_uses" >= 1`)
+@Check('CHK_cart_rules_code', `"code" IS NULL OR "code" = UPPER(BTRIM("code"))`)
 @Index('IDX_cart_rules_window', ['startsAt', 'endsAt'])
 export class CartRuleTypeOrmEntity {
   @PrimaryColumn('uuid')

@@ -7,6 +7,7 @@ import { AddOrderConfirmationFields1789081800000 } from '@/shared/infra/database
 import { CreatePromotions1789081900000 } from '@/shared/infra/database/migrations/1789081900000-CreatePromotions'
 import { CreateCartRules1789082000000 } from '@/shared/infra/database/migrations/1789082000000-CreateCartRules'
 import { AddConfirmedDiscount1789082100000 } from '@/shared/infra/database/migrations/1789082100000-AddConfirmedDiscount'
+import { HardenCartRules1789082200000 } from '@/shared/infra/database/migrations/1789082200000-HardenCartRules'
 import { RenameLeadsToOrders1789081500000 } from '@/shared/infra/database/migrations/1789081500000-RenameLeadsToOrders'
 import { MergeDuplicateProductModels1789080800000 } from '@/shared/infra/database/migrations/1789080800000-MergeDuplicateProductModels'
 
@@ -111,7 +112,8 @@ d('MergeDuplicateProductModels (Postgres real)', () => {
           mig !== AddOrderConfirmationFields1789081800000 &&
           mig !== CreatePromotions1789081900000 &&
           mig !== CreateCartRules1789082000000 &&
-          mig !== AddConfirmedDiscount1789082100000
+          mig !== AddConfirmedDiscount1789082100000 &&
+          mig !== HardenCartRules1789082200000
       ),
       migrationsRun: false
     }).initialize()

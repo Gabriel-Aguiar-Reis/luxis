@@ -19,6 +19,7 @@ import { PromotionTypeOrmEntity } from '@/shared/infra/persistence/typeorm/promo
   'CHK_order_items_availability',
   `"availability" IN ('UNKNOWN','HAVE','MISSING')`
 )
+@Check('CHK_order_items_discount', `"discount" >= 0`)
 @Check('CHK_order_items_retired', `"retired_quantity" BETWEEN 0 AND "quantity"`)
 @Index('IDX_order_items_order_id', ['orderId'])
 @Index('IDX_order_items_product_model_id', ['productModelId'])
