@@ -30,7 +30,8 @@ function Filters({
   const filtered = !!params.q || !!params.category
 
   return (
-    <div className="flex flex-col gap-4">
+    // Fica fixo logo abaixo do cabeçalho (h-16) ao rolar a listagem.
+    <div className="sticky top-16 z-30 -mx-4 flex flex-col gap-4 bg-white px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
       <form
         method="get"
         action="/catalogo"
