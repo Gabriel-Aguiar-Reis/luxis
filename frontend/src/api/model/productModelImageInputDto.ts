@@ -11,4 +11,8 @@ export interface ProductModelImageInputDto {
   url: string;
   /** Alternative text of the image (max 200 characters) */
   alt?: string;
+  /** Horizontal focus point of the 3:4 crop, in % (0-100) */
+  focusX?: number;
+  /** Vertical focus point of the 3:4 crop, in % (0-100) */
+  focusY?: number;
 }

@@ -12649,11 +12649,23 @@
             "type": "number",
             "description": "Position in the gallery (0 is the main photo)",
             "example": 0
+          },
+          "focusX": {
+            "type": "number",
+            "description": "Horizontal focus point of the 3:4 crop, in % (0-100)",
+            "example": 50
+          },
+          "focusY": {
+            "type": "number",
+            "description": "Vertical focus point of the 3:4 crop, in % (0-100)",
+            "example": 50
           }
         },
         "required": [
           "url",
-          "position"
+          "position",
+          "focusX",
+          "focusY"
         ]
       },
       "ProductModel": {
@@ -12921,6 +12933,18 @@
             "type": "string",
             "description": "Alternative text of the image (max 200 characters)",
             "example": "Anel solitário de ouro, vista frontal"
+          },
+          "focusX": {
+            "type": "number",
+            "description": "Horizontal focus point of the 3:4 crop, in % (0-100)",
+            "example": 50,
+            "default": 50
+          },
+          "focusY": {
+            "type": "number",
+            "description": "Vertical focus point of the 3:4 crop, in % (0-100)",
+            "example": 50,
+            "default": 50
           }
         },
         "required": [
@@ -17238,11 +17262,27 @@
             "type": "string",
             "nullable": true,
             "example": "Brinco de pérola"
+          },
+          "focusX": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "example": 50,
+            "description": "Ponto de foco horizontal do recorte 3:4, em % (0-100)"
+          },
+          "focusY": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "example": 50,
+            "description": "Ponto de foco vertical do recorte 3:4, em % (0-100)"
           }
         },
         "required": [
           "url",
-          "alt"
+          "alt",
+          "focusX",
+          "focusY"
         ]
       },
       "PublicCatalogItemDto": {

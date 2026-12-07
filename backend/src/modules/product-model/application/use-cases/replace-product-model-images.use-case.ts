@@ -14,7 +14,12 @@ export class ReplaceProductModelImagesUseCase {
 
   async execute(
     id: UUID,
-    images: { url: string; alt?: string | null }[]
+    images: {
+      url: string
+      alt?: string | null
+      focusX?: number
+      focusY?: number
+    }[]
   ): Promise<ProductModel> {
     const model = await this.productModelRepository.findById(id)
     if (!model) {

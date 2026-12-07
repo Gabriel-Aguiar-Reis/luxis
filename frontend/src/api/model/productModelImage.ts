@@ -18,4 +18,8 @@ export interface ProductModelImage {
   alt?: string | null;
   /** Position in the gallery (0 is the main photo) */
   position: number;
+  /** Horizontal focus point of the 3:4 crop, in % (0-100) */
+  focusX: number;
+  /** Vertical focus point of the 3:4 crop, in % (0-100) */
+  focusY: number;
 }

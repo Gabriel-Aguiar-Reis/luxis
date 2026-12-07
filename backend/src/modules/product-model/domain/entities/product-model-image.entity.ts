@@ -5,6 +5,7 @@ import { ImageURL } from '@/modules/product-model/domain/value-objects/image-url
 /** Imagem da galeria de um modelo; `position` 0 é a foto principal. */
 export class ProductModelImage {
   static readonly MAX_ALT_LENGTH = 200
+  static readonly DEFAULT_FOCUS = 50
 
   @ApiProperty({
     description: 'The ID of the image',
@@ -37,7 +38,28 @@ export class ProductModelImage {
   })
   public readonly position: number
 
-  constructor(url: string, position: number, alt?: string | null, id?: string) {
+  @ApiProperty({
+    description: 'Horizontal focus point of the 3:4 crop, in % (0-100)',
+    example: 50,
+    type: Number
+  })
+  public readonly focusX: number
+
+  @ApiProperty({
+    description: 'Vertical focus point of the 3:4 crop, in % (0-100)',
+    example: 50,
+    type: Number
+  })
+  public readonly focusY: number
+
+  constructor(
+    url: string,
+    position: number,
+    alt?: string | null,
+    id?: string,
+    focusX = ProductModelImage.DEFAULT_FOCUS,
+    focusY = ProductModelImage.DEFAULT_FOCUS
+  ) {
     // Reaproveita a validação de URL de imagem do modelo (protocolo/extensão).
     try {
       new ImageURL(url)
@@ -49,9 +71,18 @@ export class ProductModelImage {
         'O texto alternativo da imagem deve ter no máximo 200 caracteres.'
       )
     }
+    for (const focus of [focusX, focusY]) {
+      if (!Number.isInteger(focus) || focus < 0 || focus > 100) {
+        throw new BadRequestException(
+          'O ponto de foco deve ser um número inteiro de 0 a 100.'
+        )
+      }
+    }
     this.id = id
     this.url = url
     this.alt = alt ? alt : null
     this.position = position
+    this.focusX = focusX
+    this.focusY = focusY
   }
 }

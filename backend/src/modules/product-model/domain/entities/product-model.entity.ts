@@ -173,7 +173,14 @@ export class ProductModel {
    * Substitui a galeria na ordem dada (posições 0..n-1) e sincroniza
    * `photoUrl` com a imagem de posição 0. Galeria vazia mantém `photoUrl`.
    */
-  setImages(images: { url: string; alt?: string | null }[]): void {
+  setImages(
+    images: {
+      url: string
+      alt?: string | null
+      focusX?: number
+      focusY?: number
+    }[]
+  ): void {
     if (images.length > ProductModel.MAX_IMAGES) {
       throw new BadRequestException(
         `A galeria aceita no máximo ${ProductModel.MAX_IMAGES} imagens.`
@@ -186,7 +193,14 @@ export class ProductModel {
     }
     this.images = images.map((i, position) => {
       const current = this.images.find((c) => c.url === i.url)
-      return new ProductModelImage(i.url, position, i.alt, current?.id)
+      return new ProductModelImage(
+        i.url,
+        position,
+        i.alt,
+        current?.id,
+        i.focusX,
+        i.focusY
+      )
     })
     if (this.images.length > 0) this.photoUrl = new ImageURL(this.images[0].url)
   }

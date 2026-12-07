@@ -28,7 +28,12 @@ export const toPublicCatalogItem = (
         }
       : null,
   category: { id: row.categoryId, name: row.categoryName },
-  images: row.images.map((i) => ({ url: i.url, alt: i.alt })),
+  images: row.images.map((i) => ({
+    url: i.url,
+    alt: i.alt,
+    focusX: i.focusX,
+    focusY: i.focusY
+  })),
   available: true,
   featured: row.featured
 })

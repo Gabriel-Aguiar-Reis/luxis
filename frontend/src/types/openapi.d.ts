@@ -3761,6 +3761,16 @@ export interface components {
              * @example 0
              */
             position: number;
+            /**
+             * @description Horizontal focus point of the 3:4 crop, in % (0-100)
+             * @example 50
+             */
+            focusX: number;
+            /**
+             * @description Vertical focus point of the 3:4 crop, in % (0-100)
+             * @example 50
+             */
+            focusY: number;
         };
         ProductModel: {
             /**
@@ -3909,6 +3919,18 @@ export interface components {
              * @example Anel solitário de ouro, vista frontal
              */
             alt?: string;
+            /**
+             * @description Horizontal focus point of the 3:4 crop, in % (0-100)
+             * @default 50
+             * @example 50
+             */
+            focusX: number;
+            /**
+             * @description Vertical focus point of the 3:4 crop, in % (0-100)
+             * @default 50
+             * @example 50
+             */
+            focusY: number;
         };
         ReplaceProductModelImagesDto: {
             /** @description Gallery in display order (replaces the current one); max 10 images */
@@ -6232,6 +6254,16 @@ export interface components {
             url: string;
             /** @example Brinco de pérola */
             alt: string | null;
+            /**
+             * @description Ponto de foco horizontal do recorte 3:4, em % (0-100)
+             * @example 50
+             */
+            focusX: number;
+            /**
+             * @description Ponto de foco vertical do recorte 3:4, em % (0-100)
+             * @example 50
+             */
+            focusY: number;
         };
         PublicCatalogItemDto: {
             /** @example brinco-perola */

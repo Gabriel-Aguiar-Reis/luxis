@@ -24,7 +24,17 @@ export class ProductModelMapper {
       entity.sortOrder ?? 0,
       [...(entity.images ?? [])]
         .sort((a, b) => a.position - b.position)
-        .map((i) => new ProductModelImage(i.url, i.position, i.alt, i.id))
+        .map(
+          (i) =>
+            new ProductModelImage(
+              i.url,
+              i.position,
+              i.alt,
+              i.id,
+              i.focusX,
+              i.focusY
+            )
+        )
     )
   }
 

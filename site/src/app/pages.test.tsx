@@ -47,7 +47,12 @@ const item: PublicCatalogItemDto = {
   price: '129.90',
   category: { id: 'c1', name: 'Colares' },
   images: [
-    { url: 'https://res.cloudinary.com/demo/estrela.jpg', alt: 'Colar dourado' }
+    {
+      url: 'https://res.cloudinary.com/demo/estrela.jpg',
+      alt: 'Colar dourado',
+      focusX: 50,
+      focusY: 50
+    }
   ],
   available: true,
   featured: true,

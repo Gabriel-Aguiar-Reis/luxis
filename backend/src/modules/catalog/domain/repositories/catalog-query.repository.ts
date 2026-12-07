@@ -11,7 +11,12 @@ export interface CatalogItemRow {
   categoryId: string
   categoryName: string
   featured: boolean
-  images: { url: string; alt: string | null }[]
+  images: {
+    url: string
+    alt: string | null
+    focusX: number
+    focusY: number
+  }[]
 }
 
 export interface ModelPriceRow {

@@ -159,7 +159,9 @@ export class ProductModelTypeOrmRepository implements ProductModelRepository {
             productModelId: model.id,
             url: i.url,
             alt: i.alt,
-            position: i.position
+            position: i.position,
+            focusX: i.focusX,
+            focusY: i.focusY
           }))
         )
       }

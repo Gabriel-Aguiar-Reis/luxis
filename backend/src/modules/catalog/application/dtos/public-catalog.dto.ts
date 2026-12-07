@@ -11,6 +11,24 @@ export class PublicCatalogImageDto {
 
   @ApiProperty({ type: String, nullable: true, example: 'Brinco de pérola' })
   alt: string | null
+
+  @ApiProperty({
+    type: Number,
+    minimum: 0,
+    maximum: 100,
+    example: 50,
+    description: 'Ponto de foco horizontal do recorte 3:4, em % (0-100)'
+  })
+  focusX: number
+
+  @ApiProperty({
+    type: Number,
+    minimum: 0,
+    maximum: 100,
+    example: 50,
+    description: 'Ponto de foco vertical do recorte 3:4, em % (0-100)'
+  })
+  focusY: number
 }
 
 export class PublicCatalogCategoryDto {

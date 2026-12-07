@@ -96,6 +96,32 @@ export class ProductModelImageInputDto {
   })
   @IsOptional()
   alt?: string
+
+  @ApiProperty({
+    description: 'Horizontal focus point of the 3:4 crop, in % (0-100)',
+    example: 50,
+    type: Number,
+    required: false,
+    default: 50
+  })
+  @IsInt({ message: 'O foco deve ser um número inteiro.' })
+  @Min(0, { message: 'O foco deve estar entre 0 e 100.' })
+  @Max(100, { message: 'O foco deve estar entre 0 e 100.' })
+  @IsOptional()
+  focusX?: number
+
+  @ApiProperty({
+    description: 'Vertical focus point of the 3:4 crop, in % (0-100)',
+    example: 50,
+    type: Number,
+    required: false,
+    default: 50
+  })
+  @IsInt({ message: 'O foco deve ser um número inteiro.' })
+  @Min(0, { message: 'O foco deve estar entre 0 e 100.' })
+  @Max(100, { message: 'O foco deve estar entre 0 e 100.' })
+  @IsOptional()
+  focusY?: number
 }
 
 export class ReplaceProductModelImagesDto {

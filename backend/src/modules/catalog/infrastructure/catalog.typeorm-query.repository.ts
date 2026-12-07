@@ -133,12 +133,20 @@ export class CatalogTypeOrmQueryRepository implements CatalogQueryRepository {
       .select('i.product_model_id', 'model_id')
       .addSelect('i.url', 'url')
       .addSelect('i.alt', 'alt')
+      .addSelect('i.focus_x', 'focus_x')
+      .addSelect('i.focus_y', 'focus_y')
       .from('product_model_images', 'i')
       .where('i.product_model_id IN (:...ids)', {
         ids: rows.map((r) => r.model_id)
       })
       .orderBy('i.position', 'ASC')
-      .getRawMany<{ model_id: string; url: string; alt: string | null }>()
+      .getRawMany<{
+        model_id: string
+        url: string
+        alt: string | null
+        focus_x: number
+        focus_y: number
+      }>()
     return rows.map((r) => ({
       modelId: r.model_id as UUID,
       slug: r.slug,
@@ -150,7 +158,12 @@ export class CatalogTypeOrmQueryRepository implements CatalogQueryRepository {
       featured: r.featured,
       images: images
         .filter((i) => i.model_id === r.model_id)
-        .map((i) => ({ url: i.url, alt: i.alt }))
+        .map((i) => ({
+          url: i.url,
+          alt: i.alt,
+          focusX: Number(i.focus_x),
+          focusY: Number(i.focus_y)
+        }))
     }))
   }
 

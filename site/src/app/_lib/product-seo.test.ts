@@ -13,8 +13,18 @@ const item: PublicCatalogItemDto = {
   price: '89.90',
   category: { id: 'c1', name: 'Colares' },
   images: [
-    { url: 'https://res.cloudinary.com/demo/a.jpg', alt: 'Colar' },
-    { url: 'https://res.cloudinary.com/demo/b.jpg', alt: 'Colar 2' }
+    {
+      url: 'https://res.cloudinary.com/demo/a.jpg',
+      alt: 'Colar',
+      focusX: 50,
+      focusY: 50
+    },
+    {
+      url: 'https://res.cloudinary.com/demo/b.jpg',
+      alt: 'Colar 2',
+      focusX: 50,
+      focusY: 50
+    }
   ],
   available: true,
   featured: false,

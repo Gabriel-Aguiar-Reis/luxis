@@ -61,7 +61,9 @@ export class UpdateProductModelUseCase {
       model.setImages(
         previous.images.map((img, i) => ({
           url: i === 0 ? photoUrl.getValue() : img.url,
-          alt: img.alt
+          alt: img.alt,
+          focusX: img.focusX,
+          focusY: img.focusY
         }))
       )
     } else if (photoUrl) {

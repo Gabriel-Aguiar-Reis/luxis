@@ -10,4 +10,16 @@ export interface PublicCatalogImageDto {
   url: string;
   /** @nullable */
   alt: string | null;
+  /**
+     * Ponto de foco horizontal do recorte 3:4, em % (0-100)
+     * @minimum 0
+     * @maximum 100
+     */
+  focusX: number;
+  /**
+     * Ponto de foco vertical do recorte 3:4, em % (0-100)
+     * @minimum 0
+     * @maximum 100
+     */
+  focusY: number;
 }

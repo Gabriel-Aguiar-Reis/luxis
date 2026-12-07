@@ -121,7 +121,12 @@ describe('catálogo público: vazamento (R7)', () => {
       expect(Object.keys(item).sort()).toEqual(ITEM_KEYS)
       expect(Object.keys(item.category).sort()).toEqual(['id', 'name'])
       for (const img of item.images) {
-        expect(Object.keys(img).sort()).toEqual(['alt', 'url'])
+        expect(Object.keys(img).sort()).toEqual([
+          'alt',
+          'focusX',
+          'focusY',
+          'url'
+        ])
       }
     }
     expect(Object.keys(lista).sort()).toEqual([

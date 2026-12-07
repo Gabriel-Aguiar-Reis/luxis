@@ -132,6 +132,18 @@ describe('catálogo público: regras de visibilidade', () => {
     expect(items[0].available).toBe(true)
   })
 
+  it('devolve o ponto de foco de cada imagem (50/50 por padrão)', async () => {
+    await addModel(ds, { categoryId: cat, slug: 'foco', images: 2 })
+    await ds.query(
+      `UPDATE product_model_images SET focus_x = 20, focus_y = 80 WHERE url = 'https://img.example/foco-1.jpg'`
+    )
+    const { items } = await list.execute({ page: 1, limit: 12 })
+    expect(items[0].images.map((i) => [i.focusX, i.focusY])).toEqual([
+      [50, 50],
+      [20, 80]
+    ])
+  })
+
   it('ordena por destaque, ordem manual e publicação mais recente', async () => {
     await addModel(ds, { categoryId: cat, slug: 'c', sortOrder: 2 })
     await addModel(ds, { categoryId: cat, slug: 'b', sortOrder: 1 })
