@@ -54,5 +54,5 @@ export function PromoTimer({
         : totalMin > 0
           ? t('minutes', { m: minutes })
           : t('seconds', { s: Math.ceil(left / SECOND) })
-  return <p className="text-sm text-muted">{t('endsIn', { time })}</p>
+  return <p className="text-xs text-muted">{t('endsIn', { time })}</p>
 }

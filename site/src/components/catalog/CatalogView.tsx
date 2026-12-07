@@ -175,7 +175,7 @@ export function CatalogView({
   return (
     <>
       <PageHeader title={t('title')} lead={t('lead')} />
-      <Section className="pt-6 sm:pt-8">
+      <Section className="pt-6 sm:pt-8 bg-white">
         <Container className="flex flex-col gap-6">
           <Filters params={params} categories={categories} />
 

@@ -32,15 +32,17 @@ const renderCard = () =>
   )
 
 describe('ProductCard', () => {
-  it('tem link Detalhes e botão Adicionar, e o botão não fica dentro de um <a>', () => {
-    renderCard()
-    const details = screen.getByRole('link', { name: 'Detalhes de Anel Teste' })
-    expect(details.getAttribute('href')).toBe('/catalogo/anel')
+  it('foto e nome levam à peça e o botão Adicionar não fica dentro de um <a>', () => {
+    const { container } = renderCard()
+    const link = container.querySelector('a')
+    expect(link?.getAttribute('href')).toBe('/catalogo/anel')
+    expect(link?.textContent).toContain('Anel Teste')
     const add = screen.getByRole('button', {
       name: 'Adicionar Anel Teste ao carrinho'
     })
     expect(add.closest('a')).toBeNull()
     expect(add.className).toMatch(/min-h-11/)
+    expect(add.className).toMatch(/min-w-11/)
   })
 
   it('Adicionar abre a gaveta com a peça e a quantidade 1', () => {
@@ -53,7 +55,7 @@ describe('ProductCard', () => {
     expect(dialog.textContent).toMatch(/84,90/)
   })
 
-  it('com promoção mostra o preço base riscado e o promocional', () => {
+  it('com promoção mostra o preço base riscado e o promocional, sem prazo nem restam', () => {
     const promoted = {
       ...item,
       price: '100.00',
@@ -74,8 +76,10 @@ describe('ProductCard', () => {
     )
     expect(container.querySelector('s')?.textContent).toMatch(/R\$\s100,00/)
     expect(screen.getByText('R$ 70,00')).toBeTruthy()
-    expect(screen.getByText('Promoção')).toBeTruthy()
-    expect(screen.getByText(/Restam 2/)).toBeTruthy()
+    // Selo, prazo e "restam" ficam só na página da peça.
+    expect(screen.queryByText('Promoção')).toBeNull()
+    expect(screen.queryByText(/Termina em/)).toBeNull()
+    expect(screen.queryByText(/Rest/)).toBeNull()
   })
 
   it('sem promoção não tem preço riscado nem selo', () => {

@@ -21,9 +21,20 @@ describe('PromoPrice', () => {
     expect(screen.queryByText('Promoção')).toBeNull()
   })
 
-  it('com promoção: de riscado, por, selo, prazo e restam', () => {
+  it('cartão com promoção: só base riscado e promocional, sem selo, prazo nem restam', () => {
     const { container } = renderIntl(
       <PromoPrice price="100.00" promotion={promo(4)} />
+    )
+    expect(container.querySelector('s')?.textContent).toMatch(/R\$\s100,00/)
+    expect(screen.getByText('R$ 70,00')).toBeTruthy()
+    expect(screen.queryByText('Promoção')).toBeNull()
+    expect(screen.queryByText(/Termina em/)).toBeNull()
+    expect(screen.queryByText(/Rest/)).toBeNull()
+  })
+
+  it('página com promoção: de riscado, por, selo, prazo e restam', () => {
+    const { container } = renderIntl(
+      <PromoPrice price="100.00" promotion={promo(4)} size="page" />
     )
     expect(container.querySelector('s')?.textContent).toMatch(/R\$\s100,00/)
     expect(screen.getByText('R$ 70,00')).toBeTruthy()
@@ -33,7 +44,9 @@ describe('PromoPrice', () => {
   })
 
   it('sem limite não mostra "restam"', () => {
-    renderIntl(<PromoPrice price="100.00" promotion={promo(null)} />)
+    renderIntl(
+      <PromoPrice price="100.00" promotion={promo(null)} size="page" />
+    )
     expect(screen.queryByText(/Rest/)).toBeNull()
     expect(screen.getByText('R$ 70,00')).toBeTruthy()
   })

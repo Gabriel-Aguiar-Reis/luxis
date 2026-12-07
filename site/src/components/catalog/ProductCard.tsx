@@ -1,16 +1,13 @@
 import Image from 'next/image'
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
 import type { PublicCatalogItemDto } from '@/api/model'
-import { Button } from '@/components/ui/Button'
-import { Card, CardBody } from '@/components/ui/Card'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { CardAddButton } from '../cart/CardAddButton'
 import { PromoPrice } from './PromoPrice'
 
-// Cartão da listagem: foto, nome e preço levam à peça (link); embaixo, os
-// botões "Detalhes" e "Adicionar" (este abre a gaveta de quantidade). O botão
-// fica fora do link: nunca um <button> dentro de <a>.
+// Cartão da listagem: foto, nome e preço levam à peça (link); o botão de
+// adicionar (abre a gaveta de quantidade) fica no canto inferior, fora do
+// link: nunca um <button> dentro de <a>. Prazo e "restam" só na página da peça.
 export function ProductCard({
   item,
   priority = false
@@ -18,49 +15,49 @@ export function ProductCard({
   item: PublicCatalogItemDto
   priority?: boolean
 }) {
-  const t = useTranslations('Product.addToCart')
-  const image = item.images[0]
+  const [image, hoverImage] = item.images
   const href = `/catalogo/${encodeURIComponent(item.slug)}`
+  const sizes = '(min-width: 1024px) 25vw, 50vw'
+
   return (
-    <li>
-      <Card className="flex h-full flex-col">
-        <Link href={href} className="flex flex-1 flex-col rounded-t-lg">
-          {image ? (
+    <li className="group relative transition-transform duration-200 hover:scale-102">
+      <Link href={href} className="flex flex-1 flex-col">
+        {image ? (
+          <div className="relative aspect-square w-full overflow-hidden">
             <Image
               src={image.url}
               alt={image.alt || item.name}
-              width={600}
-              height={600}
+              fill
               priority={priority}
-              sizes="(min-width: 1024px) 25vw, 50vw"
-              className="aspect-square w-full object-cover"
+              sizes={sizes}
+              className={`object-cover transition-opacity duration-300 ${
+                hoverImage ? 'group-hover:opacity-0' : ''
+              }`}
             />
-          ) : (
-            <Skeleton className="aspect-square w-full rounded-none" />
-          )}
-          <CardBody className="flex-1 gap-2 p-3 pb-2 sm:p-5 sm:pb-3">
-            <p className="line-clamp-2 font-semibold leading-snug">
+            {hoverImage && (
+              <Image
+                src={hoverImage.url}
+                alt=""
+                aria-hidden
+                fill
+                sizes={sizes}
+                className="object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+              />
+            )}
+          </div>
+        ) : (
+          <Skeleton className="aspect-square w-full rounded-none" />
+        )}
+        <div className="p-3 pb-2 pr-14">
+          <div>
+            <p className="line-clamp-2 font-light leading-snug group-hover:text-primary-hover group-hover:underline">
               {item.name}
             </p>
             <PromoPrice price={item.price} promotion={item.promotion} />
-          </CardBody>
-        </Link>
-        {/* Celular: só "Adicionar" (a foto e o nome já levam à peça). A partir de sm: os dois lado a lado. */}
-        <div className="grid gap-2 p-3 pt-0 sm:grid-cols-2 sm:p-5 sm:pt-0">
-          <span className="hidden sm:block">
-            <Button
-              href={href}
-              variant="secondary"
-              size="sm"
-              className="w-full px-2"
-              aria-label={t('detailsLabel', { name: item.name })}
-            >
-              {t('details')}
-            </Button>
-          </span>
-          <CardAddButton product={item} />
+          </div>
         </div>
-      </Card>
+      </Link>
+      <CardAddButton product={item} className="absolute bottom-1 right-1" />
     </li>
   )
 }
