@@ -173,7 +173,7 @@ describe('cupom e descontos no carrinho', () => {
     expect(screen.queryByText('Cupom NAOEXISTE')).toBeNull()
   })
 
-  it('cupom não elegível mostra a mensagem mas continua guardado', async () => {
+  it('cupom sem efeito no carrinho (NOT_ELIGIBLE): mensagem, não aparece como ativo e continua guardado', async () => {
     quoteReply = (body) =>
       reply(
         200,
@@ -187,9 +187,38 @@ describe('cupom e descontos no carrinho', () => {
     await screen.findByText('Subtotal')
     await typeCoupon('vip')
     expect(
-      await screen.findByText('Este cupom não está disponível para você.')
+      await screen.findByText('Este cupom não se aplica aos itens do carrinho.')
     ).toBeTruthy()
+    expect(screen.queryByText('Cupom VIP')).toBeNull()
+    expect(screen.getByText('Cupom VIP (não aplicado)')).toBeTruthy()
     expect(window.localStorage.getItem('luxis-cart-coupon:v1')).toBe('VIP')
+    // dá para tirar o cupom que não vale
+    fireEvent.click(screen.getByRole('button', { name: 'Remover cupom' }))
+    await waitFor(() =>
+      expect(window.localStorage.getItem('luxis-cart-coupon:v1')).toBeNull()
+    )
+  })
+
+  it('cupom só da primeira compra (anônima): mensagem, não ativo, guardado', async () => {
+    quoteReply = (body) =>
+      reply(
+        200,
+        quote({
+          hints: [
+            {
+              kind: 'COUPON_NOT_FIRST_PURCHASE',
+              code: body.coupon,
+              message: 'x'
+            }
+          ]
+        })
+      )
+    renderView()
+    await screen.findByText('Subtotal')
+    await typeCoupon('primeira')
+    expect(await screen.findByText(/vale só na primeira compra/)).toBeTruthy()
+    expect(screen.queryByText('Cupom PRIMEIRA')).toBeNull()
+    expect(window.localStorage.getItem('luxis-cart-coupon:v1')).toBe('PRIMEIRA')
   })
 
   it('remover cupom volta a cotar sem ele e limpa o armazenamento', async () => {

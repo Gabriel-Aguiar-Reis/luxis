@@ -21,6 +21,25 @@ export type CartQuoteState = {
   failed: boolean
 }
 
+const toCents = (value: string): number => Math.round(Number(value) * 100)
+
+// Uma peça do carrinho pode virar várias linhas na cotação (a promoção com
+// unidades limitadas divide o mesmo slug em promocional + normal): soma TODAS
+// as linhas do slug, em centavos, para mostrar o total e o desconto da peça.
+export function sumQuoteLines(
+  lines: CartQuoteDto['lines'],
+  slug: string
+): { discount: string; lineTotal: string } | null {
+  const own = lines.filter((line) => line.slug === slug)
+  if (own.length === 0) return null
+  const discount = own.reduce((sum, line) => sum + toCents(line.discount), 0)
+  const total = own.reduce((sum, line) => sum + toCents(line.lineTotal), 0)
+  return {
+    discount: (discount / 100).toFixed(2),
+    lineTotal: (total / 100).toFixed(2)
+  }
+}
+
 export async function fetchCartQuote(
   items: CartItem[],
   coupon: string | null,

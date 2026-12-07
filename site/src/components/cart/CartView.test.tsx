@@ -212,3 +212,93 @@ describe('CartView com promoção', () => {
     expect(screen.getByText(/preço final é o do pedido/i)).toBeTruthy()
   })
 })
+
+describe('CartView com a promoção dividindo a linha da cotação', () => {
+  it('3 peças do mesmo modelo (2 promocionais + 1 normal): total e desconto somam todas as linhas', async () => {
+    CATALOG['anel-split'] = item('anel-split', 'Anel Split', '100.00')
+    seed([{ slug: 'anel-split', quantity: 3 }])
+    const quoteLine = (
+      quantity: number,
+      unitPrice: string,
+      promoted: boolean,
+      discount: string,
+      lineTotal: string
+    ) => ({
+      slug: 'anel-split',
+      name: 'Anel Split',
+      quantity,
+      unitPrice,
+      basePrice: '100.00',
+      promoted,
+      discount,
+      lineTotal
+    })
+    fetchMock.mockImplementation(async (url: string) => {
+      if (String(url).endsWith('/cart/quote')) {
+        return reply(200, {
+          // promoção só com 2 unidades: duas linhas com o mesmo slug
+          lines: [
+            quoteLine(2, '80.00', true, '8.00', '152.00'),
+            quoteLine(1, '100.00', false, '4.00', '96.00')
+          ],
+          unavailable: [],
+          applied: [
+            { ruleId: 'r1', code: null, name: 'Regra 5%', discount: '12.00' }
+          ],
+          hints: [],
+          subtotal: '260.00',
+          total: '248.00'
+        })
+      }
+      const slug = decodeURIComponent(String(url).split('/').pop() as string)
+      return slug in CATALOG ? reply(200, CATALOG[slug]) : reply(404)
+    })
+    renderView()
+    // total da peça = 152 + 96 e desconto = 8 + 4, para as 3 unidades
+    const line = await screen.findByText(/Total da peça: R\$\s*248,00/)
+    expect(line.textContent).toMatch(/desconto de R\$\s*12,00/)
+  })
+
+  it('desconto só na linha normal da divisão também aparece', async () => {
+    CATALOG['anel-split2'] = item('anel-split2', 'Anel Split 2', '100.00')
+    seed([{ slug: 'anel-split2', quantity: 3 }])
+    fetchMock.mockImplementation(async (url: string) => {
+      if (String(url).endsWith('/cart/quote')) {
+        return reply(200, {
+          lines: [
+            {
+              slug: 'anel-split2',
+              name: 'Anel Split 2',
+              quantity: 2,
+              unitPrice: '80.00',
+              basePrice: '100.00',
+              promoted: true,
+              discount: '0.00',
+              lineTotal: '160.00'
+            },
+            {
+              slug: 'anel-split2',
+              name: 'Anel Split 2',
+              quantity: 1,
+              unitPrice: '100.00',
+              basePrice: '100.00',
+              promoted: false,
+              discount: '10.00',
+              lineTotal: '90.00'
+            }
+          ],
+          unavailable: [],
+          applied: [],
+          hints: [],
+          subtotal: '260.00',
+          total: '250.00'
+        })
+      }
+      const slug = decodeURIComponent(String(url).split('/').pop() as string)
+      return slug in CATALOG ? reply(200, CATALOG[slug]) : reply(404)
+    })
+    renderView()
+    const line = await screen.findByText(/Total da peça: R\$\s*250,00/)
+    expect(line.textContent).toMatch(/desconto de R\$\s*10,00/)
+  })
+})

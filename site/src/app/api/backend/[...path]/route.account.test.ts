@@ -163,6 +163,48 @@ describe('proxy /api/backend: cache', () => {
     expect(res.headers.get('cache-control')).toBe('no-store')
   })
 
+  it('cotação do carrinho não é cacheada e repassa o Cache-Control do backend', async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response('{}', {
+        status: 200,
+        headers: { 'cache-control': 'private, no-store' }
+      })
+    )
+    const res = await POST(
+      new NextRequest('http://site.test/api/backend/public/v1/cart/quote', {
+        method: 'POST',
+        body: '{}'
+      }),
+      ctx('public', 'v1', 'cart', 'quote')
+    )
+    expect(res.headers.get('cache-control')).toBe('private, no-store')
+
+    // backend sem o cabeçalho: o proxy força no-store
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 200 }))
+    const bare = await POST(
+      new NextRequest('http://site.test/api/backend/public/v1/cart/quote', {
+        method: 'POST',
+        body: '{}'
+      }),
+      ctx('public', 'v1', 'cart', 'quote')
+    )
+    expect(bare.headers.get('cache-control')).toBe('no-store')
+  })
+
+  it('o Cache-Control do backend não atravessa fora da cotação', async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response('{}', {
+        status: 200,
+        headers: { 'cache-control': 'public, max-age=60' }
+      })
+    )
+    const res = await GET(
+      new NextRequest('http://site.test/api/backend/public/v1/catalog'),
+      ctx('public', 'v1', 'catalog')
+    )
+    expect(res.headers.get('cache-control')).toBeNull()
+  })
+
   it('não força no-store no catálogo público', async () => {
     fetchMock.mockResolvedValue(new Response('{}', { status: 200 }))
 

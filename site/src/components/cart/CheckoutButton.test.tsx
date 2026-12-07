@@ -276,7 +276,7 @@ describe('CheckoutButton com cupom', () => {
     renderCheckout()
     closeOrder()
     expect(
-      await screen.findByText('Este cupom não está disponível para você.')
+      await screen.findByText('Este cupom não se aplica aos itens do carrinho.')
     ).toBeTruthy()
     expect(open).not.toHaveBeenCalled()
     expect(screen.queryByRole('link', { name: 'Abrir o WhatsApp' })).toBeNull()

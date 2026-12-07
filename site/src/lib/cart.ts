@@ -119,3 +119,12 @@ const DEAD_COUPON_HINTS = new Set([
   'COUPON_NOT_STARTED'
 ])
 export const isCouponDead = (kind: string) => DEAD_COUPON_HINTS.has(kind)
+
+// Cupom guardado que o servidor não aplicou agora (sem efeito nos itens ou só
+// da primeira compra): fica guardado, mas não aparece como ativo.
+const INACTIVE_COUPON_HINTS = new Set([
+  'COUPON_NOT_ELIGIBLE',
+  'COUPON_NOT_FIRST_PURCHASE'
+])
+export const isCouponInactive = (kind: string) =>
+  INACTIVE_COUPON_HINTS.has(kind)

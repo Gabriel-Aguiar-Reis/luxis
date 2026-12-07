@@ -6,9 +6,9 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import type { PublicCatalogItemDto } from '@/api/model'
 import { API_BASE } from '@/lib/account-api'
-import { isCouponDead } from '@/lib/cart'
+import { isCouponDead, isCouponInactive } from '@/lib/cart'
 import { isPromotionLive, priceLines } from '@/lib/promotion'
-import { useCartQuote } from '@/lib/use-cart-quote'
+import { sumQuoteLines, useCartQuote } from '@/lib/use-cart-quote'
 import { formatPrice } from '../../app/_lib/price'
 import { Button } from '../ui/Button'
 import { cn } from '../ui/cn'
@@ -151,7 +151,7 @@ export function CartView({
           const pending = !(item.slug in catalog)
           const name = found?.name ?? t('unavailable')
           const image = found?.images[0]
-          const quoteLine = quote?.lines.find((line) => line.slug === item.slug)
+          const quoteLine = quote ? sumQuoteLines(quote.lines, item.slug) : null
           return (
             <li
               key={item.slug}
@@ -253,6 +253,7 @@ export function CartView({
             <CouponField
               coupon={coupon}
               hintKind={couponHint?.kind ?? droppedKind}
+              inactive={!!couponHint && isCouponInactive(couponHint.kind)}
               hintFallback={couponHint?.message}
               onApply={(code) => {
                 setDroppedKind(null)

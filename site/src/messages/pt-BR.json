@@ -402,13 +402,14 @@
       "label": "Código do cupom",
       "apply": "Aplicar",
       "applied": "Cupom {code}",
+      "notApplied": "Cupom {code} (não aplicado)",
       "remove": "Remover cupom",
       "hints": {
         "COUPON_UNKNOWN": "Cupom não encontrado.",
         "COUPON_NOT_STARTED": "Este cupom ainda não começou.",
         "COUPON_ENDED": "Este cupom já venceu.",
         "COUPON_EXHAUSTED": "Este cupom esgotou ou já foi usado por você.",
-        "COUPON_NOT_ELIGIBLE": "Este cupom não está disponível para você.",
+        "COUPON_NOT_ELIGIBLE": "Este cupom não se aplica aos itens do carrinho.",
         "COUPON_NOT_FIRST_PURCHASE": "Este cupom vale só na primeira compra (entre na sua conta para usá-lo)."
       }
     },

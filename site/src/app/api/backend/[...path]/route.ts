@@ -43,9 +43,19 @@ type RouteParams = { params: Promise<{ path: string[] }> }
 // Prefixo público do proxy: o navegador enxerga o backend por aqui.
 const PROXY_PREFIX = '/api/backend'
 
-// Conta, perfil e pedidos são por pessoa: nunca entram em cache (navegador,
-// CDN ou o cache de dados do Next).
-const NO_STORE_PREFIXES = ['public/v1/auth', 'public/v1/me', 'public/v1/orders']
+// Conta, perfil, pedidos e a cotação do carrinho (depende da cliente logada e
+// do cupom) são por pessoa: nunca entram em cache (navegador, CDN ou o cache de
+// dados do Next).
+const NO_STORE_PREFIXES = [
+  'public/v1/auth',
+  'public/v1/me',
+  'public/v1/orders',
+  'public/v1/cart'
+]
+
+// Só a cotação do carrinho repassa o Cache-Control do backend (`private,
+// no-store`); nas demais o proxy força `no-store`.
+const FORWARD_CACHE_CONTROL_PREFIX = 'public/v1/cart'
 
 function isNoStore(path: string[]) {
   const joined = path.join('/')
@@ -55,7 +65,8 @@ function isNoStore(path: string[]) {
 }
 
 function withNoStore<T extends Response>(response: T, path: string[]): T {
-  if (isNoStore(path)) response.headers.set('cache-control', 'no-store')
+  if (isNoStore(path) && !response.headers.has('cache-control'))
+    response.headers.set('cache-control', 'no-store')
   return response
 }
 
@@ -187,6 +198,11 @@ async function proxy(request: NextRequest, { params }: RouteParams) {
     responseHeaders.set('content-type', responseType)
   }
 
+  const cacheControl = backendResponse.headers.get('cache-control')
+  if (cacheControl && path.join('/').startsWith(FORWARD_CACHE_CONTROL_PREFIX)) {
+    responseHeaders.set('cache-control', cacheControl)
+  }
+
   // 429: o navegador/site decide quando tentar de novo pelo Retry-After (só números).
   const retryAfter = backendResponse.headers.get('retry-after')
   if (retryAfter && /^\d{1,7}$/.test(retryAfter)) {
@@ -197,7 +213,7 @@ async function proxy(request: NextRequest, { params }: RouteParams) {
     responseHeaders.append('set-cookie', rewriteSetCookie(cookieValue))
   }
 
-  // Só content-type, retry-after e set-cookie atravessam: cabeçalhos hop-by-hop
+  // Só content-type, retry-after, set-cookie e (na cotação) cache-control atravessam: cabeçalhos hop-by-hop
   // (connection, keep-alive, transfer-encoding...) nunca são repassados.
   if (backendResponse.status === 204 || backendResponse.status === 304) {
     return withNoStore(

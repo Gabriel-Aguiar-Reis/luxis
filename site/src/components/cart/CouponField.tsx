@@ -18,12 +18,15 @@ export function CouponField({
   coupon,
   hintKind,
   hintFallback,
+  inactive = false,
   onApply,
   onRemove
 }: {
   coupon: string | null
   hintKind: string | null
   hintFallback?: string
+  // cupom guardado que o servidor não aplicou (não é mostrado como ativo)
+  inactive?: boolean
   onApply: (code: string) => void
   onRemove: () => void
 }) {
@@ -47,7 +50,9 @@ export function CouponField({
     <div className="flex flex-col gap-2">
       {coupon ? (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="font-medium">{t('applied', { code: coupon })}</p>
+          <p className={inactive ? 'font-medium text-muted' : 'font-medium'}>
+            {t(inactive ? 'notApplied' : 'applied', { code: coupon })}
+          </p>
           <Button variant="ghost" size="sm" onClick={onRemove}>
             {t('remove')}
           </Button>

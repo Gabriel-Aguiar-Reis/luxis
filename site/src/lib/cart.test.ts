@@ -3,6 +3,7 @@ import {
   addItem,
   cartCount,
   isCouponDead,
+  isCouponInactive,
   normalizeCoupon,
   parseCart,
   removeItem,
@@ -126,5 +127,12 @@ describe('cupom', () => {
     expect(isCouponDead('COUPON_ENDED')).toBe(true)
     expect(isCouponDead('COUPON_NOT_ELIGIBLE')).toBe(false)
     expect(isCouponDead('COUPON_NOT_FIRST_PURCHASE')).toBe(false)
+  })
+
+  it('cupom sem efeito ou só da primeira compra fica guardado, mas não ativo', () => {
+    expect(isCouponInactive('COUPON_NOT_ELIGIBLE')).toBe(true)
+    expect(isCouponInactive('COUPON_NOT_FIRST_PURCHASE')).toBe(true)
+    expect(isCouponInactive('COUPON_UNKNOWN')).toBe(false)
+    expect(isCouponInactive('MISSING_TOTAL')).toBe(false)
   })
 })
