@@ -1238,7 +1238,7 @@
         },
         "promotions": {
           "title": "Promoções: preço de/por com data e limite",
-          "description": "Aqui você cria promoções para o site: escolha o modelo, a categoria ou o catálogo todo, o preço fixo ou o percentual, as datas e, por modelo, quantas peças valem. A promoção só é gasta quando o pedido é confirmado."
+          "description": "Aqui você cria promoções para o site: escolha o modelo, a categoria ou o catálogo todo, o preço fixo ou o percentual, as datas e, por modelo, quantas peças valem. A promoção só é gasta quando o pedido é confirmado. Na aba Regras e cupons ficam os descontos do carrinho: cupom com limite de usos, desconto por quantidade ou valor, compre X leve Y e combo."
         }
       }
     },
@@ -1575,6 +1575,7 @@
             "A venda usa o preço de agora. Só a administração pode escolher Manter o preço do pedido, e precisa informar o motivo (mínimo 5 caracteres).",
             "Informe forma de pagamento, parcelas e data e toque em Confirmar e criar venda. O pedido vira Confirmado e a venda nasce Aguardando confirmação: no estoque da revendedora, ou no estoque central se o pedido for da administração.",
             "Se o pedido tinha preço de promoção, a confirmação gasta a promoção. Se a promoção acabou só por data, ela é estendida para esse pedido. Se o limite esgotou antes, o item volta ao preço atual e o aviso O preço mudou desde o pedido mostra a diferença; só a administração pode manter o preço do pedido.",
+            "Se o pedido tinha regras de carrinho (cupom, faixa, compre X leve Y, combo), a confirmação recalcula o desconto sobre as peças que realmente saem e mostra Regras com desconto. A regra que deixou de valer aparece em Regras que deixaram de valer desde o pedido, com o motivo (condição, limite de usos, limite por cliente ou regra indisponível). Com Manter o preço do pedido, valem também os descontos do pedido, na proporção das peças mantidas. Os usos do cupom só são gastos depois que a venda é criada.",
             "A comissão de quem cede uma peça para outra revendedora ainda não é calculada: fica em aberto."
           ]
         },
@@ -1679,6 +1680,27 @@
             "Encerrar para a promoção na hora, no site e nos pedidos novos. Não dá para desfazer; para voltar, crie ou duplique outra.",
             "Duplicar abre um formulário com os dados da promoção, sem datas. Nada é salvo até você confirmar.",
             "Editar: antes de começar, tudo pode mudar. Depois de iniciada, só o nome, o fim e o aumento do limite (o limite nunca diminui). Encerrada, só o nome."
+          ]
+        },
+        {
+          "title": "Criar uma regra ou cupom",
+          "steps": [
+            "No menu, abra Promoções, aba Regras e cupons (só a administração vê esta aba), e toque em Nova regra.",
+            "Dê um nome e escolha o tipo: Desconto no pedido (percentual ou valor em reais, com teto e faixas por peças ou por total), Compre X leve Y (a cada X+Y peças, as Y mais baratas do grupo levam o desconto, 100% = grátis) ou Combo (um conjunto de peças por um preço fechado, abaixo da soma dos preços atuais).",
+            "Em Código do cupom, informe de 3 a 32 caracteres (A-Z, números, _ ou -) para que a cliente digite no carrinho. Vazio = regra automática, aplicada sem cupom. Um carrinho aceita um cupom só.",
+            "Em Escopo e condições, escolha o catálogo todo ou peças e categorias (o combo precisa cobrir todas as suas peças). Opcionalmente: não valer para peças já em promoção, pedido mínimo em reais ou peças, só primeira compra e clientes exclusivas.",
+            "Defina Soma com outras regras e a Prioridade (menor número aplica primeiro, padrão 100). Uma regra que não soma só vale se o seu desconto sozinho for maior que a soma das que somam; no empate ficam as que somam.",
+            "Informe o Início e o Fim e, se quiser, o Limite de usos e o Limite por cliente. Vazio = sem limite. Toque em Criar regra: ela aparece como Agendada ou Ativa, conforme as datas."
+          ]
+        },
+        {
+          "title": "Encerrar, duplicar ou editar uma regra",
+          "steps": [
+            "Na aba Regras e cupons, toque na linha para ver o detalhe: estado, janela, escopo, condições e usos (consumidos, reservados, restam e limite).",
+            "Reservados são os usos de pedidos ainda abertos (Novo ou Contatado); a reserva não expira sozinha e só sai quando o pedido é confirmado, perdido ou expirado.",
+            "Encerrar para a regra na hora, no site e nos pedidos novos. Não dá para desfazer.",
+            "Duplicar abre um formulário com os dados da regra, sem datas nem código. Nada é salvo até você confirmar.",
+            "Editar: antes de começar, tudo pode mudar. Depois de iniciada, só o nome, o fim e o aumento dos limites de uso (o limite nunca diminui). Encerrada, só o nome."
           ]
         }
       ],
@@ -1891,6 +1913,7 @@
             "O preço é recalculado com o preço de hoje. Se mudou desde o pedido, o aviso O preço mudou desde o pedido mostra os dois valores. Só a administração pode manter o preço do pedido.",
             "Informe forma de pagamento, parcelas e data e toque em Confirmar e criar venda. O pedido vira Confirmado e a venda nasce Aguardando confirmação.",
             "Pedido com promoção: o preço promocional vale na confirmação, mesmo se a data acabou. Se o limite esgotou antes, o item volta ao preço atual e só a administração pode manter o preço do pedido.",
+            "Se o pedido tinha cupom ou regra de carrinho, a confirmação recalcula o desconto só com as peças que saem e mostra Regras com desconto. Regra que deixou de valer aparece com o motivo, e o total do rodapé já vem sem ela. Só a administração pode manter o preço e os descontos do pedido.",
             "A comissão de quem cede uma peça para outra revendedora ainda não é calculada: fica em aberto."
           ]
         }
@@ -2125,6 +2148,28 @@
               "meaning": "Todas as unidades com limite foram gastas por pedidos confirmados. A peça volta ao preço normal."
             }
           ]
+        },
+        {
+          "id": "cartRule",
+          "title": "Regra de carrinho",
+          "items": [
+            {
+              "name": "Agendada",
+              "meaning": "A regra ainda não começou. Ela só vale no carrinho depois do início."
+            },
+            {
+              "name": "Ativa",
+              "meaning": "A regra está valendo: automática, entra sozinha no carrinho; com código, entra quando a cliente digita o cupom."
+            },
+            {
+              "name": "Encerrada",
+              "meaning": "O fim passou ou a administração encerrou à mão. Pedidos já feitos com ela perdem o desconto se a regra não valer mais na confirmação."
+            },
+            {
+              "name": "Esgotada",
+              "meaning": "O limite de usos (total) foi todo gasto por pedidos confirmados. A regra deixa de valer; o cupom avisa a cliente."
+            }
+          ]
         }
       ]
     },
@@ -2186,6 +2231,14 @@
         {
           "q": "Quantas peças restam na promoção? Por que o número do site demora a mudar?",
           "a": "Restam = limite menos consumidas menos reservadas. Reservadas são as peças dos pedidos Novos ou Contatados com a promoção; a reserva não expira sozinha, só sai quando o pedido é confirmado, perdido ou expirado. O número mostrado no site pode demorar cerca de 6 minutos para refletir mudanças (cache). Os pedidos que passam do que resta saem em duas linhas: a parte promocional e o excedente pelo preço normal."
+        },
+        {
+          "q": "O que acontece com o cupom e as regras quando o pedido é confirmado?",
+          "a": "A confirmação recalcula as regras com o que realmente sai: peças retiradas ou sem estoque reduzem o desconto, e regra que não vale mais (condição, limite de usos, limite por cliente, encerrada) é perdida e aparece no aviso. O desconto de cada regra é dividido entre as linhas do pedido e, dentro da linha, entre as peças; o total mostrado já é o da venda. Os usos só são gastos depois que o pedido vira Confirmado e antes de a venda ser criada. Devolução ou cancelamento da venda não devolvem o uso. Com Manter o preço do pedido (só administração), valem os descontos do pedido na proporção das peças mantidas."
+        },
+        {
+          "q": "O que é primeira compra e por que o cupom da cliente não entrou?",
+          "a": "Primeira compra é a cliente sem nenhuma venda com status diferente de Pendente e Cancelada. Cliente sem login não é reconhecida como primeira compra e vê o aviso no carrinho. Outros motivos comuns: cupom esgotado (limite total ou da própria cliente), fora da janela, escopo que não cobre as peças ou pedido abaixo do mínimo. Os usos reservados são os dos pedidos abertos e não expiram sozinhos."
         }
       ],
       "assistant": [
@@ -2242,6 +2295,10 @@
         {
           "q": "Por que o pedido veio com preço promocional?",
           "a": "A cliente fechou o carrinho durante uma promoção da administração e o servidor gravou o preço promocional no pedido. Você vê esse preço nos itens do pedido e na confirmação. Se a promoção esgotou antes de você confirmar, o preço volta ao normal e o aviso mostra a diferença."
+        },
+        {
+          "q": "Por que o pedido veio com desconto de cupom ou de regra?",
+          "a": "A cliente fechou o carrinho com um cupom ou uma regra automática da administração, e o servidor gravou o desconto no pedido. Na confirmação o desconto é recalculado só com as peças que saem; se a regra deixou de valer, o aviso mostra o motivo."
         }
       ]
     },
@@ -2334,7 +2391,9 @@
             "Uma promoção ativa aparece no card, na página da peça e no carrinho com o preço de/por, o selo e o prazo. Com limite, o site mostra quantas peças restam.",
             "Quem está logada e informou a localização também vê quantas peças há na região (só a contagem, sem identificar ninguém).",
             "O preço promocional é calculado no servidor e gravado no pedido; a promoção só é gasta quando a revendedora ou a administração confirma o pedido.",
-            "Cupom e regras de carrinho (compre X, leve Y) ainda não existem: são outro projeto."
+            "Descontos do carrinho (aba Regras e cupons, na administração) aparecem no carrinho da cliente: cupom digitado, desconto por quantidade ou valor, compre X leve Y e combo. A cotação do carrinho é calculada no servidor e a cliente não envia valor algum.",
+            "O cupom é um código que a cliente digita no carrinho. Cupom inválido, encerrado, esgotado ou ainda não iniciado mostra um aviso e sai do navegador; um cupom por pedido.",
+            "O desconto é só gasto quando a revendedora ou a administração confirma o pedido. Devolução e cancelamento depois disso não devolvem o uso do cupom."
           ]
         }
       ]

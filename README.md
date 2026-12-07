@@ -101,7 +101,14 @@ Luxis is a **complete business solution** designed specifically for resellers an
 - Start and end dates (stored with time zone) and an optional unit limit per model
 - The price is computed on the server and stored in the order; the promotion is only used up when the order is confirmed
 - Storefront shows the promotional price, badge, timer and how many pieces are left
-- Coupons and cart rules are planned for a later project
+
+### 🎟️ Coupons and cart rules
+
+- Coupon codes (with total and per-customer usage limits) and automatic rules: order discount (percentage or amount, cap and tiers by pieces or total), buy X get Y and bundles
+- First-purchase rules, exclusive customers, priority and stacking, scope by model, category or the whole catalog
+- The cart is quoted on the server (anonymous quote, throttled) and the discount is split per piece in the order
+- Rules are recomputed on confirmation with the pieces that actually leave, and only used up when the order is confirmed
+- Admin tab "Rules and coupons" under Promotions
 
 ### 🖼️ Image Management
 

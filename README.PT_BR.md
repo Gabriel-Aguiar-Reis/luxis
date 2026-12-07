@@ -101,7 +101,14 @@ Luxis é uma **solução empresarial completa** projetada especificamente para r
 - Datas de início e fim (gravadas com fuso) e limite opcional de unidades por modelo
 - O preço é calculado no servidor e gravado no pedido; a promoção só é gasta quando o pedido é confirmado
 - A vitrine mostra o preço promocional, o selo, o timer e quantas peças restam
-- Cupom e regras de carrinho ficam para um projeto futuro
+
+### 🎟️ Cupons e regras de carrinho
+
+- Cupons (com limite total e por cliente) e regras automáticas: desconto no pedido (percentual ou valor, teto e faixas por peças ou total), compre X leve Y e combos
+- Regras de primeira compra, clientes exclusivas, prioridade e empilhamento, escopo por modelo, categoria ou catálogo todo
+- O carrinho é cotado no servidor (cotação anônima, com limite de requisições) e o desconto é rateado por peça no pedido
+- Na confirmação as regras são recalculadas com as peças que realmente saem e só então são gastas
+- Aba "Regras e cupons" em Promoções, na administração
 
 ### 🖼️ Gestão de Imagens
 

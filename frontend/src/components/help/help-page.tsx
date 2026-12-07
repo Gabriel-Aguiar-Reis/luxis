@@ -114,7 +114,9 @@ export function HelpPage({ area }: HelpPageProps) {
   const statusGroups = (t.raw('status.groups') as StatusGroup[]).filter(
     (group) =>
       !(
-        (group.id === 'order' || group.id === 'promotion') &&
+        (group.id === 'order' ||
+          group.id === 'promotion' ||
+          group.id === 'cartRule') &&
         profile === 'assistant'
       ) &&
       !(

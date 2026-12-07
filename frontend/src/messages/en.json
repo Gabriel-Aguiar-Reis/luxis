@@ -1238,7 +1238,7 @@
         },
         "promotions": {
           "title": "Promotions: from/to price with dates and limit",
-          "description": "Create promotions for the website here: choose the model, the category or the whole catalog, the fixed price or the percentage, the dates and, per model, how many pieces qualify. A promotion is only used up when the order is confirmed."
+          "description": "Here you create website promotions: pick the model, the category or the whole catalog, the fixed price or the percentage, the dates and, per model, how many pieces apply. The promotion is only used up when the order is confirmed. The Rules and coupons tab holds the cart discounts: a coupon with a usage limit, discount by quantity or amount, buy X get Y and bundles."
         }
       }
     },
@@ -1575,6 +1575,7 @@
             "The sale uses the current price. Only the administration can choose Keep the order price, and must give the reason (at least 5 characters).",
             "Enter payment method, installments and date and tap Confirm and create sale. The order becomes Confirmed and the sale is created as Awaiting confirmation: in the reseller's stock, or in central stock if the order belongs to the administration.",
             "If the order had a promotional price, confirming it uses up the promotion. If the promotion ended only by date, it is extended for that order. If the limit ran out first, the item goes back to the current price and the notice The price changed since the order shows the difference; only administrators can keep the order price.",
+            "If the order had cart rules (coupon, tier, buy X get Y, bundle), confirming recomputes the discount on the pieces that actually leave and shows Rules with discount. A rule that no longer holds appears under Rules that stopped applying since the order, with the reason (condition, usage limit, per-customer limit or rule unavailable). With Keep the order price, the order's discounts also hold, in proportion to the pieces kept. Coupon uses are only spent after the sale is created.",
             "The commission of whoever yields a piece to another reseller is not calculated yet: it stays open."
           ]
         },
@@ -1679,6 +1680,27 @@
             "End stops the promotion right away, on the website and for new orders. It cannot be undone; to bring it back, create or duplicate another one.",
             "Duplicate opens a form with the promotion's data, without dates. Nothing is saved until you confirm.",
             "Edit: before it starts, anything can change. Once started, only the name, the end and a higher limit (the limit never goes down). Once ended, only the name."
+          ]
+        },
+        {
+          "title": "Create a rule or coupon",
+          "steps": [
+            "In the menu, open Promotions, Rules and coupons tab (only the administration sees this tab), and tap New rule.",
+            "Give it a name and pick the type: Order discount (percentage or amount in reais, with a cap and tiers by pieces or by total), Buy X get Y (every X+Y pieces, the cheapest Y of the group get the discount, 100% = free) or Bundle (a set of pieces for a closed price, below the sum of their current prices).",
+            "In Coupon code, enter 3 to 32 characters (A-Z, numbers, _ or -) for the customer to type in the cart. Empty = automatic rule, applied without a coupon. A cart accepts one coupon only.",
+            "In Scope and conditions, pick the whole catalog or pieces and categories (a bundle must cover all of its pieces). Optionally: exclude pieces already on promotion, a minimum order in reais or pieces, first purchase only and exclusive customers.",
+            "Set Stacks with other rules and the Priority (lower number applies first, default 100). A rule that does not stack only applies if its discount alone is greater than the sum of the stacking ones; on a tie the stacking ones stay.",
+            "Enter the Start and End and, if you want, the Usage limit and the Per-customer limit. Empty = no limit. Tap Create rule: it appears as Scheduled or Active, depending on the dates."
+          ]
+        },
+        {
+          "title": "End, duplicate or edit a rule",
+          "steps": [
+            "In the Rules and coupons tab, tap the row for details: status, window, scope, conditions and uses (consumed, reserved, remaining and limit).",
+            "Reserved uses come from orders still open (New or Contacted); the reservation does not expire by itself and only goes away when the order is confirmed, lost or expired.",
+            "End stops the rule right away, on the website and for new orders. It cannot be undone.",
+            "Duplicate opens a form with the rule's data, without dates or code. Nothing is saved until you confirm.",
+            "Edit: before it starts, everything can change. Once started, only the name, the end and increasing the usage limits (a limit never decreases). Ended, only the name."
           ]
         }
       ],
@@ -1891,6 +1913,7 @@
             "The price is recalculated at today's price. If it changed since the order, the notice The price changed since the order shows both amounts. Only the administration can keep the order price.",
             "Enter payment method, installments and date and tap Confirm and create sale. The order becomes Confirmed and the sale is created as Awaiting confirmation.",
             "Order with a promotion: the promotional price holds at confirmation, even if the date has ended. If the limit ran out first, the item goes back to the current price and only administrators can keep the order price.",
+            "If the order had a coupon or cart rule, confirming recomputes the discount using only the pieces that leave and shows Rules with discount. A rule that stopped applying appears with the reason, and the footer total already excludes it. Only the administration can keep the order price and discounts.",
             "The commission of whoever yields a piece to another reseller is not calculated yet: it stays open."
           ]
         }
@@ -2125,6 +2148,28 @@
               "meaning": "All units under a limit were used up by confirmed orders. The piece goes back to the normal price."
             }
           ]
+        },
+        {
+          "id": "cartRule",
+          "title": "Cart rule",
+          "items": [
+            {
+              "name": "Scheduled",
+              "meaning": "The rule has not started yet. It only applies in the cart after the start."
+            },
+            {
+              "name": "Active",
+              "meaning": "The rule is in force: an automatic one enters the cart by itself; one with a code applies when the customer types the coupon."
+            },
+            {
+              "name": "Ended",
+              "meaning": "The end has passed or the administration ended it by hand. Orders already placed with it lose the discount if the rule no longer holds at confirmation."
+            },
+            {
+              "name": "Exhausted",
+              "meaning": "The (total) usage limit was all spent by confirmed orders. The rule stops applying; the coupon warns the customer."
+            }
+          ]
         }
       ]
     },
@@ -2186,6 +2231,14 @@
         {
           "q": "How many pieces are left? Why does the website number take time to change?",
           "a": "Remaining = limit minus consumed minus reserved. Reserved are the pieces in New or Contacted orders with the promotion; a reservation does not expire by itself, it only goes away when the order is confirmed, lost or expired. The number shown on the website can take about 6 minutes to reflect changes (cache). Orders above what is left come out in two lines: the promotional part and the excess at the normal price."
+        },
+        {
+          "q": "What happens to the coupon and the rules when the order is confirmed?",
+          "a": "Confirming recomputes the rules with what actually leaves: withdrawn or out-of-stock pieces reduce the discount, and a rule that no longer holds (condition, usage limit, per-customer limit, ended) is lost and shown in the notice. Each rule's discount is split across the order lines and, within a line, across the pieces; the total shown is already the sale's. Uses are only spent after the order becomes Confirmed and before the sale is created. Returning or cancelling the sale does not give the use back. With Keep the order price (administration only), the order's discounts hold in proportion to the pieces kept."
+        },
+        {
+          "q": "What is a first purchase and why did the customer's coupon not apply?",
+          "a": "First purchase means a customer with no sale in a status other than Pending and Cancelled. A customer who is not logged in is not recognized as a first purchase and sees the notice in the cart. Other common reasons: exhausted coupon (total limit or the customer's own), outside the window, a scope that does not cover the pieces or an order below the minimum. Reserved uses come from open orders and do not expire by themselves."
         }
       ],
       "assistant": [
@@ -2242,6 +2295,10 @@
         {
           "q": "Why did the order come with a promotional price?",
           "a": "The customer closed the cart during an administrator promotion and the server stored the promotional price in the order. You see that price in the order items and at confirmation. If the promotion ran out before you confirm, the price goes back to normal and the notice shows the difference."
+        },
+        {
+          "q": "Why did the order come with a coupon or rule discount?",
+          "a": "The customer closed the cart with a coupon or an automatic rule from the administration, and the server stored the discount in the order. At confirmation the discount is recomputed using only the pieces that leave; if the rule stopped applying, the notice shows the reason."
         }
       ]
     },
@@ -2334,7 +2391,9 @@
             "An active promotion shows on the card, on the piece page and in the cart with the from/to price, the badge and the deadline. With a limit, the website shows how many pieces are left.",
             "A logged-in customer who shared a location also sees how many pieces are in the region (a count only, identifying no one).",
             "The promotional price is computed on the server and stored in the order; the promotion is only used up when the reseller or an administrator confirms the order.",
-            "Coupons and cart rules (buy X, get Y) do not exist yet: they are another project."
+            "Cart discounts (Rules and coupons tab, in the admin) show up in the customer's cart: a typed coupon, discount by quantity or amount, buy X get Y and bundles. The cart quote is computed on the server and the customer never sends any amount.",
+            "A coupon is a code the customer types in the cart. An invalid, ended, exhausted or not-yet-started coupon shows a notice and is dropped from the browser; one coupon per order.",
+            "The discount is only spent when the reseller or the administration confirms the order. Returns and cancellations afterwards do not give the coupon use back."
           ]
         }
       ]

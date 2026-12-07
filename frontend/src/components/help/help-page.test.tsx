@@ -231,7 +231,7 @@ describe('Ajuda das promoções', () => {
     expect(manage).toMatch(/Duplicar/)
     expect(screen.getByText('Promoção')).toBeInTheDocument()
     for (const name of ['Agendada', 'Ativa', 'Encerrada', 'Esgotada']) {
-      expect(screen.getByText(name), name).toBeTruthy()
+      expect(screen.getAllByText(name).length, name).toBeGreaterThan(0)
     }
     expect(openHowTo('Confirmar um pedido')).toMatch(
       /gasta a promoção.*estendida.*volta ao preço atual/
@@ -254,6 +254,46 @@ describe('Ajuda das promoções', () => {
       })
     ).toBeTruthy()
     expect(screen.queryByText('Criar uma promoção')).toBeNull()
+  })
+})
+
+describe('Ajuda das regras de carrinho', () => {
+  it('Administradora: criar, encerrar e duplicar, estados, confirmação e cupom', async () => {
+    await renderHelp('admin')
+    const create = openHowTo('Criar uma regra ou cupom')
+    expect(create).toMatch(/Desconto no pedido.*Compre X leve Y.*Combo/)
+    expect(create).toMatch(/Código do cupom/)
+    expect(create).toMatch(/Soma com outras regras/)
+    const manage = openHowTo('Encerrar, duplicar ou editar uma regra')
+    expect(manage).toMatch(/Encerrar/)
+    expect(manage).toMatch(/Duplicar/)
+    expect(manage).toMatch(/Reservados/)
+    expect(screen.getByText('Regra de carrinho')).toBeInTheDocument()
+    expect(openHowTo('Confirmar um pedido')).toMatch(
+      /Regras que deixaram de valer desde o pedido.*Manter o preço do pedido/
+    )
+    expect(
+      screen.getByRole('button', {
+        name: 'O que acontece com o cupom e as regras quando o pedido é confirmado?'
+      })
+    ).toBeTruthy()
+    expect(
+      screen.getByRole('button', {
+        name: 'O que é primeira compra e por que o cupom da cliente não entrou?'
+      })
+    ).toBeTruthy()
+  })
+
+  it('Revendedora vê o desconto nos pedidos e não vê a criação de regras', async () => {
+    role = 'RESELLER'
+    await renderHelp('reseller')
+    expect(openHowTo('Confirmar um pedido')).toMatch(/Regras com desconto/)
+    expect(
+      screen.getByRole('button', {
+        name: 'Por que o pedido veio com desconto de cupom ou de regra?'
+      })
+    ).toBeTruthy()
+    expect(screen.queryByText('Criar uma regra ou cupom')).toBeNull()
   })
 })
 

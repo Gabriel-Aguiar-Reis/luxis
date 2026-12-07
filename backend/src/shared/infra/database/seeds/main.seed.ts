@@ -62,6 +62,7 @@ import { SendSupplierDispatchUseCase } from '@/modules/quality/application/use-c
 import { ResolveDispatchItemUseCase } from '@/modules/quality/application/use-cases/resolve-dispatch-item.use-case'
 import { CloseSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/close-supplier-dispatch.use-case'
 import { seedCatalog } from '@/shared/infra/database/seeds/catalog.seed'
+import { seedCartRules } from '@/shared/infra/database/seeds/cart-rule.seed'
 import { seedPromotions } from '@/shared/infra/database/seeds/promotion.seed'
 import { seedAccounts } from '@/shared/infra/database/seeds/accounts.seed'
 import { CpfHasher } from '@/shared/infra/crypto/cpf-hasher'
@@ -853,6 +854,14 @@ async function run(app: AppContext) {
     promotions.skipped
       ? `  ${promotions.skipped}`
       : `  promoções: ${promotions.promotions} (ativa e percentual agora, uma agendada, uma encerrada)`
+  )
+
+  // ---- 12. Regras de carrinho (cupom limitado, faixas, X leve Y, combo, primeira compra, encerrada, agendada) ----
+  const cartRules = await seedCartRules(ds)
+  console.log(
+    cartRules.skipped
+      ? `  ${cartRules.skipped}`
+      : `  regras de carrinho: ${cartRules.rules} (cupons NATAL10 e BEMVINDA15, faixas, compre 2 leve 1, combo, uma encerrada, uma agendada)`
   )
 
   await printSummary(ds)
