@@ -37,6 +37,16 @@ export type CartRulePatch = Partial<CartRuleWrite> & {
   validatedKind?: CartRuleKind
 }
 
+/** Estado final (linha atual + patch) que as regras cruzadas precisam enxergar. */
+export interface CartRuleCrossState {
+  kind: CartRuleKind
+  scope: CartRuleScope
+  params: CartRuleParams
+}
+
+/** Revalida o estado final sob o lock; lança 400 em pt-BR se a combinação não vale. */
+export type CartRuleCrossCheck = (state: CartRuleCrossState) => Promise<void>
+
 export interface CartRuleView extends CartRuleWrite {
   id: UUID
   endedAt: Date | null
@@ -65,9 +75,16 @@ export interface CartRuleAdminRepository {
    * 409 se está encerrada à mão e o patch mexe em mais que o nome, ou se já
    * começou e o patch mexe no que só vale antes ou baixa um limite; 409 se o
    * limite novo fica abaixo do consumido; 400 se o fim não fica depois do
-   * início; 409 em código duplicado.
+   * início; 409 em código duplicado. Se a regra ainda não começou e o patch
+   * mexe em tipo, escopo ou parâmetros, `crossCheck` roda sob o lock com a
+   * linha relida mesclada ao patch (400 se a combinação nunca foi validada).
    */
-  update(id: UUID, patch: CartRulePatch, now?: Date): Promise<void>
+  update(
+    id: UUID,
+    patch: CartRulePatch,
+    now?: Date,
+    crossCheck?: CartRuleCrossCheck
+  ): Promise<void>
   /**
    * Grava `ended_at` num único UPDATE condicional (404 se não existe; 409 se
    * já está encerrada à mão ou pelo prazo).

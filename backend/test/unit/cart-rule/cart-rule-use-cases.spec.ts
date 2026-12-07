@@ -65,6 +65,26 @@ describe('CreateCartRuleUseCase', () => {
     expect([...repo.rows.values()][0].createdBy).toBe(ADMIN.id)
   })
 
+  it('fim no passado (ou agora) é 400 na criação; nada é gravado', async () => {
+    const { create, repo } = make()
+    for (const endsAt of [at(-1), NOW])
+      await expect(
+        create.execute(
+          ADMIN,
+          dto({
+            name: 'x',
+            kind: 'ORDER_DISCOUNT',
+            startsAt: at(-5),
+            endsAt,
+            scope: { all: true },
+            params: { discountKind: 'PERCENT', value: '10' }
+          }),
+          NOW
+        )
+      ).rejects.toThrow('A data de fim precisa estar no futuro.')
+    expect(repo.rows.size).toBe(0)
+  })
+
   it('validação falha antes de gravar', async () => {
     const { create, repo } = make()
     await expect(

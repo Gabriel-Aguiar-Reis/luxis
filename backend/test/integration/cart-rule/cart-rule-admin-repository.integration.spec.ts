@@ -585,6 +585,95 @@ d('CartRuleAdminTypeOrmRepository (Postgres real)', () => {
       expect((await row(id)).max_uses).toBe(10)
     })
 
+    it('params do combo e escopo editados ao mesmo tempo: o estado final é revalidado (nunca combo fora do escopo)', async () => {
+      const model2 = randomUUID() as UUID
+      await ds.query(
+        `INSERT INTO product_models (id, name, category_id, suggested_price, photo_url, slug)
+         VALUES ($1,'Brinco Sol',$2,100,'foto',$3)`,
+        [model2, categoryId, `brinco-${model2}`]
+      )
+      const catalog = {
+        findPricesByModelIds: async (ids: UUID[]) =>
+          (await ds.query(
+            `SELECT id AS "modelId", suggested_price::text AS "suggestedPrice",
+                    category_id AS "categoryId"
+               FROM product_models WHERE id = ANY($1)`,
+            [ids]
+          )) as never
+      }
+      for (let i = 0; i < 4; i++) {
+        const id = await create({
+          kind: CartRuleKind.BUNDLE,
+          startsAt: at(5),
+          endsAt: at(50),
+          scope: { models: [modelId, model2], categories: [], all: false },
+          params: {
+            items: [{ productModelId: modelId, quantity: 2 }],
+            bundlePrice: '150.00'
+          }
+        })
+        // as duas leituras do caso de uso acontecem antes de qualquer gravação
+        let arrived = 0
+        let release!: () => void
+        const barrier = new Promise<void>((r) => {
+          release = r
+        })
+        const racing = new Proxy(repo, {
+          get(target, prop, recv) {
+            if (prop === 'update')
+              return async (...a: Parameters<typeof repo.update>) => {
+                if (++arrived === 2) release()
+                await barrier
+                return target.update(...a)
+              }
+            return Reflect.get(target, prop, recv)
+          }
+        }) as CartRuleAdminTypeOrmRepository
+        const uc = new UpdateCartRuleUseCase(racing, catalog as never)
+        const res = await Promise.allSettled([
+          uc.execute(
+            id,
+            {
+              params: {
+                items: [
+                  { productModelId: modelId, quantity: 1 },
+                  { productModelId: model2, quantity: 1 }
+                ],
+                bundlePrice: '150.00'
+              }
+            } as never,
+            NOW
+          ),
+          uc.execute(
+            id,
+            {
+              scope: { models: [modelId], categories: [], all: false }
+            } as never,
+            NOW
+          )
+        ])
+        const ok = res.filter((r) => r.status === 'fulfilled')
+        const failed = res.filter(
+          (r) => r.status === 'rejected'
+        ) as PromiseRejectedResult[]
+        expect(ok).toHaveLength(1)
+        expect(failed).toHaveLength(1)
+        expect(failed[0].reason).toBeInstanceOf(BadRequestException)
+        expect(String(failed[0].reason.message)).toMatch(
+          /escopo da regra precisa cobrir/
+        )
+        const [r] = (await ds.query(
+          `SELECT scope, params FROM cart_rules WHERE id = $1`,
+          [id]
+        )) as { scope: any; params: any }[]
+        const covered = (r.params.items as { productModelId: string }[]).every(
+          (it) => r.scope.models.includes(it.productModelId)
+        )
+        expect(covered).toBe(true)
+        await ds.query(`DELETE FROM cart_rules WHERE id = $1`, [id])
+      }
+    })
+
     it('dois aumentos concorrentes do limite: o maior sempre vence, o menor nunca sobrescreve', async () => {
       for (let i = 0; i < 5; i++) {
         const id = await create({ maxUses: 10 })

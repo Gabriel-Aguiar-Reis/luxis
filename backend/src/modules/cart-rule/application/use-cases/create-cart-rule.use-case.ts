@@ -1,4 +1,9 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common'
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException
+} from '@nestjs/common'
 import {
   CATALOG_QUERY_REPOSITORY,
   type CatalogQueryRepository
@@ -36,6 +41,11 @@ export class CreateCartRuleUseCase {
       catalog: this.catalog,
       admin: this.rules
     })
+    // Só na criação: uma regra nova já vencida nunca valeria. Editar o fim de
+    // uma regra que começou para o passado segue permitido (é como o admin a
+    // encerra sem o botão), então esta checagem não está em `normalizeRule`.
+    if (write.endsAt.getTime() <= now.getTime())
+      throw new BadRequestException('A data de fim precisa estar no futuro.')
     // código duplicado: 409 do próprio repositório (índice único em UPPER(code))
     const id = await this.rules.create({ ...write, createdBy: user.id })
     const view = await this.rules.findById(id)

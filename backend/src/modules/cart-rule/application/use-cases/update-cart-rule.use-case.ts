@@ -15,6 +15,7 @@ import type {
 } from '@/modules/cart-rule/application/dtos/cart-rule.dto'
 import { toCartRuleDto } from '@/modules/cart-rule/application/mappers/cart-rule.mapper'
 import {
+  assertCrossRules,
   assertKind,
   assertMaxUses,
   assertPerCustomerUses,
@@ -86,7 +87,8 @@ export class UpdateCartRuleUseCase {
    * só o nome. Estender o fim de uma regra cujo prazo já passou é permitido.
    * Esta leitura é só para dar mensagens claras: o repositório reconfere tudo
    * sob o `FOR UPDATE` (a regra pode ter começado/encerrado/consumido entre a
-   * leitura e a gravação) e responde 409.
+   * leitura e a gravação) e responde 409. As regras cruzadas (escopo x parâmetros) também são
+   * refeitas lá, sob o lock, sobre o estado mesclado (`assertCrossRules`).
    */
   async execute(
     id: UUID,
@@ -116,7 +118,10 @@ export class UpdateCartRuleUseCase {
       await this.applyScheduled(view, dto, patch)
     }
 
-    if (Object.keys(patch).length > 0) await this.rules.update(id, patch, now)
+    if (Object.keys(patch).length > 0)
+      await this.rules.update(id, patch, now, (state) =>
+        assertCrossRules(state, this.catalog)
+      )
     const fresh = await this.rules.findById(id)
     if (!fresh) throw new NotFoundException('Regra não encontrada.')
     return toCartRuleDto(fresh, now)

@@ -14,6 +14,7 @@ import type {
 } from '@/modules/cart-rule/domain/cart-rule.types'
 import type {
   CartRuleAdminRepository,
+  CartRuleCrossCheck,
   CartRulePageFilter,
   CartRulePatch,
   CartRuleView,
@@ -145,11 +146,12 @@ export class CartRuleAdminTypeOrmRepository implements CartRuleAdminRepository {
   async update(
     id: UUID,
     patch: CartRulePatch,
-    now: Date = new Date()
+    now: Date = new Date(),
+    crossCheck?: CartRuleCrossCheck
   ): Promise<void> {
     try {
       await this.dataSource.transaction((m) =>
-        this.updateLocked(m, id, patch, now)
+        this.updateLocked(m, id, patch, now, crossCheck)
       )
     } catch (e) {
       if (isCodeConflict(e))
@@ -167,7 +169,8 @@ export class CartRuleAdminTypeOrmRepository implements CartRuleAdminRepository {
     m: EntityManager,
     id: UUID,
     patch: CartRulePatch,
-    now: Date
+    now: Date,
+    crossCheck?: CartRuleCrossCheck
   ): Promise<void> {
     const [row] = (await m.query(
       `SELECT kind, code, starts_at, ends_at, ended_at, max_uses, uses_consumed,
@@ -237,6 +240,19 @@ export class CartRuleAdminTypeOrmRepository implements CartRuleAdminRepository {
       throw new ConflictException(
         'A regra mudou de tipo enquanto você editava: recarregue e tente de novo.'
       )
+
+    // Duas edições de campos diferentes (params x escopo) podem ter sido
+    // validadas cada uma contra a linha antiga: revalida o estado FINAL.
+    if (
+      crossCheck &&
+      !started &&
+      (defined('kind') || defined('scope') || defined('params'))
+    )
+      await crossCheck({
+        kind: patch.kind ?? (row.kind as CartRuleKind),
+        scope: patch.scope ?? row.scope,
+        params: patch.params ?? row.params
+      })
 
     const limitOk = (v: number | null, current: number | null) =>
       v === null || (current !== null && v >= current)

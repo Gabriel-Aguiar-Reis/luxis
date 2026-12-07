@@ -362,6 +362,80 @@ export function normalizeCustomerShape(list: unknown): UUID[] {
   return uniqueUuids(list, 'Cliente', 'clientes exclusivas')
 }
 
+type ModelPrices = Map<
+  string,
+  { suggestedPrice: string | number; categoryId: UUID }
+>
+
+/** Preços atuais das peças do escopo e do combo (uma consulta); 400 se alguma não existe. */
+async function loadModelPrices(
+  scope: CartRuleScope,
+  bundle: BundleParams | null,
+  catalog: RuleDeps['catalog']
+): Promise<ModelPrices> {
+  const modelIds = [
+    ...new Set([
+      ...scope.models,
+      ...(bundle?.items.map((i) => i.productModelId) ?? [])
+    ])
+  ]
+  const prices = new Map(
+    (modelIds.length > 0
+      ? await catalog.findPricesByModelIds(modelIds)
+      : []
+    ).map((r) => [r.modelId as string, r] as const)
+  ) as ModelPrices
+  if (modelIds.some((id) => !prices.has(id))) bad('Peça não encontrada.')
+  return prices
+}
+
+/** Regras cruzadas do combo (sem banco): preço abaixo da soma e peças cobertas pelo escopo. */
+function assertBundleRules(
+  bundle: BundleParams | null,
+  scope: CartRuleScope,
+  prices: ModelPrices
+): void {
+  if (!bundle) return
+  const sum = bundle.items.reduce(
+    (s, i) =>
+      s +
+      toCents(Number(prices.get(i.productModelId)?.suggestedPrice).toFixed(2)) *
+        i.quantity,
+    0
+  )
+  if (!(toCents(bundle.bundlePrice) < sum))
+    bad(
+      `O preço do combo deve ser menor que a soma dos preços atuais das peças (R$ ${(sum / 100).toFixed(2)}).`
+    )
+  const covered = bundle.items.every((i) => {
+    const row = prices.get(i.productModelId)
+    return (
+      scope.all ||
+      scope.models.includes(i.productModelId) ||
+      (row !== undefined && scope.categories.includes(row.categoryId))
+    )
+  })
+  if (!covered) bad('O escopo da regra precisa cobrir todas as peças do combo.')
+}
+
+/**
+ * Regras cruzadas (tipo x parâmetros x escopo) sobre o estado FINAL de uma
+ * regra já normalizada. É a mesma checagem de `normalizeRule`; a edição a
+ * repete sob o lock da linha, com o estado mesclado (linha atual + patch).
+ */
+export async function assertCrossRules(
+  state: { kind: CartRuleKind; scope: CartRuleScope; params: CartRuleParams },
+  catalog: RuleDeps['catalog']
+): Promise<void> {
+  const bundle =
+    state.kind === CartRuleKind.BUNDLE ? (state.params as BundleParams) : null
+  assertBundleRules(
+    bundle,
+    state.scope,
+    await loadModelPrices(state.scope, bundle, catalog)
+  )
+}
+
 /**
  * Regras da spec para criar uma regra ou revalidar uma que ainda não começou.
  * Responde 400 em pt-BR; devolve os campos normalizados prontos para gravar.
@@ -391,19 +465,7 @@ export async function normalizeRule(
 
   // Existência (banco): peças do escopo e do combo numa consulta só.
   const bundle = kind === CartRuleKind.BUNDLE ? (params as BundleParams) : null
-  const modelIds = [
-    ...new Set([
-      ...scope.models,
-      ...(bundle?.items.map((i) => i.productModelId) ?? [])
-    ])
-  ]
-  const prices = new Map(
-    (modelIds.length > 0
-      ? await deps.catalog.findPricesByModelIds(modelIds)
-      : []
-    ).map((r) => [r.modelId as string, r])
-  )
-  if (modelIds.some((id) => !prices.has(id))) bad('Peça não encontrada.')
+  const prices = await loadModelPrices(scope, bundle, deps.catalog)
   if (scope.categories.length > 0) {
     const known = new Set(
       await deps.admin.findExistingCategoryIds(scope.categories)
@@ -415,31 +477,7 @@ export async function normalizeRule(
     const known = new Set(await deps.admin.findExistingCustomerIds(customerIds))
     if (customerIds.some((id) => !known.has(id))) bad('Cliente não encontrada.')
   }
-  if (bundle) {
-    const sum = bundle.items.reduce(
-      (s, i) =>
-        s +
-        toCents(
-          Number(prices.get(i.productModelId)?.suggestedPrice).toFixed(2)
-        ) *
-          i.quantity,
-      0
-    )
-    if (!(toCents(bundle.bundlePrice) < sum))
-      bad(
-        `O preço do combo deve ser menor que a soma dos preços atuais das peças (R$ ${(sum / 100).toFixed(2)}).`
-      )
-    const covered = bundle.items.every((i) => {
-      const row = prices.get(i.productModelId)
-      return (
-        scope.all ||
-        scope.models.includes(i.productModelId) ||
-        (row !== undefined && scope.categories.includes(row.categoryId))
-      )
-    })
-    if (!covered)
-      bad('O escopo da regra precisa cobrir todas as peças do combo.')
-  }
+  assertBundleRules(bundle, scope, prices)
 
   return {
     name,
