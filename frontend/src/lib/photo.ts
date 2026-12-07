@@ -39,3 +39,17 @@ export function readImageSize(
 export function isLowResolution(size: { width: number; height: number }) {
   return size.width < PHOTO_MIN_WIDTH || size.height < PHOTO_MIN_HEIGHT
 }
+
+const ORIGINAL_URL =
+  /(\/product-models\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(jpg|png|webp)$/i
+
+/**
+ * Miniatura (só exibição no admin) derivada por convenção da URL do original:
+ * `.../product-models/<uuid>.(jpg|png|webp)` -> `.../product-models/<uuid>-thumb.webp`.
+ * Igual a `thumbUrlFor` do backend. Qualquer outra URL (legada, sem miniatura)
+ * volta intacta.
+ */
+export function thumbUrl<T extends string | null | undefined>(url: T): T {
+  if (typeof url !== 'string') return url
+  return url.replace(ORIGINAL_URL, '$1-thumb.webp') as T
+}
