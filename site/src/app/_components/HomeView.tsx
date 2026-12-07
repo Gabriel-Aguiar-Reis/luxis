@@ -4,11 +4,10 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody } from '@/components/ui/Card'
 import { Container, Section } from '@/components/ui/Container'
-import { ProductPhoto } from '@/components/ui/ProductPhoto'
 import { Skeleton } from '@/components/ui/Skeleton'
 import type { PublicCatalogItemDto } from '@/api/model'
 import { placeholderImages, placeholders } from '@/content/placeholders'
-import { PromoPrice } from '@/components/catalog/PromoPrice'
+import { ProductCard } from '@/components/catalog/ProductCard'
 
 type HomeViewProps = {
   // Destaques do catalogo; vazio quando nao ha ou o backend esta fora do ar.
@@ -17,32 +16,6 @@ type HomeViewProps = {
   instagramUrl: string
   // Cadastro de revendedora (URL do painel ou a pagina informativa).
   signupUrl: string
-}
-
-function FeaturedCard({ item }: { item: PublicCatalogItemDto }) {
-  const image = item.images[0]
-  return (
-    <li>
-      <Card className="h-full">
-        <Link
-          href={`/catalogo/${item.slug}`}
-          className="block h-full rounded-lg"
-        >
-          <ProductPhoto
-            image={image}
-            fallbackAlt={item.name}
-            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 50vw"
-            className="w-full"
-          />
-          <CardBody>
-            <p className="text-sm text-muted">{item.category.name}</p>
-            <h3 className="text-lg font-semibold">{item.name}</h3>
-            <PromoPrice price={item.price} promotion={item.promotion} />
-          </CardBody>
-        </Link>
-      </Card>
-    </li>
-  )
 }
 
 // Estado vazio: esqueleto (decorativo) e uma frase que leva ao Instagram.
@@ -122,7 +95,7 @@ export function HomeView({
                 className="grid grid-cols-2 gap-4 lg:grid-cols-4"
               >
                 {items.map((item) => (
-                  <FeaturedCard key={item.slug} item={item} />
+                  <ProductCard key={item.slug} item={item} />
                 ))}
               </ul>
               <div className="mt-8 flex justify-center">
