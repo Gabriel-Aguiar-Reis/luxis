@@ -61,6 +61,9 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   const [server, setServer] = useState<string[] | null>(null)
   const serverRef = useRef<string[] | null>(null)
   const previousStatus = useRef(status)
+  // Conta sem perfil: o servidor responde 409 PROFILE_REQUIRED; a cópia local segue valendo.
+  const [noProfile, setNoProfile] = useState(false)
+  const [retry, setRetry] = useState(0)
 
   const applyServer = useCallback((next: string[] | null) => {
     serverRef.current = next
@@ -87,6 +90,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     previousStatus.current = status
     if (status === 'anonymous' && before === 'authenticated') {
       applyServer(null)
+      setNoProfile(false)
       writeLocalFavorites([])
       setLocal([])
       return
@@ -101,7 +105,13 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
         visitorId
       }).catch(() => null)
       if (!alive) return
+      if (merged?.status === 409 && merged.error === 'PROFILE_REQUIRED') {
+        // Não esvazia a lista local nem troca a fonte: tenta de novo ao voltar à aba.
+        setNoProfile(true)
+        return
+      }
       if (merged?.ok && merged.data) {
+        setNoProfile(false)
         applyServer(merged.data.slugs)
         writeLocalFavorites([])
         setLocal([])
@@ -114,7 +124,15 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
     return () => {
       alive = false
     }
-  }, [status, applyServer])
+  }, [status, applyServer, retry])
+
+  // Sem perfil: quando o cadastro for concluído (em outra aba ou depois), volta a tentar o servidor.
+  useEffect(() => {
+    if (!noProfile) return
+    const again = () => setRetry((n) => n + 1)
+    window.addEventListener('focus', again)
+    return () => window.removeEventListener('focus', again)
+  }, [noProfile])
 
   const loggedIn = status === 'authenticated' && server !== null
   const slugs = loggedIn ? server : local
@@ -177,9 +195,9 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
       ready:
         localReady &&
         status !== 'unknown' &&
-        (status !== 'authenticated' || server !== null)
+        (status !== 'authenticated' || server !== null || noProfile)
     }),
-    [slugs, change, loggedIn, localReady, status, server]
+    [slugs, change, loggedIn, localReady, status, server, noProfile]
   )
 
   return (

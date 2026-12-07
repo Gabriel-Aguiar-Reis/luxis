@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { ProductPhoto } from './ProductPhoto'
 
@@ -38,6 +38,18 @@ describe('ProductPhoto', () => {
       />
     )
     expect(screen.getByRole('img').getAttribute('alt')).toBe('Peça')
+  })
+
+  it('imagem quebrada (onError) cai no placeholder 3:4', () => {
+    const { container } = render(
+      <ProductPhoto image={base} fallbackAlt="Peça" sizes="100vw" />
+    )
+    fireEvent.error(screen.getByRole('img'))
+    expect(screen.queryByRole('img')).toBeNull()
+    expect(screen.getByText('Sem foto')).toBeTruthy()
+    expect((container.firstChild as HTMLElement).className).toContain(
+      'aspect-[3/4]'
+    )
   })
 
   it('sem imagem mostra placeholder 3:4', () => {

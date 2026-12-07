@@ -154,6 +154,42 @@ describe('FavoritesProvider logada', () => {
     expect(window.localStorage.getItem('luxis.favorites')).not.toBeNull()
   })
 
+  it('conta sem perfil (409 PROFILE_REQUIRED) mantém a lista local e não desfaz o coração', async () => {
+    window.localStorage.setItem('luxis.favorites', JSON.stringify(['a']))
+    api.mergeMyFavorites.mockResolvedValue({
+      ok: false,
+      status: 409,
+      data: null,
+      error: 'PROFILE_REQUIRED',
+      network: false
+    })
+    renderAll()
+    await waitFor(() => expect(out()).toBe('local:a:true'))
+    expect(api.listMyFavorites).not.toHaveBeenCalled()
+    expect(window.localStorage.getItem('luxis.favorites')).toBe('["a"]')
+    act(() => ctx.toggle('b'))
+    expect(api.addMyFavorite).not.toHaveBeenCalled()
+    expect(ctx.slugs).toEqual(['b', 'a'])
+  })
+
+  it('sem perfil, volta a tentar o servidor quando a aba ganha foco e o perfil já existe', async () => {
+    window.localStorage.setItem('luxis.favorites', JSON.stringify(['a']))
+    api.mergeMyFavorites.mockResolvedValueOnce({
+      ok: false,
+      status: 409,
+      data: null,
+      error: 'PROFILE_REQUIRED',
+      network: false
+    })
+    renderAll()
+    await waitFor(() => expect(out()).toBe('local:a:true'))
+    api.mergeMyFavorites.mockResolvedValueOnce(ok({ slugs: ['a', 's1'] }))
+    await act(async () => {
+      window.dispatchEvent(new Event('focus'))
+    })
+    await waitFor(() => expect(out()).toBe('server:a,s1:true'))
+  })
+
   it('toggle é otimista e desfaz em erro', async () => {
     api.mergeMyFavorites.mockResolvedValue(ok({ slugs: ['s1'] }))
     let release: (v: unknown) => void = () => undefined

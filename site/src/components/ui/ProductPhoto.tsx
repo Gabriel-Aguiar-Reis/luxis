@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useState } from 'react'
 import Image from 'next/image'
 import { photoObjectPosition } from '@/lib/photo'
 import { cn } from './cn'
@@ -34,6 +34,9 @@ export function ProductPhoto({
   imageClassName,
   children
 }: ProductPhotoProps) {
+  // Imagem que não carrega (link quebrado) cai no mesmo placeholder 3:4.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const broken = image !== undefined && failedUrl === image.url
   return (
     <div
       className={cn(
@@ -41,7 +44,7 @@ export function ProductPhoto({
         className
       )}
     >
-      {image ? (
+      {image && !broken ? (
         <Image
           src={image.url}
           alt={image.alt || fallbackAlt}
@@ -49,6 +52,7 @@ export function ProductPhoto({
           priority={priority}
           sizes={sizes}
           draggable={false}
+          onError={() => setFailedUrl(image.url)}
           className={cn('object-cover', imageClassName)}
           style={{ objectPosition: photoObjectPosition(image) }}
         />
