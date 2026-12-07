@@ -1575,7 +1575,7 @@
             "A venda usa o preço de agora. Só a administração pode escolher Manter o preço do pedido, e precisa informar o motivo (mínimo 5 caracteres).",
             "Informe forma de pagamento, parcelas e data e toque em Confirmar e criar venda. O pedido vira Confirmado e a venda nasce Aguardando confirmação: no estoque da revendedora, ou no estoque central se o pedido for da administração.",
             "Se o pedido tinha preço de promoção, a confirmação gasta a promoção. Se a promoção acabou só por data, ela é estendida para esse pedido. Se o limite esgotou antes, o item volta ao preço atual e o aviso O preço mudou desde o pedido mostra a diferença; só a administração pode manter o preço do pedido.",
-            "Se o pedido tinha regras de carrinho (cupom, faixa, compre X leve Y, combo), a confirmação recalcula o desconto sobre as peças que realmente saem e mostra Regras com desconto. A regra que deixou de valer aparece em Regras que deixaram de valer desde o pedido, com o motivo (condição, limite de usos, limite por cliente ou regra indisponível). Com Manter o preço do pedido, valem também os descontos do pedido, na proporção das peças mantidas. Os usos do cupom só são gastos depois que a venda é criada.",
+            "Se o pedido tinha regras de carrinho (cupom, faixa, compre X leve Y, combo), a confirmação recalcula o desconto sobre as peças que realmente saem e mostra Regras com desconto. A regra que deixou de valer aparece em Regras que deixaram de valer desde o pedido, com o motivo (condição, limite de usos, limite por cliente ou regra indisponível). Com Manter o preço do pedido, valem também os descontos do pedido, na proporção das peças mantidas. Os usos das regras são gastos logo depois de o pedido virar Confirmado, antes de a venda ser criada, e voltam se a confirmação falhar.",
             "A comissão de quem cede uma peça para outra revendedora ainda não é calculada: fica em aberto."
           ]
         },
@@ -1687,7 +1687,7 @@
           "steps": [
             "No menu, abra Promoções, aba Regras e cupons (só a administração vê esta aba), e toque em Nova regra.",
             "Dê um nome e escolha o tipo: Desconto no pedido (percentual ou valor em reais, com teto e faixas por peças ou por total), Compre X leve Y (a cada X+Y peças, as Y mais baratas do grupo levam o desconto, 100% = grátis) ou Combo (um conjunto de peças por um preço fechado, abaixo da soma dos preços atuais).",
-            "Em Código do cupom, informe de 3 a 32 caracteres (A-Z, números, _ ou -) para que a cliente digite no carrinho. Vazio = regra automática, aplicada sem cupom. Um carrinho aceita um cupom só.",
+            "Em Código do cupom, informe de 3 a 32 caracteres (A-Z, números, _ ou -) para que a cliente digite no carrinho. Vazio = regra automática, aplicada sem cupom. Um carrinho aceita um cupom só. O limite por cliente do cupom começa em 1 uso (deixe vazio para não limitar).",
             "Em Escopo e condições, escolha o catálogo todo ou peças e categorias (o combo precisa cobrir todas as suas peças). Opcionalmente: não valer para peças já em promoção, pedido mínimo em reais ou peças, só primeira compra e clientes exclusivas.",
             "Defina Soma com outras regras e a Prioridade (menor número aplica primeiro, padrão 100). Uma regra que não soma só vale se o seu desconto sozinho for maior que a soma das que somam; no empate ficam as que somam.",
             "Informe o Início e o Fim e, se quiser, o Limite de usos e o Limite por cliente. Vazio = sem limite. Toque em Criar regra: ela aparece como Agendada ou Ativa, conforme as datas."
@@ -2163,7 +2163,7 @@
             },
             {
               "name": "Encerrada",
-              "meaning": "O fim passou ou a administração encerrou à mão. Pedidos já feitos com ela perdem o desconto se a regra não valer mais na confirmação."
+              "meaning": "O fim passou ou a administração encerrou à mão. Ela deixa de valer para carrinhos novos, mas pedidos já feitos com ela continuam com o desconto na confirmação (perdem só se a condição, o limite de usos ou o limite por cliente deixar de valer)."
             },
             {
               "name": "Esgotada",
@@ -2234,11 +2234,11 @@
         },
         {
           "q": "O que acontece com o cupom e as regras quando o pedido é confirmado?",
-          "a": "A confirmação recalcula as regras com o que realmente sai: peças retiradas ou sem estoque reduzem o desconto, e regra que não vale mais (condição, limite de usos, limite por cliente, encerrada) é perdida e aparece no aviso. O desconto de cada regra é dividido entre as linhas do pedido e, dentro da linha, entre as peças; o total mostrado já é o da venda. Os usos só são gastos depois que o pedido vira Confirmado e antes de a venda ser criada. Devolução ou cancelamento da venda não devolvem o uso. Com Manter o preço do pedido (só administração), valem os descontos do pedido na proporção das peças mantidas."
+          "a": "A confirmação recalcula as regras com o que realmente sai: peças retiradas ou sem estoque reduzem o desconto, e regra que não vale mais (condição, limite de usos, limite por cliente ou regra apagada) é perdida e aparece no aviso. Regra vencida ou encerrada à mão continua valendo para o pedido já feito, e a exclusividade e a primeira compra valem como eram na hora do pedido. O desconto de cada regra é dividido entre as linhas do pedido e, dentro da linha, entre as peças; o total mostrado já é o da venda. Os usos são gastos logo depois de o pedido virar Confirmado e antes de a venda ser criada, e voltam se a confirmação falhar; toda regra aplicada grava o uso, mesmo sem limite (nesse caso só para contagem). Devolução ou cancelamento da venda não devolvem o uso. Com Manter o preço do pedido (só administração), valem os descontos do pedido na proporção das peças mantidas."
         },
         {
           "q": "O que é primeira compra e por que o cupom da cliente não entrou?",
-          "a": "Primeira compra é a cliente sem nenhuma venda com status diferente de Pendente e Cancelada. Cliente sem login não é reconhecida como primeira compra e vê o aviso no carrinho. Outros motivos comuns: cupom esgotado (limite total ou da própria cliente), fora da janela, escopo que não cobre as peças ou pedido abaixo do mínimo. Os usos reservados são os dos pedidos abertos e não expiram sozinhos."
+          "a": "Primeira compra é a cliente sem nenhuma venda com status diferente de Pendente e Cancelada e sem pedido já Confirmado. A regra de primeira compra só é consumida uma vez por cliente: dois pedidos abertos cotam como primeira compra, mas só o primeiro a ser confirmado leva o desconto. Cliente sem login não é reconhecida como primeira compra e vê o aviso no carrinho. Outros motivos comuns: cupom esgotado (limite total ou da própria cliente), fora da janela, escopo que não cobre as peças ou pedido abaixo do mínimo. Os usos reservados são os dos pedidos abertos e não expiram sozinhos."
         }
       ],
       "assistant": [
@@ -2392,8 +2392,8 @@
             "Quem está logada e informou a localização também vê quantas peças há na região (só a contagem, sem identificar ninguém).",
             "O preço promocional é calculado no servidor e gravado no pedido; a promoção só é gasta quando a revendedora ou a administração confirma o pedido.",
             "Descontos do carrinho (aba Regras e cupons, na administração) aparecem no carrinho da cliente: cupom digitado, desconto por quantidade ou valor, compre X leve Y e combo. A cotação do carrinho é calculada no servidor e a cliente não envia valor algum.",
-            "O cupom é um código que a cliente digita no carrinho. Cupom inválido, encerrado, esgotado ou ainda não iniciado mostra um aviso e sai do navegador; um cupom por pedido.",
-            "O desconto é só gasto quando a revendedora ou a administração confirma o pedido. Devolução e cancelamento depois disso não devolvem o uso do cupom."
+            "O cupom é um código que a cliente digita no carrinho. Cupom inválido (inclusive um exclusivo de outra cliente), encerrado, esgotado ou ainda não iniciado mostra um aviso e sai do navegador; cupom sem efeito nos itens do carrinho mostra o aviso e fica guardado; um cupom por pedido.",
+            "O uso da regra é gasto quando a revendedora ou a administração confirma o pedido (antes de a venda ser criada, e volta se a confirmação falhar). Devolução e cancelamento depois disso não devolvem o uso do cupom."
           ]
         }
       ]

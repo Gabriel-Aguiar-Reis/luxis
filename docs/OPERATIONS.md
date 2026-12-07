@@ -259,14 +259,14 @@ Depois de resolvido, o alarme volta a OK sozinho (e avisa por e-mail).
 ## Regras de carrinho e cupons
 
 - **Nao ha rotina nem variavel de ambiente**: o estado (agendada, ativa, encerrada, esgotada) e calculado na leitura a partir das datas (`timestamptz`), de `ended_at` e do consumo.
-- **Consumo:** `cart_rules.uses_consumed` so sobe na confirmacao do pedido, depois que ele passa para confirmado e antes de criar a venda (**fora** da transacao da venda, como nas promocoes). Cada uso grava um resgate em `cart_rule_redemptions` (um por regra e pedido). Falha na venda reverte o pedido e devolve os usos; se o processo cair entre consumir e devolver, os usos ficam consumidos sem venda, sem reconciliacao: ajuste manual de `uses_consumed`.
+- **Consumo:** `cart_rules.uses_consumed` so sobe na confirmacao do pedido, logo depois que ele passa para confirmado e **antes** de criar a venda (**fora** da transacao da venda, como nas promocoes). **Toda** regra aplicada grava um resgate em `cart_rule_redemptions` (um por regra e pedido), tambem a sem limite (contagem e relatorio de usos). Cupom novo vale 1 uso por cliente por padrao; regra de primeira compra so se consome uma vez por cliente. Regra vencida ou encerrada a mao continua valendo para pedido ja aberto. Falha na venda reverte o pedido e devolve os usos; se o processo cair entre consumir e devolver, os usos ficam consumidos sem venda, sem reconciliacao: ajuste manual de `uses_consumed`.
 - **Devolucao e cancelamento nao devolvem usos** (limite aceito). O cupom de revendedora so aparece em relatorio.
 - **Reservas** sao os pedidos `NEW` ou `CONTACTED` com a regra aplicada. **Nao expiram sozinhas**: um pedido esquecido segura usos ate ser confirmado, perdido ou expirado (14 dias sem andamento). Se o `restam` parecer preso, confira os pedidos abertos daquela regra.
-- **Cotacao publica** (`POST /public/v1/cart/quote`): anonima, so le e nao grava; throttle de 20/min por origem (limitador em memoria, zera ao reiniciar). 429 = esperar o minuto.
+- **Cotacao publica** (`POST /public/v1/cart/quote`): anonima, so le e nao grava; throttle de 20/min por origem (limitador em memoria, zera ao reiniciar). 429 = esperar o minuto (clientes atras do mesmo IP, como CGNAT movel, dividem o balde: acompanhar 429 em producao). O backend responde `Cache-Control: private, no-store` e o proxy do site repassa.
 - **`confirmed_discount`** (`order_items` e `order_applied_rules`) e gravado na confirmacao. Pedidos confirmados antes da migracao `1789082100000` nao tem o valor (sem backfill).
 - **Encerrar** e definitivo; para repetir, duplicar cria um rascunho sem datas nem codigo.
 - **Diagnostico:** `SELECT name, code, uses_consumed, max_uses FROM cart_rules;` e, para as reservas, `order_applied_rules` de pedidos `NEW`/`CONTACTED`. `uses_consumed` acima de `max_uses` nao deveria existir (constraint `CHK_cart_rules_uses`).
-- **Migracoes:** `1789082000000` (tabelas) e `1789082100000` (`confirmed_discount`) tem `down`; conferidas em copia do dump de dev (up/down/up).
+- **Migracoes:** `1789082000000` (tabelas), `1789082100000` (`confirmed_discount`) e `1789082200000` (cascata de clientes nas exclusivas e resgates, `per_customer_uses = 1` nos cupons existentes sem limite, CHECKs de `max_uses`, codigo e `order_items.discount`; o `down` nao desfaz o backfill) tem `down`; conferidas em copia do dump de dev (up/down/up).
 
 ## Retencao de dados da cliente (LGPD)
 

@@ -24,6 +24,8 @@ STATUS: DONE
 
 ## Decisões aceitas
 
+- **Onda de correções da revisão final.** `COUPON_NOT_ELIGIBLE` = cupom válido sem desconto nos itens (cotação e 409); cupom exclusivo para quem não está na lista responde `COUPON_UNKNOWN`. Cupom novo vale 1 uso por cliente (`null` explícito = sem limite). Toda regra aplicada grava resgate e sobe `uses_consumed` na confirmação (sem limite: só contagem); primeira compra só se consome uma vez por cliente e também é falsa com pedido `CONFIRMED`. A confirmação não reavalia a exclusividade de regra já gravada no pedido. Migração `1789082200000` (cascata de clientes, backfill de 1 uso por cliente, CHECKs).
+
 - **Um cupom por pedido.** Várias regras automáticas somam; o cupom é uma só.
 - **Sem brinde.** Compre X leve Y dá desconto percentual nas Y mais baratas do grupo (100% = grátis), não uma peça de graça no estoque.
 - **Rateio por linha.** Os descontos de todas as regras são somados por linha e divididos entre as peças (depois entre as unidades), em centavos exatos. Devolver uma peça estorna a média da linha e a soma fecha; num X leve Y a peça "grátis" não aparece com preço zero.
@@ -44,6 +46,9 @@ STATUS: DONE
 - **Devolução e cancelamento não devolvem usos** do cupom nem da regra. A spec não trata.
 - **Cupom de revendedora só relatório.** Não gera comissão nem tratamento próprio: o desconto do cupom só aparece no relatório.
 - **Prévia da confirmação não recebe as retiradas do diálogo** (só o id do pedido; igual ao 2a). Com retirada no diálogo, o total do rodapé escala o desconto de cada linha pela parte mantida, uma aproximação: o recálculo do servidor (faixas, X leve Y, combo, mínimos) pode dar outro valor. O total gravado na venda é o do servidor.
+- **Chave de idempotência ignora o valor do desconto (M8).** Com o mesmo carrinho, cupom e regras, um reenvio na janela de 10 min depois de mudar a faixa ou o valor da regra reaproveita o pedido com o desconto antigo. Raro; a confirmação recalcula o desconto.
+- **Throttle da cotação: 20/min por IP, debounce de 300 ms (M11).** Clientes atrás do mesmo IP (CGNAT móvel) dividem o balde e podem ver o aviso "valor sujeito a conferência". Acompanhar 429 em produção; se aparecer, subir o limite só da cotação.
+- **Armadilha da prévia com retiradas já gravadas (M12).** `preview-order-confirmation.use-case.ts` calcula as regras com `quantity - retiredQuantity`, mas `summarizeConfirmation` multiplica pela `quantity` cheia. Hoje não aparece (`retiredQuantity` só é gravado na confirmação); se a prévia passar a valer para pedido com retirada gravada, unificar as duas contas.
 - **AddToCartDrawer não mostra os efeitos do carrinho** (cupom, faixa, X leve Y, combo); eles aparecem no carrinho.
 - **Seed fora de transação.** `cart-rule.seed.ts` apaga e recria cada regra (e seus resgates) sem transação; só dev.
 - **Pendência visual (usuário):** no celular de 390 px o preço promocional do segundo card passa por cima do ícone do carrinho (`CardAddButton` absoluto) e "Adicionar ao carrinho" ficou só ícone; rodapé do drawer no celular alto. Estado "cupom aplicado" do site só visto com cotação simulada nos testes da tarefa 9.
