@@ -818,7 +818,7 @@ function PickerImage({ src, alt }: { src?: string; alt: string }) {
       </span>
     )
   }
-  return <Thumb src={src} alt={alt} className="aspect-square w-full" />
+  return <PhotoThumb src={src} alt={alt} className="aspect-square w-full" />
 }
 
 function FilterChip({
