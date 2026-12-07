@@ -20,6 +20,12 @@ import {
   modelCountsFromSummary,
   type ProductSummaryRow
 } from '@/lib/kpi/metrics'
+import { FavoritesCount } from '@/components/favorites/favorites-count'
+import {
+  favoritesOf,
+  hasFavoritesData,
+  type WithFavorites
+} from '@/lib/favorites-indicator'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import {
@@ -41,21 +47,24 @@ import {
 } from '@/components/data-table/detail-panel'
 import { useRegisterCommandRecords } from '@/components/layout/command-menu'
 
-export type CatalogRow = ProductModel & {
-  modelName: string
-  categoryName: string
-  state: PublicationState
-  featured: boolean
-  order: number
-  photoCount: number
-  available: number
-  issue?: CatalogIssue
-  healthLabel: string
-  thumbUrl?: string
-}
+export type CatalogRow = ProductModel &
+  WithFavorites & {
+    /** Total de favoritos (logadas + anônimas); 0 sem o indicador. */
+    favoritesTotal: number
+    modelName: string
+    categoryName: string
+    state: PublicationState
+    featured: boolean
+    order: number
+    photoCount: number
+    available: number
+    issue?: CatalogIssue
+    healthLabel: string
+    thumbUrl?: string
+  }
 
 type CatalogTableProps = {
-  models: ProductModel[]
+  models: (ProductModel & WithFavorites)[]
   categories: Category[]
   summary: ProductSummaryRow[]
   health: CatalogHealth
@@ -118,6 +127,7 @@ export function CatalogTable({
   now
 }: CatalogTableProps) {
   const t = useTranslations('CatalogPage')
+  const tFav = useTranslations('Favorites')
   const tHealth = useTranslations('CatalogAdmin.health')
   const f = useFormatters()
 
@@ -136,6 +146,7 @@ export function CatalogTable({
         categoryName: categoryNames.get(model.categoryId) ?? '—',
         state: publicationState(model, now),
         featured: model.isFeatured,
+        favoritesTotal: favoritesOf(model).total,
         order: model.sortOrder,
         photoCount: model.images?.length ?? 0,
         available: (own?.inStock ?? 0) + (own?.assigned ?? 0),
@@ -152,6 +163,8 @@ export function CatalogTable({
       }
     })
   }, [models, categories, summary, health, now, t, tHealth])
+
+  const showFavorites = useMemo(() => hasFavoritesData(models), [models])
 
   useRegisterCommandRecords(
     rows.length
@@ -237,6 +250,28 @@ export function CatalogTable({
               <span className="text-muted-foreground">{t('featuredNo')}</span>
             )
         }),
+        ...(showFavorites
+          ? [
+              helper.accessor('favoritesTotal', {
+                id: 'favorites',
+                header: tFav('column'),
+                size: 120,
+                meta: {
+                  label: tFav('column'),
+                  align: 'end',
+                  export: { format: 'integer' },
+                  filter: { variant: 'range' },
+                  format: (v) => f.number(v)
+                },
+                cell: ({ row }) => (
+                  <FavoritesCount
+                    source={row.original}
+                    className="justify-end"
+                  />
+                )
+              })
+            ]
+          : []),
         helper.accessor('order', {
           header: t('order'),
           size: 90,
@@ -284,7 +319,7 @@ export function CatalogTable({
             )
         })
       ]),
-    [t, f]
+    [t, tFav, f, showFavorites]
   )
 
   const openOnSite = (row: CatalogRow) => {
@@ -415,6 +450,12 @@ export function CatalogTable({
                 label={t('available')}
                 value={t('availableCount', { count: row.available })}
               />
+              {showFavorites && (
+                <DetailField
+                  label={tFav('column')}
+                  value={tFav('detailValue', { ...favoritesOf(row) })}
+                />
+              )}
               <DetailField label={t('health')} value={row.healthLabel} />
             </DetailSection>
           </DetailBody>

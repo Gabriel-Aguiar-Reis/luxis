@@ -5556,5 +5556,17 @@
     "badge": "Promoção: {name}",
     "was": "de",
     "regular": "Preço normal"
+  },
+  "Favorites": {
+    "column": "Favoritos",
+    "breakdown": "{total, plural, =0 {Nenhum favorito} one {# favorito} other {# favoritos}}: {logged} de clientes logadas e {anonymous} de aparelhos anônimos",
+    "logged": "Clientes logadas",
+    "anonymous": "Aparelhos anônimos",
+    "detailValue": "{total} ({logged} logadas, {anonymous} anônimas)",
+    "topModel": "Mais favoritado: {name} ({count})",
+    "sortByName": "Ordenar por nome",
+    "sortByFavorites": "Ordenar por favoritos",
+    "topTitle": "Mais favoritadas",
+    "topHint": "As 5 peças que mais clientes favoritaram (logadas e aparelhos anônimos somados)."
   }
 }

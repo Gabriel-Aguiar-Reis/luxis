@@ -5,6 +5,8 @@ import { TriangleAlert } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Combobox } from '@/components/ui/combobox'
 import { Button } from '@/components/ui/button'
+import { FavoritesCount } from '@/components/favorites/favorites-count'
+import { topFavorited } from '@/lib/favorites-indicator'
 import { homeFeatured, type SitePreview } from '@/lib/catalog-preview'
 import { PieceGrid, type PreviewActions } from './piece-grid'
 import { DeviceFrame, type Device, SiteButton, TabHint } from './site-chrome'
@@ -18,11 +20,14 @@ type FeaturedTabProps = {
 /** Destaques da página inicial, exatamente como a home do site os mostra. */
 export function FeaturedTab({ preview, device, actions }: FeaturedTabProps) {
   const t = useTranslations('CatalogPage')
+  const tFav = useTranslations('Favorites')
   const [candidate, setCandidate] = useState('')
   const home = homeFeatured(preview.visible)
   const allFeatured = preview.visible.filter((item) => item.featured)
   const overflowItems = allFeatured.slice(home.limit)
   const candidates = preview.visible.filter((item) => !item.featured)
+  // Só entra quem alguém favoritou; se ninguém favoritou, a faixa some.
+  const mostFavorited = topFavorited(preview.visible, 5)
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -81,6 +86,32 @@ export function FeaturedTab({ preview, device, actions }: FeaturedTabProps) {
             </p>
           )}
         </div>
+        {mostFavorited.length > 0 && (
+          <section
+            aria-label={tFav('topTitle')}
+            className="flex flex-col gap-2 border-t border-dashed px-4 py-4"
+          >
+            <h3 className="text-sm font-medium">{tFav('topTitle')}</h3>
+            <p className="text-site-muted text-xs">{tFav('topHint')}</p>
+            <ol className="flex flex-col gap-1">
+              {mostFavorited.map((item, index) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    onClick={() => actions.onOpen(item)}
+                    className="hover:bg-site-secondary/40 flex min-h-11 w-full items-center gap-3 rounded-md px-2 text-left text-sm"
+                  >
+                    <span className="text-site-muted w-5 tabular-nums">
+                      {index + 1}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate">{item.name}</span>
+                    <FavoritesCount source={item} />
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
         {overflowItems.length > 0 && (
           <section
             aria-label={t('featured.overflowTitle')}

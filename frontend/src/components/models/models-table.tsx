@@ -22,6 +22,12 @@ import {
   modelCountsFromSummary,
   type ProductSummaryRow
 } from '@/lib/kpi/metrics'
+import { FavoritesCount } from '@/components/favorites/favorites-count'
+import {
+  favoritesOf,
+  hasFavoritesData,
+  type WithFavorites
+} from '@/lib/favorites-indicator'
 import { useFormatters } from '@/lib/use-formatters'
 import { useRouter } from '@/lib/i18n/navigation'
 import { cn } from '@/lib/utils'
@@ -53,22 +59,25 @@ import {
   priceRangeOf
 } from '@/components/models/model-prices'
 
-export type ModelRow = ProductModel & {
-  modelName: string
-  categoryName: string
-  price: number
-  /** Menor preço de venda das peças (faixa); 0 quando o modelo não tem peça. */
-  rangeMin: number
-  priceDetail?: ModelPricesDto
-  productCount: number
-  inStockCount: number
-  assignedCount: number
-  soldCount: number
-  stockValue: number
-}
+export type ModelRow = ProductModel &
+  WithFavorites & {
+    /** Total de favoritos (logadas + anônimas); 0 sem o indicador. */
+    favoritesTotal: number
+    modelName: string
+    categoryName: string
+    price: number
+    /** Menor preço de venda das peças (faixa); 0 quando o modelo não tem peça. */
+    rangeMin: number
+    priceDetail?: ModelPricesDto
+    productCount: number
+    inStockCount: number
+    assignedCount: number
+    soldCount: number
+    stockValue: number
+  }
 
 type ModelsTableProps = {
-  models: ProductModel[]
+  models: (ProductModel & WithFavorites)[]
   categories: Category[]
   summary: ProductSummaryRow[]
   /** Preços por modelo (só admin/assistente); sem isso a faixa e o detalhe não aparecem. */
@@ -145,6 +154,7 @@ export function ModelsTable({
   onCatalog
 }: ModelsTableProps) {
   const t = useTranslations('ModelsTable')
+  const tFav = useTranslations('Favorites')
   const f = useFormatters()
   const router = useRouter()
 
@@ -160,6 +170,7 @@ export function ModelsTable({
       return {
         ...model,
         priceDetail,
+        favoritesTotal: favoritesOf(model).total,
         rangeMin: priceDetail?.minPrice ?? 0,
         modelName: model.name.value,
         categoryName: categoryNames.get(model.categoryId) ?? '—',
@@ -172,6 +183,9 @@ export function ModelsTable({
       }
     })
   }, [models, categories, summary, prices])
+
+  // A API só manda o indicador ao admin: sem ele a coluna nem aparece.
+  const showFavorites = useMemo(() => hasFavoritesData(models), [models])
 
   useRegisterCommandRecords(
     rows.length
@@ -255,6 +269,29 @@ export function ModelsTable({
               })
             ]
           : []),
+        ...(showFavorites
+          ? [
+              helper.accessor('favoritesTotal', {
+                id: 'favorites',
+                header: tFav('column'),
+                size: 120,
+                meta: {
+                  label: tFav('column'),
+                  align: 'end',
+                  export: { format: 'integer' },
+                  filter: { variant: 'range' },
+                  footerSum: true,
+                  format: (v) => f.number(v)
+                },
+                cell: ({ row }) => (
+                  <FavoritesCount
+                    source={row.original}
+                    className="justify-end"
+                  />
+                )
+              })
+            ]
+          : []),
         helper.accessor('inStockCount', {
           header: t('inStock'),
           size: 120,
@@ -330,7 +367,7 @@ export function ModelsTable({
           }
         })
       ]),
-    [t, f, prices]
+    [t, tFav, f, prices, showFavorites]
   )
 
   const rowActions = (row: ModelRow): DataTableAction[] => [
@@ -523,6 +560,12 @@ export function ModelsTable({
                 label={t('stockValue')}
                 value={f.currency(row.stockValue)}
               />
+              {showFavorites && (
+                <DetailField
+                  label={tFav('column')}
+                  value={tFav('detailValue', { ...favoritesOf(row) })}
+                />
+              )}
               {row.description?.value && (
                 <DetailField
                   label={t('description')}

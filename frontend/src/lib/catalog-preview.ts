@@ -1,4 +1,5 @@
 import type { Category, ProductModel } from '@/lib/api-types'
+import type { WithFavorites } from '@/lib/favorites-indicator'
 import type { ProductSummaryRow } from '@/lib/kpi/metrics'
 
 /**
@@ -30,6 +31,8 @@ export type PreviewItem = {
   id: string
   /** Modelo original, para abrir o diálogo de edição. */
   model: ProductModel
+  /** Favoritos (só números agregados); ausente quando a API não manda (não admin). */
+  favorites?: WithFavorites['favorites']
   slug: string
   name: string
   description: string | null
@@ -66,7 +69,7 @@ export function compareSiteOrder(a: PreviewItem, b: PreviewItem): number {
 }
 
 type BuildInput = {
-  models: ProductModel[]
+  models: (ProductModel & WithFavorites)[]
   categories: Category[]
   summary: Pick<ProductSummaryRow, 'modelId' | 'status' | 'count'>[]
   now?: Date
@@ -95,6 +98,7 @@ export function buildSitePreview({
     const item: PreviewItem = {
       id: model.id,
       model,
+      favorites: model.favorites,
       slug: model.slug ?? '',
       name: model.name.value,
       description: model.description?.value || null,

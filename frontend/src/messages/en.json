@@ -5551,5 +5551,17 @@
     "badge": "Promotion: {name}",
     "was": "was",
     "regular": "Regular price"
+  },
+  "Favorites": {
+    "column": "Favorites",
+    "breakdown": "{total, plural, =0 {No favorites} one {# favorite} other {# favorites}}: {logged} from logged-in customers and {anonymous} from anonymous devices",
+    "logged": "Logged-in customers",
+    "anonymous": "Anonymous devices",
+    "detailValue": "{total} ({logged} logged in, {anonymous} anonymous)",
+    "topModel": "Most favorited: {name} ({count})",
+    "sortByName": "Sort by name",
+    "sortByFavorites": "Sort by favorites",
+    "topTitle": "Most favorited",
+    "topHint": "The 5 pieces most customers favorited (logged-in and anonymous devices combined)."
   }
 }

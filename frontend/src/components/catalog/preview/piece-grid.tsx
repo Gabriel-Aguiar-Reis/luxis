@@ -12,6 +12,7 @@ import {
   Star
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { FavoritesCount } from '@/components/favorites/favorites-count'
 import { Button } from '@/components/ui/button'
 import {
   formatSitePrice,
@@ -143,6 +144,12 @@ export function PieceCard({
           </span>
         </span>
       </button>
+      {item.favorites && (
+        <FavoritesCount
+          source={item}
+          className="bg-site-surface/80 text-site-primary pointer-events-auto absolute top-2 left-2 rounded-full px-2 py-1 text-xs font-medium"
+        />
+      )}
       <span
         role="img"
         aria-disabled="true"
