@@ -38,6 +38,9 @@ type FavoritesContextValue = {
   source: 'local' | 'server'
   // false até a sessão e a lista serem resolvidas no navegador.
   ready: boolean
+  // true quando o 101º foi recusado; dismissLimit apaga o aviso.
+  limitReached: boolean
+  dismissLimit: () => void
 }
 
 const noop = () => undefined
@@ -48,7 +51,9 @@ const FavoritesContext = createContext<FavoritesContextValue>({
   remove: noop,
   count: 0,
   source: 'local',
-  ready: false
+  ready: false,
+  limitReached: false,
+  dismissLimit: noop
 })
 
 // Duas fontes, uma interface: anônima usa o localStorage (e avisa o servidor em
@@ -64,6 +69,7 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
   // Conta sem perfil: o servidor responde 409 PROFILE_REQUIRED; a cópia local segue valendo.
   const [noProfile, setNoProfile] = useState(false)
   const [retry, setRetry] = useState(0)
+  const [limitReached, setLimitReached] = useState(false)
 
   const applyServer = useCallback((next: string[] | null) => {
     serverRef.current = next
@@ -143,17 +149,23 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
         const before = serverRef.current
         const on = wantOn === 'toggle' ? !before.includes(slug) : wantOn
         if (on === before.includes(slug)) return
-        applyServer(
-          on
-            ? [slug, ...before].slice(0, FAVORITES_MAX)
-            : removeSlug(before, slug)
-        )
+        if (on && before.length >= FAVORITES_MAX) {
+          setLimitReached(true)
+          return
+        }
+        setLimitReached(false)
+        applyServer(on ? [slug, ...before] : removeSlug(before, slug))
         const call = on ? addMyFavorite(slug) : removeMyFavorite(slug)
         call
           .then((res) => {
-            if (!res.ok) throw new Error('favorito recusado')
+            if (!res.ok) {
+              throw Object.assign(new Error('favorito recusado'), {
+                limit: res.status === 409 && res.error === 'FAVORITES_LIMIT'
+              })
+            }
           })
-          .catch(() => {
+          .catch((err: { limit?: boolean }) => {
+            if (err?.limit) setLimitReached(true)
             // Desfaz só esta peça, sem pisar em outras mudanças feitas no meio.
             const current = serverRef.current ?? before
             applyServer(
@@ -168,6 +180,11 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
       const saved = readLocalFavorites()
       const on = wantOn === 'toggle' ? !saved.includes(slug) : wantOn
       if (on === saved.includes(slug)) return
+      if (on && saved.length >= FAVORITES_MAX) {
+        setLimitReached(true)
+        return
+      }
+      setLimitReached(false)
       const next = on ? toggleSlug(saved, slug) : removeSlug(saved, slug)
       writeLocalFavorites(next)
       setLocal(next)
@@ -192,12 +209,23 @@ export function FavoritesProvider({ children }: { children: ReactNode }) {
       remove: (slug) => change(slug, false),
       count: slugs.length,
       source: loggedIn ? 'server' : 'local',
+      limitReached,
+      dismissLimit: () => setLimitReached(false),
       ready:
         localReady &&
         status !== 'unknown' &&
         (status !== 'authenticated' || server !== null || noProfile)
     }),
-    [slugs, change, loggedIn, localReady, status, server, noProfile]
+    [
+      slugs,
+      change,
+      loggedIn,
+      localReady,
+      status,
+      server,
+      noProfile,
+      limitReached
+    ]
   )
 
   return (

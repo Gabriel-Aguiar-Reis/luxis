@@ -24,12 +24,10 @@ describe('favorites (lógica pura)', () => {
     expect(toggleSlug(['b', 'a'], 'b')).toEqual(['a'])
   })
 
-  it('toggle respeita o máximo de 100 descartando o mais antigo', () => {
+  it('toggle recusa o 101º (não descarta o mais antigo)', () => {
     const full = Array.from({ length: FAVORITES_MAX }, (_, i) => `p${i}`)
-    const next = toggleSlug(full, 'novo')
-    expect(next).toHaveLength(FAVORITES_MAX)
-    expect(next[0]).toBe('novo')
-    expect(next).not.toContain(`p${FAVORITES_MAX - 1}`)
+    expect(toggleSlug(full, 'novo')).toEqual(full)
+    expect(toggleSlug(full, 'p0')).toHaveLength(FAVORITES_MAX - 1)
   })
 
   it('removeSlug é idempotente', () => {

@@ -258,4 +258,33 @@ describe('FavoritesProvider sair da conta', () => {
     await waitFor(() => expect(out()).toBe('local::true'))
     expect(window.localStorage.getItem('luxis.favorites')).toBeNull()
   })
+
+  describe('limite de 100', () => {
+    const full = Array.from({ length: 100 }, (_, i) => `p${i}`)
+
+    it('anônima: o 101º não é salvo e limitReached sobe; dismiss limpa', async () => {
+      window.localStorage.setItem('luxis.favorites', JSON.stringify(full))
+      renderAll()
+      await waitFor(() => expect(out()).toMatch(/true$/))
+      act(() => ctx.toggle('novo'))
+      expect(ctx.slugs).toEqual(full)
+      expect(ctx.limitReached).toBe(true)
+      act(() => ctx.dismissLimit())
+      expect(ctx.limitReached).toBe(false)
+    })
+
+    it('logada: 409 FAVORITES_LIMIT desfaz e sobe limitReached', async () => {
+      api.checkSession.mockResolvedValue(true)
+      api.mergeMyFavorites.mockResolvedValue(ok({ slugs: full.slice(0, 99) }))
+      api.addMyFavorite.mockResolvedValue({
+        ...fail(409),
+        error: 'FAVORITES_LIMIT'
+      })
+      renderAll()
+      await waitFor(() => expect(out()).toMatch(/^server:.*true$/))
+      act(() => ctx.toggle('novo'))
+      await waitFor(() => expect(ctx.limitReached).toBe(true))
+      expect(ctx.slugs).not.toContain('novo')
+    })
+  })
 })

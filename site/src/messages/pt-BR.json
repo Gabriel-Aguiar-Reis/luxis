@@ -381,7 +381,9 @@
     "remove": "Remover",
     "addLabel": "Favoritar {name}",
     "removeLabel": "Remover {name} dos favoritos",
-    "openPage": "Abrir página dos favoritos"
+    "openPage": "Abrir página dos favoritos",
+    "limitReached": "Você chegou ao limite de 100 favoritos. Remova algum para salvar outro.",
+    "dismissLimit": "Fechar aviso"
   },
   "Cart": {
     "metaTitle": "Carrinho",

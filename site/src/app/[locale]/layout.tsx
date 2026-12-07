@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { SessionProvider } from '@/components/account/SessionProvider'
 import { CartDrawersProvider } from '@/components/cart/CartDrawers'
 import { CartProvider } from '@/components/cart/CartProvider'
+import { FavoritesLimitNotice } from '@/components/favorites/FavoritesLimitNotice'
 import { FavoritesProvider } from '@/components/favorites/FavoritesProvider'
 import { Footer } from '@/components/layout/Footer'
 import { Header } from '@/components/layout/Header'
@@ -86,6 +87,7 @@ export default async function LocaleLayout({
                     whatsappUrl={settings.whatsappUrl}
                     instagramUrl={settings.instagramUrl}
                   />
+                  <FavoritesLimitNotice />
                 </CartDrawersProvider>
               </CartProvider>
             </FavoritesProvider>

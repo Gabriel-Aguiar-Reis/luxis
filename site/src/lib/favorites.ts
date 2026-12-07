@@ -25,7 +25,9 @@ export function removeSlug(slugs: string[], slug: string): string[] {
 
 export function toggleSlug(slugs: string[], slug: string): string[] {
   if (slugs.includes(slug)) return removeSlug(slugs, slug)
-  return [slug, ...slugs].slice(0, FAVORITES_MAX)
+  // Cheio: recusa o novo (mesma regra do servidor), nunca descarta o mais antigo.
+  if (slugs.length >= FAVORITES_MAX) return slugs
+  return [slug, ...slugs]
 }
 
 export function readLocalFavorites(): string[] {
