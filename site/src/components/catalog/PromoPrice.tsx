@@ -45,13 +45,17 @@ export function PromoPrice({
   // Cartão da vitrine: só os preços. Selo, prazo e "restam" ficam na página da peça.
   if (!big) {
     return (
-      <div className="flex items-center gap-2">
-        <span className="text-sm text-muted">
-          <s>{formatPrice(price)}</s>
-        </span>
-        <p className="text-lg font-semibold text-primary">
-          {formatPrice(promotion.price)}
-        </p>
+      // Contêiner: com pouco espaço o texto diminui e, se ainda não couber, o
+      // preço riscado some (o promocional nunca é cortado).
+      <div className="@container">
+        <div className="flex items-center gap-2 whitespace-nowrap">
+          <span className="text-sm text-muted @max-[11rem]:text-xs @max-[9.5rem]:hidden">
+            <s>{formatPrice(price)}</s>
+          </span>
+          <p className="text-lg font-semibold text-primary @max-[11rem]:text-base">
+            {formatPrice(promotion.price)}
+          </p>
+        </div>
       </div>
     )
   }
