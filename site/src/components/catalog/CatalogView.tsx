@@ -30,13 +30,14 @@ function Filters({
   const filtered = !!params.q || !!params.category
 
   return (
-    // Fica fixo logo abaixo do cabeçalho (h-16) ao rolar a listagem.
-    <div className="sticky top-16 z-30 -mx-4 flex flex-col gap-4 bg-white px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+    // Fica fixo logo abaixo do cabeçalho (h-16) ao rolar. No celular só a busca
+    // (grupo input + botão) fica fixa; as categorias rolam com a página.
+    <div className="flex flex-col gap-4 max-sm:contents sm:sticky sm:top-16 sm:z-30 sm:-mx-6 sm:bg-white sm:px-6 sm:py-3 lg:-mx-8 lg:px-8">
       <form
         method="get"
         action="/catalogo"
         role="search"
-        className="flex flex-col gap-2 sm:flex-row"
+        className="max-sm:sticky max-sm:top-16 max-sm:z-30 max-sm:-mx-4 max-sm:bg-white max-sm:px-4 max-sm:py-2 flex gap-0 sm:gap-2"
       >
         {params.category && (
           <input type="hidden" name="category" value={params.category} />
@@ -51,9 +52,11 @@ function Filters({
           defaultValue={params.q}
           maxLength={MAX_QUERY_LENGTH}
           placeholder={t('searchPlaceholder')}
-          className="min-h-11 flex-1 rounded-md border border-border-strong bg-surface px-4 text-base text-text placeholder:text-muted"
+          className="min-h-11 min-w-0 flex-1 rounded-md border border-border-strong bg-surface px-4 text-base text-text placeholder:text-muted max-sm:rounded-r-none"
         />
-        <Button type="submit">{t('searchSubmit')}</Button>
+        <Button type="submit" className="max-sm:rounded-l-none max-sm:px-4">
+          {t('searchSubmit')}
+        </Button>
       </form>
 
       {categories.length > 0 && (
