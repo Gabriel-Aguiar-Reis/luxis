@@ -3,7 +3,7 @@ import { ProductModelRepository } from '@/modules/product-model/domain/repositor
 import { Inject, Injectable, NotFoundException } from '@nestjs/common'
 import { UUID } from 'crypto'
 import { UpdateProductModelDto } from '@/modules/product-model/application/dtos/update-product-model.dto'
-import { CloudinaryService } from '@/shared/infra/cloudinary/cloudinary.service'
+import { MediaService } from '@/shared/infra/media/media.service'
 import { ImageURL } from '@/modules/product-model/domain/value-objects/image-url.vo'
 import { Currency } from '@/shared/common/value-object/currency.vo'
 import { Description } from '@/shared/common/value-object/description.vo'
@@ -15,8 +15,7 @@ export class UpdateProductModelUseCase {
   constructor(
     @Inject('ProductModelRepository')
     private readonly productModelRepository: ProductModelRepository,
-    @Inject('CloudinaryService')
-    private readonly cloudinaryService: CloudinaryService
+    private readonly media: MediaService
   ) {}
 
   async execute(id: UUID, input: UpdateProductModelDto): Promise<ProductModel> {
@@ -27,11 +26,8 @@ export class UpdateProductModelUseCase {
 
     let photoUrl: ImageURL | undefined = undefined
     if (input.photoUrl) {
+      this.media.assertOwnUrl(input.photoUrl)
       photoUrl = new ImageURL(input.photoUrl)
-    } else if (input.photo) {
-      photoUrl = new ImageURL(
-        await this.cloudinaryService.uploadImage(input.photo, 'product-models')
-      )
     }
 
     const nameChanged = !!input.name && input.name !== model.name.getValue()

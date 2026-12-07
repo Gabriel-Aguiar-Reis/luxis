@@ -79,7 +79,7 @@ services:
       timeout: 3s
       retries: 10
 
-  # Cloudinary e MailerSend simulados (dev/mock-services/server.mjs)
+  # S3/CloudFront e MailerSend simulados (dev/mock-services/server.mjs)
   mocks:
     image: node:26-bookworm-slim
     restart: unless-stopped
@@ -144,12 +144,12 @@ services:
       LOG_LEVEL: info
       # Login rápido do painel de dev troca de perfil várias vezes por minuto
       AUTH_THROTTLE_LIMIT: 100
-      CLOUDINARY_CLOUD_NAME: demo
-      CLOUDINARY_API_KEY: dev
-      CLOUDINARY_API_SECRET: dev
-      CLOUDINARY_UPLOAD_PREFIX: http://mocks:4010/cloudinary
-      # O SDK escolhe http/https ao ser carregado, lendo esta variável
-      CLOUDINARY_URL: cloudinary://dev:dev@demo?upload_prefix=http://mocks:4010/cloudinary
+      # S3/CloudFront simulados (dev/mock-services). O endpoint usa o host que o
+      # NAVEGADOR enxerga: é nele que o admin envia o POST pré-assinado.
+      MEDIA_BUCKET: luxis-media-dev
+      MEDIA_REGION: us-east-2
+      MEDIA_ENDPOINT: http://${LUXIS_DEV_HOST:-localhost}:4010/media
+      MEDIA_PUBLIC_BASE_URL: http://${LUXIS_DEV_HOST:-localhost}:4010/media/files
       MAILERSEND_API_KEY: dev
       MAILERSEND_API_URL: http://mocks:4010/mailersend/v1
       EMAIL_FROM: nao-responda@luxis.dev
@@ -186,9 +186,6 @@ services:
       NEXT_TELEMETRY_DISABLED: '1'
       # O proxy do Next fala com o backend pela rede do Docker
       NEXT_PUBLIC_API_URL: http://backend:3000
-      NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: demo
-      NEXT_PUBLIC_CLOUDINARY_API_KEY: dev
-      NEXT_PUBLIC_CLOUDINARY_UPLOAD_URL: http://${LUXIS_DEV_HOST:-localhost}:4010/cloudinary/v1_1/demo/image/upload
       NEXT_PUBLIC_MOCKS_URL: http://${LUXIS_DEV_HOST:-localhost}:4010
       NEXT_PUBLIC_MAILPIT_URL: http://${LUXIS_DEV_HOST:-localhost}:8025
       # Senha das contas do seed de desenvolvimento (login rápido do painel de dev)

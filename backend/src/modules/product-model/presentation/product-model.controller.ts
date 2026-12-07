@@ -9,7 +9,10 @@ import { SetProductModelFeaturedUseCase } from '@/modules/product-model/applicat
 import { SetProductModelSortOrderUseCase } from '@/modules/product-model/application/use-cases/set-product-model-sort-order.use-case'
 import { ReplaceProductModelImagesUseCase } from '@/modules/product-model/application/use-cases/replace-product-model-images.use-case'
 import { SetProductModelSlugUseCase } from '@/modules/product-model/application/use-cases/set-product-model-slug.use-case'
+import { MediaService } from '@/shared/infra/media/media.service'
 import {
+  CreateImageUploadUrlDto,
+  ImageUploadUrlResponseDto,
   ReplaceProductModelImagesDto,
   SetProductModelFeaturedDto,
   SetProductModelPublicationDto,
@@ -72,23 +75,30 @@ export class ProductModelController {
     private readonly setSortOrderUseCase: SetProductModelSortOrderUseCase,
     private readonly replaceImagesUseCase: ReplaceProductModelImagesUseCase,
     private readonly setSlugUseCase: SetProductModelSlugUseCase,
+    private readonly mediaService: MediaService,
     private readonly logger: CustomLogger
   ) {}
 
   @ApiOperation({
-    summary: 'Get Cloudinary upload signature',
-    operationId: 'getCloudinarySignature'
+    summary: 'Create a pre-signed S3 upload (POST policy) for a model image',
+    operationId: 'createProductModelImageUploadUrl'
   })
-  @ApiResponse({ status: 200, description: 'Signature generated' })
+  @ApiBody({ type: CreateImageUploadUrlDto })
+  @ApiResponse({
+    status: 200,
+    description: 'Upload policy generated',
+    type: ImageUploadUrlResponseDto
+  })
+  @ApiResponse({ status: 400, description: 'Invalid content type' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
   @CheckPolicies(new CreateProductModelPolicy())
   @HttpCode(200)
-  @Get('cloudinary-signature')
-  async getCloudinarySignature() {
-    return await this.updateProductModelUseCase[
-      'cloudinaryService'
-    ].generateUploadSignature('products-models-images')
+  @Post('images/upload-url')
+  async createImageUploadUrl(
+    @Body() dto: CreateImageUploadUrlDto
+  ): Promise<ImageUploadUrlResponseDto> {
+    return await this.mediaService.createUploadPolicy(dto.contentType)
   }
 
   @ApiOperation({

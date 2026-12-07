@@ -12,6 +12,14 @@ import { SetProductModelSortOrderUseCase } from '@/modules/product-model/applica
 import { ReplaceProductModelImagesUseCase } from '@/modules/product-model/application/use-cases/replace-product-model-images.use-case'
 import { SetProductModelSlugUseCase } from '@/modules/product-model/application/use-cases/set-product-model-slug.use-case'
 
+const BASE = 'https://cdn.example.test/'
+const mediaStub = () => ({
+  assertOwnUrl: jest.fn((url: string) => {
+    if (!url.startsWith(BASE)) throw new BadRequestException('fora do S3')
+  }),
+  deleteByPublicUrl: jest.fn().mockResolvedValue(undefined)
+})
+
 const ID = '00000000-0000-0000-0000-000000000001' as const
 const CAT = '00000000-0000-0000-0000-0000000000c1' as const
 
@@ -37,12 +45,15 @@ const repoWith = (found: ProductModel | null, taken: string[] = []) => ({
 describe('criar modelo', () => {
   it('gera o slug do nome, com sufixo em colisão, e semeia a galeria com a foto', async () => {
     const repo = repoWith(null, ['anel-solitario'])
-    const uc = new CreateProductModelUseCase(repo as never, {} as never)
+    const uc = new CreateProductModelUseCase(
+      repo as never,
+      mediaStub() as never
+    )
     const created = await uc.execute({
       name: 'Anel Solitario',
       categoryId: CAT,
       suggestedPrice: '10.00',
-      photoUrl: 'https://img.example.com/a.jpg'
+      photoUrl: 'https://cdn.example.test/product-models/a.jpg'
     })
     expect(created.slug?.getValue()).toBe('anel-solitario-2')
     expect(created.images).toHaveLength(1)
@@ -51,22 +62,53 @@ describe('criar modelo', () => {
   })
 })
 
+describe('foto principal fora do armazenamento de mídia', () => {
+  it('criar e atualizar recusam photoUrl de fora com 400', async () => {
+    const repo = repoWith(model())
+    await expect(
+      new CreateProductModelUseCase(
+        repo as never,
+        mediaStub() as never
+      ).execute({
+        name: 'X',
+        categoryId: CAT,
+        suggestedPrice: '10.00',
+        photoUrl: 'https://res.cloudinary.com/x/a.jpg'
+      })
+    ).rejects.toBeInstanceOf(BadRequestException)
+    await expect(
+      new UpdateProductModelUseCase(
+        repo as never,
+        mediaStub() as never
+      ).execute(ID, { photoUrl: 'https://res.cloudinary.com/x/a.jpg' })
+    ).rejects.toBeInstanceOf(BadRequestException)
+    expect(repo.create).not.toHaveBeenCalled()
+    expect(repo.update).not.toHaveBeenCalled()
+  })
+})
+
 describe('atualizar modelo', () => {
   it('renomear um modelo não publicado regenera o slug', async () => {
     const repo = repoWith(model())
-    const uc = new UpdateProductModelUseCase(repo as never, {} as never)
+    const uc = new UpdateProductModelUseCase(
+      repo as never,
+      mediaStub() as never
+    )
     const out = await uc.execute(ID, { name: 'Brinco Perola' })
     expect(out.slug?.getValue()).toBe('brinco-perola')
   })
 
   it('renomear um modelo publicado mantém o slug e os campos de catálogo', async () => {
     const m = model()
-    m.setImages([{ url: 'https://img.example.com/a.jpg' }])
+    m.setImages([{ url: 'https://cdn.example.test/product-models/a.jpg' }])
     m.publish(new Date('2026-12-04T10:00:00Z'))
     m.feature()
     m.setSortOrder(7)
     const repo = repoWith(m)
-    const uc = new UpdateProductModelUseCase(repo as never, {} as never)
+    const uc = new UpdateProductModelUseCase(
+      repo as never,
+      mediaStub() as never
+    )
     const out = await uc.execute(ID, { name: 'Brinco Perola' })
     expect(out.slug?.getValue()).toBe('anel-solitario')
     expect(out.publishedAt).not.toBeNull()
@@ -78,17 +120,26 @@ describe('atualizar modelo', () => {
   it('trocar photoUrl atualiza a imagem de posição 0 da galeria', async () => {
     const m = model()
     m.setImages([
-      { url: 'https://img.example.com/a.jpg', alt: 'frente' },
-      { url: 'https://img.example.com/b.jpg' }
+      { url: 'https://cdn.example.test/product-models/a.jpg', alt: 'frente' },
+      { url: 'https://cdn.example.test/product-models/b.jpg' }
     ])
-    const uc = new UpdateProductModelUseCase(repoWith(m) as never, {} as never)
+    const uc = new UpdateProductModelUseCase(
+      repoWith(m) as never,
+      mediaStub() as never
+    )
     const out = await uc.execute(ID, {
-      photoUrl: 'https://img.example.com/n.jpg'
+      photoUrl: 'https://cdn.example.test/product-models/n.jpg'
     })
-    expect(out.images[0].url).toBe('https://img.example.com/n.jpg')
+    expect(out.images[0].url).toBe(
+      'https://cdn.example.test/product-models/n.jpg'
+    )
     expect(out.images[0].alt).toBe('frente')
-    expect(out.images[1].url).toBe('https://img.example.com/b.jpg')
-    expect(out.photoUrl?.getValue()).toBe('https://img.example.com/n.jpg')
+    expect(out.images[1].url).toBe(
+      'https://cdn.example.test/product-models/b.jpg'
+    )
+    expect(out.photoUrl?.getValue()).toBe(
+      'https://cdn.example.test/product-models/n.jpg'
+    )
   })
 })
 
@@ -105,7 +156,10 @@ describe('casos de uso do catálogo', () => {
       new SetProductModelSortOrderUseCase(repo as never).execute(ID, 1)
     ).rejects.toBeInstanceOf(NotFoundException)
     await expect(
-      new ReplaceProductModelImagesUseCase(repo as never).execute(ID, [])
+      new ReplaceProductModelImagesUseCase(
+        repo as never,
+        mediaStub() as never
+      ).execute(ID, [])
     ).rejects.toBeInstanceOf(NotFoundException)
     await expect(
       new SetProductModelSlugUseCase(repo as never).execute(ID, 'x')
@@ -122,7 +176,7 @@ describe('casos de uso do catálogo', () => {
 
   it('publica e despublica', async () => {
     const m = model()
-    m.setImages([{ url: 'https://img.example.com/a.jpg' }])
+    m.setImages([{ url: 'https://cdn.example.test/product-models/a.jpg' }])
     const repo = repoWith(m)
     const uc = new SetProductModelPublicationUseCase(repo as never)
     expect((await uc.execute(ID, true)).publishedAt).toBeInstanceOf(Date)
@@ -131,7 +185,7 @@ describe('casos de uso do catálogo', () => {
 
   it('agenda a publicação para uma data futura', async () => {
     const m = model()
-    m.setImages([{ url: 'https://img.example.com/a.jpg' }])
+    m.setImages([{ url: 'https://cdn.example.test/product-models/a.jpg' }])
     const repo = repoWith(m)
     const uc = new SetProductModelPublicationUseCase(repo as never)
     const at = new Date(Date.now() + 3 * 24 * 3600 * 1000)
@@ -142,7 +196,7 @@ describe('casos de uso do catálogo', () => {
 
   it('agendar no passado ou sem publicar dá 400 e não grava', async () => {
     const m = model()
-    m.setImages([{ url: 'https://img.example.com/a.jpg' }])
+    m.setImages([{ url: 'https://cdn.example.test/product-models/a.jpg' }])
     const repo = repoWith(m)
     const uc = new SetProductModelPublicationUseCase(repo as never)
     await expect(
@@ -181,10 +235,41 @@ describe('casos de uso do catálogo', () => {
   it('substitui a galeria', async () => {
     const repo = repoWith(model())
     const out = await new ReplaceProductModelImagesUseCase(
-      repo as never
-    ).execute(ID, [{ url: 'https://img.example.com/a.jpg' }])
+      repo as never,
+      mediaStub() as never
+    ).execute(ID, [{ url: 'https://cdn.example.test/product-models/a.jpg' }])
     expect(out.images).toHaveLength(1)
-    expect(out.photoUrl?.getValue()).toBe('https://img.example.com/a.jpg')
+    expect(out.photoUrl?.getValue()).toBe(
+      'https://cdn.example.test/product-models/a.jpg'
+    )
+  })
+
+  it('galeria: recusa URL de fora (400) e apaga do S3 só o que saiu', async () => {
+    const m = model()
+    m.setImages([
+      { url: 'https://cdn.example.test/product-models/a.jpg' },
+      { url: 'https://cdn.example.test/product-models/b.jpg' }
+    ])
+    const repo = repoWith(m)
+    const media = mediaStub()
+    const uc = new ReplaceProductModelImagesUseCase(
+      repo as never,
+      media as never
+    )
+    await expect(
+      uc.execute(ID, [{ url: 'https://res.cloudinary.com/x/a.jpg' }])
+    ).rejects.toBeInstanceOf(BadRequestException)
+    expect(repo.update).not.toHaveBeenCalled()
+    expect(media.deleteByPublicUrl).not.toHaveBeenCalled()
+
+    await uc.execute(ID, [
+      { url: 'https://cdn.example.test/product-models/b.jpg' },
+      { url: 'https://cdn.example.test/product-models/c.jpg' }
+    ])
+    expect(media.deleteByPublicUrl).toHaveBeenCalledTimes(1)
+    expect(media.deleteByPublicUrl).toHaveBeenCalledWith(
+      'https://cdn.example.test/product-models/a.jpg'
+    )
   })
 
   it('edita o slug manualmente: valida formato e unicidade', async () => {

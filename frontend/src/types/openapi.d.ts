@@ -336,17 +336,17 @@ export interface paths {
         patch: operations["updateProduct"];
         trace?: never;
     };
-    "/product-models/cloudinary-signature": {
+    "/product-models/images/upload-url": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Cloudinary upload signature */
-        get: operations["getCloudinarySignature"];
+        get?: never;
         put?: never;
-        post?: never;
+        /** Create a pre-signed S3 upload (POST policy) for a model image */
+        post: operations["createProductModelImageUploadUrl"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3711,6 +3711,28 @@ export interface components {
              */
             salePrice?: string;
         };
+        CreateImageUploadUrlDto: {
+            /**
+             * @description Content type of the image to upload
+             * @example image/jpeg
+             * @enum {string}
+             */
+            contentType: "image/jpeg" | "image/png" | "image/webp";
+        };
+        ImageUploadUrlResponseDto: {
+            /** @description URL to POST the multipart form to */
+            url: string;
+            /** @description Form fields to send before the file field */
+            fields: {
+                [key: string]: string;
+            };
+            /** @description Object key (product-models/<uuid>.<ext>) */
+            key: string;
+            /** @description Public (CDN) URL of the image once uploaded */
+            publicUrl: string;
+            /** @description Policy expiry as Unix seconds */
+            expiresAt: number;
+        };
         ImageURL: {
             /**
              * @description The URL of the product model photo
@@ -3845,13 +3867,8 @@ export interface components {
              */
             description?: string;
             /**
-             * Format: binary
-             * @description Photo of the product model
-             */
-            photo?: string;
-            /**
              * @description The photo URL of the product model (direct upload)
-             * @example https://res.cloudinary.com/.../image.jpg
+             * @example https://cdn.example.com/product-models/<uuid>.jpg
              */
             photoUrl?: string;
         };
@@ -3884,7 +3901,7 @@ export interface components {
         ProductModelImageInputDto: {
             /**
              * @description The URL of the image
-             * @example https://res.cloudinary.com/.../image.jpg
+             * @example https://cdn.example.com/product-models/<uuid>.jpg
              */
             url: string;
             /**
@@ -3926,13 +3943,8 @@ export interface components {
              */
             description?: string;
             /**
-             * Format: binary
-             * @description The photo of the product model
-             */
-            photo?: string;
-            /**
              * @description The photo URL of the product model
-             * @example https://example.com/photo.jpg
+             * @example https://cdn.example.com/product-models/<uuid>.jpg
              */
             photoUrl?: string;
             /**
@@ -8404,17 +8416,30 @@ export interface operations {
             };
         };
     };
-    getCloudinarySignature: {
+    createProductModelImageUploadUrl: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateImageUploadUrlDto"];
+            };
+        };
         responses: {
-            /** @description Signature generated */
+            /** @description Upload policy generated */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageUploadUrlResponseDto"];
+                };
+            };
+            /** @description Invalid content type */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

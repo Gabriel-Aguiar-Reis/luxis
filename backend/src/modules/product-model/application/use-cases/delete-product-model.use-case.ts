@@ -1,5 +1,5 @@
 import { ProductModelRepository } from '@/modules/product-model/domain/repositories/product-model.repository'
-import { CloudinaryService } from '@/shared/infra/cloudinary/cloudinary.service'
+import { MediaService } from '@/shared/infra/media/media.service'
 import {
   ConflictException,
   Inject,
@@ -20,8 +20,7 @@ export class DeleteProductModelUseCase {
   constructor(
     @Inject('ProductModelRepository')
     private readonly productModelRepository: ProductModelRepository,
-    @Inject('CloudinaryService')
-    private readonly cloudinaryService: CloudinaryService
+    private readonly media: MediaService
   ) {}
 
   async execute(id: UUID): Promise<void> {
@@ -54,13 +53,14 @@ export class DeleteProductModelUseCase {
       }
       throw error
     }
-    if (productModel.photoUrl) {
+    // O modelo já foi apagado; imagem órfã é só lixo, e `deleteByPublicUrl`
+    // nunca lança nem mexe em URL de fora do nosso armazenamento.
+    const urls = new Set<string>(productModel.images.map((img) => img.url))
+    if (productModel.photoUrl) urls.add(productModel.photoUrl.getValue())
+    for (const url of urls) {
       try {
-        await this.cloudinaryService.deleteImage(
-          productModel.photoUrl.getValue()
-        )
+        await this.media.deleteByPublicUrl(url)
       } catch (error) {
-        // O modelo já foi apagado; imagem órfã é só lixo, não motivo de erro.
         new Logger(DeleteProductModelUseCase.name).warn(
           `Modelo ${id} apagado, mas a imagem não: ${(error as Error).message}`
         )

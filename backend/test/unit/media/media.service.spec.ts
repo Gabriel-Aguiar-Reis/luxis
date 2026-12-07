@@ -1,0 +1,169 @@
+import { BadRequestException } from '@nestjs/common'
+import { S3Client } from '@aws-sdk/client-s3'
+import { MediaService } from '@/shared/infra/media/media.service'
+
+const BASE = 'https://cdn.example.test'
+
+const build = (overrides: Record<string, string | undefined> = {}) => {
+  const values: Record<string, string | undefined> = {
+    bucket: 'luxis-media-test',
+    region: 'us-east-2',
+    base: BASE,
+    endpoint: undefined,
+    ...overrides
+  }
+  const config = {
+    getMediaBucket: () => values.bucket,
+    getMediaRegion: () => values.region,
+    getMediaPublicBaseUrl: () => values.base,
+    getMediaEndpoint: () => values.endpoint
+  }
+  const send = jest.fn().mockResolvedValue({})
+  const client = new S3Client({
+    region: 'us-east-2',
+    credentials: {
+      accessKeyId: 'AKIATESTTESTTEST',
+      secretAccessKey: 'segredo-de-teste'
+    }
+  })
+  client.send = send as never
+  return { service: new MediaService(config as never, client), send }
+}
+
+const decodePolicy = (fields: Record<string, string>) =>
+  JSON.parse(Buffer.from(fields.Policy, 'base64').toString('utf8')) as {
+    expiration: string
+    conditions: unknown[]
+  }
+
+describe('MediaService.createUploadPolicy', () => {
+  it.each([
+    ['image/jpeg', 'jpg'],
+    ['image/png', 'png'],
+    ['image/webp', 'webp']
+  ] as const)(
+    'aceita %s e gera chave product-models/<uuid>.%s',
+    async (type, ext) => {
+      const { service } = build()
+      const out = await service.createUploadPolicy(type)
+      expect(out.key).toMatch(
+        new RegExp(`^product-models/[0-9a-f-]{36}\\.${ext}$`)
+      )
+      expect(out.fields.key).toBe(out.key)
+      expect(out.fields['Content-Type']).toBe(type)
+      expect(out.publicUrl).toBe(`${BASE}/${out.key}`)
+      expect(out.url).toContain('luxis-media-test')
+    }
+  )
+
+  it('a política limita content-type, tamanho (10 MB) e validade (300 s)', async () => {
+    const { service } = build()
+    const before = Math.floor(Date.now() / 1000)
+    const out = await service.createUploadPolicy('image/png')
+    const policy = decodePolicy(out.fields)
+    expect(policy.conditions).toEqual(
+      expect.arrayContaining([
+        { bucket: 'luxis-media-test' },
+        ['content-length-range', 0, 10 * 1024 * 1024],
+        { 'Content-Type': 'image/png' }
+      ])
+    )
+    expect(policy.conditions).toEqual(
+      expect.arrayContaining([expect.objectContaining({ key: out.key })])
+    )
+    expect(out.expiresAt).toBeGreaterThanOrEqual(before + 299)
+    expect(out.expiresAt).toBeLessThanOrEqual(before + 302)
+    const exp = Math.floor(new Date(policy.expiration).getTime() / 1000)
+    expect(exp).toBeLessThanOrEqual(before + 302)
+  })
+
+  it('nunca devolve a chave secreta', async () => {
+    const { service } = build()
+    const out = await service.createUploadPolicy('image/jpeg')
+    const serialized = JSON.stringify(out)
+    expect(serialized).not.toContain('segredo-de-teste')
+    expect(Object.keys(out.fields).join(',')).not.toMatch(/secret/i)
+  })
+
+  it.each(['image/gif', 'image/svg+xml', 'text/html', 'application/pdf', ''])(
+    'recusa %p com 400',
+    async (type) => {
+      const { service } = build()
+      await expect(
+        service.createUploadPolicy(type as never)
+      ).rejects.toBeInstanceOf(BadRequestException)
+    }
+  )
+
+  it('sem bucket configurado falha com erro claro', async () => {
+    const { service } = build({ bucket: undefined })
+    await expect(service.createUploadPolicy('image/png')).rejects.toThrow(
+      /MEDIA_BUCKET/
+    )
+  })
+})
+
+describe('MediaService.deleteByPublicUrl', () => {
+  it('chama DeleteObject com a chave certa', async () => {
+    const { service, send } = build()
+    await service.deleteByPublicUrl(`${BASE}/product-models/abc.jpg`)
+    expect(send).toHaveBeenCalledTimes(1)
+    const cmd = send.mock.calls[0][0]
+    expect(cmd.constructor.name).toBe('DeleteObjectCommand')
+    expect(cmd.input).toEqual({
+      Bucket: 'luxis-media-test',
+      Key: 'product-models/abc.jpg'
+    })
+  })
+
+  it.each([
+    'https://res.cloudinary.com/demo/image/upload/m.jpg',
+    'https://cdn.example.test.evil.com/product-models/a.jpg',
+    'https://outro.example.test/product-models/a.jpg',
+    'http://cdn.example.test/product-models/a.jpg',
+    `${BASE}/outra-pasta/a.jpg`,
+    `${BASE}/product-models/../segredo.jpg`,
+    'não é url',
+    ''
+  ])('ignora %p sem chamar o S3', async (url) => {
+    const { service, send } = build()
+    await service.deleteByPublicUrl(url)
+    expect(send).not.toHaveBeenCalled()
+  })
+
+  it('não derruba a operação se o S3 falhar', async () => {
+    const { service, send } = build()
+    send.mockRejectedValue(new Error('S3 fora'))
+    await expect(
+      service.deleteByPublicUrl(`${BASE}/product-models/abc.jpg`)
+    ).resolves.toBeUndefined()
+  })
+
+  it('sem configuração de mídia não chama o S3', async () => {
+    const { service, send } = build({ base: undefined })
+    await service.deleteByPublicUrl(`${BASE}/product-models/abc.jpg`)
+    expect(send).not.toHaveBeenCalled()
+  })
+})
+
+describe('MediaService.assertOwnUrl', () => {
+  it('aceita URL do base URL e recusa as de fora com 400', () => {
+    const { service } = build()
+    expect(() =>
+      service.assertOwnUrl(`${BASE}/product-models/a.jpg`)
+    ).not.toThrow()
+    expect(() =>
+      service.assertOwnUrl('https://res.cloudinary.com/x/a.jpg')
+    ).toThrow(BadRequestException)
+    expect(() =>
+      service.assertOwnUrl('https://cdn.example.test.evil.com/a.jpg')
+    ).toThrow(BadRequestException)
+  })
+
+  it('sem base URL configurada recusa tudo', () => {
+    const { service } = build({ base: undefined })
+    expect(() => service.assertOwnUrl(`${BASE}/product-models/a.jpg`)).toThrow(
+      BadRequestException
+    )
+  })
+})

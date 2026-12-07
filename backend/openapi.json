@@ -1469,13 +1469,33 @@
         ]
       }
     },
-    "/product-models/cloudinary-signature": {
-      "get": {
-        "operationId": "getCloudinarySignature",
+    "/product-models/images/upload-url": {
+      "post": {
+        "operationId": "createProductModelImageUploadUrl",
         "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateImageUploadUrlDto"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
-            "description": "Signature generated"
+            "description": "Upload policy generated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageUploadUrlResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid content type"
           },
           "401": {
             "description": "Unauthorized"
@@ -1489,7 +1509,7 @@
             "bearer": []
           }
         ],
-        "summary": "Get Cloudinary upload signature",
+        "summary": "Create a pre-signed S3 upload (POST policy) for a model image",
         "tags": [
           "Product Models"
         ]
@@ -12540,6 +12560,59 @@
           }
         }
       },
+      "CreateImageUploadUrlDto": {
+        "type": "object",
+        "properties": {
+          "contentType": {
+            "type": "string",
+            "description": "Content type of the image to upload",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "example": "image/jpeg"
+          }
+        },
+        "required": [
+          "contentType"
+        ]
+      },
+      "ImageUploadUrlResponseDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "URL to POST the multipart form to"
+          },
+          "fields": {
+            "type": "object",
+            "description": "Form fields to send before the file field",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "key": {
+            "type": "string",
+            "description": "Object key (product-models/<uuid>.<ext>)"
+          },
+          "publicUrl": {
+            "type": "string",
+            "description": "Public (CDN) URL of the image once uploaded"
+          },
+          "expiresAt": {
+            "type": "number",
+            "description": "Policy expiry as Unix seconds"
+          }
+        },
+        "required": [
+          "url",
+          "fields",
+          "key",
+          "publicUrl",
+          "expiresAt"
+        ]
+      },
       "ImageURL": {
         "type": "object",
         "properties": {
@@ -12780,15 +12853,10 @@
             "description": "The description of the product model",
             "example": "Product Model Description"
           },
-          "photo": {
-            "type": "string",
-            "description": "Photo of the product model",
-            "format": "binary"
-          },
           "photoUrl": {
             "type": "string",
             "description": "The photo URL of the product model (direct upload)",
-            "example": "https://res.cloudinary.com/.../image.jpg"
+            "example": "https://cdn.example.com/product-models/<uuid>.jpg"
           }
         },
         "required": [
@@ -12847,7 +12915,7 @@
           "url": {
             "type": "string",
             "description": "The URL of the image",
-            "example": "https://res.cloudinary.com/.../image.jpg"
+            "example": "https://cdn.example.com/product-models/<uuid>.jpg"
           },
           "alt": {
             "type": "string",
@@ -12910,15 +12978,10 @@
             "description": "The description of the product model",
             "example": "Product Model Description"
           },
-          "photo": {
-            "type": "string",
-            "description": "The photo of the product model",
-            "format": "binary"
-          },
           "photoUrl": {
             "type": "string",
             "description": "The photo URL of the product model",
-            "example": "https://example.com/photo.jpg"
+            "example": "https://cdn.example.com/product-models/<uuid>.jpg"
           },
           "status": {
             "type": "string",

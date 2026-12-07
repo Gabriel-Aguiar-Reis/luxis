@@ -43,7 +43,7 @@ d('Apagar modelo com combinado ou conferência (Postgres real)', () => {
       new ProductModelTypeOrmRepository(
         ds.getRepository(ProductModelTypeOrmEntity)
       ),
-      { deleteImage } as never
+      { deleteByPublicUrl: deleteImage } as never
     )
   })
   afterAll(async () => drop?.())
@@ -55,7 +55,7 @@ d('Apagar modelo com combinado ou conferência (Postgres real)', () => {
       `UPDATE product_models SET photo_url=$2, slug=$3 WHERE id=$1`,
       [
         id,
-        'https://res.cloudinary.com/demo/image/upload/v1/model.jpg',
+        'https://cdn.example.test/product-models/model.jpg',
         `modelo-${id.slice(0, 8)}`
       ]
     )

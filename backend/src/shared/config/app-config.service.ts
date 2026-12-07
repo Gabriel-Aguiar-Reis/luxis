@@ -182,16 +182,21 @@ export class AppConfigService {
     return this.config.get<number>('CACHE_MAX', 100)
   }
 
-  getCloudinaryCloudName(): string | undefined {
-    return this.config.get<string>('CLOUDINARY_CLOUD_NAME')
+  getMediaBucket(): string | undefined {
+    return this.config.get<string>('MEDIA_BUCKET') || undefined
   }
 
-  getCloudinaryApiKey(): string | undefined {
-    return this.config.get<string>('CLOUDINARY_API_KEY')
+  getMediaRegion(): string {
+    return this.config.get<string>('MEDIA_REGION') || this.getAwsRegion()
   }
 
-  getCloudinaryApiSecret(): string | undefined {
-    return this.config.get<string>('CLOUDINARY_API_SECRET')
+  getMediaPublicBaseUrl(): string | undefined {
+    return this.config.get<string>('MEDIA_PUBLIC_BASE_URL') || undefined
+  }
+
+  /** Só em dev: endpoint do S3 simulado (path-style, sem credencial real). */
+  getMediaEndpoint(): string | undefined {
+    return this.config.get<string>('MEDIA_ENDPOINT') || undefined
   }
 
   getDatabaseHost(): string | undefined {
@@ -272,10 +277,6 @@ export class AppConfigService {
 
   getMailersendApiUrl(): string | undefined {
     return this.config.get<string>('MAILERSEND_API_URL') || undefined
-  }
-
-  getCloudinaryUploadPrefix(): string | undefined {
-    return this.config.get<string>('CLOUDINARY_UPLOAD_PREFIX') || undefined
   }
 
   getEmailFrom(): string | undefined {

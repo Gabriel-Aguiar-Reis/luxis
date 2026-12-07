@@ -110,7 +110,9 @@ d('apagar com histórico que chega durante o DELETE (Postgres real)', () => {
       const racing = Object.assign(Object.create(real), {
         hasSpecs: async () => false
       })
-      return new DeleteProductModelUseCase(racing, { deleteImage } as never)
+      return new DeleteProductModelUseCase(racing, {
+        deleteByPublicUrl: deleteImage
+      } as never)
     }
     const modelWithPhoto = async () => {
       const id = await addModel(ds)
@@ -118,7 +120,7 @@ d('apagar com histórico que chega durante o DELETE (Postgres real)', () => {
         `UPDATE product_models SET photo_url=$2, slug=$3 WHERE id=$1`,
         [
           id,
-          'https://res.cloudinary.com/demo/image/upload/v1/m.jpg',
+          'https://cdn.example.test/product-models/m.jpg',
           `modelo-${id.slice(0, 8)}`
         ]
       )
@@ -157,7 +159,7 @@ d('apagar com histórico que chega durante o DELETE (Postgres real)', () => {
             ? 'imagem-depois-do-delete'
             : 'imagem-antes-do-delete'
         )
-        throw new Error('cloudinary fora')
+        throw new Error('S3 fora')
       })
       await build(deleteImage).execute(model)
       expect(order).toEqual(['imagem-depois-do-delete'])

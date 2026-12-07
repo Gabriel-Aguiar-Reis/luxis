@@ -25,7 +25,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  CreateImageUploadUrlDto,
   CreateProductModelDto,
+  ImageUploadUrlResponseDto,
   ModelPricesDto,
   ProductModel,
   ReplaceProductModelImagesDto,
@@ -79,49 +81,54 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export type getCloudinarySignatureResponse200 = {
-  data: void
+export type createProductModelImageUploadUrlResponse200 = {
+  data: ImageUploadUrlResponseDto
   status: 200
 }
 
-export type getCloudinarySignatureResponse401 = {
+export type createProductModelImageUploadUrlResponse400 = {
+  data: void
+  status: 400
+}
+
+export type createProductModelImageUploadUrlResponse401 = {
   data: void
   status: 401
 }
 
-export type getCloudinarySignatureResponse403 = {
+export type createProductModelImageUploadUrlResponse403 = {
   data: void
   status: 403
 }
 
-export type getCloudinarySignatureResponseSuccess = (getCloudinarySignatureResponse200) & {
+export type createProductModelImageUploadUrlResponseSuccess = (createProductModelImageUploadUrlResponse200) & {
   headers: Headers;
 };
-export type getCloudinarySignatureResponseError = (getCloudinarySignatureResponse401 | getCloudinarySignatureResponse403) & {
+export type createProductModelImageUploadUrlResponseError = (createProductModelImageUploadUrlResponse400 | createProductModelImageUploadUrlResponse401 | createProductModelImageUploadUrlResponse403) & {
   headers: Headers;
 };
 
-export type getCloudinarySignatureResponse = (getCloudinarySignatureResponseSuccess | getCloudinarySignatureResponseError)
+export type createProductModelImageUploadUrlResponse = (createProductModelImageUploadUrlResponseSuccess | createProductModelImageUploadUrlResponseError)
 
-export const getGetCloudinarySignatureUrl = () => {
-
-
+export const getCreateProductModelImageUploadUrlUrl = () => {
 
 
-  return `/product-models/cloudinary-signature`
+
+
+  return `/product-models/images/upload-url`
 }
 
 /**
- * @summary Get Cloudinary upload signature
+ * @summary Create a pre-signed S3 upload (POST policy) for a model image
  */
-export const getCloudinarySignature = async ( options?: Parameters<typeof customInstance>[1]): Promise<getCloudinarySignatureResponse> => {
+export const createProductModelImageUploadUrl = async (createImageUploadUrlDto: CreateImageUploadUrlDto, options?: Parameters<typeof customInstance>[1]): Promise<createProductModelImageUploadUrlResponse> => {
 
-  return customInstance<getCloudinarySignatureResponse>(getGetCloudinarySignatureUrl(),
+  return customInstance<createProductModelImageUploadUrlResponse>(getCreateProductModelImageUploadUrlUrl(),
   {
     ...options,
-    method: 'GET'
-
-
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(createImageUploadUrlDto)
   }
 );}
 
@@ -129,81 +136,52 @@ export const getCloudinarySignature = async ( options?: Parameters<typeof custom
 
 
 
-export const getGetCloudinarySignatureQueryKey = () => {
-    return [
-    `/product-models/cloudinary-signature`
-    ] as const;
+export const getCreateProductModelImageUploadUrlMutationKey = () => ['createProductModelImageUploadUrl'] as const;
+
+export const getCreateProductModelImageUploadUrlMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProductModelImageUploadUrl>>, TError,CreateProductModelImageUploadUrlMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createProductModelImageUploadUrl>>, TError,CreateProductModelImageUploadUrlMutationVariables, TContext> => {
+
+const mutationKey = getCreateProductModelImageUploadUrlMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createProductModelImageUploadUrl>>, CreateProductModelImageUploadUrlMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createProductModelImageUploadUrl(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateProductModelImageUploadUrlMutationResult = NonNullable<Awaited<ReturnType<typeof createProductModelImageUploadUrl>>>
+    export type CreateProductModelImageUploadUrlMutationBody = CreateImageUploadUrlDto
+    export type CreateProductModelImageUploadUrlMutationError = ErrorType<void>
+    export type CreateProductModelImageUploadUrlMutationVariables = {data: CreateImageUploadUrlDto}
+
+    /** @summary Create a pre-signed S3 upload (POST policy) for a model image */
+export const useCreateProductModelImageUploadUrl = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProductModelImageUploadUrl>>, TError,CreateProductModelImageUploadUrlMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createProductModelImageUploadUrl>>,
+        TError,
+        CreateProductModelImageUploadUrlMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateProductModelImageUploadUrlMutationOptions(options), queryClient);
     }
-
-
-export const getGetCloudinarySignatureQueryOptions = <TData = Awaited<ReturnType<typeof getCloudinarySignature>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCloudinarySignature>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetCloudinarySignatureQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCloudinarySignature>>> = ({ signal }) => getCloudinarySignature({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCloudinarySignature>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type GetCloudinarySignatureQueryResult = NonNullable<Awaited<ReturnType<typeof getCloudinarySignature>>>
-export type GetCloudinarySignatureQueryError = ErrorType<void>
-
-
-/** @summary Get Cloudinary upload signature */
-export function useGetCloudinarySignature<TData = Awaited<ReturnType<typeof getCloudinarySignature>>, TError = ErrorType<void>>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCloudinarySignature>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getCloudinarySignature>>,
-          TError,
-          Awaited<ReturnType<typeof getCloudinarySignature>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Get Cloudinary upload signature */
-export function useGetCloudinarySignature<TData = Awaited<ReturnType<typeof getCloudinarySignature>>, TError = ErrorType<void>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCloudinarySignature>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getCloudinarySignature>>,
-          TError,
-          Awaited<ReturnType<typeof getCloudinarySignature>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Get Cloudinary upload signature */
-export function useGetCloudinarySignature<TData = Awaited<ReturnType<typeof getCloudinarySignature>>, TError = ErrorType<void>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCloudinarySignature>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/** @summary Get Cloudinary upload signature */
-export function useGetCloudinarySignature<TData = Awaited<ReturnType<typeof getCloudinarySignature>>, TError = ErrorType<void>>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCloudinarySignature>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getGetCloudinarySignatureQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-export type getAllProductModelsResponse200 = {
+    export type getAllProductModelsResponse200 = {
   data: ProductModel[]
   status: 200
 }

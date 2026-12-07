@@ -14,8 +14,7 @@ import { ProductModelController } from '@/modules/product-model/presentation/pro
 import { ProductModelTypeOrmRepository } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.repository'
 import { TypeOrmModule } from '@nestjs/typeorm'
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
-import { CloudinaryModule } from '@/shared/infra/cloudinary/cloudinary.module'
-import { CloudinaryService } from '@/shared/infra/cloudinary/cloudinary.service'
+import { MediaModule } from '@/shared/infra/media/media.module'
 import { GetAllProductModelStrategyFactory } from '@/modules/product-model/application/use-cases/get-all/strategies/get-all-product-model.strategy.factory'
 import { GetAllProductModelAdminStrategy } from '@/modules/product-model/application/use-cases/get-all/strategies/get-all-product-model-admin.strategy'
 import { GetAllProductModelResellerStrategy } from '@/modules/product-model/application/use-cases/get-all/strategies/get-all-product-model-reseller.strategy'
@@ -29,7 +28,7 @@ import { CustomLogger } from '@/shared/infra/logging/logger.service'
   imports: [
     TypeOrmModule.forFeature([ProductModelTypeOrmEntity]),
     forwardRef(() => AppModule),
-    CloudinaryModule
+    MediaModule
   ],
   controllers: [ProductModelController],
   providers: [
@@ -57,10 +56,6 @@ import { CustomLogger } from '@/shared/infra/logging/logger.service'
     {
       provide: 'ProductModelRepository',
       useClass: ProductModelTypeOrmRepository
-    },
-    {
-      provide: 'CloudinaryService',
-      useClass: CloudinaryService
     },
     { provide: 'CaslAbilityFactory', useClass: CaslAbilityFactory }
   ]

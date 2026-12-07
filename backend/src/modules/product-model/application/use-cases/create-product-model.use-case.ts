@@ -1,7 +1,7 @@
 import { ProductModel } from '@/modules/product-model/domain/entities/product-model.entity'
 import { ProductModelRepository } from '@/modules/product-model/domain/repositories/product-model.repository'
 import { CreateProductModelDto } from '@/modules/product-model/application/dtos/create-product-model.dto'
-import { CloudinaryService } from '@/shared/infra/cloudinary/cloudinary.service'
+import { MediaService } from '@/shared/infra/media/media.service'
 import { ImageURL } from '@/modules/product-model/domain/value-objects/image-url.vo'
 import { Inject, Injectable } from '@nestjs/common'
 import { Currency } from '@/shared/common/value-object/currency.vo'
@@ -15,18 +15,14 @@ export class CreateProductModelUseCase {
   constructor(
     @Inject('ProductModelRepository')
     private readonly productModelRepository: ProductModelRepository,
-    @Inject('CloudinaryService')
-    private readonly cloudinaryService: CloudinaryService
+    private readonly media: MediaService
   ) {}
 
   async execute(input: CreateProductModelDto): Promise<ProductModel> {
     let photoUrl
     if (input.photoUrl) {
+      this.media.assertOwnUrl(input.photoUrl)
       photoUrl = new ImageURL(input.photoUrl)
-    } else if (input.photo) {
-      photoUrl = new ImageURL(
-        await this.cloudinaryService.uploadImage(input.photo, 'product-models')
-      )
     }
     const model = new ProductModel(
       crypto.randomUUID(),

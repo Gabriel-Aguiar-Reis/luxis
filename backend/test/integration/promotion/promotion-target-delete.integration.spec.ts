@@ -99,7 +99,7 @@ d('exclusão de categoria/modelo com alvo de promoção (Postgres real)', () => 
       new ProductModelTypeOrmRepository(
         ds.getRepository(ProductModelTypeOrmEntity)
       ),
-      { deleteImage: jest.fn() } as never
+      { deleteByPublicUrl: jest.fn() } as never
     )
     await expect(uc.execute(modelId)).rejects.toBeInstanceOf(ConflictException)
     await expect(uc.execute(modelId)).rejects.toThrow(/promoção/)

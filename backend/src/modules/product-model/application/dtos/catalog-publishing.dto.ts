@@ -6,6 +6,7 @@ import {
   IsDateString,
   IsInt,
   IsNotEmpty,
+  IsIn,
   IsOptional,
   IsString,
   IsUrl,
@@ -76,10 +77,10 @@ export class SetProductModelSlugDto {
 export class ProductModelImageInputDto {
   @ApiProperty({
     description: 'The URL of the image',
-    example: 'https://res.cloudinary.com/.../image.jpg',
+    example: 'https://cdn.example.com/product-models/<uuid>.jpg',
     type: String
   })
-  @IsUrl({}, { message: 'URL da imagem inválida.' })
+  @IsUrl({ require_tld: false }, { message: 'URL da imagem inválida.' })
   @MaxLength(2048, { message: 'URL da imagem muito longa.' })
   url: string
 
@@ -108,4 +109,37 @@ export class ReplaceProductModelImagesDto {
   @ValidateNested({ each: true })
   @Type(() => ProductModelImageInputDto)
   images: ProductModelImageInputDto[]
+}
+
+export class CreateImageUploadUrlDto {
+  @ApiProperty({
+    description: 'Content type of the image to upload',
+    enum: ['image/jpeg', 'image/png', 'image/webp'],
+    example: 'image/jpeg'
+  })
+  @IsIn(['image/jpeg', 'image/png', 'image/webp'], {
+    message: 'Tipo de imagem inválido (use JPEG, PNG ou WebP).'
+  })
+  contentType: 'image/jpeg' | 'image/png' | 'image/webp'
+}
+
+export class ImageUploadUrlResponseDto {
+  @ApiProperty({ description: 'URL to POST the multipart form to' })
+  url: string
+
+  @ApiProperty({
+    description: 'Form fields to send before the file field',
+    type: 'object',
+    additionalProperties: { type: 'string' }
+  })
+  fields: Record<string, string>
+
+  @ApiProperty({ description: 'Object key (product-models/<uuid>.<ext>)' })
+  key: string
+
+  @ApiProperty({ description: 'Public (CDN) URL of the image once uploaded' })
+  publicUrl: string
+
+  @ApiProperty({ description: 'Policy expiry as Unix seconds' })
+  expiresAt: number
 }

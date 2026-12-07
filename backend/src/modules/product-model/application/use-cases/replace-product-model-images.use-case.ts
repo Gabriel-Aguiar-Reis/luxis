@@ -2,12 +2,14 @@ import { ProductModel } from '@/modules/product-model/domain/entities/product-mo
 import { ProductModelRepository } from '@/modules/product-model/domain/repositories/product-model.repository'
 import { Inject, Injectable, NotFoundException } from '@nestjs/common'
 import { UUID } from 'crypto'
+import { MediaService } from '@/shared/infra/media/media.service'
 
 @Injectable()
 export class ReplaceProductModelImagesUseCase {
   constructor(
     @Inject('ProductModelRepository')
-    private readonly productModelRepository: ProductModelRepository
+    private readonly productModelRepository: ProductModelRepository,
+    private readonly media: MediaService
   ) {}
 
   async execute(
@@ -18,8 +20,16 @@ export class ReplaceProductModelImagesUseCase {
     if (!model) {
       throw new NotFoundException('Product model not found')
     }
+    for (const image of images) this.media.assertOwnUrl(image.url)
+    const previous = model.images.map((img) => img.url)
     model.setImages(images)
 
-    return await this.productModelRepository.update(model)
+    const updated = await this.productModelRepository.update(model)
+    // Objetos que saíram da galeria (e não voltaram) são apagados do S3.
+    const kept = new Set(images.map((img) => img.url))
+    for (const url of previous) {
+      if (!kept.has(url)) await this.media.deleteByPublicUrl(url)
+    }
+    return updated
   }
 }

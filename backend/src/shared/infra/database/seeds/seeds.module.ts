@@ -13,7 +13,7 @@ import { RequestPasswordResetUseCase } from '@/modules/auth/application/use-case
 import { ApprovePasswordResetRequestUseCase } from '@/modules/auth/application/use-cases/approve-password-reset-request.use-case'
 import { PasswordResetRequestTypeOrmRepository } from '@/shared/infra/persistence/typeorm/auth/password-reset-requests/password-reset-requests.typeorm.repository'
 import { PasswordResetRequestTypeOrmEntity } from '@/shared/infra/persistence/typeorm/auth/password-reset-requests/password-reset-requests.typeorm.entity'
-import { CloudinaryService } from '@/shared/infra/cloudinary/cloudinary.service'
+import { MediaService } from '@/shared/infra/media/media.service'
 import { CreateBatchUseCase } from '@/modules/batch/application/use-cases/create-batch.use-case'
 import { GetBatchQtyByMonthUseCase } from '@/modules/batch/application/use-cases/get-batch-qty-by-month.use-case'
 import { CategoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/category/category.typeorm.entity'
@@ -200,7 +200,7 @@ import { SupplierDispatchTypeOrmRepository } from '@/shared/infra/persistence/ty
       useClass: CustomerPortfolioTypeOrmRepository
     },
     { provide: 'CustomerRepository', useClass: CustomerTypeOrmRepository },
-    { provide: 'CloudinaryService', useClass: CloudinaryService },
+    MediaService,
     { provide: 'CustomerPortfolioService', useClass: CustomerPortfolioService },
     {
       provide: 'InventoryOwnershipVerifier',
