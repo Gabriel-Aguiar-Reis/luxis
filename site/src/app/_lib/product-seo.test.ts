@@ -14,13 +14,13 @@ const item: PublicCatalogItemDto = {
   category: { id: 'c1', name: 'Colares' },
   images: [
     {
-      url: 'https://res.cloudinary.com/demo/a.jpg',
+      url: 'https://cdn.example.test/demo/a.jpg',
       alt: 'Colar',
       focusX: 50,
       focusY: 50
     },
     {
-      url: 'https://res.cloudinary.com/demo/b.jpg',
+      url: 'https://cdn.example.test/demo/b.jpg',
       alt: 'Colar 2',
       focusX: 50,
       focusY: 50
@@ -43,8 +43,8 @@ describe('buildProductJsonLd', () => {
       name: 'Colar Estrela',
       description: 'Banhado a ouro.',
       image: [
-        'https://res.cloudinary.com/demo/a.jpg',
-        'https://res.cloudinary.com/demo/b.jpg'
+        'https://cdn.example.test/demo/a.jpg',
+        'https://cdn.example.test/demo/b.jpg'
       ],
       offers: {
         '@type': 'Offer',

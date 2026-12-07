@@ -9,7 +9,7 @@ O ambiente publicado separa frontend e backend:
 - Backend: Render, definido em `render.yaml`.
 - Banco: PostgreSQL gerenciado pelo Render.
 - Frontend: Vercel, configurado em `frontend/vercel.json`.
-- Imagens: Cloudinary.
+- Imagens: S3 + CloudFront (módulo `media` do Terraform; ver `infra/README.md`).
 - Emails: MailerSend.
 
 O backend escuta em `0.0.0.0` e usa `PORT` fornecida pelo ambiente. O healthcheck do Render e `GET /health`.
@@ -28,7 +28,7 @@ Segredos preenchidos manualmente no Render:
 
 - `JWT_SECRET`;
 - `CORS_ORIGINS`;
-- credenciais Cloudinary;
+- variaveis de midia `MEDIA_BUCKET`, `MEDIA_REGION` e `MEDIA_PUBLIC_BASE_URL` (S3 + CloudFront, ver abaixo);
 - credenciais do superusuario inicial;
 - MailerSend (`MAILERSEND_API_KEY`) e `EMAIL_FROM`;
 - `EMAIL_RESET_PASSWORD_URL` = endereço do frontend + `/reset-password` (ex.: `https://luxis.vercel.app/reset-password`). O e-mail leva `<essa URL>/<token>`.
@@ -43,8 +43,6 @@ Configure no provedor do frontend:
 
 ```env
 NEXT_PUBLIC_API_URL=https://<backend-publico>
-NEXT_PUBLIC_CLOUDINARY_API_KEY=<chave-publica>
-NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=<cloud-name>
 ```
 
 `NEXT_PUBLIC_*` fica exposto ao navegador; use apenas valores que podem ser publicos. Segredos permanecem no backend.
@@ -268,6 +266,10 @@ Depois de resolvido, o alarme volta a OK sozinho (e avisa por e-mail).
 - **Diagnostico:** `SELECT name, code, uses_consumed, max_uses FROM cart_rules;` e, para as reservas, `order_applied_rules` de pedidos `NEW`/`CONTACTED`. `uses_consumed` acima de `max_uses` nao deveria existir (constraint `CHK_cart_rules_uses`).
 - **Migracoes:** `1789082000000` (tabelas), `1789082100000` (`confirmed_discount`) e `1789082200000` (cascata de clientes nas exclusivas e resgates, `per_customer_uses = 1` nos cupons existentes sem limite, CHECKs de `max_uses`, codigo e `order_items.discount`; o `down` nao desfaz o backfill) tem `down`; conferidas em copia do dump de dev (up/down/up).
 
+## Midia do catalogo (S3 + CloudFront)
+
+Fotos do catalogo ficam no bucket S3 privado atras do CloudFront (modulo `media`, ver `infra/README.md`; **escrito e validado por `terraform test`, ainda nao aplicado**). O backend usa a role da tarefa (sem chave de acesso) com `s3:PutObject` e `s3:DeleteObject` so em `product-models/*`. Variaveis: `MEDIA_BUCKET`, `MEDIA_REGION`, `MEDIA_PUBLIC_BASE_URL` (dominio do CloudFront; nunca fixo no codigo) e, **so em dev**, `MEDIA_ENDPOINT` (mock em `dev/mock-services`, endereço do navegador) e `MEDIA_INTERNAL_ENDPOINT` (o mesmo mock como o backend o alcança, usado na exclusão; no Docker, `http://mocks:4010/media`). O site usa o mesmo `MEDIA_PUBLIC_BASE_URL` para liberar o host no `next/image`; o admin mostra as fotos com `<img>` e nao precisa de variavel. Envio: POST pre-assinado (jpeg, png, webp; ate 10 MB; 300 s). Se o upload der 403 no navegador, confira o CORS do bucket (origens do painel) e a validade da politica. Imagem removida no admin apaga o objeto; falha do S3 so aparece no log do backend.
+
 ## Retencao de dados da cliente (LGPD)
 
 Contexto e prazos: `docs/LGPD.md` (rascunho, pendente de revisao juridica H4).
@@ -276,6 +278,7 @@ Contexto e prazos: `docs/LGPD.md` (rascunho, pendente de revisao juridica H4).
 - **Conferir que rodou:** `aws logs tail /luxis/backend --since 25h --filter-pattern "Remoção de contas não confirmadas"`. A linha esperada e `Remoção de contas não confirmadas: N removidas, M falhas`; so ha contagens, nunca e-mail. Se aparecer `Remoção de contas não confirmadas falhou` (aviso), a execucao falhou (Cognito indisponivel ou permissao); a proxima tentativa e em 24 h. Sem nenhuma linha em 25 h com o backend no ar, a rotina esta desligada ou o servico reiniciou antes do primeiro disparo.
 - **Ligar e desligar:** `CUSTOMER_PURGE_ENABLED=true|false`. Sem a variavel, a rotina fica **ligada so quando `NODE_ENV=production`**. A task definition (`infra/modules/backend/main.tf`) **nao injeta** essa variavel hoje, entao em producao ela esta ligada pelo padrao; para desligar e preciso acrescentar `CUSTOMER_PURGE_ENABLED=false` ao ambiente da tarefa (Terraform) e reiniciar o servico. Em dev local, `CUSTOMER_PURGE_ENABLED=true` no `.env` a liga.
 - **Pedidos (14 dias e 24 meses)** (`OrderRetentionService`): uma execucao por dia (a primeira 1 min depois de o backend subir) expira os pedidos `NEW` com mais de 14 dias sem andamento e apaga os pedidos (e seus itens, em cascata) com mais de 24 meses. O log traz so contagens. Liga com **`LEAD_RETENTION_ENABLED`** (`true`/`false`; sem a variavel, so em producao). **Os nomes `LEAD_RETENTION_ENABLED` e `LEADS_PER_CUSTOMER_PER_DAY` foram mantidos de proposito** quando "lead" virou "pedido": renomear exigiria mexer no Terraform e nos ambientes ja configurados, sem ganho.
+- **Favoritos anonimos (12 meses)** (`PurgeStaleAnonymousFavoritesService`): uma execucao por dia (a primeira 2 min depois de o backend subir) apaga as linhas de `anonymous_favorites` sem atividade ha mais de 12 meses; o log traz so a contagem. Liga com **`FAVORITES_PURGE_ENABLED`** (`true`/`false`; sem a variavel, so em producao). Os favoritos da conta logada (`customer_favorites`) ficam enquanto a conta existir e saem com ela (`DELETE /me`) ou na exportacao (`favorites`).
 - Backups do RDS guardam dados por ate 7 dias (um dado apagado ainda existe na copia ate la); logs do CloudWatch, 30 dias.
 
 ## Troubleshooting

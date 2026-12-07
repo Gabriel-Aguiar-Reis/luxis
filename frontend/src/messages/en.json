@@ -1216,7 +1216,7 @@
         },
         "catalogOrder": {
           "title": "Order, highlights and pieces that are off",
-          "description": "Drag pieces to change the order; the home page shows only 4 highlights. The Off the site tab says why a piece is not shown (including pieces scheduled for a future date) and takes you straight to fixing it."
+          "description": "Drag pieces to change the order; the home page shows only 4 highlights. The Off the site tab says why a piece is not shown (including pieces scheduled for a future date) and takes you straight to fixing it. Photos show at 3:4 (adjust the focus point) and the favorites count sits next to each piece."
         },
         "orders": {
           "title": "Requests from website customers",
@@ -2373,8 +2373,23 @@
         {
           "title": "Where the photos are kept",
           "body": [
-            "Photos are uploaded in the catalog editor (gallery, up to 10 per piece) and kept in an online image service, not on your computer or phone.",
+            "Photos are uploaded in the catalog editor (gallery, up to 10 per piece) and kept in the cloud (AWS), not on your computer or phone. JPG, PNG and WebP up to 10 MB are accepted.",
             "To change the main photo, change the order in the gallery: the first one is the one shown on the cards."
+          ]
+        },
+        {
+          "title": "3:4 photos and the focus point",
+          "body": [
+            "The website shows every photo at 3:4 (portrait), on the card, on the piece page and in the cart. A photo is never stretched: when it has another ratio, the edges are cropped.",
+            "To choose what stays in the crop, tap Adjust focus on the gallery photo and click the point that must not be cut off (the jewel's face, the pendant). The box beside it shows the 3:4 crop. Photos without an adjustment stay centered."
+          ]
+        },
+        {
+          "title": "Favorites and the indicator",
+          "body": [
+            "Every piece has a heart on the website. Visitors who are not signed in keep the list on their own device; signed-in customers carry the list to their profile (up to 100 pieces) and see it under Favorites in the header.",
+            "In Luxis you see numbers only, never who favorited: the Favorites column in Models, the indicator in the Catalog and in the Categories dialog show the total, how many come from signed-in customers and how many from anonymous devices. Use it to learn which pieces attract interest.",
+            "If a favorited piece leaves the catalog, the customer sees it as no longer in the catalog and can remove it from the list."
           ]
         },
         {
@@ -4858,7 +4873,7 @@
       "label": "Editing controls"
     },
     "card": {
-      "favoriteInactive": "Favorites heart (not active yet)",
+      "favoriteInactive": "Favorites heart (illustrative in the preview)",
       "open": "See {name} as the customer sees it",
       "controls": "Controls for {name}",
       "before": "Move {name} earlier",

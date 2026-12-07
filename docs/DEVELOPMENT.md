@@ -22,9 +22,9 @@ npm run dev:down    # desliga tudo
 | Caixa de e-mails (Mailpit) | http://localhost:8025 |
 | Postgres | `localhost:5433`, usuário e senha `postgres`, banco `luxis` |
 
-Não precisa de conta no Cloudinary nem no MailerSend: os dois são simulados em `dev/mock-services/server.mjs`.
+Não precisa de conta na AWS (S3/CloudFront) nem no MailerSend: os dois são simulados em `dev/mock-services/server.mjs`.
 
-- **Upload de foto de modelo:** vai para o Cloudinary simulado. A imagem é servida por ele e aparece no painel em `:4010`.
+- **Upload de foto de modelo:** o admin pede uma URL pré-assinada ao backend e envia o arquivo direto ao S3 simulado (`:4010/media`), que também serve a imagem (`MEDIA_PUBLIC_BASE_URL`). Sem credencial real. Toda foto aparece em 3:4; o ponto de foco escolhido no admin define o recorte.
 - **E-mail:** quando a administradora aprova ou nega um pedido de nova senha (Usuárias → "Esqueci a senha"), a pessoa recebe um e-mail. Em dev ele cai no Mailpit e no painel em `:4010`, com o link clicável. O botão "Copiar link" continua existindo para quando o e-mail não chegar.
 - **Imagens do seed:** são placeholders gerados na hora.
 
@@ -96,7 +96,7 @@ Use os valores de `backend/.env.example` (já apontam para os serviços simulado
 - Node.js `26.8.2`, gerenciado por nvm.
 - npm `11+`.
 - Docker Desktop com Docker Compose.
-- Contas Cloudinary e MailerSend só para produção (em dev são simuladas).
+- AWS (S3/CloudFront, ver `infra/`) e MailerSend só para produção (em dev são simuladas).
 
 O projeto declara a versao do Node em `.nvmrc` e no campo `engines` do `package.json`.
 
@@ -115,7 +115,7 @@ cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env.local
 ```
 
-Preencha os valores de JWT, banco, CORS, Cloudinary e MailerSend. Nao versione arquivos `.env`.
+Preencha os valores de JWT, banco, CORS, mídia (`MEDIA_*`) e MailerSend. Nao versione arquivos `.env`.
 
 ## Banco local
 

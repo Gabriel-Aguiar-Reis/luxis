@@ -17675,7 +17675,7 @@
         "properties": {
           "url": {
             "type": "string",
-            "example": "https://res.cloudinary.com/x/a.jpg"
+            "example": "https://cdn.example.com/product-models/a.jpg"
           },
           "alt": {
             "type": "string",

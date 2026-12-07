@@ -6438,7 +6438,7 @@ export interface components {
             name: string;
         };
         PublicCatalogImageDto: {
-            /** @example https://res.cloudinary.com/x/a.jpg */
+            /** @example https://cdn.example.com/product-models/a.jpg */
             url: string;
             /** @example Brinco de pérola */
             alt: string | null;

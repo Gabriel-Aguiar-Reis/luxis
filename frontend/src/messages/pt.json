@@ -1216,7 +1216,7 @@
         },
         "catalogOrder": {
           "title": "Ordem, destaques e peças fora do ar",
-          "description": "Arraste as peças para mudar a ordem; a página inicial mostra só 4 destaques. A aba Fora do site diz por que uma peça não aparece (inclusive as agendadas para uma data futura) e leva direto para resolver."
+          "description": "Arraste as peças para mudar a ordem; a página inicial mostra só 4 destaques. A aba Fora do site diz por que uma peça não aparece (inclusive as agendadas para uma data futura) e leva direto para resolver. As fotos aparecem em 3:4 (ajuste o ponto de foco) e o número de favoritos fica ao lado de cada peça."
         },
         "orders": {
           "title": "Pedidos de clientes do site",
@@ -2373,8 +2373,23 @@
         {
           "title": "Onde ficam as fotos",
           "body": [
-            "As fotos são enviadas na edição do catálogo (galeria, até 10 por peça) e ficam guardadas num serviço de imagens online, não no seu computador nem no celular.",
+            "As fotos são enviadas na edição do catálogo (galeria, até 10 por peça) e ficam guardadas na nuvem (AWS), não no seu computador nem no celular. Aceita JPG, PNG e WebP de até 10 MB.",
             "Para trocar a foto principal, mude a ordem na galeria: a primeira é a que aparece nos cartões."
+          ]
+        },
+        {
+          "title": "Fotos em 3:4 e ponto de foco",
+          "body": [
+            "O site mostra toda foto em 3:4 (retrato), no cartão, na página da peça e no carrinho. A foto nunca é esticada: quando ela tem outra proporção, as bordas são cortadas.",
+            "Para escolher o que fica no recorte, toque em Ajustar foco na foto da galeria e clique no ponto que não pode ser cortado (o rosto da joia, o pingente). O quadro ao lado mostra o recorte 3:4. Fotos sem ajuste ficam centralizadas."
+          ]
+        },
+        {
+          "title": "Favoritos e o indicador",
+          "body": [
+            "Cada peça tem um coração no site. Quem não entrou na conta guarda a lista no próprio aparelho; quem entra leva a lista para o perfil (até 100 peças) e a vê em Favoritos, no cabeçalho.",
+            "No Luxis você vê só números, nunca quem favoritou: a coluna Favoritos em Modelos, o indicador no Catálogo e no diálogo de Categorias mostram o total, quantos vêm de clientes logadas e quantos de aparelhos anônimos. Use para saber que peças atraem interesse.",
+            "Se uma peça favoritada sai do catálogo, a cliente a vê como fora do catálogo e pode removê-la da lista."
           ]
         },
         {
@@ -4862,7 +4877,7 @@
       "label": "Controles de edição"
     },
     "card": {
-      "favoriteInactive": "Coração de favoritos (ainda inativo)",
+      "favoriteInactive": "Coração de favoritos (só ilustrativo na prévia)",
       "open": "Ver {name} como a cliente vê",
       "controls": "Controles de {name}",
       "before": "Mover {name} para antes",

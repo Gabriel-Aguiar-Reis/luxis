@@ -112,7 +112,8 @@ Luxis é uma **solução empresarial completa** projetada especificamente para r
 
 ### 🖼️ Gestão de Imagens
 
-- Upload otimizado via Cloudinary
+- Envio direto do admin ao S3 (POST pré-assinado), servido pelo CloudFront
+- Toda foto aparece em 3:4 com ponto de foco por imagem (`object-position`)
 - Compressão automática de imagens
 - Múltiplas imagens por produto
 - Visualização responsiva
@@ -226,7 +227,7 @@ frontend/
 - **Autenticação**: JWT + Passport
 - **Autorização**: CASL (Role-Based Access Control)
 - **Documentação**: Swagger/OpenAPI
-- **Upload de Arquivos**: Cloudinary
+- **Upload de Arquivos**: AWS S3 + CloudFront
 - **Email**: MailerSend
 - **Testes**: Jest (Unit, Integration, E2E)
 - **Logs**: Pino
@@ -263,7 +264,6 @@ frontend/
 - **Node.js** 26.8.2 (gerenciado com nvm)
 - **PostgreSQL** 14+
 - Contas em:
-  - [Cloudinary](https://cloudinary.com/) (upload de imagens)
   - [MailerSend](https://www.mailersend.com/) (envio de emails)
 
 ### Instalação Rápida

@@ -49,7 +49,7 @@ const item: PublicCatalogItemDto = {
   category: { id: UUID, name: 'Colares' },
   images: [
     {
-      url: 'https://res.cloudinary.com/demo/estrela.jpg',
+      url: 'https://cdn.example.test/demo/estrela.jpg',
       alt: 'Colar dourado',
       focusX: 50,
       focusY: 50
@@ -264,7 +264,7 @@ describe('/catalogo/[slug]', () => {
     )
     expect(meta.openGraph?.images).toEqual([
       {
-        url: 'https://res.cloudinary.com/demo/estrela.jpg',
+        url: 'https://cdn.example.test/demo/estrela.jpg',
         alt: 'Colar dourado'
       }
     ])

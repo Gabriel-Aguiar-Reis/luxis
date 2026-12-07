@@ -6,7 +6,10 @@ import { ApiProperty } from '@nestjs/swagger'
  * haver) id de produto, série, custo, quantidade, dono, lote ou fornecedor.
  */
 export class PublicCatalogImageDto {
-  @ApiProperty({ type: String, example: 'https://res.cloudinary.com/x/a.jpg' })
+  @ApiProperty({
+    type: String,
+    example: 'https://cdn.example.com/product-models/a.jpg'
+  })
   url: string
 
   @ApiProperty({ type: String, nullable: true, example: 'Brinco de pérola' })

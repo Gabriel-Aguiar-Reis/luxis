@@ -74,14 +74,14 @@ describe('foto principal fora do armazenamento de mídia', () => {
         name: 'X',
         categoryId: CAT,
         suggestedPrice: '10.00',
-        photoUrl: 'https://res.cloudinary.com/x/a.jpg'
+        photoUrl: 'https://legado.example.test/x/a.jpg'
       })
     ).rejects.toBeInstanceOf(BadRequestException)
     await expect(
       new UpdateProductModelUseCase(
         repo as never,
         mediaStub() as never
-      ).execute(ID, { photoUrl: 'https://res.cloudinary.com/x/a.jpg' })
+      ).execute(ID, { photoUrl: 'https://legado.example.test/x/a.jpg' })
     ).rejects.toBeInstanceOf(BadRequestException)
     expect(repo.create).not.toHaveBeenCalled()
     expect(repo.update).not.toHaveBeenCalled()
@@ -258,7 +258,7 @@ describe('casos de uso do catálogo', () => {
       media as never
     )
     await expect(
-      uc.execute(ID, [{ url: 'https://res.cloudinary.com/x/a.jpg' }])
+      uc.execute(ID, [{ url: 'https://legado.example.test/x/a.jpg' }])
     ).rejects.toBeInstanceOf(BadRequestException)
     expect(repo.update).not.toHaveBeenCalled()
     expect(media.deleteByPublicUrl).not.toHaveBeenCalled()
@@ -274,7 +274,7 @@ describe('casos de uso do catálogo', () => {
   })
 
   it('galeria: reenviar a galeria legada já salva é aceito; URL nova de fora é recusada', async () => {
-    const legacy = 'https://res.cloudinary.com/x/a.jpg'
+    const legacy = 'https://legado.example.test/x/a.jpg'
     const m = model()
     m.setImages([{ url: legacy }])
     const repo = repoWith(m)
@@ -327,7 +327,7 @@ describe('casos de uso do catálogo', () => {
   })
 
   it('atualizar: reenviar a URL de outra imagem da galeria atual também é aceito', async () => {
-    const legacy = 'https://res.cloudinary.com/x/b.jpg'
+    const legacy = 'https://legado.example.test/x/b.jpg'
     const m = model()
     m.setImages([
       { url: 'https://cdn.example.test/product-models/a.jpg' },
