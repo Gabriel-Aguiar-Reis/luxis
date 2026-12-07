@@ -164,3 +164,30 @@ export function formatDistanceKm(
   }).format(km)
   return `${n} km`
 }
+
+/**
+ * Desconto de cada regra depois de retirar peças: o total que fica (`keptCents`,
+ * o mesmo do rodapé) rateado pelos valores das regras, com o resto de centavos
+ * para as maiores sobras, de modo que a soma das regras bata com o total.
+ */
+export function scaleRuleDiscounts(
+  rules: { discount: string }[],
+  fullCents: number,
+  keptCents: number
+): number[] {
+  const weights = rules.map((r) => Math.round(Number(r.discount) * 100))
+  const sum = weights.reduce((a, b) => a + b, 0)
+  if (sum === 0 || fullCents <= 0 || keptCents >= fullCents) return weights
+  const target = Math.min(sum, Math.round((sum * keptCents) / fullCents))
+  const floors = weights.map((w) => Math.floor((w * target) / sum))
+  let rest = target - floors.reduce((a, b) => a + b, 0)
+  const order = weights
+    .map((w, i) => ({ i, frac: (w * target) % sum }))
+    .sort((a, b) => b.frac - a.frac || a.i - b.i)
+  for (const { i } of order) {
+    if (rest === 0) break
+    floors[i] += 1
+    rest -= 1
+  }
+  return floors
+}

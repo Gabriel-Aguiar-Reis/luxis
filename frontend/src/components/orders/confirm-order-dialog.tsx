@@ -43,6 +43,7 @@ import {
 } from '@/hooks/use-orders'
 import { useGetAvailableProductsToSell } from '@/hooks/use-sales'
 import { fieldHints } from '@/lib/form-guidance'
+import { scaleRuleDiscounts } from '@/lib/orders'
 import { useFormatters } from '@/lib/use-formatters'
 
 const PAYMENT_METHODS = [
@@ -219,6 +220,32 @@ export function ConfirmOrderDialog({
     const kept = neededOf(itemId, quantity)
     return Math.round((cents * kept) / quantity)
   }
+  // Regras mostradas no bloco "com desconto": as gravadas no pedido quando mantém
+  // o preço (a confirmação não recalcula), as recalculadas da prévia senão; em
+  // ambos os casos escaladas pelas retiradas, como o total do rodapé.
+  const shownRules = usesOrderPrice
+    ? order.appliedRules
+    : (preview.data?.appliedRules ?? [])
+  const fullDiscountCents = order.items.reduce((sum, i) => {
+    const line = lines.get(i.id)
+    return (
+      sum +
+      (line
+        ? Math.round(
+            Number(usesOrderPrice ? line.orderDiscount : line.discount) * 100
+          )
+        : 0)
+    )
+  }, 0)
+  const keptDiscountCents = order.items.reduce(
+    (sum, i) => sum + lineDiscountCents(i.id, i.quantity),
+    0
+  )
+  const shownRuleCents = scaleRuleDiscounts(
+    shownRules,
+    fullDiscountCents,
+    keptDiscountCents
+  )
   const totalAmount =
     order.items.reduce(
       (sum, i) =>
@@ -318,14 +345,14 @@ export function ConfirmOrderDialog({
             </Button>
           </div>
         )}
-        {(preview.data?.appliedRules.length ?? 0) > 0 && (
+        {shownRules.length > 0 && (
           <div
             data-testid="rules-applied"
             className="border-border rounded-xl border p-3"
           >
             <p className="text-sm font-medium">{t('rules.appliedTitle')}</p>
             <ul className="mt-1 space-y-1">
-              {preview.data?.appliedRules.map((rule, index) => (
+              {shownRules.map((rule, index) => (
                 <li
                   key={`${rule.code ?? 'auto'}-${index}`}
                   className="flex items-baseline justify-between gap-3 text-sm"
@@ -339,14 +366,16 @@ export function ConfirmOrderDialog({
                     )}
                   </span>
                   <span className="tabular shrink-0 font-medium">
-                    {t('rules.discount', { value: f.currency(rule.discount) })}
+                    {t('rules.discount', {
+                      value: f.currency(shownRuleCents[index] / 100)
+                    })}
                   </span>
                 </li>
               ))}
             </ul>
           </div>
         )}
-        {(preview.data?.ruleLost.length ?? 0) > 0 && (
+        {!usesOrderPrice && (preview.data?.ruleLost.length ?? 0) > 0 && (
           <div
             data-testid="rules-lost"
             role="alert"

@@ -116,6 +116,21 @@ describe('CartRuleFormDialog', () => {
     ).toBeInTheDocument()
   })
 
+  it('nova regra: ao digitar o código, o limite por cliente vira 1; sem código volta a vazio; o que a pessoa digitou não é trocado', () => {
+    setup()
+    const code = screen.getByLabelText(/^Código/)
+    const per = screen.getByLabelText(/Limite por cliente/) as HTMLInputElement
+    expect(per.value).toBe('')
+    fireEvent.change(code, { target: { value: 'natal10' } })
+    expect(per.value).toBe('1')
+    fireEvent.change(code, { target: { value: '' } })
+    expect(per.value).toBe('')
+    // limite digitado pela pessoa fica
+    fireEvent.change(per, { target: { value: '3' } })
+    fireEvent.change(code, { target: { value: 'natal10' } })
+    expect(per.value).toBe('3')
+  })
+
   it('percentual de 100 é recusado, 99,99 passa', async () => {
     const { onSubmit } = setup({
       rule: {

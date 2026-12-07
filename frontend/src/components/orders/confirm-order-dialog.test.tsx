@@ -545,6 +545,54 @@ describe('ConfirmOrderDialog', () => {
     expect(text(document.body)).toContain(money(81.5))
   })
 
+  it('manter o preço (admin): o bloco mostra os descontos GRAVADOS do pedido, escalados pelas retiradas, e esconde as regras perdidas', async () => {
+    previewFn.mockResolvedValue({
+      status: 200,
+      data: preview({
+        // o recálculo da prévia seria outro (e perderia uma regra)
+        appliedRules: [
+          { code: 'NATAL10', name: 'Natal 10%', discount: '1.00' }
+        ],
+        ruleLost: [
+          { code: 'VIP', name: 'Cliente VIP', kind: 'CONDITION_NOT_MET' }
+        ],
+        lines: [
+          {
+            ...preview().lines[0],
+            orderDiscount: '8.00',
+            discount: '1.00'
+          },
+          preview().lines[1]
+        ]
+      })
+    })
+    renderDialog({
+      isAdmin: true,
+      order: order({
+        appliedRules: [
+          { code: 'NATAL10', name: 'Natal 10%', discount: '5.00' },
+          { code: null, name: 'Leve 3', discount: '3.00' }
+        ]
+      })
+    })
+    await waitFor(() => expect(submit()).toBeEnabled())
+    fireEvent.click(screen.getByText('Manter o preço do pedido'))
+    const rules = await screen.findByTestId('rules-applied')
+    expect(text(rules)).toContain(money(5))
+    expect(text(rules)).toContain(money(3))
+    expect(text(rules)).not.toContain(money(1))
+    expect(screen.queryByTestId('rules-lost')).toBeNull()
+    // retira 1 dos 2 brincos: ficam metade dos descontos (4,00 de 8,00)
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Retirar mais de Brinco Lua' })
+    )
+    await waitFor(() => {
+      const shown = text(screen.getByTestId('rules-applied'))
+      expect(shown).toContain(money(2.5))
+      expect(shown).toContain(money(1.5))
+    })
+  })
+
   it('sem regras perdidas nem aplicadas, nenhum bloco de regras', async () => {
     renderDialog()
     await screen.findByTestId('confirm-item-i1')

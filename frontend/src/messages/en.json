@@ -5296,6 +5296,7 @@
       "maxUses": "Usage limit",
       "maxUsesHint": "Empty = no limit. After the start it can only increase.",
       "perCustomerUses": "Limit per customer",
+      "perCustomerUsesHint": "Coupon: 1 by default. Empty = no limit.",
       "preview": {
         "label": "Approximate preview",
         "hint": "An example cart to check the math. The server calculates the final amount.",

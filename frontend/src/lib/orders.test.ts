@@ -3,6 +3,7 @@ import {
   customerEntersPortfolio,
   formatDuration,
   patchOrderStatusInCache,
+  scaleRuleDiscounts,
   formatDistanceKm,
   toOrdersPageParams,
   validNextStatuses
@@ -150,5 +151,28 @@ describe('distância e atribuição', () => {
     expect(formatDistanceKm(null, 'pt-BR')).toBe('—')
     expect(formatDistanceKm(undefined, 'pt-BR')).toBe('—')
     expect(formatDistanceKm(Number.NaN, 'pt-BR')).toBe('—')
+  })
+})
+
+describe('scaleRuleDiscounts', () => {
+  it('sem retirada devolve os valores das regras', () => {
+    expect(
+      scaleRuleDiscounts([{ discount: '5.00' }, { discount: '3.00' }], 800, 800)
+    ).toEqual([500, 300])
+  })
+  it('retirada rateia o que fica e a soma bate com o total', () => {
+    expect(
+      scaleRuleDiscounts([{ discount: '5.00' }, { discount: '3.00' }], 800, 400)
+    ).toEqual([250, 150])
+    const three = scaleRuleDiscounts(
+      [{ discount: '1.00' }, { discount: '1.00' }, { discount: '1.00' }],
+      300,
+      200
+    )
+    expect(three.reduce((a, b) => a + b, 0)).toBe(200)
+  })
+  it('sem desconto ou tudo retirado', () => {
+    expect(scaleRuleDiscounts([{ discount: '0.00' }], 0, 0)).toEqual([0])
+    expect(scaleRuleDiscounts([{ discount: '5.00' }], 500, 0)).toEqual([0])
   })
 })

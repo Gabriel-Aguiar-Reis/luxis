@@ -502,6 +502,19 @@ export function CartRuleFormDialog({
                 render={({ field }) => (
                   <FormInput
                     {...field}
+                    onChange={(event) => {
+                      field.onChange(event)
+                      // padrão da spec: cupom vale 1 uso por cliente. Só mexe
+                      // no limite enquanto a pessoa não o preencheu (vazio ou o
+                      // 1 que o próprio formulário pôs) e só em regra nova.
+                      if (rule) return
+                      const hasCode = event.target.value.trim() !== ''
+                      const per = form.getValues('perCustomerUses')
+                      if (hasCode && per === '')
+                        form.setValue('perCustomerUses', '1')
+                      else if (!hasCode && per === '1')
+                        form.setValue('perCustomerUses', '')
+                    }}
                     maxLength={32}
                     disabled={fixed}
                     placeholder="NATAL10"
@@ -1051,6 +1064,7 @@ export function CartRuleFormDialog({
                   name="perCustomerUses"
                   label={t('perCustomerUses')}
                   optional
+                  hint={t('perCustomerUsesHint')}
                   render={({ field }) => (
                     <FormInput
                       {...field}

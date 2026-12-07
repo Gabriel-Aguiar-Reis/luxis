@@ -5300,6 +5300,7 @@
       "maxUses": "Limite de usos",
       "maxUsesHint": "Vazio = sem limite. Depois do início só pode aumentar.",
       "perCustomerUses": "Limite por cliente",
+      "perCustomerUsesHint": "Cupom: 1 por padrão. Vazio = sem limite.",
       "preview": {
         "label": "Prévia aproximada",
         "hint": "Um carrinho de exemplo para conferir a conta. O valor final é calculado pelo servidor.",
