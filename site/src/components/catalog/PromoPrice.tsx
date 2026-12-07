@@ -48,11 +48,11 @@ export function PromoPrice({
       // Contêiner: com pouco espaço o texto diminui e, se ainda não couber, o
       // preço riscado some (o promocional nunca é cortado).
       <div className="@container">
-        <div className="flex items-center gap-2 whitespace-nowrap">
-          <span className="text-sm text-muted @max-[11rem]:text-xs @max-[9.5rem]:hidden">
+        <div className="flex items-center gap-2 whitespace-nowrap @max-[10rem]:gap-1">
+          <span className="text-sm text-muted @max-[13rem]:text-xs @max-[10rem]:text-[0.625rem] @max-[6.5rem]:hidden">
             <s>{formatPrice(price)}</s>
           </span>
-          <p className="text-lg font-semibold text-primary @max-[11rem]:text-base">
+          <p className="text-lg font-semibold text-primary @max-[13rem]:text-base @max-[10rem]:text-sm">
             {formatPrice(promotion.price)}
           </p>
         </div>
