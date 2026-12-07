@@ -1,0 +1,59 @@
+STATUS: DONE
+
+# Estado da execução — Cupons e regras de carrinho (projeto 2b de 3 das campanhas sazonais)
+
+> Plano: `2026-12-06-regras-de-carrinho.md`. Spec: `../specs/2026-12-06-regras-de-carrinho-design.md`.
+
+- **Branch:** `feat/regras-de-carrinho` (de `feat/institucional-catalogo-aws`, 2026-12-06)
+- **Última atualização:** 2026-12-07 (tarefa 10: seeds, documentação, Ajuda e tour, verificação final)
+
+## Tarefas
+
+| ID | Tarefa | Status | Notas |
+|---|---|---|---|
+| 1 | Esquema e `consumeUsage` para `cart_rules` | DONE | Migração `1789082000000`; sem gatilhos por tipo (validação por tipo no DTO); índice único em `UPPER(code)` |
+| 2 | Motor puro (desconto no pedido, faixas, escopo, empilhamento) | DONE | Despacho por tipo; revisão limpa |
+| 3 | Compre X leve Y e combo | DONE | Regra malformada vale "sem desconto" e não derruba o carrinho |
+| 4 | `quoteCart` e primeira compra | DONE | Primeira compra = venda com status fora de `PENDING`/`CANCELLED` |
+| 5 | Cotação pública e checkout com cupom | DONE | Cupom que não gera desconto = 409 `COUPON_NOT_ELIGIBLE` |
+| 6 | Confirmação: recálculo, rateio e consumo | DONE | Migração `1789082100000` (`confirmed_discount`) |
+| 7 | API admin de regras e cupons | DONE | Só administração; revalidação da edição sob lock |
+| 8 | Admin: aba "Regras e cupons" e diálogo de confirmação | DONE | Total do rodapé corrigido na tarefa 10 |
+| 9 | Site: campo de cupom e descontos do carrinho | DONE | Cupom sai do navegador em `UNKNOWN`/`ENDED`/`EXHAUSTED`/`NOT_STARTED` |
+| 10 | Seeds, documentação, Ajuda (pt/en), tour, verificação | DONE | Resultados em `.superpowers/sdd/2026-12-06-regras-de-carrinho/task-10-report.md` |
+
+## Decisões aceitas
+
+- **Um cupom por pedido.** Várias regras automáticas somam; o cupom é uma só.
+- **Sem brinde.** Compre X leve Y dá desconto percentual nas Y mais baratas do grupo (100% = grátis), não uma peça de graça no estoque.
+- **Rateio por linha.** Os descontos de todas as regras são somados por linha e divididos entre as peças (depois entre as unidades), em centavos exatos. Devolver uma peça estorna a média da linha e a soma fecha; num X leve Y a peça "grátis" não aparece com preço zero.
+- **Mínimos e faixas medem o valor original do escopo**, não o que sobra depois de outras regras. Uma cliente pode ver a regra mínima satisfeita mesmo que outra regra reduza o restante abaixo do mínimo.
+- **Regra não somável** só vale se o desconto isolado for estritamente maior que a soma das somáveis; empate fica com as somáveis.
+- **Combo consome as peças mais baratas** de cada modelo (favorece a loja); o X leve Y dá o melhor agrupamento à cliente. O combo pode dar menos desconto que a cliente espera com preços mistos.
+- **Primeira compra forçada válida na confirmação** do pedido (a regra de primeira compra não é reavaliada contra vendas novas entre o pedido e a confirmação) e só vale para cliente logada; a anônima recebe a dica `COUPON_NOT_FIRST_PURCHASE`.
+- **Regra automática esgotada some sem dica** (não há o que mostrar sem código).
+- **`confirmed_discount` gravado na confirmação** (por item e por regra aplicada). Pedidos confirmados antes da migração não têm o valor (sem backfill) e seguem mostrando o desconto da hora do pedido, que pode divergir da venda.
+- **Reservas** são os usos de pedidos `NEW` ou `CONTACTED`; não expiram sozinhas (como no 2a).
+- **`KEEP_ORDER`** (só administração, com motivo) mantém os descontos do pedido, escalados pela parte mantida de cada regra.
+- **Estado calculado na leitura**, nunca gravado; encerrar é definitivo; duplicar devolve um rascunho sem datas nem código.
+- **Cotação pública anônima**, só lê, throttle 20/min, `private, no-store`.
+
+## Riscos e limites aceitos
+
+- **Consumo fora da transação da venda.** Como no 2a, o uso é consumido depois do CAS para confirmado, num `UPDATE` próprio. Se o processo cair entre consumir e devolver (deploy, OOM, timeout), ou se o `release` falhar, o uso fica consumido sem venda, sem reconciliação: ajuste manual de `uses_consumed`.
+- **Devolução e cancelamento não devolvem usos** do cupom nem da regra. A spec não trata.
+- **Cupom de revendedora só relatório.** Não gera comissão nem tratamento próprio: o desconto do cupom só aparece no relatório.
+- **Prévia da confirmação não recebe as retiradas do diálogo** (só o id do pedido; igual ao 2a). Com retirada no diálogo, o total do rodapé escala o desconto de cada linha pela parte mantida, uma aproximação: o recálculo do servidor (faixas, X leve Y, combo, mínimos) pode dar outro valor. O total gravado na venda é o do servidor.
+- **AddToCartDrawer não mostra os efeitos do carrinho** (cupom, faixa, X leve Y, combo); eles aparecem no carrinho.
+- **Seed fora de transação.** `cart-rule.seed.ts` apaga e recria cada regra (e seus resgates) sem transação; só dev.
+- **Pendência visual (usuário):** no celular de 390 px o preço promocional do segundo card passa por cima do ícone do carrinho (`CardAddButton` absoluto) e "Adicionar ao carrinho" ficou só ícone; rodapé do drawer no celular alto. Estado "cupom aplicado" do site só visto com cotação simulada nos testes da tarefa 9.
+
+## Fora deste projeto
+
+- **Projeto 3:** banner, timers, tema e cores do site.
+- **Projeto à parte (pedido do usuário):** favoritos (coração e lista da cliente), nova proporção e exibição das fotos (referências Vivara/Pandora, fundo cinza claro) e cards do previewer no admin.
+- **Margem, comissão e preço por peso** continuam não iniciados.
+
+## Pendências humanas
+
+- Revisão jurídica (H4) dos termos, que agora citam cupom e descontos do carrinho, e da nota de LGPD sobre resgates (vínculo regra, pedido e cliente).
