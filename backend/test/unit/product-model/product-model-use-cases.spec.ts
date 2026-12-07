@@ -39,6 +39,7 @@ const model = (name = 'Anel Solitario', slug = 'anel-solitario') =>
 const repoWith = (found: ProductModel | null, taken: string[] = []) => ({
   findById: jest.fn().mockResolvedValue(found),
   existsBySlug: jest.fn(async (s: string) => taken.includes(s)),
+  isImageUrlReferenced: jest.fn().mockResolvedValue(false),
   create: jest.fn(async (m: ProductModel) => m),
   update: jest.fn(async (m: ProductModel) => m)
 })
@@ -350,5 +351,90 @@ describe('casos de uso do catálogo', () => {
     )
     await expect(uc.execute(ID, 'ja-usado')).rejects.toThrow(/em uso/)
     expect(repo.existsBySlug).toHaveBeenCalledWith('novo-slug', ID)
+  })
+})
+
+describe('foco e órfãos ao trocar a foto principal', () => {
+  const A = 'https://cdn.example.test/product-models/a.jpg'
+  const B = 'https://cdn.example.test/product-models/b.jpg'
+  const N = 'https://cdn.example.test/product-models/n.jpg'
+  const withFocus = () => {
+    const m = model()
+    m.setImages([
+      { url: A, focusX: 20, focusY: 80 },
+      { url: B, focusX: 10, focusY: 90 }
+    ])
+    return m
+  }
+
+  it('URL nova volta o foco da posição 0 a 50/50 e preserva o das outras', async () => {
+    const out = await new UpdateProductModelUseCase(
+      repoWith(withFocus()) as never,
+      mediaStub() as never
+    ).execute(ID, { photoUrl: N })
+    expect([out.images[0].focusX, out.images[0].focusY]).toEqual([50, 50])
+    expect([out.images[1].focusX, out.images[1].focusY]).toEqual([10, 90])
+  })
+
+  it('a mesma URL preserva o foco', async () => {
+    const out = await new UpdateProductModelUseCase(
+      repoWith(withFocus()) as never,
+      mediaStub() as never
+    ).execute(ID, { photoUrl: A, name: 'Outro' })
+    expect([out.images[0].focusX, out.images[0].focusY]).toEqual([20, 80])
+  })
+
+  it('trocar a photoUrl apaga o objeto antigo do S3', async () => {
+    const media = mediaStub()
+    await new UpdateProductModelUseCase(
+      repoWith(withFocus()) as never,
+      media as never
+    ).execute(ID, { photoUrl: N })
+    expect(media.deleteByPublicUrl).toHaveBeenCalledTimes(1)
+    expect(media.deleteByPublicUrl).toHaveBeenCalledWith(A)
+  })
+
+  it('não apaga o objeto antigo se outro registro o referencia', async () => {
+    const repo = repoWith(withFocus())
+    repo.isImageUrlReferenced.mockResolvedValue(true)
+    const media = mediaStub()
+    await new UpdateProductModelUseCase(repo as never, media as never).execute(
+      ID,
+      { photoUrl: N }
+    )
+    expect(media.deleteByPublicUrl).not.toHaveBeenCalled()
+  })
+
+  it('replace-images apaga também a photoUrl antiga fora da galeria nova', async () => {
+    const legacy = 'https://cdn.example.test/product-models/legacy.jpg'
+    const m = new ProductModel(
+      ID,
+      new ModelName('Anel Solitario'),
+      CAT,
+      new Currency('99.90'),
+      ProductModelStatus.ACTIVE,
+      undefined,
+      new ImageURL(legacy),
+      new Slug('anel-solitario')
+    )
+    const media = mediaStub()
+    await new ReplaceProductModelImagesUseCase(
+      repoWith(m) as never,
+      media as never
+    ).execute(ID, [{ url: N }])
+    expect(media.deleteByPublicUrl).toHaveBeenCalledWith(legacy)
+  })
+
+  it('replace-images não apaga o que outro modelo ainda usa', async () => {
+    const m = withFocus()
+    const repo = repoWith(m)
+    repo.isImageUrlReferenced.mockImplementation(async (u: string) => u === A)
+    const media = mediaStub()
+    await new ReplaceProductModelImagesUseCase(
+      repo as never,
+      media as never
+    ).execute(ID, [{ url: N }])
+    expect(media.deleteByPublicUrl).toHaveBeenCalledTimes(1)
+    expect(media.deleteByPublicUrl).toHaveBeenCalledWith(B)
   })
 })

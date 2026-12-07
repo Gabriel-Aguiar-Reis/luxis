@@ -172,6 +172,15 @@ export class ProductModelTypeOrmRepository implements ProductModelRepository {
     await this.repository.delete(id)
   }
 
+  async isImageUrlReferenced(url: string): Promise<boolean> {
+    const rows: unknown[] = await this.repository.query(
+      `SELECT 1 WHERE EXISTS (SELECT 1 FROM product_model_images WHERE url = $1)
+              OR EXISTS (SELECT 1 FROM product_models WHERE photo_url = $1)`,
+      [url]
+    )
+    return rows.length > 0
+  }
+
   async hasSpecs(id: UUID): Promise<boolean> {
     const rows: unknown[] = await this.repository.query(
       `SELECT 1 WHERE EXISTS (SELECT 1 FROM model_supplier_specs WHERE model_id = $1)

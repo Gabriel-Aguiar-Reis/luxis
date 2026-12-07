@@ -11,6 +11,8 @@ export abstract class ProductModelRepository {
   abstract hasSpecs(id: UUID): Promise<boolean>
   /** Slug já usado por outro modelo (`ignoreId` exclui o próprio). */
   abstract existsBySlug(slug: string, ignoreId?: UUID): Promise<boolean>
+  /** Alguma galeria ou foto principal (de qualquer modelo) usa esta URL. */
+  abstract isImageUrlReferenced(url: string): Promise<boolean>
   abstract findManyByIds(ids: UUID[]): Promise<ProductModel[]>
   /** Modelo de mesmo nome (sem caixa, acento e espaços extras) e categoria. */
   abstract findByIdentity(

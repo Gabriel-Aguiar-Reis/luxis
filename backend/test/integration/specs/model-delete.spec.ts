@@ -49,13 +49,13 @@ d('Apagar modelo com combinado ou conferência (Postgres real)', () => {
   afterAll(async () => drop?.())
   beforeEach(() => deleteImage.mockClear())
 
-  const newModel = async () => {
+  const newModel = async (photo?: string) => {
     const id = await addModel(ds)
     await ds.query(
       `UPDATE product_models SET photo_url=$2, slug=$3 WHERE id=$1`,
       [
         id,
-        'https://cdn.example.test/product-models/model.jpg',
+        photo ?? `https://cdn.example.test/product-models/${id}.jpg`,
         `modelo-${id.slice(0, 8)}`
       ]
     )
@@ -99,6 +99,17 @@ d('Apagar modelo com combinado ou conferência (Postgres real)', () => {
     await useCase.execute(model)
     expect(deleteImage).toHaveBeenCalledTimes(1)
     expect(await exists(model)).toBe(false)
+  })
+
+  it('imagem compartilhada com outro modelo só é apagada quando o último some', async () => {
+    const shared = 'https://cdn.example.test/product-models/compartilhada.jpg'
+    const first = await newModel(shared)
+    const second = await newModel(shared)
+    await useCase.execute(first)
+    expect(deleteImage).not.toHaveBeenCalled()
+    await useCase.execute(second)
+    expect(deleteImage).toHaveBeenCalledTimes(1)
+    expect(deleteImage).toHaveBeenCalledWith(shared)
   })
 
   it('modelo inexistente continua 404', async () => {

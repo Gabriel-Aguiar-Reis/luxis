@@ -1,6 +1,7 @@
 import { ProductModel } from '@/modules/product-model/domain/entities/product-model.entity'
 import { ProductModelRepository } from '@/modules/product-model/domain/repositories/product-model.repository'
 import { Inject, Injectable, NotFoundException } from '@nestjs/common'
+import { deleteUnreferencedImages } from '@/modules/product-model/application/services/delete-unreferenced-images'
 import { UUID } from 'crypto'
 import { UpdateProductModelDto } from '@/modules/product-model/application/dtos/update-product-model.dto'
 import { MediaService } from '@/shared/infra/media/media.service'
@@ -66,13 +67,28 @@ export class UpdateProductModelUseCase {
         previous.images.map((img, i) => ({
           url: i === 0 ? photoUrl.getValue() : img.url,
           alt: img.alt,
-          focusX: img.focusX,
-          focusY: img.focusY
+          // Foco é da foto: URL nova volta ao centro; a mesma URL preserva.
+          ...(i === 0 && img.url !== photoUrl.getValue()
+            ? {}
+            : { focusX: img.focusX, focusY: img.focusY })
         }))
       )
     } else if (photoUrl) {
       model.setImages([{ url: photoUrl.getValue() }])
     }
-    return await this.productModelRepository.update(model)
+    const updated = await this.productModelRepository.update(model)
+    // A foto/imagem 0 que saiu é apagada do S3 se nada mais a referencia.
+    if (photoUrl) {
+      const removed = [
+        previous.photoUrl?.getValue(),
+        previous.images[0]?.url
+      ].filter((url): url is string => !!url && url !== photoUrl.getValue())
+      await deleteUnreferencedImages(
+        this.productModelRepository,
+        this.media,
+        removed
+      )
+    }
+    return updated
   }
 }

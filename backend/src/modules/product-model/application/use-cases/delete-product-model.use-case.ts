@@ -4,9 +4,9 @@ import {
   ConflictException,
   Inject,
   Injectable,
-  Logger,
   NotFoundException
 } from '@nestjs/common'
+import { deleteUnreferencedImages } from '@/modules/product-model/application/services/delete-unreferenced-images'
 import { UUID } from 'crypto'
 import {
   isForeignKeyViolation,
@@ -53,18 +53,14 @@ export class DeleteProductModelUseCase {
       }
       throw error
     }
-    // O modelo já foi apagado; imagem órfã é só lixo, e `deleteByPublicUrl`
-    // nunca lança nem mexe em URL de fora do nosso armazenamento.
+    // O modelo já foi apagado; imagem órfã é só lixo. Só apaga o objeto se
+    // nenhum outro modelo ainda usa a mesma URL (imagem compartilhada).
     const urls = new Set<string>(productModel.images.map((img) => img.url))
     if (productModel.photoUrl) urls.add(productModel.photoUrl.getValue())
-    for (const url of urls) {
-      try {
-        await this.media.deleteByPublicUrl(url)
-      } catch (error) {
-        new Logger(DeleteProductModelUseCase.name).warn(
-          `Modelo ${id} apagado, mas a imagem não: ${(error as Error).message}`
-        )
-      }
-    }
+    await deleteUnreferencedImages(
+      this.productModelRepository,
+      this.media,
+      urls
+    )
   }
 }
