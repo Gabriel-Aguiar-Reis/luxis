@@ -11,8 +11,8 @@ command -v jq >/dev/null || { echo "jq é obrigatório" >&2; exit 2; }
 
 plan="$1"
 
-# Tipos permitidos (regex ancorada). Provider random_* inclusive.
-permitidos='^(aws_s3_.*|aws_iam_.*|aws_cognito_.*|aws_sesv2_.*|aws_ses_.*|aws_ecr_.*|aws_cloudwatch_log_group|aws_ssm_parameter|random_.*)$'
+# Tipos permitidos (regex ancorada). Provider random_* inclusive. CloudFront só os três da mídia do catálogo (custo ≈ zero).
+permitidos='^(aws_s3_.*|aws_iam_.*|aws_cognito_.*|aws_sesv2_.*|aws_ses_.*|aws_ecr_.*|aws_cloudfront_(distribution|origin_access_control|cache_policy)|aws_cloudwatch_log_group|aws_ssm_parameter|random_.*)$'
 
 falhou=0
 

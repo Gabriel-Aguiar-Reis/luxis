@@ -14,6 +14,7 @@ Região padrão: `us-east-2`. Repositório público: nada de segredo, ID de cont
 | Módulo | `free` | `standard` |
 |---|---|---|
 | `base`, `auth`, `email` | sim | sim |
+| `media` | sim (S3 privado + CloudFront; sem política IAM, pois não há backend) | sim (+ política IAM `luxis-media-write` no papel da tarefa) |
 | `network` | não | VPC `10.20.0.0/16`, 2 subnets públicas + 2 privadas, IGW, **sem NAT**, SGs `alb`/`app`/`db`, flow logs opcionais (`enable_flow_logs`) |
 | `database` | não | RDS Postgres 16 `db.t4g.micro`, 20 GB gp3, privado, SSL obrigatório, backup 7 dias, senha no Secrets Manager |
 | `backend` | não | ECS Fargate ARM64 (512/1024), ALB, autoscaling 1-2, tarefa avulsa `luxis-migrate`, KMS `alias/luxis-cpf` (política exige `EncryptionContext`), parâmetros `/luxis/prod/jwt-secret` e `/luxis/prod/site-proxy-secret` |
@@ -24,6 +25,15 @@ Região padrão: `us-east-2`. Repositório público: nada de segredo, ID de cont
 
 Teste dos perfis (sem AWS): `terraform -chdir=infra/envs/prod init -backend=false && terraform -chdir=infra/envs/prod test`
 (`envs/prod/tests/profiles.tftest.hcl`, `command = plan` com `mock_provider`).
+
+### Mídia do catálogo (módulo `media`)
+
+Imagens originais em S3 privado (bloqueio total de acesso público, SSE-S3, CORS só das origens do painel) servidas apenas pelo
+CloudFront (OAC sigv4, `PriceClass_100`, cache de 1 ano em `product-models/*`, chaves UUID imutáveis). O backend só pode
+`s3:PutObject` e `s3:DeleteObject` em `product-models/*` (política `luxis-media-write`); o envio do painel é por POST pré-assinado.
+Variáveis injetadas no backend: `MEDIA_BUCKET`, `MEDIA_REGION`, `MEDIA_PUBLIC_BASE_URL`. Custo ≈ zero para uma loja pequena
+(free tier de S3 e CloudFront). O `free-guard` permite os três tipos `aws_cloudfront_*` usados aqui.
+**Escrito e validado por `terraform test`, mas NÃO aplicado** (nenhum `terraform apply` foi executado).
 
 ## Decisões do standard
 
@@ -76,7 +86,7 @@ Teste dos perfis (sem AWS): `terraform -chdir=infra/envs/prod init -backend=fals
   (versionado, SSE-KMS com chave gerenciada pela AWS, sem acesso público, TLS obrigatório) e o
   provedor OIDC do GitHub com o papel `luxis-github-actions` (sem chave de longa duração).
 - `envs/prod/`: composição dos módulos. Estado remoto no S3 com trava nativa (`use_lockfile`, sem DynamoDB).
-- `modules/`: `base`, `auth`, `email` (free) e `network`, `database`, `backend`, `location`, `frontends`, `dns`, `monitoring` (standard; escritos e validados, nunca aplicados).
+- `modules/`: `base`, `auth`, `email`, `media` (free) e `network`, `database`, `backend`, `location`, `frontends`, `dns`, `monitoring` (standard; escritos e validados, nunca aplicados).
 - `scripts/free-guard.sh`: guarda do free tier (ver abaixo).
 
 ## Como rodar

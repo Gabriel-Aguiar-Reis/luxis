@@ -307,6 +307,71 @@ run "standard_site_atras_de_cdn" {
   }
 }
 
+# ------------------------------------------------------------ mídia (S3 + CloudFront) nos dois perfis
+run "media_free" {
+  command = plan
+
+  variables {
+    deployment_profile = "free"
+    enable_budgets     = false
+  }
+
+  assert {
+    condition     = module.media.block_public_access && module.media.sse_algorithm == "AES256"
+    error_message = "bucket de mídia: bloqueio de acesso público total e SSE-S3 (AES256)"
+  }
+
+  assert {
+    condition     = module.media.oac_origin_type == "s3" && module.media.oac_signing_protocol == "sigv4" && module.media.bucket_policy_count == 1
+    error_message = "CloudFront acessa o bucket por OAC (s3/sigv4) com política de bucket própria"
+  }
+
+  assert {
+    condition     = module.media.task_policy_count == 0 && module.media.task_policy_attachment_count == 0
+    error_message = "free não tem backend: sem política IAM nem anexo"
+  }
+}
+
+run "media_standard" {
+  command = plan
+
+  variables {
+    deployment_profile = "standard"
+    domain_name        = "exemplo.test"
+    site_enabled       = true
+  }
+
+  assert {
+    condition     = module.media.block_public_access && module.media.sse_algorithm == "AES256" && module.media.bucket_policy_count == 1
+    error_message = "standard: mesmo bucket privado com SSE-S3 e política do CloudFront"
+  }
+
+  assert {
+    condition     = module.media.task_policy_count == 1 && module.media.task_policy_attachment_count == 1
+    error_message = "standard anexa a política IAM ao papel da tarefa do backend"
+  }
+
+  assert {
+    condition = (
+      length(jsondecode(module.media.task_policy_json).Statement) == 1 &&
+      jsondecode(module.media.task_policy_json).Statement[0].Effect == "Allow" &&
+      toset(jsondecode(module.media.task_policy_json).Statement[0].Action) == toset(["s3:PutObject", "s3:DeleteObject"]) &&
+      endswith(jsondecode(module.media.task_policy_json).Statement[0].Resource, "/product-models/*")
+    )
+    error_message = "a política IAM só permite s3:PutObject e s3:DeleteObject em product-models/*"
+  }
+
+  assert {
+    condition     = module.backend[0].environment_variables["MEDIA_REGION"] == "us-east-2" && contains(keys(module.backend[0].environment_variables), "MEDIA_BUCKET") && contains(keys(module.backend[0].environment_variables), "MEDIA_PUBLIC_BASE_URL")
+    error_message = "o backend recebe MEDIA_BUCKET, MEDIA_REGION e MEDIA_PUBLIC_BASE_URL"
+  }
+
+  assert {
+    condition     = contains(module.media.cors_allowed_origins, "https://app.exemplo.test") && contains(module.media.cors_allowed_origins, "https://exemplo.test")
+    error_message = "o CORS do bucket usa as origens do painel e do site"
+  }
+}
+
 run "trust_proxy_hops_invalido" {
   command = plan
 

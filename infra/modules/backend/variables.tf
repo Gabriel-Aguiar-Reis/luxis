@@ -232,3 +232,13 @@ variable "cpf_kms_required_context_keys" {
     error_message = "Informe ao menos uma chave de contexto (lista vazia desligaria a exigência)."
   }
 }
+
+variable "media_bucket" {
+  description = "Nome do bucket S3 de mídia (MEDIA_BUCKET)."
+  type        = string
+}
+
+variable "media_public_base_url" {
+  description = "URL pública base das imagens, no CloudFront (MEDIA_PUBLIC_BASE_URL)."
+  type        = string
+}

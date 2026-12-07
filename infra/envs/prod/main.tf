@@ -64,6 +64,15 @@ module "database" {
   security_group_id = module.network[0].db_security_group_id
 }
 
+# Mídia do catálogo (S3 privado + CloudFront), nos dois perfis (custo ≈ zero). No free não há backend:
+# sem papel da tarefa, o módulo não cria política IAM. No standard o papel recebe PutObject/DeleteObject em product-models/*.
+module "media" {
+  source = "../../modules/media"
+
+  task_role_name  = local.is_standard ? module.backend[0].task_role_name : ""
+  allowed_origins = local.cors_origin_list != [] ? local.cors_origin_list : ["https://sem-dominio.invalid"]
+}
+
 module "backend" {
   source = "../../modules/backend"
   count  = local.is_standard ? 1 : 0
@@ -89,6 +98,8 @@ module "backend" {
   lead_retention_enabled = var.lead_retention_enabled
   place_index_name       = local.is_standard && var.enable_place_index ? module.location[0].index_name : ""
   place_index_arn        = local.is_standard && var.enable_place_index ? module.location[0].index_arn : ""
+  media_bucket           = module.media.bucket_name
+  media_public_base_url  = module.media.public_base_url
 
   db_host       = module.database[0].endpoint
   db_port       = module.database[0].port

@@ -87,3 +87,8 @@ output "cpf_kms_key_policy" {
   description = "Política (JSON) da chave KMS do CPF: conta por IAM + negação sem as chaves de EncryptionContext exigidas."
   value       = aws_kms_key.cpf.policy
 }
+
+output "task_role_name" {
+  description = "Nome do papel da tarefa (a política de mídia se anexa a ele)."
+  value       = aws_iam_role.task.name
+}

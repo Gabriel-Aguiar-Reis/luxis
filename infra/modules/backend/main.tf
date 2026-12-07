@@ -35,6 +35,10 @@ locals {
     { name = "LEAD_RETENTION_ENABLED", value = tostring(var.lead_retention_enabled) },
     # Geocodificação por CEP: ViaCEP + Amazon Location (sem índice, o backend cai na tabela por UF).
     { name = "GEOCODING_PROVIDER", value = "aws" },
+    # Mídia do catálogo: bucket S3 (envio por POST pré-assinado) e URL pública do CloudFront.
+    { name = "MEDIA_BUCKET", value = var.media_bucket },
+    { name = "MEDIA_REGION", value = data.aws_region.current.region },
+    { name = "MEDIA_PUBLIC_BASE_URL", value = var.media_public_base_url },
   ], var.place_index_name != "" ? [{ name = "LOCATION_PLACE_INDEX", value = var.place_index_name }] : [])
 
   # Segredos injetados pelo ECS (papel de execução lê SSM e Secrets Manager).
