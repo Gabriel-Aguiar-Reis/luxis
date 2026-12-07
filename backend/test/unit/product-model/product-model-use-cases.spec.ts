@@ -3,6 +3,7 @@ import { ProductModel } from '@/modules/product-model/domain/entities/product-mo
 import { ModelName } from '@/modules/product-model/domain/value-objects/model-name.vo'
 import { Currency } from '@/shared/common/value-object/currency.vo'
 import { ProductModelStatus } from '@/modules/product-model/domain/enums/product-model-status.enum'
+import { ImageURL } from '@/modules/product-model/domain/value-objects/image-url.vo'
 import { Slug } from '@/modules/product-model/domain/value-objects/slug.vo'
 import { CreateProductModelUseCase } from '@/modules/product-model/application/use-cases/create-product-model.use-case'
 import { UpdateProductModelUseCase } from '@/modules/product-model/application/use-cases/update-product-model.use-case'
@@ -270,6 +271,73 @@ describe('casos de uso do catálogo', () => {
     expect(media.deleteByPublicUrl).toHaveBeenCalledWith(
       'https://cdn.example.test/product-models/a.jpg'
     )
+  })
+
+  it('galeria: reenviar a galeria legada já salva é aceito; URL nova de fora é recusada', async () => {
+    const legacy = 'https://res.cloudinary.com/x/a.jpg'
+    const m = model()
+    m.setImages([{ url: legacy }])
+    const repo = repoWith(m)
+    const uc = new ReplaceProductModelImagesUseCase(
+      repo as never,
+      mediaStub() as never
+    )
+    const out = await uc.execute(ID, [{ url: legacy, alt: 'frente' }])
+    expect(out.images[0].url).toBe(legacy)
+    await expect(
+      uc.execute(ID, [{ url: legacy }, { url: 'https://picsum.photos/n.jpg' }])
+    ).rejects.toBeInstanceOf(BadRequestException)
+  })
+
+  it('galeria vazia mantém photoUrl e não apaga o objeto dela do S3', async () => {
+    const url = 'https://cdn.example.test/product-models/a.jpg'
+    const m = model()
+    m.setImages([{ url }])
+    const media = mediaStub()
+    const out = await new ReplaceProductModelImagesUseCase(
+      repoWith(m) as never,
+      media as never
+    ).execute(ID, [])
+    expect(out.images).toHaveLength(0)
+    expect(out.photoUrl?.getValue()).toBe(url)
+    expect(media.deleteByPublicUrl).not.toHaveBeenCalled()
+  })
+
+  it('atualizar: reenviar a photoUrl legada já salva é aceito; outra de fora é recusada', async () => {
+    const legacy = 'https://dummyimage.com/600x800.jpg'
+    const m = new ProductModel(
+      ID,
+      new ModelName('Anel Solitario'),
+      CAT,
+      new Currency('99.90'),
+      ProductModelStatus.ACTIVE,
+      undefined,
+      new ImageURL(legacy),
+      new Slug('anel-solitario')
+    )
+    const uc = new UpdateProductModelUseCase(
+      repoWith(m) as never,
+      mediaStub() as never
+    )
+    const out = await uc.execute(ID, { photoUrl: legacy, name: 'Outro' })
+    expect(out.photoUrl?.getValue()).toBe(legacy)
+    await expect(
+      uc.execute(ID, { photoUrl: 'https://picsum.photos/n.jpg' })
+    ).rejects.toBeInstanceOf(BadRequestException)
+  })
+
+  it('atualizar: reenviar a URL de outra imagem da galeria atual também é aceito', async () => {
+    const legacy = 'https://res.cloudinary.com/x/b.jpg'
+    const m = model()
+    m.setImages([
+      { url: 'https://cdn.example.test/product-models/a.jpg' },
+      { url: legacy }
+    ])
+    const out = await new UpdateProductModelUseCase(
+      repoWith(m) as never,
+      mediaStub() as never
+    ).execute(ID, { photoUrl: legacy })
+    expect(out.photoUrl?.getValue()).toBe(legacy)
   })
 
   it('edita o slug manualmente: valida formato e unicidade', async () => {

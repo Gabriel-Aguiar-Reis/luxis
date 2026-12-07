@@ -3,6 +3,7 @@ import { S3Client } from '@aws-sdk/client-s3'
 import { MediaService } from '@/shared/infra/media/media.service'
 
 const BASE = 'https://cdn.example.test'
+const UUID = '123e4567-e89b-42d3-a456-426614174000'
 
 const build = (overrides: Record<string, string | undefined> = {}) => {
   const values: Record<string, string | undefined> = {
@@ -64,7 +65,7 @@ describe('MediaService.createUploadPolicy', () => {
     expect(policy.conditions).toEqual(
       expect.arrayContaining([
         { bucket: 'luxis-media-test' },
-        ['content-length-range', 0, 10 * 1024 * 1024],
+        ['content-length-range', 1, 10 * 1024 * 1024],
         { 'Content-Type': 'image/png' }
       ])
     )
@@ -85,15 +86,21 @@ describe('MediaService.createUploadPolicy', () => {
     expect(Object.keys(out.fields).join(',')).not.toMatch(/secret/i)
   })
 
-  it.each(['image/gif', 'image/svg+xml', 'text/html', 'application/pdf', ''])(
-    'recusa %p com 400',
-    async (type) => {
-      const { service } = build()
-      await expect(
-        service.createUploadPolicy(type as never)
-      ).rejects.toBeInstanceOf(BadRequestException)
-    }
-  )
+  it.each([
+    'image/gif',
+    'image/svg+xml',
+    'text/html',
+    'application/pdf',
+    '',
+    'toString',
+    '__proto__',
+    'constructor'
+  ])('recusa %p com 400', async (type) => {
+    const { service } = build()
+    await expect(
+      service.createUploadPolicy(type as never)
+    ).rejects.toBeInstanceOf(BadRequestException)
+  })
 
   it('sem bucket configurado falha com erro claro', async () => {
     const { service } = build({ bucket: undefined })
@@ -150,7 +157,7 @@ describe('MediaService.assertOwnUrl', () => {
   it('aceita URL do base URL e recusa as de fora com 400', () => {
     const { service } = build()
     expect(() =>
-      service.assertOwnUrl(`${BASE}/product-models/a.jpg`)
+      service.assertOwnUrl(`${BASE}/product-models/${UUID}.jpg`)
     ).not.toThrow()
     expect(() =>
       service.assertOwnUrl('https://res.cloudinary.com/x/a.jpg')
@@ -160,10 +167,22 @@ describe('MediaService.assertOwnUrl', () => {
     ).toThrow(BadRequestException)
   })
 
+  it.each([
+    `${BASE}/outra-pasta/${UUID}.jpg`,
+    `${BASE}/product-models/a.jpg`,
+    `${BASE}/product-models/${UUID}.gif`,
+    `${BASE}/product-models/sub/${UUID}.jpg`,
+    `${BASE}/product-models/${UUID}.jpg.html`,
+    `${BASE}/product-models/../${UUID}.jpg`
+  ])('recusa %p (fora de product-models/<uuid>.ext)', (url) => {
+    const { service } = build()
+    expect(() => service.assertOwnUrl(url)).toThrow(BadRequestException)
+  })
+
   it('sem base URL configurada recusa tudo', () => {
     const { service } = build({ base: undefined })
-    expect(() => service.assertOwnUrl(`${BASE}/product-models/a.jpg`)).toThrow(
-      BadRequestException
-    )
+    expect(() =>
+      service.assertOwnUrl(`${BASE}/product-models/${UUID}.jpg`)
+    ).toThrow(BadRequestException)
   })
 })

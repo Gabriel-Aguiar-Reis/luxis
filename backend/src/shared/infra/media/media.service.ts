@@ -18,6 +18,8 @@ export const MEDIA_CONTENT_TYPES = {
 export type MediaContentType = keyof typeof MEDIA_CONTENT_TYPES
 
 export const MEDIA_KEY_PREFIX = 'product-models/'
+export const MEDIA_KEY_PATTERN =
+  /^product-models\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/i
 export const MEDIA_MAX_BYTES = 10 * 1024 * 1024
 export const MEDIA_UPLOAD_TTL_SECONDS = 300
 
@@ -63,7 +65,7 @@ export class MediaService {
       Bucket: bucket,
       Key: key,
       Conditions: [
-        ['content-length-range', 0, MEDIA_MAX_BYTES],
+        ['content-length-range', 1, MEDIA_MAX_BYTES],
         ['eq', '$Content-Type', contentType]
       ],
       Fields: { 'Content-Type': contentType },
@@ -72,9 +74,13 @@ export class MediaService {
     return { url, fields, key, publicUrl: `${baseUrl}/${key}`, expiresAt }
   }
 
-  /** Lança 400 se a URL não pertence ao `MEDIA_PUBLIC_BASE_URL`. */
+  /**
+   * Lança 400 se a URL não é um objeto nosso: precisa estar no
+   * `MEDIA_PUBLIC_BASE_URL` com chave `product-models/<uuid>.(jpg|png|webp)`.
+   */
   assertOwnUrl(url: string): void {
-    if (!this.keyFromUrl(url, false)) {
+    const key = this.keyFromUrl(url, true)
+    if (!key || !MEDIA_KEY_PATTERN.test(key)) {
       throw new BadRequestException(
         'A imagem precisa ter sido enviada pelo Luxis (URL fora do armazenamento de mídia)'
       )

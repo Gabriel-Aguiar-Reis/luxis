@@ -26,7 +26,11 @@ export class UpdateProductModelUseCase {
 
     let photoUrl: ImageURL | undefined = undefined
     if (input.photoUrl) {
-      this.media.assertOwnUrl(input.photoUrl)
+      // Reenviar a foto/galeria já salva (legada) é permitido; só URL nova é validada.
+      const saved =
+        input.photoUrl === model.photoUrl?.getValue() ||
+        model.images.some((img) => img.url === input.photoUrl)
+      if (!saved) this.media.assertOwnUrl(input.photoUrl)
       photoUrl = new ImageURL(input.photoUrl)
     }
 
