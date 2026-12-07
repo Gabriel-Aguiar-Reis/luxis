@@ -5,6 +5,7 @@
  * System API for Luxis
  * OpenAPI spec version: 1.0
  */
+import type { PublicCatalogBySlugsDtoRenamed } from './publicCatalogBySlugsDtoRenamed';
 import type { PublicCatalogItemDto } from './publicCatalogItemDto';
 
 export interface PublicCatalogBySlugsDto {
@@ -12,4 +13,6 @@ export interface PublicCatalogBySlugsDto {
   items: PublicCatalogItemDto[];
   /** Slugs pedidos que não estão (mais) à venda no catálogo */
   missing: string[];
+  /** Slug pedido que mudou -> slug atual da mesma peça (renomeada pelo admin ou unida a outra). A peça vem em `items` com o slug atual */
+  renamed: PublicCatalogBySlugsDtoRenamed;
 }

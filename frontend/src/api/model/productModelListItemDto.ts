@@ -12,6 +12,7 @@ import type { ImageURL } from './imageURL';
 import type { ModelName } from './modelName';
 import type { ProductModelImage } from './productModelImage';
 import type { ProductModelListItemDtoStatus } from './productModelListItemDtoStatus';
+import type { PublicCatalogPromotionDto } from './publicCatalogPromotionDto';
 
 export interface ProductModelListItemDto {
   /** The ID of the product model */
@@ -43,4 +44,9 @@ export interface ProductModelListItemDto {
   images: ProductModelImage[];
   /** Só para administradores; ausente para os demais perfis */
   favorites?: FavoritesSummaryDto;
+  /**
+     * Promoção vigente do modelo (mesma resolução e formato do catálogo público: price, endsAt, remaining); null sem promoção. Só para administradores
+     * @nullable
+     */
+  promotion?: PublicCatalogPromotionDto | null;
 }

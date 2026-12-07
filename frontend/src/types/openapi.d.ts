@@ -3895,6 +3895,20 @@ export interface components {
              */
             focusY: number;
         };
+        PublicCatalogPromotionDto: {
+            /**
+             * @description Preço promocional (string decimal com 2 casas)
+             * @example 160.00
+             */
+            price: string;
+            /**
+             * Format: date-time
+             * @description Quando a promoção acaba
+             */
+            endsAt: string;
+            /** @description Unidades que ainda restam na promoção (limite - consumidas - reservadas); null = sem limite. Pode ter atraso de até a revalidação do cache da vitrine */
+            remaining: number | null;
+        };
         ProductModelListItemDto: {
             /**
              * @description The ID of the product model
@@ -3957,6 +3971,8 @@ export interface components {
             images: components["schemas"]["ProductModelImage"][];
             /** @description Só para administradores; ausente para os demais perfis */
             favorites?: components["schemas"]["FavoritesSummaryDto"];
+            /** @description Promoção vigente do modelo (mesma resolução e formato do catálogo público: price, endsAt, remaining); null sem promoção. Só para administradores */
+            promotion?: components["schemas"]["PublicCatalogPromotionDto"] | null;
         };
         ModelPriceLineDto: {
             /** @example 120 */
@@ -6417,20 +6433,6 @@ export interface components {
              */
             businessName: string;
         };
-        PublicCatalogPromotionDto: {
-            /**
-             * @description Preço promocional (string decimal com 2 casas)
-             * @example 160.00
-             */
-            price: string;
-            /**
-             * Format: date-time
-             * @description Quando a promoção acaba
-             */
-            endsAt: string;
-            /** @description Unidades que ainda restam na promoção (limite - consumidas - reservadas); null = sem limite. Pode ter atraso de até a revalidação do cache da vitrine */
-            remaining: number | null;
-        };
         PublicCatalogCategoryDto: {
             /** Format: uuid */
             id: string;
@@ -6483,6 +6485,10 @@ export interface components {
             items: components["schemas"]["PublicCatalogItemDto"][];
             /** @description Slugs pedidos que não estão (mais) à venda no catálogo */
             missing: string[];
+            /** @description Slug pedido que mudou -> slug atual da mesma peça (renomeada pelo admin ou unida a outra). A peça vem em `items` com o slug atual */
+            renamed: {
+                [key: string]: string;
+            };
         };
         PublicRegionStockDto: {
             /** @description Peças disponíveis deste modelo em revendedoras dentro do raio da cliente; 0 sem localização. Nunca traz nomes */

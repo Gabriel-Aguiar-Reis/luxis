@@ -295,6 +295,7 @@ export * from './promotionPageDto';
 export * from './promotionTargetDto';
 export * from './promotionTargetInputDto';
 export * from './publicCatalogBySlugsDto';
+export * from './publicCatalogBySlugsDtoRenamed';
 export * from './publicCatalogCategoryDto';
 export * from './publicCatalogImageDto';
 export * from './publicCatalogItemDto';

@@ -42,6 +42,7 @@ export * from './meProfileDtoStatus';
 export * from './mergeFavoritesDto';
 export * from './meUpdateDto';
 export * from './publicCatalogBySlugsDto';
+export * from './publicCatalogBySlugsDtoRenamed';
 export * from './publicCatalogCategoryDto';
 export * from './publicCatalogImageDto';
 export * from './publicCatalogItemDto';

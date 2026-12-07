@@ -12970,6 +12970,31 @@
           "focusY"
         ]
       },
+      "PublicCatalogPromotionDto": {
+        "type": "object",
+        "properties": {
+          "price": {
+            "type": "string",
+            "description": "Preço promocional (string decimal com 2 casas)",
+            "example": "160.00"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Quando a promoção acaba"
+          },
+          "remaining": {
+            "type": "number",
+            "nullable": true,
+            "description": "Unidades que ainda restam na promoção (limite - consumidas - reservadas); null = sem limite. Pode ter atraso de até a revalidação do cache da vitrine"
+          }
+        },
+        "required": [
+          "price",
+          "endsAt",
+          "remaining"
+        ]
+      },
       "ProductModelListItemDto": {
         "type": "object",
         "properties": {
@@ -13063,6 +13088,16 @@
             "allOf": [
               {
                 "$ref": "#/components/schemas/FavoritesSummaryDto"
+              }
+            ]
+          },
+          "promotion": {
+            "nullable": true,
+            "description": "Promoção vigente do modelo (mesma resolução e formato do catálogo público: price, endsAt, remaining); null sem promoção. Só para administradores",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicCatalogPromotionDto"
               }
             ]
           }
@@ -17628,31 +17663,6 @@
           "businessName"
         ]
       },
-      "PublicCatalogPromotionDto": {
-        "type": "object",
-        "properties": {
-          "price": {
-            "type": "string",
-            "description": "Preço promocional (string decimal com 2 casas)",
-            "example": "160.00"
-          },
-          "endsAt": {
-            "type": "string",
-            "format": "date-time",
-            "description": "Quando a promoção acaba"
-          },
-          "remaining": {
-            "type": "number",
-            "nullable": true,
-            "description": "Unidades que ainda restam na promoção (limite - consumidas - reservadas); null = sem limite. Pode ter atraso de até a revalidação do cache da vitrine"
-          }
-        },
-        "required": [
-          "price",
-          "endsAt",
-          "remaining"
-        ]
-      },
       "PublicCatalogCategoryDto": {
         "type": "object",
         "properties": {
@@ -17805,11 +17815,19 @@
             "items": {
               "type": "string"
             }
+          },
+          "renamed": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Slug pedido que mudou -> slug atual da mesma peça (renomeada pelo admin ou unida a outra). A peça vem em `items` com o slug atual"
           }
         },
         "required": [
           "items",
-          "missing"
+          "missing",
+          "renamed"
         ]
       },
       "PublicRegionStockDto": {
