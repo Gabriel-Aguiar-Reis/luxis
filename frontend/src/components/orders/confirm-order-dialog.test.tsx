@@ -517,6 +517,34 @@ describe('ConfirmOrderDialog', () => {
     ).toBeNull()
   })
 
+  it('o total do rodapé desconta as regras e a parte das unidades retiradas', async () => {
+    previewFn.mockResolvedValue({
+      status: 200,
+      data: preview({
+        appliedRules: [
+          { code: 'NATAL10', name: 'Natal 10%', discount: '7.00' }
+        ],
+        lines: [
+          {
+            ...preview().lines[0],
+            orderDiscount: '0.00',
+            discount: '7.00'
+          },
+          preview().lines[1]
+        ]
+      })
+    })
+    renderDialog()
+    await waitFor(() => expect(submit()).toBeEnabled())
+    // 2 × 35 + 50 − 7 de desconto
+    expect(text(document.body)).toContain(money(113))
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Retirar mais de Brinco Lua' })
+    )
+    // sai 1 brinco: 35 + 50 − metade do desconto da linha (3,50)
+    expect(text(document.body)).toContain(money(81.5))
+  })
+
   it('sem regras perdidas nem aplicadas, nenhum bloco de regras', async () => {
     renderDialog()
     await screen.findByTestId('confirm-item-i1')

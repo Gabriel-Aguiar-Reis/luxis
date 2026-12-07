@@ -207,10 +207,28 @@ export function ConfirmOrderDialog({
     (sum, i) => sum + neededOf(i.id, i.quantity),
     0
   )
-  const totalAmount = order.items.reduce(
-    (sum, i) => sum + neededOf(i.id, i.quantity) * unitPrice(i.id, i.unitPrice),
-    0
-  )
+  // Desconto das regras da linha: o do pedido quando mantém o preço, o
+  // recalculado da prévia senão; retirar unidades tira a parte proporcional
+  // (como a confirmação, que escala o desconto pela parte mantida).
+  const lineDiscountCents = (itemId: string, quantity: number) => {
+    const line = lines.get(itemId)
+    if (!line || quantity <= 0) return 0
+    const cents = Math.round(
+      Number(usesOrderPrice ? line.orderDiscount : line.discount) * 100
+    )
+    const kept = neededOf(itemId, quantity)
+    return Math.round((cents * kept) / quantity)
+  }
+  const totalAmount =
+    order.items.reduce(
+      (sum, i) =>
+        sum +
+        Math.round(
+          neededOf(i.id, i.quantity) * unitPrice(i.id, i.unitPrice) * 100
+        ) -
+        lineDiscountCents(i.id, i.quantity),
+      0
+    ) / 100
 
   function setRetired(itemId: string, quantity: number, value: number) {
     const next = Math.min(Math.max(value, 0), quantity)
