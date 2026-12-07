@@ -186,32 +186,36 @@ export class CustomerTypeOrmRepository implements CustomerRepository {
   }
 
   async anonymize(id: UUID): Promise<void> {
-    // Favoritos são dado da cliente (LGPD): a linha fica por causa das vendas,
-    // mas a lista não.
-    await this.repository.manager.query(
-      `DELETE FROM customer_favorites WHERE customer_id = $1`,
-      [id]
-    )
-    await this.repository.update(
-      { id },
-      {
-        name: ANONYMIZED_NAME,
-        phone: anonymizedPhoneFor(id),
-        email: null,
-        cpfHash: null,
-        cpfCipher: null,
-        cpfMask: null,
-        cep: null,
-        lat: null,
-        lng: null,
-        cognitoSub: null,
-        marketingConsent: false,
-        marketingConsentAt: null,
-        termsAcceptedAt: null,
-        termsVersion: null,
-        status: CustomerStatus.DELETED
-      }
-    )
+    // Tudo numa transação: o UPDATE (que zera o cognitoSub) vem antes do DELETE
+    // dos favoritos, e a trava consultiva é a mesma do `add` de favoritos
+    // (`cf:<id>`), então nenhum favorito novo entra depois da limpeza. Favoritos
+    // são dado da cliente (LGPD): a linha fica por causa das vendas, a lista não.
+    await this.repository.manager.transaction(async (tx) => {
+      await tx.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`cf:${id}`])
+      await tx.getRepository(CustomerTypeOrmEntity).update(
+        { id },
+        {
+          name: ANONYMIZED_NAME,
+          phone: anonymizedPhoneFor(id),
+          email: null,
+          cpfHash: null,
+          cpfCipher: null,
+          cpfMask: null,
+          cep: null,
+          lat: null,
+          lng: null,
+          cognitoSub: null,
+          marketingConsent: false,
+          marketingConsentAt: null,
+          termsAcceptedAt: null,
+          termsVersion: null,
+          status: CustomerStatus.DELETED
+        }
+      )
+      await tx.query(`DELETE FROM customer_favorites WHERE customer_id = $1`, [
+        id
+      ])
+    })
   }
 
   async updateCpfCipher(id: UUID, cipher: string): Promise<void> {

@@ -265,6 +265,38 @@ d('favoritos (Postgres real)', () => {
       })
     })
 
+    it('corrida: merge espera a trava af:<visitante> de um PUT anônimo em curso e não deixa linha contada em dobro', async () => {
+      const c = await cliente()
+      const visitor = randomUUID()
+      const m = await modelo()
+      const qr = ds.createQueryRunner()
+      await qr.connect()
+      await qr.startTransaction()
+      await qr.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [
+        `af:${visitor}`
+      ])
+      let done = false
+      const merging = merge
+        .execute({ sub: c.sub }, { slugs: [m.slug], visitorId: visitor })
+        .then(() => {
+          done = true
+        })
+      await new Promise((r) => setTimeout(r, 400))
+      expect(done).toBe(false)
+      await qr.query(
+        `INSERT INTO anonymous_favorites (visitor_id, product_model_id) VALUES ($1, $2)`,
+        [visitor, m.id]
+      )
+      await qr.commitTransaction()
+      await qr.release()
+      await merging
+      expect(await anonRows(visitor)).toHaveLength(0)
+      expect((await counts.countByModelIds([m.id])).get(m.id)).toEqual({
+        logged: 1,
+        anonymous: 0
+      })
+    })
+
     it('respeita o limite de 100 (os já salvos têm prioridade; a ordem da lista local vale)', async () => {
       const c = await cliente()
       const existentes: string[] = []
@@ -526,6 +558,32 @@ d('favoritos (Postgres real)', () => {
         [c.id]
       )
       expect(n).toBe(0)
+    })
+
+    it('anonimização é atômica: se o UPDATE falha, os favoritos continuam', async () => {
+      const { CustomerTypeOrmRepository } = await import(
+        '@/shared/infra/persistence/typeorm/customer/customer.typeorm.repository'
+      )
+      const { CustomerTypeOrmEntity } = await import(
+        '@/shared/infra/persistence/typeorm/customer/customer.typeorm.entity'
+      )
+      const customers = new CustomerTypeOrmRepository(
+        ds.getRepository(CustomerTypeOrmEntity)
+      )
+      const c = await cliente()
+      const m = await modelo()
+      await add.execute({ sub: c.sub }, m.slug)
+      await ds.query(`CREATE OR REPLACE FUNCTION fav_boom() RETURNS trigger AS $$
+        BEGIN RAISE EXCEPTION 'boom'; END $$ LANGUAGE plpgsql`)
+      await ds.query(
+        `CREATE TRIGGER fav_boom_t BEFORE UPDATE ON customers FOR EACH ROW EXECUTE FUNCTION fav_boom()`
+      )
+      try {
+        await expect(customers.anonymize(c.id)).rejects.toThrow()
+      } finally {
+        await ds.query(`DROP TRIGGER fav_boom_t ON customers`)
+      }
+      expect(await slugs(c.sub)).toEqual([m.slug])
     })
 
     it('o export traz os slugs dos favoritos', async () => {

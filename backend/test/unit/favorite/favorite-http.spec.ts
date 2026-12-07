@@ -5,9 +5,11 @@ import {
   AnonymousFavoriteDto,
   MergeFavoritesDto
 } from '@/modules/favorite/application/dtos/favorite.dto'
+import { Test } from '@nestjs/testing'
 import {
   ANON_FAVORITES_PER_IP_PER_DAY,
-  AnonymousFavoriteLimiter
+  AnonymousFavoriteLimiter,
+  ipBucket
 } from '@/modules/favorite/application/services/anonymous-favorite-limiter'
 import { PublicFavoritesController } from '@/modules/favorite/presentation/public-favorites.controller'
 import { SlugParamPipe } from '@/modules/favorite/presentation/slug-param.pipe'
@@ -76,7 +78,7 @@ describe('favoritos: validação e limites HTTP', () => {
       const setAnonymous = { execute: jest.fn(async () => undefined) }
       const controller = new PublicFavoritesController(
         setAnonymous as never,
-        new AnonymousFavoriteLimiter(new AuthRateLimiter()),
+        new AnonymousFavoriteLimiter(),
         { resolve: () => '203.0.113.9' } as never
       )
       const reply = { header: jest.fn() }
@@ -126,8 +128,32 @@ describe('favoritos: validação e limites HTTP', () => {
       )
     })
 
+    it('IPv6 agrupa por /64 (endereços da mesma /64 dividem o teto); IPv4 e outras /64 não', () => {
+      const limiter = new AnonymousFavoriteLimiter()
+      for (let i = 0; i < ANON_FAVORITES_PER_IP_PER_DAY; i++)
+        limiter.consume(`2001:db8:1:2:${i.toString(16)}::1`)
+      expect(limiter.consume('2001:db8:1:2:ffff:0:0:9').allowed).toBe(false)
+      expect(limiter.consume('2001:0db8:0001:0002::7').allowed).toBe(false)
+      expect(limiter.consume('2001:db8:1:3::1').allowed).toBe(true)
+      expect(limiter.consume('198.51.100.1').allowed).toBe(true)
+      expect(ipBucket('198.51.100.1')).toBe('198.51.100.1')
+      expect(ipBucket('::ffff:198.51.100.1')).toBe('198.51.100.1')
+    })
+
+    it('usa balde próprio: não toca no AuthRateLimiter compartilhado do login', async () => {
+      const shared = new AuthRateLimiter()
+      const mod = await Test.createTestingModule({
+        providers: [
+          AnonymousFavoriteLimiter,
+          { provide: AuthRateLimiter, useValue: shared }
+        ]
+      }).compile()
+      mod.get(AnonymousFavoriteLimiter).consume('203.0.113.50')
+      expect(shared.size()).toBe(0)
+    })
+
     it('o teto é por IP: outro IP não é afetado', async () => {
-      const limiter = new AnonymousFavoriteLimiter(new AuthRateLimiter())
+      const limiter = new AnonymousFavoriteLimiter()
       for (let i = 0; i < ANON_FAVORITES_PER_IP_PER_DAY; i++)
         limiter.consume('198.51.100.1')
       expect(limiter.consume('198.51.100.1').allowed).toBe(false)

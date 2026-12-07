@@ -13,9 +13,12 @@ export type AddFavoriteResult = 'ok' | 'unknown' | 'limit'
 /**
  * Peça que pode ser favoritada: já foi publicada alguma vez (qualquer status).
  * Rascunho/nunca publicada não existe para quem favorita (sem enumeração);
- * arquivada continua valendo para a lista não "esquecer" a peça.
+ * arquivada continua valendo para a lista não "esquecer" a peça. O instante
+ * vai como parâmetro (`new Date()`), como no catálogo: o mesmo driver que grava
+ * `published_at` o serializa, sem depender do relógio/fuso do Postgres.
  */
-const FAVORITABLE = `pm.published_at IS NOT NULL AND pm.published_at <= now()`
+const favoritable = (nowParam: number) =>
+  `pm.published_at IS NOT NULL AND pm.published_at <= $${nowParam}`
 
 /**
  * Favoritos em SQL direto. As travas consultivas (por cliente / por visitante,
@@ -90,14 +93,18 @@ export class FavoriteTypeOrmRepository {
   ): Promise<string[]> {
     await this.dataSource.transaction(async (tx) => {
       await this.lock(tx, `cf:${customerId}`)
+      // Mesma trava do `setAnonymous`: um PUT anônimo concorrente não insere
+      // linha depois do DELETE (que ficaria contada em dobro). Ordem fixa
+      // cf -> af; `setAnonymous` só pega af, sem ciclo.
+      if (visitorId) await this.lock(tx, `af:${visitorId}`)
       const unique = [...new Set(slugs)]
       const rows: { id: UUID; slug: string }[] =
         unique.length === 0
           ? []
           : await tx.query(
               `SELECT pm.id, pm.slug FROM product_models pm
-                WHERE pm.slug = ANY($1::text[]) AND ${FAVORITABLE}`,
-              [unique]
+                WHERE pm.slug = ANY($1::text[]) AND ${favoritable(2)}`,
+              [unique, new Date()]
             )
       const idBySlug = new Map(rows.map((r) => [r.slug, r.id]))
       const current: { product_model_id: UUID }[] = await tx.query(
@@ -197,8 +204,8 @@ export class FavoriteTypeOrmRepository {
 
   private async modelId(tx: EntityManager, slug: string): Promise<UUID | null> {
     const rows: { id: UUID }[] = await tx.query(
-      `SELECT pm.id FROM product_models pm WHERE pm.slug = $1 AND ${FAVORITABLE}`,
-      [slug]
+      `SELECT pm.id FROM product_models pm WHERE pm.slug = $1 AND ${favoritable(2)}`,
+      [slug, new Date()]
     )
     return rows[0]?.id ?? null
   }
