@@ -46,6 +46,35 @@ const stock = (...ids: string[]) =>
 
 const idsOf = (list: { id: string }[]) => list.map((i) => i.id)
 
+describe('preço promocional (promotion da listagem)', () => {
+  const build = (promotion: unknown) =>
+    buildSitePreview({
+      models: [model({ id: 'a', promotion } as never)],
+      categories,
+      summary: stock('a'),
+      now: NOW
+    }).visible[0]
+  const live = {
+    price: '59.9',
+    endsAt: '2026-07-01T00:00:00.000Z',
+    remaining: 3
+  }
+
+  it('promoção vigente vira promotionPrice com 2 casas', () => {
+    expect(build(live).promotionPrice).toBe('59.90')
+    expect(build({ ...live, remaining: null }).promotionPrice).toBe('59.90')
+  })
+
+  it.each([
+    ['sem promoção', null],
+    ['ausente', undefined],
+    ['esgotada', { ...live, remaining: 0 }],
+    ['vencida', { ...live, endsAt: '2026-05-01T00:00:00.000Z' }]
+  ])('%s: sem promotionPrice (regra do site)', (_n, promotion) => {
+    expect(build(promotion).promotionPrice ?? null).toBeNull()
+  })
+})
+
 describe('visibilidade (mesmas regras do site)', () => {
   it('modelo completo aparece, com preço, categoria e fotos', () => {
     const { visible, hidden } = buildSitePreview({

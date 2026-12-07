@@ -109,6 +109,10 @@ describe('paridade de classes com o cartão do site', () => {
     readFileSync(join(root, 'site/src/components/catalog', f), 'utf8')
   const cardSource = site('ProductCard.tsx')
   const priceSource = site('PromoPrice.tsx')
+  const photoSource = readFileSync(
+    join(root, 'site/src/components/ui/ProductPhoto.tsx'),
+    'utf8'
+  )
 
   // Classes estruturais do cartão do site que o previewer precisa repetir.
   const cardKeys = [
@@ -124,6 +128,7 @@ describe('paridade de classes com o cartão do site', () => {
     'bottom-0',
     'right-0'
   ]
+  const photoKeys = ['aspect-[3/4]']
   const priceKeys = [
     '@container',
     '@max-[13rem]:text-xs',
@@ -147,6 +152,10 @@ describe('paridade de classes com o cartão do site', () => {
     )
     for (const key of cardKeys) {
       expect(tokens(cardSource).has(key), `site: ${key}`).toBe(true)
+      expect(preview.has(key), `previewer: ${key}`).toBe(true)
+    }
+    for (const key of photoKeys) {
+      expect(tokens(photoSource).has(key), `site: ${key}`).toBe(true)
       expect(preview.has(key), `previewer: ${key}`).toBe(true)
     }
     for (const key of priceKeys) {

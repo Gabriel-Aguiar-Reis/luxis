@@ -1,3 +1,4 @@
+import type { PublicCatalogPromotionDto } from '@/api/model'
 import type { Category, ProductModel } from '@/lib/api-types'
 import type { WithFavorites } from '@/lib/favorites-indicator'
 import type { ProductSummaryRow } from '@/lib/kpi/metrics'
@@ -68,8 +69,22 @@ export function compareSiteOrder(a: PreviewItem, b: PreviewItem): number {
   return a.slug < b.slug ? -1 : 1
 }
 
+/** A listagem admin traz a promoção vigente (mesmo DTO da vitrine). */
+export type WithPromotion = { promotion?: PublicCatalogPromotionDto | null }
+
+/** Mesma regra do site (isPromotionLive): sem promoção, esgotada ou vencida mostra só o preço. */
+function livePromotionPrice(
+  promotion: PublicCatalogPromotionDto | null | undefined,
+  now: Date
+): string | null {
+  if (!promotion) return null
+  if (promotion.remaining !== null && promotion.remaining <= 0) return null
+  if (Date.parse(promotion.endsAt) <= now.getTime()) return null
+  return Number(promotion.price).toFixed(2)
+}
+
 type BuildInput = {
-  models: (ProductModel & WithFavorites)[]
+  models: (ProductModel & WithFavorites & WithPromotion)[]
   categories: Category[]
   summary: Pick<ProductSummaryRow, 'modelId' | 'status' | 'count'>[]
   now?: Date
@@ -108,6 +123,7 @@ export function buildSitePreview({
       featured: model.isFeatured,
       sortOrder: model.sortOrder,
       publishedAt: model.publishedAt,
+      promotionPrice: livePromotionPrice(model.promotion, now),
       images: (model.images ?? []).map((image) => ({
         url: image.url,
         focusX: image.focusX,
