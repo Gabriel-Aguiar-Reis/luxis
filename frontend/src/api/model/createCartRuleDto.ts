@@ -34,7 +34,7 @@ export interface CreateCartRuleDto {
      */
   maxUses?: number | null;
   /**
-     * Usos por cliente (>= 1); vazio = sem limite
+     * Usos por cliente (>= 1). Omitido em cupom (regra com código) = 1; null = sem limite
      * @nullable
      */
   perCustomerUses?: number | null;

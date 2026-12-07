@@ -6816,7 +6816,7 @@ export interface components {
             priority: number;
             /** @description Limite total de usos (1 a 1.000.000); vazio = sem limite */
             maxUses?: number | null;
-            /** @description Usos por cliente (>= 1); vazio = sem limite */
+            /** @description Usos por cliente (>= 1). Omitido em cupom (regra com código) = 1; null = sem limite */
             perCustomerUses?: number | null;
             /** @default false */
             firstPurchaseOnly: boolean;

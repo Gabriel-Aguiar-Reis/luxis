@@ -18777,7 +18777,7 @@
           "perCustomerUses": {
             "type": "number",
             "nullable": true,
-            "description": "Usos por cliente (>= 1); vazio = sem limite"
+            "description": "Usos por cliente (>= 1). Omitido em cupom (regra com código) = 1; null = sem limite"
           },
           "firstPurchaseOnly": {
             "type": "boolean",
