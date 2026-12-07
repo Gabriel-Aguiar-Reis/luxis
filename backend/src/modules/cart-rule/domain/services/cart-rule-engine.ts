@@ -230,7 +230,17 @@ export function evaluateCart(
 
   // o cupom passou pelo gate mas não deu desconto (fora do escopo, só peças
   // promovidas, não somável que perdeu, condição não atendida): nunca em silêncio
-  if (couponRule !== null && !applied.some((r) => r.ruleId === couponRule.id))
+  // (com dica de falta de valor/peças do próprio cupom, a falta já explica: uma
+  // mensagem só na cotação, no site e no 409)
+  if (
+    couponRule !== null &&
+    !applied.some((r) => r.ruleId === couponRule.id) &&
+    !hints.some(
+      (h) =>
+        h.ruleId === couponRule.id &&
+        (h.kind === 'MISSING_TOTAL' || h.kind === 'MISSING_ITEMS')
+    )
+  )
     hints.push({
       ruleId: couponRule.id,
       code: coupon ?? undefined,

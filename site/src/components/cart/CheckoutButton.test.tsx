@@ -284,6 +284,29 @@ describe('CheckoutButton com cupom', () => {
     open.mockRestore()
   })
 
+  it('409 de cupom com mínimo não atendido mostra a falta do servidor e mantém o cupom', async () => {
+    window.localStorage.setItem('luxis-cart-coupon:v1', 'MIN')
+    api.createOrder.mockResolvedValue(
+      res(
+        409,
+        {
+          hint: {
+            kind: 'MISSING_TOTAL',
+            code: 'MIN',
+            message: 'Faltam R$ 40,00 para ganhar este desconto.'
+          }
+        },
+        'COUPON_NOT_APPLIED'
+      )
+    )
+    renderCheckout()
+    closeOrder()
+    expect(
+      await screen.findByText('Faltam R$ 40,00 para ganhar este desconto.')
+    ).toBeTruthy()
+    expect(window.localStorage.getItem('luxis-cart-coupon:v1')).toBe('MIN')
+  })
+
   it('409 com cupom inexistente descarta o cupom e mantém o carrinho', async () => {
     window.localStorage.setItem('luxis-cart-coupon:v1', 'XYZ')
     api.createOrder.mockResolvedValue(

@@ -190,6 +190,19 @@ d('HardenCartRules (Postgres real)', () => {
       customer
     ])
     await ds.query(`DELETE FROM cart_rules WHERE id=$1`, [bad])
+    // códigos que só diferem em espaços: o up falha com mensagem clara e não muda nada
+    const a = randomUUID()
+    const b = randomUUID()
+    await insertRule(a, 'dup', 1)
+    await insertRule(b, ' DUP', 1)
+    const qr = ds.createQueryRunner()
+    await qr.startTransaction()
+    await expect(new HardenCartRules1789082200000().up(qr)).rejects.toThrow(
+      /colidem.*DUP/
+    )
+    await qr.rollbackTransaction()
+    await qr.release()
+    await ds.query(`DELETE FROM cart_rules WHERE id IN ($1, $2)`, [a, b])
     await run('up')
     await expect(newRule(null, 0)).rejects.toThrow()
   })

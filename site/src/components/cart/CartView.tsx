@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import type { PublicCatalogItemDto } from '@/api/model'
 import { API_BASE } from '@/lib/account-api'
 import { isCouponDead, isCouponInactive } from '@/lib/cart'
+import { useSession } from '../account/SessionProvider'
 import { isPromotionLive, priceLines } from '@/lib/promotion'
 import { sumQuoteLines, useCartQuote } from '@/lib/use-cart-quote'
 import { formatPrice } from '../../app/_lib/price'
@@ -59,18 +60,26 @@ export function CartView({
     quote && coupon && quote.forCoupon === coupon
       ? quote.hints.find(
           (hint) =>
-            hint.kind.startsWith('COUPON_') &&
+            (hint.kind.startsWith('COUPON_') ||
+              hint.kind === 'MISSING_TOTAL' ||
+              hint.kind === 'MISSING_ITEMS') &&
             (hint.code ?? coupon).toUpperCase() === coupon
         )
       : undefined
 
   // Cupom que o servidor diz que não vale mais sai do navegador; a mensagem fica.
+  // Exceção: COUPON_UNKNOWN sem sessão pode ser cupom exclusivo (o servidor não
+  // distingue de código inexistente): o cupom fica guardado e o aviso manda
+  // entrar na conta. Só descarta com a sessão confirmada.
+  const { status } = useSession()
+  const anonUnknown =
+    couponHint?.kind === 'COUPON_UNKNOWN' && status !== 'authenticated'
   useEffect(() => {
-    if (couponHint && isCouponDead(couponHint.kind)) {
+    if (couponHint && isCouponDead(couponHint.kind) && !anonUnknown) {
       setDroppedKind(couponHint.kind)
       setCoupon(null)
     }
-  }, [couponHint, setCoupon])
+  }, [couponHint, anonUnknown, setCoupon])
 
   // relógio das promoções: promoção vencida com a página aberta sai da estimativa
   const now = usePromotionNow(
@@ -252,8 +261,15 @@ export function CartView({
           <div className="flex flex-col gap-3">
             <CouponField
               coupon={coupon}
-              hintKind={couponHint?.kind ?? droppedKind}
-              inactive={!!couponHint && isCouponInactive(couponHint.kind)}
+              hintKind={
+                anonUnknown
+                  ? 'COUPON_UNKNOWN_ANON'
+                  : (couponHint?.kind ?? droppedKind)
+              }
+              inactive={
+                anonUnknown ||
+                (!!couponHint && isCouponInactive(couponHint.kind))
+              }
               hintFallback={couponHint?.message}
               onApply={(code) => {
                 setDroppedKind(null)

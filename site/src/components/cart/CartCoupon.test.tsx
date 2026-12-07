@@ -11,6 +11,10 @@ import { renderIntl } from '../test-utils'
 import { CartProvider } from './CartProvider'
 import { CartView } from './CartView'
 
+let sessionStatus = 'authenticated'
+vi.mock('../account/SessionProvider', () => ({
+  useSession: () => ({ status: sessionStatus, setStatus: vi.fn() })
+}))
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() })
 }))
@@ -87,6 +91,7 @@ const reply = (status: number, body: unknown = null) => ({
 })
 
 beforeEach(() => {
+  sessionStatus = 'authenticated'
   window.localStorage.clear()
   fetchMock.mockReset()
   quoteReply = () => reply(200, quote())
@@ -171,6 +176,56 @@ describe('cupom e descontos no carrinho', () => {
       expect(window.localStorage.getItem('luxis-cart-coupon:v1')).toBeNull()
     )
     expect(screen.queryByText('Cupom NAOEXISTE')).toBeNull()
+  })
+
+  it('cupom desconhecido sem sessão (pode ser exclusivo): avisa para entrar e continua guardado', async () => {
+    sessionStatus = 'anonymous'
+    quoteReply = (body) =>
+      reply(
+        200,
+        quote({
+          hints: [{ kind: 'COUPON_UNKNOWN', code: body.coupon, message: 'x' }]
+        })
+      )
+    renderView()
+    await screen.findByText('Subtotal')
+    await typeCoupon('vip50')
+    expect(
+      await screen.findByText(
+        'Cupom não encontrado. Se for exclusivo, entre na sua conta.'
+      )
+    ).toBeTruthy()
+    expect(screen.queryByText('Cupom VIP50')).toBeNull()
+    expect(window.localStorage.getItem('luxis-cart-coupon:v1')).toBe('VIP50')
+  })
+
+  it('cupom com mínimo não atendido: a falta aparece no campo do cupom (uma vez só), cupom não ativo e guardado', async () => {
+    quoteReply = (body) =>
+      reply(
+        200,
+        body.coupon
+          ? quote({
+              hints: [
+                {
+                  kind: 'MISSING_TOTAL',
+                  code: body.coupon,
+                  missingCents: 4000,
+                  message: 'Faltam R$ 40,00 para ganhar este desconto.'
+                }
+              ]
+            })
+          : quote()
+      )
+    renderView()
+    await screen.findByText('Subtotal')
+    await typeCoupon('min')
+    expect(
+      await screen.findAllByText(
+        /Faltam R\$\s*40,00 para ganhar este desconto\./
+      )
+    ).toHaveLength(1)
+    expect(screen.getByText('Cupom MIN (não aplicado)')).toBeTruthy()
+    expect(window.localStorage.getItem('luxis-cart-coupon:v1')).toBe('MIN')
   })
 
   it('cupom sem efeito no carrinho (NOT_ELIGIBLE): mensagem, não aparece como ativo e continua guardado', async () => {

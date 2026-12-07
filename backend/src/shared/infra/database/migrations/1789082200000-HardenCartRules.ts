@@ -31,6 +31,18 @@ export class HardenCartRules1789082200000 implements MigrationInterface {
       `ALTER TABLE "cart_rule_redemptions" ADD CONSTRAINT "FK_cart_rule_redemptions_customer" FOREIGN KEY ("customer_id") REFERENCES "customers"("id") ON DELETE CASCADE`
     )
 
+    // dois códigos que só diferem em espaços nas pontas colidiriam depois de
+    // normalizados: falha com a lista, para a administração resolver antes
+    const clashes = (await queryRunner.query(
+      `SELECT UPPER(BTRIM("code")) AS code FROM "cart_rules"
+        WHERE "code" IS NOT NULL
+        GROUP BY UPPER(BTRIM("code")) HAVING COUNT(*) > 1`
+    )) as { code: string }[]
+    if (clashes.length > 0) {
+      throw new Error(
+        `HardenCartRules: códigos de regra colidem depois de normalizar (trim + maiúsculas): ${clashes.map((c) => c.code).join(', ')}. Renomeie ou apague um de cada par e rode a migração de novo.`
+      )
+    }
     await queryRunner.query(
       `UPDATE "cart_rules" SET "per_customer_uses" = 1 WHERE "code" IS NOT NULL AND "per_customer_uses" IS NULL`
     )

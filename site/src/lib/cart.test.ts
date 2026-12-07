@@ -133,6 +133,6 @@ describe('cupom', () => {
     expect(isCouponInactive('COUPON_NOT_ELIGIBLE')).toBe(true)
     expect(isCouponInactive('COUPON_NOT_FIRST_PURCHASE')).toBe(true)
     expect(isCouponInactive('COUPON_UNKNOWN')).toBe(false)
-    expect(isCouponInactive('MISSING_TOTAL')).toBe(false)
+    expect(isCouponInactive('MISSING_TOTAL')).toBe(true)
   })
 })

@@ -14,7 +14,10 @@ export function DiscountSummary({
 }) {
   const t = useTranslations('Cart')
   const nudges = quote.hints.filter(
-    (hint) => hint.kind === 'MISSING_TOTAL' || hint.kind === 'MISSING_ITEMS'
+    (hint) =>
+      // dica com código é do cupom: aparece no campo do cupom, não aqui
+      !hint.code &&
+      (hint.kind === 'MISSING_TOTAL' || hint.kind === 'MISSING_ITEMS')
   )
   return (
     <div

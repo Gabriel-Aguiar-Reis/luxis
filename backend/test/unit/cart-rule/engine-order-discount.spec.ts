@@ -485,13 +485,10 @@ describe('evaluateCart - desconto de pedido', () => {
         expect(r.applied.map((a) => a.ruleId)).toEqual([auto.id])
         expect(r.hints).toEqual([notEligible('FRACO')])
       })
-      it('condição não atendida: a dica de falta vem junto', () => {
+      it('condição não atendida: só a dica de falta, sem NOT_ELIGIBLE', () => {
         const rl = rule(amt('5.00'), { code: 'MIN', minOrderTotal: '200.00' })
         const r = run(l, [rl], ctx({ couponCode: 'min' }))
-        expect(r.hints.map((h) => h.kind)).toEqual([
-          'MISSING_TOTAL',
-          'COUPON_NOT_ELIGIBLE'
-        ])
+        expect(r.hints.map((h) => h.kind)).toEqual(['MISSING_TOTAL'])
       })
       it('cupom aplicado não gera a dica', () => {
         const rl = rule(pct('10.00'), { code: 'OK1' })
