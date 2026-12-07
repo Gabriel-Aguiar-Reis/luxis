@@ -2258,6 +2258,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/v1/catalog/by-slugs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List catalog items by slugs (favorites page)
+         * @description Até 100 slugs separados por vírgula. Mesma visibilidade, preços e promoções do catálogo; o que não estiver à venda vem em `missing`.
+         */
+        get: operations["listPublicCatalogBySlugs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/public/v1/catalog/{slug}": {
         parameters: {
             query?: never;
@@ -2307,6 +2327,76 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/v1/me/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Favoritos da conta logada (slugs, mais recentes primeiro) */
+        get: operations["listMyFavorites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/v1/me/favorites/merge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Junta a lista local ao perfil (até 100) e limpa o contador anônimo do aparelho */
+        post: operations["mergeMyFavorites"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/v1/me/favorites/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Favorita uma peça (idempotente) */
+        put: operations["addMyFavorite"];
+        post?: never;
+        /** Desfavorita uma peça (idempotente) */
+        delete: operations["removeMyFavorite"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/v1/catalog/{slug}/anonymous-favorite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Conta o favorito de um aparelho anônimo */
+        put: operations["addAnonymousFavorite"];
+        post?: never;
+        /** Tira o favorito de um aparelho anônimo */
+        delete: operations["removeAnonymousFavorite"];
         options?: never;
         head?: never;
         patch?: never;
@@ -5338,6 +5428,8 @@ export interface components {
             approximateLocation?: components["schemas"]["MeExportLocationDto"];
             /** @description Solicitações da cliente (preenchido quando existirem pedidos) */
             orders: Record<string, never>[];
+            /** @description Slugs das peças favoritas da cliente (mais recentes primeiro) */
+            favorites: string[];
         };
         LoginDto: {
             /**
@@ -6290,9 +6382,35 @@ export interface components {
             page: number;
             limit: number;
         };
+        PublicCatalogBySlugsDto: {
+            /** @description Itens à venda, na ordem pedida */
+            items: components["schemas"]["PublicCatalogItemDto"][];
+            /** @description Slugs pedidos que não estão (mais) à venda no catálogo */
+            missing: string[];
+        };
         PublicRegionStockDto: {
             /** @description Peças disponíveis deste modelo em revendedoras dentro do raio da cliente; 0 sem localização. Nunca traz nomes */
             units: number;
+        };
+        FavoriteSlugsDto: {
+            /** @description Slugs dos favoritos, mais recentes primeiro (até 100) */
+            slugs: string[];
+        };
+        MergeFavoritesDto: {
+            /** @description Lista local da visitante, mais recentes primeiro. Slug desconhecido é ignorado. */
+            slugs: string[];
+            /**
+             * Format: uuid
+             * @description Identificador anônimo do aparelho: as linhas anônimas dele são apagadas ao juntar
+             */
+            visitorId?: string;
+        };
+        AnonymousFavoriteDto: {
+            /**
+             * Format: uuid
+             * @description UUID aleatório do aparelho (sem dado pessoal)
+             */
+            visitorId: string;
         };
         CustomerSignUpDto: {
             /** @example cliente@example.com */
@@ -13569,6 +13687,35 @@ export interface operations {
             };
         };
     };
+    listPublicCatalogBySlugs: {
+        parameters: {
+            query: {
+                /** @description Slugs separados por vírgula (até 100) */
+                slugs: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCatalogBySlugsDto"];
+                };
+            };
+            /** @description More than 100 slugs */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     getPublicCatalogItem: {
         parameters: {
             query?: never;
@@ -13648,6 +13795,199 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PublicCatalogCategoryDto"][];
                 };
+            };
+        };
+    };
+    listMyFavorites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteSlugsDto"];
+                };
+            };
+            /** @description Sem sessão. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    mergeMyFavorites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MergeFavoritesDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FavoriteSlugsDto"];
+                };
+            };
+            /** @description Sem sessão. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PROFILE_REQUIRED (sem perfil). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    addMyFavorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Salvo (ou já estava). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sem sessão. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Peça desconhecida. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description FAVORITES_LIMIT (101º) ou PROFILE_REQUIRED (sem perfil). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeMyFavorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removido (ou não estava). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sem sessão. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    addAnonymousFavorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnonymousFavoriteDto"];
+            };
+        };
+        responses: {
+            /** @description Registrado (ou ignorado). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Muitas tentativas. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeAnonymousFavorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnonymousFavoriteDto"];
+            };
+        };
+        responses: {
+            /** @description Removido (ou não estava). */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Muitas tentativas. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

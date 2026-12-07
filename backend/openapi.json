@@ -8751,6 +8751,43 @@
         ]
       }
     },
+    "/public/v1/catalog/by-slugs": {
+      "get": {
+        "description": "Até 100 slugs separados por vírgula. Mesma visibilidade, preços e promoções do catálogo; o que não estiver à venda vem em `missing`.",
+        "operationId": "listPublicCatalogBySlugs",
+        "parameters": [
+          {
+            "name": "slugs",
+            "required": true,
+            "in": "query",
+            "description": "Slugs separados por vírgula (até 100)",
+            "schema": {
+              "example": "brinco-perola,colar-ouro",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCatalogBySlugsDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "More than 100 slugs"
+          }
+        },
+        "summary": "List catalog items by slugs (favorites page)",
+        "tags": [
+          "public"
+        ]
+      }
+    },
     "/public/v1/catalog/{slug}": {
       "get": {
         "operationId": "getPublicCatalogItem",
@@ -8843,6 +8880,199 @@
           }
         },
         "summary": "List categories that have visible catalog items",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/v1/me/favorites": {
+      "get": {
+        "operationId": "listMyFavorites",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteSlugsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão."
+          }
+        },
+        "summary": "Favoritos da conta logada (slugs, mais recentes primeiro)",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/v1/me/favorites/merge": {
+      "post": {
+        "operationId": "mergeMyFavorites",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeFavoritesDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FavoriteSlugsDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Sem sessão."
+          },
+          "409": {
+            "description": "PROFILE_REQUIRED (sem perfil)."
+          }
+        },
+        "summary": "Junta a lista local ao perfil (até 100) e limpa o contador anônimo do aparelho",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/v1/me/favorites/{slug}": {
+      "put": {
+        "operationId": "addMyFavorite",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Salvo (ou já estava)."
+          },
+          "401": {
+            "description": "Sem sessão."
+          },
+          "404": {
+            "description": "Peça desconhecida."
+          },
+          "409": {
+            "description": "FAVORITES_LIMIT (101º) ou PROFILE_REQUIRED (sem perfil)."
+          }
+        },
+        "summary": "Favorita uma peça (idempotente)",
+        "tags": [
+          "public"
+        ]
+      },
+      "delete": {
+        "operationId": "removeMyFavorite",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Removido (ou não estava)."
+          },
+          "401": {
+            "description": "Sem sessão."
+          }
+        },
+        "summary": "Desfavorita uma peça (idempotente)",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/v1/catalog/{slug}/anonymous-favorite": {
+      "put": {
+        "operationId": "addAnonymousFavorite",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnonymousFavoriteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Registrado (ou ignorado)."
+          },
+          "429": {
+            "description": "Muitas tentativas."
+          }
+        },
+        "summary": "Conta o favorito de um aparelho anônimo",
+        "tags": [
+          "public"
+        ]
+      },
+      "delete": {
+        "operationId": "removeAnonymousFavorite",
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnonymousFavoriteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Removido (ou não estava)."
+          },
+          "429": {
+            "description": "Muitas tentativas."
+          }
+        },
+        "summary": "Tira o favorito de um aparelho anônimo",
         "tags": [
           "public"
         ]
@@ -15776,13 +16006,21 @@
             "items": {
               "type": "object"
             }
+          },
+          "favorites": {
+            "description": "Slugs das peças favoritas da cliente (mais recentes primeiro)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         },
         "required": [
           "exportedAt",
           "profile",
           "consents",
-          "orders"
+          "orders",
+          "favorites"
         ]
       },
       "LoginDto": {
@@ -17370,6 +17608,29 @@
           "limit"
         ]
       },
+      "PublicCatalogBySlugsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "description": "Itens à venda, na ordem pedida",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicCatalogItemDto"
+            }
+          },
+          "missing": {
+            "description": "Slugs pedidos que não estão (mais) à venda no catálogo",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "items",
+          "missing"
+        ]
+      },
       "PublicRegionStockDto": {
         "type": "object",
         "properties": {
@@ -17380,6 +17641,56 @@
         },
         "required": [
           "units"
+        ]
+      },
+      "FavoriteSlugsDto": {
+        "type": "object",
+        "properties": {
+          "slugs": {
+            "description": "Slugs dos favoritos, mais recentes primeiro (até 100)",
+            "maxItems": 100,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "slugs"
+        ]
+      },
+      "MergeFavoritesDto": {
+        "type": "object",
+        "properties": {
+          "slugs": {
+            "maxItems": 100,
+            "description": "Lista local da visitante, mais recentes primeiro. Slug desconhecido é ignorado.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "visitorId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Identificador anônimo do aparelho: as linhas anônimas dele são apagadas ao juntar"
+          }
+        },
+        "required": [
+          "slugs"
+        ]
+      },
+      "AnonymousFavoriteDto": {
+        "type": "object",
+        "properties": {
+          "visitorId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "UUID aleatório do aparelho (sem dado pessoal)"
+          }
+        },
+        "required": [
+          "visitorId"
         ]
       },
       "CustomerSignUpDto": {

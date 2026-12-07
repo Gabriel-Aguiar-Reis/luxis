@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0
  */
 import type {
+  AnonymousFavoriteDto,
   CartQuoteDto,
   CartQuoteRequestDto,
   CreateOrderDto,
@@ -18,11 +19,15 @@ import type {
   CustomerResetPasswordDto,
   CustomerSessionStatusDto,
   CustomerSignUpDto,
+  FavoriteSlugsDto,
+  ListPublicCatalogBySlugsParams,
   ListPublicCatalogFeaturedParams,
   ListPublicCatalogParams,
   MeExportDto,
   MeProfileDto,
   MeUpdateDto,
+  MergeFavoritesDto,
+  PublicCatalogBySlugsDto,
   PublicCatalogCategoryDto,
   PublicCatalogItemDto,
   PublicCatalogPageDto,
@@ -423,6 +428,63 @@ export const listPublicCatalogFeatured = async (params?: ListPublicCatalogFeatur
 }
 
 
+export type listPublicCatalogBySlugsResponse200 = {
+  data: PublicCatalogBySlugsDto
+  status: 200
+}
+
+export type listPublicCatalogBySlugsResponse400 = {
+  data: void
+  status: 400
+}
+
+export type listPublicCatalogBySlugsResponseSuccess = (listPublicCatalogBySlugsResponse200) & {
+  headers: Headers;
+};
+export type listPublicCatalogBySlugsResponseError = (listPublicCatalogBySlugsResponse400) & {
+  headers: Headers;
+};
+
+export type listPublicCatalogBySlugsResponse = (listPublicCatalogBySlugsResponseSuccess | listPublicCatalogBySlugsResponseError)
+
+export const getListPublicCatalogBySlugsUrl = (params: ListPublicCatalogBySlugsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/catalog/by-slugs?${stringifiedParams}` : `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/catalog/by-slugs`
+}
+
+/**
+ * Até 100 slugs separados por vírgula. Mesma visibilidade, preços e promoções do catálogo; o que não estiver à venda vem em `missing`.
+ * @summary List catalog items by slugs (favorites page)
+ */
+export const listPublicCatalogBySlugs = async (params: ListPublicCatalogBySlugsParams, options?: RequestInit): Promise<listPublicCatalogBySlugsResponse> => {
+
+  const res = await fetch(getListPublicCatalogBySlugsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listPublicCatalogBySlugsResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listPublicCatalogBySlugsResponse
+}
+
+
 export type getPublicCatalogItemResponse200 = {
   data: PublicCatalogItemDto
   status: 200
@@ -566,6 +628,311 @@ export const listPublicCategories = async ( options?: RequestInit): Promise<list
 
   const data: listPublicCategoriesResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as listPublicCategoriesResponse
+}
+
+
+export type listMyFavoritesResponse200 = {
+  data: FavoriteSlugsDto
+  status: 200
+}
+
+export type listMyFavoritesResponse401 = {
+  data: void
+  status: 401
+}
+
+export type listMyFavoritesResponseSuccess = (listMyFavoritesResponse200) & {
+  headers: Headers;
+};
+export type listMyFavoritesResponseError = (listMyFavoritesResponse401) & {
+  headers: Headers;
+};
+
+export type listMyFavoritesResponse = (listMyFavoritesResponseSuccess | listMyFavoritesResponseError)
+
+export const getListMyFavoritesUrl = () => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/me/favorites`
+}
+
+/**
+ * @summary Favoritos da conta logada (slugs, mais recentes primeiro)
+ */
+export const listMyFavorites = async ( options?: RequestInit): Promise<listMyFavoritesResponse> => {
+
+  const res = await fetch(getListMyFavoritesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: listMyFavoritesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as listMyFavoritesResponse
+}
+
+
+export type mergeMyFavoritesResponse200 = {
+  data: FavoriteSlugsDto
+  status: 200
+}
+
+export type mergeMyFavoritesResponse401 = {
+  data: void
+  status: 401
+}
+
+export type mergeMyFavoritesResponse409 = {
+  data: void
+  status: 409
+}
+
+export type mergeMyFavoritesResponseSuccess = (mergeMyFavoritesResponse200) & {
+  headers: Headers;
+};
+export type mergeMyFavoritesResponseError = (mergeMyFavoritesResponse401 | mergeMyFavoritesResponse409) & {
+  headers: Headers;
+};
+
+export type mergeMyFavoritesResponse = (mergeMyFavoritesResponseSuccess | mergeMyFavoritesResponseError)
+
+export const getMergeMyFavoritesUrl = () => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/me/favorites/merge`
+}
+
+/**
+ * @summary Junta a lista local ao perfil (até 100) e limpa o contador anônimo do aparelho
+ */
+export const mergeMyFavorites = async (mergeFavoritesDto: MergeFavoritesDto, options?: RequestInit): Promise<mergeMyFavoritesResponse> => {
+
+  const res = await fetch(getMergeMyFavoritesUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', mergeFavoritesDto, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: mergeMyFavoritesResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as mergeMyFavoritesResponse
+}
+
+
+export type addMyFavoriteResponse204 = {
+  data: void
+  status: 204
+}
+
+export type addMyFavoriteResponse401 = {
+  data: void
+  status: 401
+}
+
+export type addMyFavoriteResponse404 = {
+  data: void
+  status: 404
+}
+
+export type addMyFavoriteResponse409 = {
+  data: void
+  status: 409
+}
+
+export type addMyFavoriteResponseSuccess = (addMyFavoriteResponse204) & {
+  headers: Headers;
+};
+export type addMyFavoriteResponseError = (addMyFavoriteResponse401 | addMyFavoriteResponse404 | addMyFavoriteResponse409) & {
+  headers: Headers;
+};
+
+export type addMyFavoriteResponse = (addMyFavoriteResponseSuccess | addMyFavoriteResponseError)
+
+export const getAddMyFavoriteUrl = (slug: string,) => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/me/favorites/${slug}`
+}
+
+/**
+ * @summary Favorita uma peça (idempotente)
+ */
+export const addMyFavorite = async (slug: string, options?: RequestInit): Promise<addMyFavoriteResponse> => {
+
+  const res = await fetch(getAddMyFavoriteUrl(slug),
+  {
+    ...options,
+    method: 'PUT'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: addMyFavoriteResponse['data'] = body ? JSON.parse(body) : undefined
+  return { data, status: res.status, headers: res.headers } as addMyFavoriteResponse
+}
+
+
+export type removeMyFavoriteResponse204 = {
+  data: void
+  status: 204
+}
+
+export type removeMyFavoriteResponse401 = {
+  data: void
+  status: 401
+}
+
+export type removeMyFavoriteResponseSuccess = (removeMyFavoriteResponse204) & {
+  headers: Headers;
+};
+export type removeMyFavoriteResponseError = (removeMyFavoriteResponse401) & {
+  headers: Headers;
+};
+
+export type removeMyFavoriteResponse = (removeMyFavoriteResponseSuccess | removeMyFavoriteResponseError)
+
+export const getRemoveMyFavoriteUrl = (slug: string,) => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/me/favorites/${slug}`
+}
+
+/**
+ * @summary Desfavorita uma peça (idempotente)
+ */
+export const removeMyFavorite = async (slug: string, options?: RequestInit): Promise<removeMyFavoriteResponse> => {
+
+  const res = await fetch(getRemoveMyFavoriteUrl(slug),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: removeMyFavoriteResponse['data'] = body ? JSON.parse(body) : undefined
+  return { data, status: res.status, headers: res.headers } as removeMyFavoriteResponse
+}
+
+
+export type addAnonymousFavoriteResponse204 = {
+  data: void
+  status: 204
+}
+
+export type addAnonymousFavoriteResponse429 = {
+  data: void
+  status: 429
+}
+
+export type addAnonymousFavoriteResponseSuccess = (addAnonymousFavoriteResponse204) & {
+  headers: Headers;
+};
+export type addAnonymousFavoriteResponseError = (addAnonymousFavoriteResponse429) & {
+  headers: Headers;
+};
+
+export type addAnonymousFavoriteResponse = (addAnonymousFavoriteResponseSuccess | addAnonymousFavoriteResponseError)
+
+export const getAddAnonymousFavoriteUrl = (slug: string,) => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/catalog/${slug}/anonymous-favorite`
+}
+
+/**
+ * @summary Conta o favorito de um aparelho anônimo
+ */
+export const addAnonymousFavorite = async (slug: string,
+    anonymousFavoriteDto: AnonymousFavoriteDto, options?: RequestInit): Promise<addAnonymousFavoriteResponse> => {
+
+  const res = await fetch(getAddAnonymousFavoriteUrl(slug),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', anonymousFavoriteDto, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: addAnonymousFavoriteResponse['data'] = body ? JSON.parse(body) : undefined
+  return { data, status: res.status, headers: res.headers } as addAnonymousFavoriteResponse
+}
+
+
+export type removeAnonymousFavoriteResponse204 = {
+  data: void
+  status: 204
+}
+
+export type removeAnonymousFavoriteResponse429 = {
+  data: void
+  status: 429
+}
+
+export type removeAnonymousFavoriteResponseSuccess = (removeAnonymousFavoriteResponse204) & {
+  headers: Headers;
+};
+export type removeAnonymousFavoriteResponseError = (removeAnonymousFavoriteResponse429) & {
+  headers: Headers;
+};
+
+export type removeAnonymousFavoriteResponse = (removeAnonymousFavoriteResponseSuccess | removeAnonymousFavoriteResponseError)
+
+export const getRemoveAnonymousFavoriteUrl = (slug: string,) => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/catalog/${slug}/anonymous-favorite`
+}
+
+/**
+ * @summary Tira o favorito de um aparelho anônimo
+ */
+export const removeAnonymousFavorite = async (slug: string,
+    anonymousFavoriteDto: AnonymousFavoriteDto, options?: RequestInit): Promise<removeAnonymousFavoriteResponse> => {
+
+  const res = await fetch(getRemoveAnonymousFavoriteUrl(slug),
+  {
+    ...options,
+    ...jsonRequestOptions('DELETE', anonymousFavoriteDto, options?.headers)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: removeAnonymousFavoriteResponse['data'] = body ? JSON.parse(body) : undefined
+  return { data, status: res.status, headers: res.headers } as removeAnonymousFavoriteResponse
 }
 
 

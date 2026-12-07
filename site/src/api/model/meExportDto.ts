@@ -17,4 +17,6 @@ export interface MeExportDto {
   approximateLocation?: MeExportLocationDto;
   /** Solicitações da cliente (preenchido quando existirem pedidos) */
   orders: MeExportDtoOrdersItem[];
+  /** Slugs das peças favoritas da cliente (mais recentes primeiro) */
+  favorites: string[];
 }

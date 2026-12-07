@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0
  */
 
+export * from './anonymousFavoriteDto';
 export * from './cartHintKind';
 export * from './cartQuoteAppliedDto';
 export * from './cartQuoteDto';
@@ -23,6 +24,8 @@ export * from './customerRefreshDto';
 export * from './customerResetPasswordDto';
 export * from './customerSessionStatusDto';
 export * from './customerSignUpDto';
+export * from './favoriteSlugsDto';
+export * from './listPublicCatalogBySlugsParams';
 export * from './listPublicCatalogFeaturedParams';
 export * from './listPublicCatalogParams';
 export * from './meExportConsentsDto';
@@ -36,7 +39,9 @@ export * from './meExportProfileDtoStatus';
 export * from './meExportTermsDto';
 export * from './meProfileDto';
 export * from './meProfileDtoStatus';
+export * from './mergeFavoritesDto';
 export * from './meUpdateDto';
+export * from './publicCatalogBySlugsDto';
 export * from './publicCatalogCategoryDto';
 export * from './publicCatalogImageDto';
 export * from './publicCatalogItemDto';

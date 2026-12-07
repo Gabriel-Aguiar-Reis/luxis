@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AnonymousFavoriteDto,
   CartQuoteDto,
   CartQuoteRequestDto,
   CreateOrderDto,
@@ -37,11 +38,15 @@ import type {
   CustomerResetPasswordDto,
   CustomerSessionStatusDto,
   CustomerSignUpDto,
+  FavoriteSlugsDto,
+  ListPublicCatalogBySlugsParams,
   ListPublicCatalogFeaturedParams,
   ListPublicCatalogParams,
   MeExportDto,
   MeProfileDto,
   MeUpdateDto,
+  MergeFavoritesDto,
+  PublicCatalogBySlugsDto,
   PublicCatalogCategoryDto,
   PublicCatalogItemDto,
   PublicCatalogPageDto,
@@ -895,6 +900,145 @@ export function useListPublicCatalogFeatured<TData = Awaited<ReturnType<typeof l
 
 
 
+export type listPublicCatalogBySlugsResponse200 = {
+  data: PublicCatalogBySlugsDto
+  status: 200
+}
+
+export type listPublicCatalogBySlugsResponse400 = {
+  data: void
+  status: 400
+}
+
+export type listPublicCatalogBySlugsResponseSuccess = (listPublicCatalogBySlugsResponse200) & {
+  headers: Headers;
+};
+export type listPublicCatalogBySlugsResponseError = (listPublicCatalogBySlugsResponse400) & {
+  headers: Headers;
+};
+
+export type listPublicCatalogBySlugsResponse = (listPublicCatalogBySlugsResponseSuccess | listPublicCatalogBySlugsResponseError)
+
+export const getListPublicCatalogBySlugsUrl = (params: ListPublicCatalogBySlugsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/public/v1/catalog/by-slugs?${stringifiedParams}` : `/public/v1/catalog/by-slugs`
+}
+
+/**
+ * Até 100 slugs separados por vírgula. Mesma visibilidade, preços e promoções do catálogo; o que não estiver à venda vem em `missing`.
+ * @summary List catalog items by slugs (favorites page)
+ */
+export const listPublicCatalogBySlugs = async (params: ListPublicCatalogBySlugsParams, options?: Parameters<typeof customInstance>[1]): Promise<listPublicCatalogBySlugsResponse> => {
+
+  return customInstance<listPublicCatalogBySlugsResponse>(getListPublicCatalogBySlugsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPublicCatalogBySlugsQueryKey = (params?: ListPublicCatalogBySlugsParams,) => {
+    return [
+    `/public/v1/catalog/by-slugs`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListPublicCatalogBySlugsQueryOptions = <TData = Awaited<ReturnType<typeof listPublicCatalogBySlugs>>, TError = ErrorType<void>>(params: ListPublicCatalogBySlugsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicCatalogBySlugs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPublicCatalogBySlugsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPublicCatalogBySlugs>>> = ({ signal }) => listPublicCatalogBySlugs(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPublicCatalogBySlugs>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPublicCatalogBySlugsQueryResult = NonNullable<Awaited<ReturnType<typeof listPublicCatalogBySlugs>>>
+export type ListPublicCatalogBySlugsQueryError = ErrorType<void>
+
+
+/**
+ * Até 100 slugs separados por vírgula. Mesma visibilidade, preços e promoções do catálogo; o que não estiver à venda vem em `missing`.
+ * @summary List catalog items by slugs (favorites page)
+ */
+export function useListPublicCatalogBySlugs<TData = Awaited<ReturnType<typeof listPublicCatalogBySlugs>>, TError = ErrorType<void>>(
+ params: ListPublicCatalogBySlugsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicCatalogBySlugs>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPublicCatalogBySlugs>>,
+          TError,
+          Awaited<ReturnType<typeof listPublicCatalogBySlugs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Até 100 slugs separados por vírgula. Mesma visibilidade, preços e promoções do catálogo; o que não estiver à venda vem em `missing`.
+ * @summary List catalog items by slugs (favorites page)
+ */
+export function useListPublicCatalogBySlugs<TData = Awaited<ReturnType<typeof listPublicCatalogBySlugs>>, TError = ErrorType<void>>(
+ params: ListPublicCatalogBySlugsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicCatalogBySlugs>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPublicCatalogBySlugs>>,
+          TError,
+          Awaited<ReturnType<typeof listPublicCatalogBySlugs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Até 100 slugs separados por vírgula. Mesma visibilidade, preços e promoções do catálogo; o que não estiver à venda vem em `missing`.
+ * @summary List catalog items by slugs (favorites page)
+ */
+export function useListPublicCatalogBySlugs<TData = Awaited<ReturnType<typeof listPublicCatalogBySlugs>>, TError = ErrorType<void>>(
+ params: ListPublicCatalogBySlugsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicCatalogBySlugs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Até 100 slugs separados por vírgula. Mesma visibilidade, preços e promoções do catálogo; o que não estiver à venda vem em `missing`.
+ * @summary List catalog items by slugs (favorites page)
+ */
+export function useListPublicCatalogBySlugs<TData = Awaited<ReturnType<typeof listPublicCatalogBySlugs>>, TError = ErrorType<void>>(
+ params: ListPublicCatalogBySlugsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPublicCatalogBySlugs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListPublicCatalogBySlugsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 export type getPublicCatalogItemResponse200 = {
   data: PublicCatalogItemDto
   status: 200
@@ -1263,7 +1407,593 @@ export function useListPublicCategories<TData = Awaited<ReturnType<typeof listPu
 
 
 
-export type customerSignUpResponse202 = {
+export type listMyFavoritesResponse200 = {
+  data: FavoriteSlugsDto
+  status: 200
+}
+
+export type listMyFavoritesResponse401 = {
+  data: void
+  status: 401
+}
+
+export type listMyFavoritesResponseSuccess = (listMyFavoritesResponse200) & {
+  headers: Headers;
+};
+export type listMyFavoritesResponseError = (listMyFavoritesResponse401) & {
+  headers: Headers;
+};
+
+export type listMyFavoritesResponse = (listMyFavoritesResponseSuccess | listMyFavoritesResponseError)
+
+export const getListMyFavoritesUrl = () => {
+
+
+
+
+  return `/public/v1/me/favorites`
+}
+
+/**
+ * @summary Favoritos da conta logada (slugs, mais recentes primeiro)
+ */
+export const listMyFavorites = async ( options?: Parameters<typeof customInstance>[1]): Promise<listMyFavoritesResponse> => {
+
+  return customInstance<listMyFavoritesResponse>(getListMyFavoritesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMyFavoritesQueryKey = () => {
+    return [
+    `/public/v1/me/favorites`
+    ] as const;
+    }
+
+
+export const getListMyFavoritesQueryOptions = <TData = Awaited<ReturnType<typeof listMyFavorites>>, TError = ErrorType<void>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyFavorites>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMyFavoritesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMyFavorites>>> = ({ signal }) => listMyFavorites({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMyFavorites>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMyFavoritesQueryResult = NonNullable<Awaited<ReturnType<typeof listMyFavorites>>>
+export type ListMyFavoritesQueryError = ErrorType<void>
+
+
+/** @summary Favoritos da conta logada (slugs, mais recentes primeiro) */
+export function useListMyFavorites<TData = Awaited<ReturnType<typeof listMyFavorites>>, TError = ErrorType<void>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyFavorites>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyFavorites>>,
+          TError,
+          Awaited<ReturnType<typeof listMyFavorites>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Favoritos da conta logada (slugs, mais recentes primeiro) */
+export function useListMyFavorites<TData = Awaited<ReturnType<typeof listMyFavorites>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyFavorites>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMyFavorites>>,
+          TError,
+          Awaited<ReturnType<typeof listMyFavorites>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Favoritos da conta logada (slugs, mais recentes primeiro) */
+export function useListMyFavorites<TData = Awaited<ReturnType<typeof listMyFavorites>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyFavorites>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Favoritos da conta logada (slugs, mais recentes primeiro) */
+export function useListMyFavorites<TData = Awaited<ReturnType<typeof listMyFavorites>>, TError = ErrorType<void>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMyFavorites>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMyFavoritesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export type mergeMyFavoritesResponse200 = {
+  data: FavoriteSlugsDto
+  status: 200
+}
+
+export type mergeMyFavoritesResponse401 = {
+  data: void
+  status: 401
+}
+
+export type mergeMyFavoritesResponse409 = {
+  data: void
+  status: 409
+}
+
+export type mergeMyFavoritesResponseSuccess = (mergeMyFavoritesResponse200) & {
+  headers: Headers;
+};
+export type mergeMyFavoritesResponseError = (mergeMyFavoritesResponse401 | mergeMyFavoritesResponse409) & {
+  headers: Headers;
+};
+
+export type mergeMyFavoritesResponse = (mergeMyFavoritesResponseSuccess | mergeMyFavoritesResponseError)
+
+export const getMergeMyFavoritesUrl = () => {
+
+
+
+
+  return `/public/v1/me/favorites/merge`
+}
+
+/**
+ * @summary Junta a lista local ao perfil (até 100) e limpa o contador anônimo do aparelho
+ */
+export const mergeMyFavorites = async (mergeFavoritesDto: MergeFavoritesDto, options?: Parameters<typeof customInstance>[1]): Promise<mergeMyFavoritesResponse> => {
+
+  return customInstance<mergeMyFavoritesResponse>(getMergeMyFavoritesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(mergeFavoritesDto)
+  }
+);}
+
+
+
+
+
+export const getMergeMyFavoritesMutationKey = () => ['mergeMyFavorites'] as const;
+
+export const getMergeMyFavoritesMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof mergeMyFavorites>>, TError,MergeMyFavoritesMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof mergeMyFavorites>>, TError,MergeMyFavoritesMutationVariables, TContext> => {
+
+const mutationKey = getMergeMyFavoritesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof mergeMyFavorites>>, MergeMyFavoritesMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  mergeMyFavorites(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MergeMyFavoritesMutationResult = NonNullable<Awaited<ReturnType<typeof mergeMyFavorites>>>
+    export type MergeMyFavoritesMutationBody = MergeFavoritesDto
+    export type MergeMyFavoritesMutationError = ErrorType<void>
+    export type MergeMyFavoritesMutationVariables = {data: MergeFavoritesDto}
+
+    /** @summary Junta a lista local ao perfil (até 100) e limpa o contador anônimo do aparelho */
+export const useMergeMyFavorites = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof mergeMyFavorites>>, TError,MergeMyFavoritesMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof mergeMyFavorites>>,
+        TError,
+        MergeMyFavoritesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMergeMyFavoritesMutationOptions(options), queryClient);
+    }
+    export type addMyFavoriteResponse204 = {
+  data: void
+  status: 204
+}
+
+export type addMyFavoriteResponse401 = {
+  data: void
+  status: 401
+}
+
+export type addMyFavoriteResponse404 = {
+  data: void
+  status: 404
+}
+
+export type addMyFavoriteResponse409 = {
+  data: void
+  status: 409
+}
+
+export type addMyFavoriteResponseSuccess = (addMyFavoriteResponse204) & {
+  headers: Headers;
+};
+export type addMyFavoriteResponseError = (addMyFavoriteResponse401 | addMyFavoriteResponse404 | addMyFavoriteResponse409) & {
+  headers: Headers;
+};
+
+export type addMyFavoriteResponse = (addMyFavoriteResponseSuccess | addMyFavoriteResponseError)
+
+export const getAddMyFavoriteUrl = (slug: string,) => {
+
+
+
+
+  return `/public/v1/me/favorites/${slug}`
+}
+
+/**
+ * @summary Favorita uma peça (idempotente)
+ */
+export const addMyFavorite = async (slug: string, options?: Parameters<typeof customInstance>[1]): Promise<addMyFavoriteResponse> => {
+
+  return customInstance<addMyFavoriteResponse>(getAddMyFavoriteUrl(slug),
+  {
+    ...options,
+    method: 'PUT'
+
+
+  }
+);}
+
+
+
+
+
+export const getAddMyFavoriteMutationKey = () => ['addMyFavorite'] as const;
+
+export const getAddMyFavoriteMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addMyFavorite>>, TError,AddMyFavoriteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof addMyFavorite>>, TError,AddMyFavoriteMutationVariables, TContext> => {
+
+const mutationKey = getAddMyFavoriteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addMyFavorite>>, AddMyFavoriteMutationVariables> = (props) => {
+          const {slug} = props ?? {};
+
+          return  addMyFavorite(slug,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddMyFavoriteMutationResult = NonNullable<Awaited<ReturnType<typeof addMyFavorite>>>
+
+    export type AddMyFavoriteMutationError = ErrorType<void>
+    export type AddMyFavoriteMutationVariables = {slug: string}
+
+    /** @summary Favorita uma peça (idempotente) */
+export const useAddMyFavorite = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addMyFavorite>>, TError,AddMyFavoriteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addMyFavorite>>,
+        TError,
+        AddMyFavoriteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAddMyFavoriteMutationOptions(options), queryClient);
+    }
+    export type removeMyFavoriteResponse204 = {
+  data: void
+  status: 204
+}
+
+export type removeMyFavoriteResponse401 = {
+  data: void
+  status: 401
+}
+
+export type removeMyFavoriteResponseSuccess = (removeMyFavoriteResponse204) & {
+  headers: Headers;
+};
+export type removeMyFavoriteResponseError = (removeMyFavoriteResponse401) & {
+  headers: Headers;
+};
+
+export type removeMyFavoriteResponse = (removeMyFavoriteResponseSuccess | removeMyFavoriteResponseError)
+
+export const getRemoveMyFavoriteUrl = (slug: string,) => {
+
+
+
+
+  return `/public/v1/me/favorites/${slug}`
+}
+
+/**
+ * @summary Desfavorita uma peça (idempotente)
+ */
+export const removeMyFavorite = async (slug: string, options?: Parameters<typeof customInstance>[1]): Promise<removeMyFavoriteResponse> => {
+
+  return customInstance<removeMyFavoriteResponse>(getRemoveMyFavoriteUrl(slug),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getRemoveMyFavoriteMutationKey = () => ['removeMyFavorite'] as const;
+
+export const getRemoveMyFavoriteMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeMyFavorite>>, TError,RemoveMyFavoriteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeMyFavorite>>, TError,RemoveMyFavoriteMutationVariables, TContext> => {
+
+const mutationKey = getRemoveMyFavoriteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeMyFavorite>>, RemoveMyFavoriteMutationVariables> = (props) => {
+          const {slug} = props ?? {};
+
+          return  removeMyFavorite(slug,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveMyFavoriteMutationResult = NonNullable<Awaited<ReturnType<typeof removeMyFavorite>>>
+
+    export type RemoveMyFavoriteMutationError = ErrorType<void>
+    export type RemoveMyFavoriteMutationVariables = {slug: string}
+
+    /** @summary Desfavorita uma peça (idempotente) */
+export const useRemoveMyFavorite = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeMyFavorite>>, TError,RemoveMyFavoriteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeMyFavorite>>,
+        TError,
+        RemoveMyFavoriteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveMyFavoriteMutationOptions(options), queryClient);
+    }
+    export type addAnonymousFavoriteResponse204 = {
+  data: void
+  status: 204
+}
+
+export type addAnonymousFavoriteResponse429 = {
+  data: void
+  status: 429
+}
+
+export type addAnonymousFavoriteResponseSuccess = (addAnonymousFavoriteResponse204) & {
+  headers: Headers;
+};
+export type addAnonymousFavoriteResponseError = (addAnonymousFavoriteResponse429) & {
+  headers: Headers;
+};
+
+export type addAnonymousFavoriteResponse = (addAnonymousFavoriteResponseSuccess | addAnonymousFavoriteResponseError)
+
+export const getAddAnonymousFavoriteUrl = (slug: string,) => {
+
+
+
+
+  return `/public/v1/catalog/${slug}/anonymous-favorite`
+}
+
+/**
+ * @summary Conta o favorito de um aparelho anônimo
+ */
+export const addAnonymousFavorite = async (slug: string,
+    anonymousFavoriteDto: AnonymousFavoriteDto, options?: Parameters<typeof customInstance>[1]): Promise<addAnonymousFavoriteResponse> => {
+
+  return customInstance<addAnonymousFavoriteResponse>(getAddAnonymousFavoriteUrl(slug),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(anonymousFavoriteDto)
+  }
+);}
+
+
+
+
+
+export const getAddAnonymousFavoriteMutationKey = () => ['addAnonymousFavorite'] as const;
+
+export const getAddAnonymousFavoriteMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addAnonymousFavorite>>, TError,AddAnonymousFavoriteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof addAnonymousFavorite>>, TError,AddAnonymousFavoriteMutationVariables, TContext> => {
+
+const mutationKey = getAddAnonymousFavoriteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addAnonymousFavorite>>, AddAnonymousFavoriteMutationVariables> = (props) => {
+          const {slug,data} = props ?? {};
+
+          return  addAnonymousFavorite(slug,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddAnonymousFavoriteMutationResult = NonNullable<Awaited<ReturnType<typeof addAnonymousFavorite>>>
+    export type AddAnonymousFavoriteMutationBody = AnonymousFavoriteDto
+    export type AddAnonymousFavoriteMutationError = ErrorType<void>
+    export type AddAnonymousFavoriteMutationVariables = {slug: string;data: AnonymousFavoriteDto}
+
+    /** @summary Conta o favorito de um aparelho anônimo */
+export const useAddAnonymousFavorite = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addAnonymousFavorite>>, TError,AddAnonymousFavoriteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addAnonymousFavorite>>,
+        TError,
+        AddAnonymousFavoriteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAddAnonymousFavoriteMutationOptions(options), queryClient);
+    }
+    export type removeAnonymousFavoriteResponse204 = {
+  data: void
+  status: 204
+}
+
+export type removeAnonymousFavoriteResponse429 = {
+  data: void
+  status: 429
+}
+
+export type removeAnonymousFavoriteResponseSuccess = (removeAnonymousFavoriteResponse204) & {
+  headers: Headers;
+};
+export type removeAnonymousFavoriteResponseError = (removeAnonymousFavoriteResponse429) & {
+  headers: Headers;
+};
+
+export type removeAnonymousFavoriteResponse = (removeAnonymousFavoriteResponseSuccess | removeAnonymousFavoriteResponseError)
+
+export const getRemoveAnonymousFavoriteUrl = (slug: string,) => {
+
+
+
+
+  return `/public/v1/catalog/${slug}/anonymous-favorite`
+}
+
+/**
+ * @summary Tira o favorito de um aparelho anônimo
+ */
+export const removeAnonymousFavorite = async (slug: string,
+    anonymousFavoriteDto: AnonymousFavoriteDto, options?: Parameters<typeof customInstance>[1]): Promise<removeAnonymousFavoriteResponse> => {
+
+  return customInstance<removeAnonymousFavoriteResponse>(getRemoveAnonymousFavoriteUrl(slug),
+  {
+    ...options,
+    method: 'DELETE',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(anonymousFavoriteDto)
+  }
+);}
+
+
+
+
+
+export const getRemoveAnonymousFavoriteMutationKey = () => ['removeAnonymousFavorite'] as const;
+
+export const getRemoveAnonymousFavoriteMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeAnonymousFavorite>>, TError,RemoveAnonymousFavoriteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof removeAnonymousFavorite>>, TError,RemoveAnonymousFavoriteMutationVariables, TContext> => {
+
+const mutationKey = getRemoveAnonymousFavoriteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof removeAnonymousFavorite>>, RemoveAnonymousFavoriteMutationVariables> = (props) => {
+          const {slug,data} = props ?? {};
+
+          return  removeAnonymousFavorite(slug,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemoveAnonymousFavoriteMutationResult = NonNullable<Awaited<ReturnType<typeof removeAnonymousFavorite>>>
+    export type RemoveAnonymousFavoriteMutationBody = AnonymousFavoriteDto
+    export type RemoveAnonymousFavoriteMutationError = ErrorType<void>
+    export type RemoveAnonymousFavoriteMutationVariables = {slug: string;data: AnonymousFavoriteDto}
+
+    /** @summary Tira o favorito de um aparelho anônimo */
+export const useRemoveAnonymousFavorite = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeAnonymousFavorite>>, TError,RemoveAnonymousFavoriteMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof removeAnonymousFavorite>>,
+        TError,
+        RemoveAnonymousFavoriteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemoveAnonymousFavoriteMutationOptions(options), queryClient);
+    }
+    export type customerSignUpResponse202 = {
   data: CustomerAcceptedMessageDto
   status: 202
 }
