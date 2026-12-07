@@ -1,6 +1,6 @@
 import { BadRequestException } from '@nestjs/common'
 import { S3Client } from '@aws-sdk/client-s3'
-import { MediaService } from '@/shared/infra/media/media.service'
+import { MediaService, thumbUrlFor } from '@/shared/infra/media/media.service'
 
 const BASE = 'https://cdn.example.test'
 const UUID = '123e4567-e89b-42d3-a456-426614174000'
@@ -78,6 +78,32 @@ describe('MediaService.createUploadPolicy', () => {
     expect(exp).toBeLessThanOrEqual(before + 302)
   })
 
+  it('devolve segunda política para a miniatura (mesmo uuid, webp, 512 KB, 300 s)', async () => {
+    const { service } = build()
+    const before = Math.floor(Date.now() / 1000)
+    const out = await service.createUploadPolicy('image/png')
+    const uuid = out.key.slice('product-models/'.length, -'.png'.length)
+    expect(out.thumb.key).toBe(`product-models/${uuid}-thumb.webp`)
+    expect(out.thumb.publicUrl).toBe(`${BASE}/${out.thumb.key}`)
+    expect(out.thumb.publicUrl).toBe(thumbUrlFor(out.publicUrl))
+    expect(out.thumb.fields.key).toBe(out.thumb.key)
+    expect(out.thumb.fields['Content-Type']).toBe('image/webp')
+    expect(out.thumb.url).toContain('luxis-media-test')
+    const policy = decodePolicy(out.thumb.fields)
+    expect(policy.conditions).toEqual(
+      expect.arrayContaining([
+        { bucket: 'luxis-media-test' },
+        ['content-length-range', 1, 512 * 1024],
+        { 'Content-Type': 'image/webp' },
+        expect.objectContaining({ key: out.thumb.key })
+      ])
+    )
+    const exp = Math.floor(new Date(policy.expiration).getTime() / 1000)
+    expect(exp).toBeLessThanOrEqual(before + 302)
+    expect(exp).toBeGreaterThanOrEqual(before + 299)
+    expect(JSON.stringify(out.thumb)).not.toContain('segredo-de-teste')
+  })
+
   it('nunca devolve a chave secreta', async () => {
     const { service } = build()
     const out = await service.createUploadPolicy('image/jpeg')
@@ -123,6 +149,29 @@ describe('MediaService.deleteByPublicUrl', () => {
     })
   })
 
+  it('apaga também a miniatura derivada (<uuid>-thumb.webp)', async () => {
+    const { service, send } = build()
+    await service.deleteByPublicUrl(`${BASE}/product-models/${UUID}.png`)
+    const keys = send.mock.calls.map((c) => c[0].input.Key)
+    expect(keys).toEqual([
+      `product-models/${UUID}.png`,
+      `product-models/${UUID}-thumb.webp`
+    ])
+  })
+
+  it('erro ao apagar o original não impede apagar a miniatura (só log)', async () => {
+    const { service, send } = build()
+    send.mockRejectedValueOnce(new Error('S3 fora'))
+    await service.deleteByPublicUrl(`${BASE}/product-models/${UUID}.jpg`)
+    expect(send).toHaveBeenCalledTimes(2)
+  })
+
+  it('URL legada (fora do padrão uuid) não gera apagamento de miniatura', async () => {
+    const { service, send } = build()
+    await service.deleteByPublicUrl(`${BASE}/product-models/abc.jpg`)
+    expect(send).toHaveBeenCalledTimes(1)
+  })
+
   it.each([
     'https://legado.example.test/image/upload/m.jpg',
     'https://cdn.example.test.evil.com/product-models/a.jpg',
@@ -153,7 +202,31 @@ describe('MediaService.deleteByPublicUrl', () => {
   })
 })
 
+describe('thumbUrlFor', () => {
+  it('converte <uuid>.<ext> em <uuid>-thumb.webp', () => {
+    for (const ext of ['jpg', 'png', 'webp']) {
+      expect(thumbUrlFor(`${BASE}/product-models/${UUID}.${ext}`)).toBe(
+        `${BASE}/product-models/${UUID}-thumb.webp`
+      )
+    }
+  })
+  it('URL fora da convenção volta intacta', () => {
+    expect(thumbUrlFor('https://x/legado.jpg')).toBe('https://x/legado.jpg')
+    expect(thumbUrlFor(`${BASE}/product-models/${UUID}-thumb.webp`)).toBe(
+      `${BASE}/product-models/${UUID}-thumb.webp`
+    )
+  })
+})
+
 describe('MediaService.assertOwnUrl', () => {
+  it.each([`${BASE}/product-models/${UUID}-thumb.webp`])(
+    'a miniatura nunca é aceita como URL de entrada: %p',
+    (url) => {
+      const { service } = build()
+      expect(() => service.assertOwnUrl(url)).toThrow(BadRequestException)
+    }
+  )
+
   it('aceita URL do base URL e recusa as de fora com 400', () => {
     const { service } = build()
     expect(() =>

@@ -5,6 +5,7 @@
  * System API for Luxis
  * OpenAPI spec version: 1.0
  */
+import type { ImageThumbUploadDto } from './imageThumbUploadDto';
 import type { ImageUploadUrlResponseDtoFields } from './imageUploadUrlResponseDtoFields';
 
 export interface ImageUploadUrlResponseDto {
@@ -18,4 +19,6 @@ export interface ImageUploadUrlResponseDto {
   publicUrl: string;
   /** Policy expiry as Unix seconds */
   expiresAt: number;
+  /** Second pre-signed policy (same uuid) for the small webp thumbnail (image/webp, 1 B-512 KB, 300 s) */
+  thumb: ImageThumbUploadDto;
 }

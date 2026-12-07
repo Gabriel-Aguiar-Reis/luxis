@@ -179,6 +179,8 @@ export * from './getTotalSalesInPeriodParams';
 export * from './getUsersPageParams';
 export * from './getUsersPageRoleItem';
 export * from './getUsersPageStatusItem';
+export * from './imageThumbUploadDto';
+export * from './imageThumbUploadDtoFields';
 export * from './imageUploadUrlResponseDto';
 export * from './imageUploadUrlResponseDtoFields';
 export * from './imageURL';

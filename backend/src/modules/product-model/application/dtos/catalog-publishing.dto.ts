@@ -149,6 +149,29 @@ export class CreateImageUploadUrlDto {
   contentType: 'image/jpeg' | 'image/png' | 'image/webp'
 }
 
+export class ImageThumbUploadDto {
+  @ApiProperty({ description: 'URL to POST the thumbnail multipart form to' })
+  url: string
+
+  @ApiProperty({
+    description: 'Form fields to send before the file field',
+    type: 'object',
+    additionalProperties: { type: 'string' }
+  })
+  fields: Record<string, string>
+
+  @ApiProperty({
+    description: 'Thumbnail object key (product-models/<uuid>-thumb.webp)'
+  })
+  key: string
+
+  @ApiProperty({
+    description:
+      'Public URL of the thumbnail (display only; derived by convention, never stored)'
+  })
+  publicUrl: string
+}
+
 export class ImageUploadUrlResponseDto {
   @ApiProperty({ description: 'URL to POST the multipart form to' })
   url: string
@@ -168,4 +191,11 @@ export class ImageUploadUrlResponseDto {
 
   @ApiProperty({ description: 'Policy expiry as Unix seconds' })
   expiresAt: number
+
+  @ApiProperty({
+    description:
+      'Second pre-signed policy (same uuid) for the small webp thumbnail (image/webp, 1 B-512 KB, 300 s)',
+    type: ImageThumbUploadDto
+  })
+  thumb: ImageThumbUploadDto
 }

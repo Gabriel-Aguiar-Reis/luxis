@@ -21,7 +21,36 @@ export const MEDIA_KEY_PREFIX = 'product-models/'
 export const MEDIA_KEY_PATTERN =
   /^product-models\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/i
 export const MEDIA_MAX_BYTES = 10 * 1024 * 1024
+export const MEDIA_THUMB_MAX_BYTES = 512 * 1024
+export const MEDIA_THUMB_CONTENT_TYPE = 'image/webp'
+const ORIGINAL_KEY_ONLY =
+  /^(product-models\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(jpg|png|webp)$/i
+
+/**
+ * Convenção da miniatura (só exibição no admin, nunca gravada no banco nem
+ * aceita como entrada): `<uuid>.<ext>` -> `<uuid>-thumb.webp`. URL fora da
+ * convenção (legada, ou já miniatura) volta intacta.
+ */
+export function thumbUrlFor(publicUrl: string): string {
+  return publicUrl.replace(
+    /(\/product-models\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(jpg|png|webp)$/i,
+    '$1-thumb.webp'
+  )
+}
+
+/** Chave da miniatura derivada da chave do original (ou undefined). */
+function thumbKeyFor(key: string): string | undefined {
+  const m = ORIGINAL_KEY_ONLY.exec(key)
+  return m ? `${m[1]}-thumb.webp` : undefined
+}
 export const MEDIA_UPLOAD_TTL_SECONDS = 300
+
+export interface MediaThumbPolicy {
+  url: string
+  fields: Record<string, string>
+  key: string
+  publicUrl: string
+}
 
 export interface MediaUploadPolicy {
   url: string
@@ -29,6 +58,7 @@ export interface MediaUploadPolicy {
   key: string
   publicUrl: string
   expiresAt: number
+  thumb: MediaThumbPolicy
 }
 
 @Injectable()
@@ -60,7 +90,9 @@ export class MediaService {
     }
     const bucket = this.requireBucket()
     const baseUrl = this.requireBaseUrl()
-    const key = `${MEDIA_KEY_PREFIX}${randomUUID()}.${ext}`
+    const id = randomUUID()
+    const key = `${MEDIA_KEY_PREFIX}${id}.${ext}`
+    const thumbKey = `${MEDIA_KEY_PREFIX}${id}-thumb.webp`
     const expiresAt = Math.floor(Date.now() / 1000) + MEDIA_UPLOAD_TTL_SECONDS
 
     const { url, fields } = await createPresignedPost(this.getClient(), {
@@ -73,7 +105,29 @@ export class MediaService {
       Fields: { 'Content-Type': contentType },
       Expires: MEDIA_UPLOAD_TTL_SECONDS
     })
-    return { url, fields, key, publicUrl: `${baseUrl}/${key}`, expiresAt }
+    const thumb = await createPresignedPost(this.getClient(), {
+      Bucket: bucket,
+      Key: thumbKey,
+      Conditions: [
+        ['content-length-range', 1, MEDIA_THUMB_MAX_BYTES],
+        ['eq', '$Content-Type', MEDIA_THUMB_CONTENT_TYPE]
+      ],
+      Fields: { 'Content-Type': MEDIA_THUMB_CONTENT_TYPE },
+      Expires: MEDIA_UPLOAD_TTL_SECONDS
+    })
+    return {
+      url,
+      fields,
+      key,
+      publicUrl: `${baseUrl}/${key}`,
+      expiresAt,
+      thumb: {
+        url: thumb.url,
+        fields: thumb.fields,
+        key: thumbKey,
+        publicUrl: `${baseUrl}/${thumbKey}`
+      }
+    }
   }
 
   /**
@@ -98,14 +152,18 @@ export class MediaService {
     const key = this.keyFromUrl(url, true)
     const bucket = this.config.getMediaBucket()
     if (!key || !bucket) return
-    try {
-      await this.getServerClient().send(
-        new DeleteObjectCommand({ Bucket: bucket, Key: key })
-      )
-    } catch (error) {
-      this.logger.warn(
-        `Não consegui apagar ${key} do S3: ${(error as Error).message}`
-      )
+    // A miniatura é derivada por convenção; falha em um não impede o outro.
+    const keys = [key, thumbKeyFor(key)].filter((k): k is string => !!k)
+    for (const k of keys) {
+      try {
+        await this.getServerClient().send(
+          new DeleteObjectCommand({ Bucket: bucket, Key: k })
+        )
+      } catch (error) {
+        this.logger.warn(
+          `Não consegui apagar ${k} do S3: ${(error as Error).message}`
+        )
+      }
     }
   }
 

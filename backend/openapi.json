@@ -12880,6 +12880,36 @@
           "contentType"
         ]
       },
+      "ImageThumbUploadDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "URL to POST the thumbnail multipart form to"
+          },
+          "fields": {
+            "type": "object",
+            "description": "Form fields to send before the file field",
+            "additionalProperties": {
+              "type": "string"
+            }
+          },
+          "key": {
+            "type": "string",
+            "description": "Thumbnail object key (product-models/<uuid>-thumb.webp)"
+          },
+          "publicUrl": {
+            "type": "string",
+            "description": "Public URL of the thumbnail (display only; derived by convention, never stored)"
+          }
+        },
+        "required": [
+          "url",
+          "fields",
+          "key",
+          "publicUrl"
+        ]
+      },
       "ImageUploadUrlResponseDto": {
         "type": "object",
         "properties": {
@@ -12905,6 +12935,14 @@
           "expiresAt": {
             "type": "number",
             "description": "Policy expiry as Unix seconds"
+          },
+          "thumb": {
+            "description": "Second pre-signed policy (same uuid) for the small webp thumbnail (image/webp, 1 B-512 KB, 300 s)",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageThumbUploadDto"
+              }
+            ]
           }
         },
         "required": [
@@ -12912,7 +12950,8 @@
           "fields",
           "key",
           "publicUrl",
-          "expiresAt"
+          "expiresAt",
+          "thumb"
         ]
       },
       "ImageURL": {
