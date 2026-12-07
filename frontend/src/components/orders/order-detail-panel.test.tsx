@@ -332,4 +332,41 @@ describe('OrderDetailPanel', () => {
     await screen.findByText('Brinco Lua')
     expect(screen.queryByText('Pedido antigo')).toBeNull()
   })
+
+  it('mostra as regras aplicadas (nome, cupom e desconto) e o desconto de cada item', async () => {
+    getOrderFn.mockResolvedValue({
+      status: 200,
+      data: withItem(
+        detail({
+          total: '100.00',
+          appliedRules: [
+            { name: 'Natal 10%', code: 'NATAL10', discount: '10.00' },
+            { name: 'Leve 3', code: null, discount: '5.00' }
+          ]
+        }),
+        'i1',
+        { discount: '8.00', lineTotal: '52.00' }
+      )
+    })
+    renderPanel()
+    await screen.findByText('Brinco Lua')
+    const rules = screen.getByTestId('applied-rules')
+    expect(text(rules)).toContain('Natal 10%')
+    expect(text(rules)).toContain('NATAL10')
+    expect(text(rules)).toContain(money(10))
+    expect(text(rules)).toContain('Leve 3')
+    expect(text(rules)).toContain('Automática')
+    expect(text(rules)).toContain(money(5))
+    const brinco = screen.getByText('Brinco Lua').closest('li')
+    expect(text(brinco)).toContain('Desconto de regras')
+    expect(text(brinco)).toContain(money(8))
+    const colar = screen.getByText('Colar Sol').closest('li')
+    expect(text(colar)).not.toContain('Desconto de regras')
+  })
+
+  it('sem regras aplicadas a seção não aparece', async () => {
+    renderPanel()
+    await screen.findByText('Brinco Lua')
+    expect(screen.queryByTestId('applied-rules')).toBeNull()
+  })
 })

@@ -49,6 +49,9 @@ vi.mock('@/hooks/use-product-models', () => ({
 vi.mock('@/hooks/use-categories', () => ({
   useGetCategories: () => ({ data: [], isLoading: false })
 }))
+vi.mock('@/components/cart-rules/cart-rules-tab', () => ({
+  CartRulesTab: () => <div>regras-tab</div>
+}))
 // A tabela é testada à parte: aqui só dispara as ações da linha.
 vi.mock('@/components/promotions/promotions-table', () => ({
   PromotionsTable: (props: {
@@ -130,5 +133,17 @@ describe('AdminPromotionsPage', () => {
     expect(dto.kind).toBeUndefined()
     expect(dto.startsAt).toBeUndefined()
     expect(dto.targets[0].id).toBe('t1')
+  })
+
+  it('tem duas abas: Preços por peça (padrão) e Regras e cupons', async () => {
+    renderPage()
+    const first = screen.getByRole('tab', { name: 'Preços por peça' })
+    const second = screen.getByRole('tab', { name: 'Regras e cupons' })
+    expect(first).toHaveAttribute('data-state', 'active')
+    expect(screen.getByText('editar-linha')).toBeInTheDocument()
+    fireEvent.mouseDown(second)
+    fireEvent.click(second)
+    expect(await screen.findByText('regras-tab')).toBeInTheDocument()
+    expect(screen.queryByText('editar-linha')).toBeNull()
   })
 })

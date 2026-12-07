@@ -4975,6 +4975,10 @@
     "whatsapp": "WhatsApp",
     "call": "Ligar",
     "items": "Itens",
+    "appliedRules": "Regras aplicadas",
+    "automatic": "Automática",
+    "discountValue": "-{value}",
+    "ruleDiscount": "Desconto de regras: -{value}",
     "total": "Total",
     "availabilityOf": "Conferência de {name}",
     "availability": {
@@ -5017,7 +5021,22 @@
       "title": "O preço mudou desde o pedido",
       "order": "Pedido {price}",
       "current": "Agora {price}",
-      "limitExhausted": "O limite de unidades da promoção esgotou: este item sai pelo preço normal atual."
+      "limitExhausted": "O limite de unidades da promoção esgotou: este item sai pelo preço normal atual.",
+      "discountLabel": "Desconto de regras:",
+      "discountTitle": "O desconto das regras mudou desde o pedido",
+      "discountOrder": "Pedido -{value}",
+      "discountCurrent": "Agora -{value}"
+    },
+    "rules": {
+      "appliedTitle": "Regras com desconto",
+      "discount": "-{value}",
+      "lostTitle": "Regras que deixaram de valer desde o pedido",
+      "lost": {
+        "CONDITION_NOT_MET": "as condições da regra deixaram de valer",
+        "LIMIT_EXHAUSTED": "o limite de usos da regra esgotou",
+        "CUSTOMER_LIMIT": "a cliente já usou a regra o máximo de vezes",
+        "RULE_UNAVAILABLE": "a regra não está mais disponível"
+      }
     },
     "previewLoading": "Conferindo os preços atuais...",
     "previewError": "Não foi possível conferir os preços.",
@@ -5044,8 +5063,235 @@
   "AdminCustomers": {
     "adminOnly": "Só a administração e a assistente acessam todas as clientes."
   },
+  "CartRules": {
+    "overline": "Regra",
+    "new": "Nova regra",
+    "search": "Buscar regra ou cupom",
+    "exportFileName": "regras-e-cupons",
+    "empty": "Nenhuma regra ainda. Crie a primeira para dar desconto no pedido, compre X leve Y ou combo.",
+    "name": "Nome",
+    "kind": "Tipo",
+    "code": "Código",
+    "status": "Estado",
+    "window": "Janela",
+    "usage": "Usos",
+    "usageHint": "consumidos / reservados / limite",
+    "automatic": "Automática",
+    "statuses": {
+      "SCHEDULED": "Agendada",
+      "ACTIVE": "Ativa",
+      "ENDED": "Encerrada",
+      "EXHAUSTED": "Esgotada"
+    },
+    "kinds": {
+      "ORDER_DISCOUNT": "Desconto no pedido",
+      "BUY_X_GET_Y": "Compre X leve Y",
+      "BUNDLE": "Combo"
+    },
+    "edit": "Editar",
+    "end": "Encerrar",
+    "duplicate": "Duplicar",
+    "cancel": "Cancelar",
+    "starts": "Início",
+    "ends": "Fim",
+    "endedAt": "Encerrada em",
+    "ruleTitle": "Regra",
+    "usageTitle": "Usos",
+    "conditionsTitle": "Condições",
+    "copyCode": "Copiar código",
+    "codeCopied": "Código copiado.",
+    "codeCopyError": "Não foi possível copiar o código.",
+    "scope": {
+      "label": "Vale para",
+      "all": "Catálogo todo",
+      "models": "{count, plural, one {# peça} other {# peças}}",
+      "categories": "{count, plural, one {# categoria} other {# categorias}}"
+    },
+    "usageStats": {
+      "consumed": "Consumidos",
+      "reserved": "Reservados",
+      "remaining": "Restam",
+      "limit": "Limite"
+    },
+    "perCustomerUses": "Limite por cliente",
+    "priority": "Prioridade",
+    "stackableShort": "Soma com outras regras",
+    "excludePromotedShort": "Exclui peças em promoção",
+    "firstPurchaseOnlyShort": "Só primeira compra",
+    "minOrderTotalShort": "Pedido mínimo",
+    "minItemsShort": "Mínimo de peças",
+    "exclusiveShort": "Exclusiva para",
+    "exclusiveCount": "{count, plural, one {# cliente} other {# clientes}}",
+    "yes": "Sim",
+    "no": "Não",
+    "endConfirm": {
+      "title": "Encerrar a regra agora?",
+      "description": "A regra \"{name}\" deixa de valer na hora, no site e nos pedidos novos. Isso não pode ser desfeito.",
+      "confirm": "Encerrar agora"
+    },
+    "duplicateConfirm": {
+      "title": "Duplicar a regra?",
+      "description": "Abre um formulário com os dados de \"{name}\", sem datas nem código. Nada é salvo até você confirmar.",
+      "confirm": "Duplicar regra"
+    },
+    "toast": {
+      "created": "Regra criada.",
+      "updated": "Regra atualizada.",
+      "ended": "Regra encerrada.",
+      "error": "Não foi possível concluir. Tente de novo."
+    },
+    "summary": {
+      "orderPercent": "{value}% de desconto no pedido",
+      "orderAmount": "{value} de desconto no pedido",
+      "tiers": "{count, plural, one {# faixa} other {# faixas}}",
+      "bxgy": "Compre {buy}, leve {get} com {percent}% de desconto",
+      "bundle": "Combo de {count, plural, one {# peça} other {# peças}} por {price}"
+    },
+    "form": {
+      "createTitle": "Nova regra",
+      "editTitle": "Editar regra",
+      "description": "Desconto no pedido, compre X leve Y ou combo, com cupom opcional.",
+      "create": "Criar regra",
+      "save": "Salvar",
+      "cancel": "Cancelar",
+      "sections": {
+        "basics": "Dados da regra",
+        "rule": "A regra",
+        "conditions": "Escopo e condições"
+      },
+      "short": {
+        "basics": "Dados",
+        "rule": "Regra",
+        "conditions": "Condições"
+      },
+      "name": "Nome",
+      "namePlaceholder": "Ex.: 10% no Natal",
+      "code": "Código do cupom",
+      "codeHint": "Vazio = regra automática, aplicada sem cupom. De 3 a 32 caracteres: A-Z, números, \"_\" ou \"-\".",
+      "kind": "Tipo",
+      "kindHint": {
+        "ORDER_DISCOUNT": "Percentual ou valor em reais sobre o pedido, com teto e faixas opcionais.",
+        "BUY_X_GET_Y": "A cada X+Y peças, as Y mais baratas do grupo levam desconto.",
+        "BUNDLE": "Um conjunto de peças por um preço fechado."
+      },
+      "startsAt": "Início",
+      "endsAt": "Fim",
+      "discountKind": "Tipo de desconto",
+      "discountKinds": {
+        "PERCENT": "Percentual",
+        "AMOUNT": "Valor em reais"
+      },
+      "valuePercent": "Desconto (%)",
+      "valueAmount": "Desconto (R$)",
+      "maxDiscount": "Teto do desconto (R$)",
+      "maxDiscountHint": "Vazio = sem teto.",
+      "tiersBy": "Faixas",
+      "tiersHint": "Quanto maior o pedido, maior o desconto. Todas as faixas usam o mesmo critério.",
+      "tiersByOptions": {
+        "NONE": "Sem faixas",
+        "ITEMS": "Por peças",
+        "TOTAL": "Por total"
+      },
+      "tierN": "Faixa {n}",
+      "removeTier": "Remover faixa",
+      "addTier": "Adicionar faixa",
+      "tierMinItems": "Mínimo de peças da faixa",
+      "tierMinTotal": "Total mínimo da faixa (R$)",
+      "tierValuePercent": "Desconto da faixa (%)",
+      "tierValueAmount": "Desconto da faixa (R$)",
+      "buy": "Compre (X)",
+      "get": "Leve (Y)",
+      "percentOff": "Desconto nas peças levadas (%)",
+      "percentOffHint": "100 = grátis.",
+      "bundleItemN": "Peça {n} do combo",
+      "removeBundleItem": "Remover peça",
+      "bundleModel": "Peça",
+      "bundleQuantity": "Quantidade",
+      "addBundleItem": "Adicionar peça ao combo",
+      "bundlePrice": "Preço do combo (R$)",
+      "bundlePriceHint": "Precisa ficar abaixo da soma dos preços atuais das peças.",
+      "modelPlaceholder": "Escolha a peça",
+      "modelSearch": "Buscar peça",
+      "categoryPlaceholder": "Escolha a categoria",
+      "categorySearch": "Buscar categoria",
+      "customerPlaceholder": "Escolha a cliente",
+      "customerSearch": "Buscar cliente",
+      "empty": "Nada encontrado",
+      "remove": "Remover {name}",
+      "scope": {
+        "label": "Vale para",
+        "bundleHint": "O escopo precisa cobrir todas as peças do combo.",
+        "ALL": "Catálogo todo",
+        "SELECT": "Peças ou categorias",
+        "models": "Peças",
+        "categories": "Categorias"
+      },
+      "excludePromoted": "Não vale para peças já em promoção",
+      "excludePromotedHint": "Peças com preço de promoção ficam de fora do desconto.",
+      "stackable": "Soma com outras regras",
+      "stackableHint": "Desligado: se esta regra valer, as outras somáveis não valem junto.",
+      "priority": "Prioridade",
+      "priorityHint": "Menor número aplica primeiro. Padrão 100.",
+      "minOrderTotal": "Valor mínimo do pedido (R$)",
+      "minItems": "Mínimo de peças",
+      "firstPurchaseOnly": "Só na primeira compra",
+      "firstPurchaseOnlyHint": "Vale só para clientes sem compra anterior.",
+      "customers": "Clientes exclusivas",
+      "customersHint": "Vazio = vale para todas. Com clientes, só elas usam a regra.",
+      "maxUses": "Limite de usos",
+      "maxUsesHint": "Vazio = sem limite. Depois do início só pode aumentar.",
+      "perCustomerUses": "Limite por cliente",
+      "preview": {
+        "label": "Prévia aproximada",
+        "hint": "Um carrinho de exemplo para conferir a conta. O valor final é calculado pelo servidor.",
+        "bundleHint": "Um combo contra a soma dos preços atuais das peças. O valor final é calculado pelo servidor.",
+        "price": "Preço da peça {n}",
+        "quantity": "Quantidade da peça {n}",
+        "addLine": "Adicionar peça ao exemplo",
+        "result": "Subtotal {subtotal}, desconto {discount}, total {total}",
+        "reasons": {
+          "EMPTY": "Preencha o exemplo para ver a prévia.",
+          "MIN_TOTAL": "Sem desconto: o exemplo não atinge o valor mínimo do pedido.",
+          "MIN_ITEMS": "Sem desconto: o exemplo não atinge o mínimo de peças.",
+          "NO_EFFECT": "Sem desconto neste exemplo.",
+          "INVALID": "Preencha os campos da regra para ver a prévia."
+        }
+      },
+      "locked": {
+        "started": "Regra já iniciada: só o nome, o fim e o aumento dos limites de uso podem mudar.",
+        "ended": "Regra encerrada: só o nome pode mudar."
+      },
+      "errors": {
+        "name": "Informe o nome.",
+        "startsAt": "Informe o início.",
+        "endsAt": "Informe o fim.",
+        "endsBeforeStart": "O fim precisa ser depois do início.",
+        "code": "O código deve ter de 3 a 32 caracteres (A-Z, números, \"_\" ou \"-\").",
+        "value": "Informe um valor válido, maior que zero, com até 2 casas.",
+        "percent": "O desconto deve ser maior que 0 e menor que 100.",
+        "percentOff": "O desconto deve ser maior que 0 e até 100.",
+        "tiers": "Adicione ao menos uma faixa.",
+        "tierMin": "Informe o mínimo da faixa (maior que zero).",
+        "tiersOrder": "O mínimo das faixas deve crescer de uma faixa para a próxima.",
+        "factor": "Use um inteiro de 1 a 1.000.",
+        "bundleModel": "Escolha a peça.",
+        "bundleDupe": "Peça repetida no combo: some as quantidades em um item.",
+        "bundleQty": "Use um inteiro de 1 a 1.000.",
+        "bundleMin": "O combo precisa de ao menos duas unidades no total.",
+        "scopeEmpty": "Escolha ao menos uma peça ou categoria.",
+        "priority": "Use um inteiro de 0 a 10.000.",
+        "uses": "Use um inteiro de 1 a 1.000.000.",
+        "usesDecrease": "O limite só pode aumentar (hoje é {limit}).",
+        "minItems": "Use um inteiro maior que zero."
+      }
+    }
+  },
   "Promotions": {
     "title": "Promoções",
+    "tabs": {
+      "prices": "Preços por peça",
+      "rules": "Regras e cupons"
+    },
     "adminOnly": "Só a administradora acessa as promoções.",
     "overline": "Promoção",
     "new": "Nova promoção",

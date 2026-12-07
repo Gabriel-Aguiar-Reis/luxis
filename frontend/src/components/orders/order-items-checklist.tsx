@@ -50,6 +50,14 @@ export function OrderItemsChecklist({
                   {item.quantity}× {f.currency(item.unitPrice)}
                 </p>
                 <OrderItemPromo item={item} items={items} />
+                {Number(item.discount) > 0 && (
+                  <p
+                    data-testid="item-rule-discount"
+                    className="text-xs font-medium text-emerald-700 tabular dark:text-emerald-400"
+                  >
+                    {t('ruleDiscount', { value: f.currency(item.discount) })}
+                  </p>
+                )}
               </div>
               <span className="text-sm font-medium tabular">
                 {f.currency(item.lineTotal)}

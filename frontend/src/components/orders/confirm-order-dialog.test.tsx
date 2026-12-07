@@ -457,4 +457,70 @@ describe('ConfirmOrderDialog', () => {
       )
     )
   })
+
+  it('mostra as regras que se perderam desde o pedido, com o motivo', async () => {
+    previewFn.mockResolvedValue({
+      status: 200,
+      data: preview({
+        ruleLost: [
+          { code: 'NATAL10', name: 'Natal 10%', kind: 'CONDITION_NOT_MET' },
+          { code: null, name: 'Leve 3', kind: 'LIMIT_EXHAUSTED' },
+          { code: 'VIP', name: 'Cliente VIP', kind: 'CUSTOMER_LIMIT' },
+          { code: 'OLD', name: 'Antiga', kind: 'RULE_UNAVAILABLE' }
+        ]
+      })
+    })
+    renderDialog()
+    const lost = await screen.findByTestId('rules-lost')
+    expect(text(lost)).toContain('Natal 10%')
+    expect(text(lost)).toContain('NATAL10')
+    expect(text(lost)).toContain('as condições da regra deixaram de valer')
+    expect(text(lost)).toContain('o limite de usos da regra esgotou')
+    expect(text(lost)).toContain('a cliente já usou a regra o máximo de vezes')
+    expect(text(lost)).toContain('a regra não está mais disponível')
+  })
+
+  it('mostra as regras com desconto e o desconto da linha quando muda', async () => {
+    previewFn.mockResolvedValue({
+      status: 200,
+      data: preview({
+        appliedRules: [
+          { code: 'NATAL10', name: 'Natal 10%', discount: '6.00' }
+        ],
+        lines: [
+          {
+            ...preview().lines[0],
+            changed: false,
+            orderDiscount: '8.00',
+            discount: '6.00'
+          },
+          preview().lines[1]
+        ]
+      })
+    })
+    renderDialog()
+    const rules = await screen.findByTestId('rules-applied')
+    expect(text(rules)).toContain('Natal 10%')
+    expect(text(rules)).toContain(money(6))
+    const brinco = screen.getByTestId('confirm-item-i1')
+    const diff = await waitFor(() => {
+      const el = brinco.querySelector('[data-testid="discount-diff"]')
+      expect(el).not.toBeNull()
+      return el as HTMLElement
+    })
+    expect(text(diff)).toContain(money(8))
+    expect(text(diff)).toContain(money(6))
+    expect(
+      screen
+        .getByTestId('confirm-item-i2')
+        .querySelector('[data-testid="discount-diff"]')
+    ).toBeNull()
+  })
+
+  it('sem regras perdidas nem aplicadas, nenhum bloco de regras', async () => {
+    renderDialog()
+    await screen.findByTestId('confirm-item-i1')
+    expect(screen.queryByTestId('rules-lost')).toBeNull()
+    expect(screen.queryByTestId('rules-applied')).toBeNull()
+  })
 })

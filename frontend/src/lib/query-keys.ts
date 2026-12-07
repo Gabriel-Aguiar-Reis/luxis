@@ -130,6 +130,10 @@ export const queryKeys = {
     kpiByReseller: (params: unknown) =>
       ['orders', 'kpi-by-reseller', params] as const
   },
+  cartRules: {
+    all: () => ['cart-rules'] as const,
+    page: (params: unknown) => ['cart-rules', 'page', params] as const
+  },
   promotions: {
     all: () => ['promotions'] as const,
     page: (params: unknown) => ['promotions', 'page', params] as const

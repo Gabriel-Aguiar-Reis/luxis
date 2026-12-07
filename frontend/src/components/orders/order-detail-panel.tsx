@@ -161,6 +161,32 @@ export function OrderDetailPanel({
             }
           />
         </DetailSection>
+        {order.appliedRules.length > 0 && (
+          <DetailSection title={t('appliedRules')}>
+            <ul data-testid="applied-rules" className="divide-y">
+              {order.appliedRules.map((rule, index) => (
+                <li
+                  key={`${rule.code ?? 'auto'}-${index}`}
+                  className="flex items-start justify-between gap-3 py-2 text-sm"
+                >
+                  <div className="min-w-0">
+                    <p className="font-medium break-words">{rule.name}</p>
+                    <p className="text-muted-foreground text-xs">
+                      {rule.code ? (
+                        <span className="font-mono">{rule.code}</span>
+                      ) : (
+                        t('automatic')
+                      )}
+                    </p>
+                  </div>
+                  <span className="font-medium tabular">
+                    {t('discountValue', { value: f.currency(rule.discount) })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </DetailSection>
+        )}
         {extra}
         <div data-testid="order-total">
           <DetailTotal label={t('total')} value={f.currency(order.total)} />

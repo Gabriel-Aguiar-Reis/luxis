@@ -4971,6 +4971,10 @@
     "whatsapp": "WhatsApp",
     "call": "Call",
     "items": "Items",
+    "appliedRules": "Applied rules",
+    "automatic": "Automatic",
+    "discountValue": "-{value}",
+    "ruleDiscount": "Rules discount: -{value}",
     "total": "Total",
     "availabilityOf": "Stock check for {name}",
     "availability": {
@@ -5013,7 +5017,22 @@
       "title": "The price changed since the order",
       "order": "Order {price}",
       "current": "Now {price}",
-      "limitExhausted": "The promotion's unit limit ran out: this item is sold at the current regular price."
+      "limitExhausted": "The promotion's unit limit ran out: this item is sold at the current regular price.",
+      "discountLabel": "Rules discount:",
+      "discountTitle": "The rules discount changed since the order",
+      "discountOrder": "Order -{value}",
+      "discountCurrent": "Now -{value}"
+    },
+    "rules": {
+      "appliedTitle": "Rules with a discount",
+      "discount": "-{value}",
+      "lostTitle": "Rules that stopped applying since the order",
+      "lost": {
+        "CONDITION_NOT_MET": "the rule's conditions no longer hold",
+        "LIMIT_EXHAUSTED": "the rule's usage limit ran out",
+        "CUSTOMER_LIMIT": "the customer already used the rule the maximum number of times",
+        "RULE_UNAVAILABLE": "the rule is no longer available"
+      }
     },
     "previewLoading": "Checking current prices...",
     "previewError": "Could not check the prices.",
@@ -5040,8 +5059,235 @@
   "AdminCustomers": {
     "adminOnly": "Only the administration and assistants can access all customers."
   },
+  "CartRules": {
+    "overline": "Rule",
+    "new": "New rule",
+    "search": "Search rule or coupon",
+    "exportFileName": "rules-and-coupons",
+    "empty": "No rules yet. Create the first one: order discount, buy X get Y or bundle.",
+    "name": "Name",
+    "kind": "Type",
+    "code": "Code",
+    "status": "Status",
+    "window": "Window",
+    "usage": "Uses",
+    "usageHint": "consumed / reserved / limit",
+    "automatic": "Automatic",
+    "statuses": {
+      "SCHEDULED": "Scheduled",
+      "ACTIVE": "Active",
+      "ENDED": "Ended",
+      "EXHAUSTED": "Exhausted"
+    },
+    "kinds": {
+      "ORDER_DISCOUNT": "Order discount",
+      "BUY_X_GET_Y": "Buy X get Y",
+      "BUNDLE": "Bundle"
+    },
+    "edit": "Edit",
+    "end": "End",
+    "duplicate": "Duplicate",
+    "cancel": "Cancel",
+    "starts": "Start",
+    "ends": "End",
+    "endedAt": "Ended on",
+    "ruleTitle": "Rule",
+    "usageTitle": "Uses",
+    "conditionsTitle": "Conditions",
+    "copyCode": "Copy code",
+    "codeCopied": "Code copied.",
+    "codeCopyError": "Could not copy the code.",
+    "scope": {
+      "label": "Applies to",
+      "all": "Whole catalog",
+      "models": "{count, plural, one {# item} other {# items}}",
+      "categories": "{count, plural, one {# category} other {# categories}}"
+    },
+    "usageStats": {
+      "consumed": "Consumed",
+      "reserved": "Reserved",
+      "remaining": "Left",
+      "limit": "Limit"
+    },
+    "perCustomerUses": "Limit per customer",
+    "priority": "Priority",
+    "stackableShort": "Stacks with other rules",
+    "excludePromotedShort": "Excludes promoted items",
+    "firstPurchaseOnlyShort": "First purchase only",
+    "minOrderTotalShort": "Minimum order",
+    "minItemsShort": "Minimum items",
+    "exclusiveShort": "Exclusive to",
+    "exclusiveCount": "{count, plural, one {# customer} other {# customers}}",
+    "yes": "Yes",
+    "no": "No",
+    "endConfirm": {
+      "title": "End the rule now?",
+      "description": "The rule \"{name}\" stops applying immediately, on the site and in new orders. This cannot be undone.",
+      "confirm": "End now"
+    },
+    "duplicateConfirm": {
+      "title": "Duplicate the rule?",
+      "description": "Opens a form with the data from \"{name}\", without dates or code. Nothing is saved until you confirm.",
+      "confirm": "Duplicate rule"
+    },
+    "toast": {
+      "created": "Rule created.",
+      "updated": "Rule updated.",
+      "ended": "Rule ended.",
+      "error": "Could not complete. Try again."
+    },
+    "summary": {
+      "orderPercent": "{value}% off the order",
+      "orderAmount": "{value} off the order",
+      "tiers": "{count, plural, one {# tier} other {# tiers}}",
+      "bxgy": "Buy {buy}, get {get} at {percent}% off",
+      "bundle": "Bundle of {count, plural, one {# item} other {# items}} for {price}"
+    },
+    "form": {
+      "createTitle": "New rule",
+      "editTitle": "Edit rule",
+      "description": "Order discount, buy X get Y or bundle, with an optional coupon.",
+      "create": "Create rule",
+      "save": "Save",
+      "cancel": "Cancel",
+      "sections": {
+        "basics": "Rule details",
+        "rule": "The rule",
+        "conditions": "Scope and conditions"
+      },
+      "short": {
+        "basics": "Details",
+        "rule": "Rule",
+        "conditions": "Conditions"
+      },
+      "name": "Name",
+      "namePlaceholder": "E.g. 10% off for Christmas",
+      "code": "Coupon code",
+      "codeHint": "Empty = automatic rule, applied without a coupon. 3 to 32 characters: A-Z, digits, \"_\" or \"-\".",
+      "kind": "Type",
+      "kindHint": {
+        "ORDER_DISCOUNT": "Percentage or amount off the order, with optional cap and tiers.",
+        "BUY_X_GET_Y": "For every X+Y items, the Y cheapest in the group get a discount.",
+        "BUNDLE": "A set of items for a fixed price."
+      },
+      "startsAt": "Start",
+      "endsAt": "End",
+      "discountKind": "Discount type",
+      "discountKinds": {
+        "PERCENT": "Percentage",
+        "AMOUNT": "Amount in R$"
+      },
+      "valuePercent": "Discount (%)",
+      "valueAmount": "Discount (R$)",
+      "maxDiscount": "Discount cap (R$)",
+      "maxDiscountHint": "Empty = no cap.",
+      "tiersBy": "Tiers",
+      "tiersHint": "The bigger the order, the bigger the discount. All tiers use the same criterion.",
+      "tiersByOptions": {
+        "NONE": "No tiers",
+        "ITEMS": "By items",
+        "TOTAL": "By total"
+      },
+      "tierN": "Tier {n}",
+      "removeTier": "Remove tier",
+      "addTier": "Add tier",
+      "tierMinItems": "Tier minimum items",
+      "tierMinTotal": "Tier minimum total (R$)",
+      "tierValuePercent": "Tier discount (%)",
+      "tierValueAmount": "Tier discount (R$)",
+      "buy": "Buy (X)",
+      "get": "Get (Y)",
+      "percentOff": "Discount on the items you get (%)",
+      "percentOffHint": "100 = free.",
+      "bundleItemN": "Bundle item {n}",
+      "removeBundleItem": "Remove item",
+      "bundleModel": "Item",
+      "bundleQuantity": "Quantity",
+      "addBundleItem": "Add item to the bundle",
+      "bundlePrice": "Bundle price (R$)",
+      "bundlePriceHint": "Must be below the sum of the items' current prices.",
+      "modelPlaceholder": "Choose the item",
+      "modelSearch": "Search item",
+      "categoryPlaceholder": "Choose the category",
+      "categorySearch": "Search category",
+      "customerPlaceholder": "Choose the customer",
+      "customerSearch": "Search customer",
+      "empty": "Nothing found",
+      "remove": "Remove {name}",
+      "scope": {
+        "label": "Applies to",
+        "bundleHint": "The scope must cover every item in the bundle.",
+        "ALL": "Whole catalog",
+        "SELECT": "Items or categories",
+        "models": "Items",
+        "categories": "Categories"
+      },
+      "excludePromoted": "Does not apply to items already on promotion",
+      "excludePromotedHint": "Items with a promotional price are left out of the discount.",
+      "stackable": "Stacks with other rules",
+      "stackableHint": "Off: if this rule applies, other stackable rules do not apply together with it.",
+      "priority": "Priority",
+      "priorityHint": "Lower number applies first. Default 100.",
+      "minOrderTotal": "Minimum order total (R$)",
+      "minItems": "Minimum items",
+      "firstPurchaseOnly": "First purchase only",
+      "firstPurchaseOnlyHint": "Only for customers with no previous purchase.",
+      "customers": "Exclusive customers",
+      "customersHint": "Empty = everyone. With customers, only they can use the rule.",
+      "maxUses": "Usage limit",
+      "maxUsesHint": "Empty = no limit. After the start it can only increase.",
+      "perCustomerUses": "Limit per customer",
+      "preview": {
+        "label": "Approximate preview",
+        "hint": "An example cart to check the math. The server calculates the final amount.",
+        "bundleHint": "One bundle against the sum of the items' current prices. The server calculates the final amount.",
+        "price": "Item {n} price",
+        "quantity": "Item {n} quantity",
+        "addLine": "Add item to the example",
+        "result": "Subtotal {subtotal}, discount {discount}, total {total}",
+        "reasons": {
+          "EMPTY": "Fill in the example to see the preview.",
+          "MIN_TOTAL": "No discount: the example does not reach the minimum order total.",
+          "MIN_ITEMS": "No discount: the example does not reach the minimum items.",
+          "NO_EFFECT": "No discount in this example.",
+          "INVALID": "Fill in the rule fields to see the preview."
+        }
+      },
+      "locked": {
+        "started": "Rule already started: only the name, the end and increases to the usage limits can change.",
+        "ended": "Rule ended: only the name can change."
+      },
+      "errors": {
+        "name": "Enter the name.",
+        "startsAt": "Enter the start.",
+        "endsAt": "Enter the end.",
+        "endsBeforeStart": "The end must be after the start.",
+        "code": "The code must have 3 to 32 characters (A-Z, digits, \"_\" or \"-\").",
+        "value": "Enter a valid value above zero, up to 2 decimals.",
+        "percent": "The discount must be above 0 and below 100.",
+        "percentOff": "The discount must be above 0 and up to 100.",
+        "tiers": "Add at least one tier.",
+        "tierMin": "Enter the tier minimum (above zero).",
+        "tiersOrder": "The tier minimums must grow from one tier to the next.",
+        "factor": "Use an integer from 1 to 1,000.",
+        "bundleModel": "Choose the item.",
+        "bundleDupe": "Repeated item in the bundle: add the quantities in one item.",
+        "bundleQty": "Use an integer from 1 to 1,000.",
+        "bundleMin": "The bundle needs at least two units in total.",
+        "scopeEmpty": "Choose at least one item or category.",
+        "priority": "Use an integer from 0 to 10,000.",
+        "uses": "Use an integer from 1 to 1,000,000.",
+        "usesDecrease": "The limit can only increase (it is {limit} now).",
+        "minItems": "Use an integer above zero."
+      }
+    }
+  },
   "Promotions": {
     "title": "Promotions",
+    "tabs": {
+      "prices": "Item prices",
+      "rules": "Rules and coupons"
+    },
     "adminOnly": "Only administrators can access promotions.",
     "overline": "Promotion",
     "new": "New promotion",

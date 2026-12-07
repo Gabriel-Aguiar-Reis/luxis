@@ -300,6 +300,57 @@ export function ConfirmOrderDialog({
             </Button>
           </div>
         )}
+        {(preview.data?.appliedRules.length ?? 0) > 0 && (
+          <div
+            data-testid="rules-applied"
+            className="border-border rounded-xl border p-3"
+          >
+            <p className="text-sm font-medium">{t('rules.appliedTitle')}</p>
+            <ul className="mt-1 space-y-1">
+              {preview.data?.appliedRules.map((rule, index) => (
+                <li
+                  key={`${rule.code ?? 'auto'}-${index}`}
+                  className="flex items-baseline justify-between gap-3 text-sm"
+                >
+                  <span className="min-w-0 break-words">
+                    {rule.name}
+                    {rule.code && (
+                      <span className="text-muted-foreground ml-1.5 font-mono text-xs">
+                        {rule.code}
+                      </span>
+                    )}
+                  </span>
+                  <span className="tabular shrink-0 font-medium">
+                    {t('rules.discount', { value: f.currency(rule.discount) })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {(preview.data?.ruleLost.length ?? 0) > 0 && (
+          <div
+            data-testid="rules-lost"
+            role="alert"
+            className="text-warning-foreground rounded-xl border border-amber-500/40 bg-amber-500/10 p-3"
+          >
+            <p className="text-sm font-medium">{t('rules.lostTitle')}</p>
+            <ul className="mt-1 space-y-1 text-sm">
+              {preview.data?.ruleLost.map((rule, index) => (
+                <li key={`${rule.code ?? 'auto'}-${index}`}>
+                  <span className="font-medium">{rule.name}</span>
+                  {rule.code && (
+                    <span className="ml-1.5 font-mono text-xs">
+                      {rule.code}
+                    </span>
+                  )}
+                  {': '}
+                  {t(`rules.lost.${rule.kind}`)}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {order.items.map((item) => {
           const needed = neededOf(item.id, item.quantity)
           const chosen = pieces?.[item.id] ?? []
