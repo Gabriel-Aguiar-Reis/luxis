@@ -1,6 +1,6 @@
 # Favoritos, fotos em 3:4 e mídia na AWS
 
-Projeto 3 da fila de acabamento do site (depois de carrinho/pedido, promoções e regras de carrinho). Reúne três coisas que mexem no mesmo cartão e na mesma foto: o **coração de favoritos**, a **nova proporção 3:4** das fotos (e o jeito de mostrá-las) e a **troca do Cloudinary por S3 + CloudFront**, já que a produção está vazia.
+Projeto de acabamento do catálogo, fora da série das campanhas sazonais (1 carrinho e pedido, 2a promoções, 2b regras de carrinho, **3 banner e tema da campanha**, que continua pendente e vem depois deste). Reúne três coisas que mexem no mesmo cartão e na mesma foto: o **coração de favoritos**, a **nova proporção 3:4** das fotos (e o jeito de mostrá-las) e a **troca do Cloudinary por S3 + CloudFront**, já que a produção está vazia.
 
 ## Intenção
 
