@@ -9,7 +9,7 @@ O Instagram da marca trabalha forte em 3:4 e as referências (Vivara, Pandora) d
 ## Decisões do dono (já tomadas)
 
 - Proporção **3:4**, mesma estética de fundo e paleta atual (`primary`, `secondary`, `bg-secondary/50` etc.).
-- Favoritos: **anônima também favorita**; ficam no **localStorage** (como o carrinho). Sem conta, sem backend.
+- Favoritos: **anônima também favorita**, no **localStorage** (como o carrinho). Para a **cliente logada**, o melhor é guardar no **perfil** (servidor), porque assim vira um **indicador** para a administração ver quais peças são as mais favoritadas.
 - Coração no canto superior direito do cartão; lista de favoritas para a cliente.
 - Cartões do **previewer do admin** acompanham o site (mesma proporção e visual).
 - Cronômetro e quantidade de peças da promoção ficam na página da peça (já feito).
@@ -24,7 +24,7 @@ O Instagram da marca trabalha forte em 3:4 e as referências (Vivara, Pandora) d
 
 ## Não-objetivos
 
-- Favoritos no servidor, sincronia entre aparelhos, lista compartilhável, aviso de queda de preço.
+- Lista compartilhável, aviso de queda de preço, favoritos de anônima contados no indicador (só o que está no perfil de cliente logada conta), mostrar à administração quem favoritou (o indicador é só número agregado).
 - Pipeline de variantes pré-geradas (`sharp`/Lambda): o otimizador do Next (`next/image`) já redimensiona e converte formato.
 - Migrar fotos do Cloudinary (produção vazia). As peças de dev/seed passam a usar fotos servidas pelo mock de mídia ou por hosts de teste.
 - Recorte automático inteligente (equivalente ao `g_auto`): quem corrige é o ponto de foco.
@@ -65,13 +65,23 @@ O Instagram da marca trabalha forte em 3:4 e as referências (Vivara, Pandora) d
 - Admin: o editor de galeria mostra as miniaturas em 3:4 e abre um seletor de foco (clicar na foto grande em 3:4 marca o ponto, com prévia do recorte do cartão); o formulário avisa, sem bloquear, quando a imagem tem menos de 900 × 1200 px.
 - A API pública do catálogo devolve `focusX`/`focusY` junto de cada imagem (e a primeira imagem do cartão).
 
-### 3. Favoritos (localStorage)
+### 3. Favoritos (localStorage para anônima, perfil para logada)
 
-- Chave `luxis.favorites`: lista de slugs (máximo 100, mais recentes primeiro), mesmo padrão do carrinho (hook com `useSyncExternalStore`, sincronia entre abas via evento `storage`, tolerante a JSON inválido e a localStorage indisponível).
+**Anônima.** Chave `luxis.favorites` no localStorage: lista de slugs (máximo 100, mais recentes primeiro), mesmo padrão do carrinho (hook com `useSyncExternalStore`, sincronia entre abas via evento `storage`, tolerante a JSON inválido e a localStorage indisponível).
+
+**Logada.** A fonte da verdade passa a ser o servidor:
+- Tabela `customer_favorites` (`customer_id` FK com `ON DELETE CASCADE`, `product_model_id` FK com `ON DELETE CASCADE`, `created_at`; chave primária composta). Máximo de 100 por cliente (a 101ª recusa com mensagem clara). Apagar a conta (LGPD) apaga os favoritos por cascata; entra no export de dados da cliente.
+- Endpoints (cliente logada, throttle): `GET /public/v1/me/favorites` (slugs, mais recentes primeiro), `PUT /public/v1/me/favorites/{slug}` e `DELETE /public/v1/me/favorites/{slug}` (idempotentes), `POST /public/v1/me/favorites/merge { slugs }` (junta a lista local ao perfil sem passar do limite; slug desconhecido é ignorado).
+- Ao entrar na conta, o site manda a lista local para o `merge` e passa a usar a do servidor; as marcações são otimistas (coração muda na hora, desfaz em erro). Ao sair da conta, a cópia local é esvaziada (aparelho compartilhado) e volta a ser a lista da anônima.
+- Os dois modos usam a mesma interface no front (`useFavorites()`), só muda a fonte.
+
+**Indicador para a administração.** Número agregado, sem nome nem lista de quem favoritou: `favoritesCount` por modelo (contagem de clientes logadas) no DTO de listagem do catálogo do admin, calculado em lote (um `GROUP BY` por página, sem N+1). Aparece como "♥ N" no cartão do previewer (e na tabela de peças), com ordenação/filtro "mais favoritadas" na página Catálogo e um destaque "mais favoritadas" (top 5) na aba de destaques. Favoritos de anônima não entram: ficam só no aparelho.
+
+**Interface.**
 - Coração (ícone `HeartIcon`, `aria-pressed`, rótulo "Favoritar {nome}") no canto superior direito da foto do cartão, fora do `<a>`, alvo de 44 px, preenchido na cor `primary` quando salvo; o mesmo botão na página da peça.
-- Página `/favoritos`: busca as peças salvas em lote por um endpoint público novo (`GET /public/v1/catalog/by-slugs?slugs=a,b,c`, até 100 slugs, mesma visibilidade e mesmos preços/promoções do catálogo), mostra o mesmo cartão do catálogo; slug que não existe mais no catálogo vira "Esta peça saiu do catálogo" com botão de remover. Estado vazio com chamada para o catálogo.
+- Página `/favoritos`: busca as peças salvas em lote por um endpoint público novo (`GET /public/v1/catalog/by-slugs?slugs=a,b,c`, até 100 slugs, mesma visibilidade e mesmos preços/promoções do catálogo), mostra o mesmo cartão do catálogo; slug que não existe mais no catálogo vira "Esta peça saiu do catálogo" com botão de remover. Estado vazio com chamada para o catálogo. Para anônima, um aviso discreto "Entre na sua conta para guardar seus favoritos neste e em outros aparelhos".
 - Cabeçalho: ícone de coração com contador ao lado do carrinho.
-- Previewer do admin: o cartão mostra o coração inativo (sem ação), para o espelho do site ficar fiel.
+- Previewer do admin: o cartão mostra o coração inativo (sem ação) e o contador `♥ N` (seção 4).
 
 ### 4. Catálogo do admin (previewer) espelhando o site
 
@@ -87,7 +97,7 @@ Pedido explícito do dono: o catálogo do Luxis (página Catálogo do admin, `fr
 - **A (escolhida): S3 + CloudFront, original guardado, recorte na exibição com ponto de foco e `next/image`.** Menos peças móveis: o Next já redimensiona e converte formato; o foco dá controle onde o recorte central falha; a produção vazia remove o custo de migração.
 - **B: manter o Cloudinary e usar `ar_3:4,c_fill,g_auto`.** Recorte automático melhor sem trabalho, mas adia a saída do Cloudinary e constrói o 3:4 num serviço que sairia depois. Preterida por você.
 - **C: S3 + variantes pré-geradas no envio (`sharp`/Lambda).** Imagens já no tamanho certo e CDN puro, mas exige pipeline, processamento no backend ou Lambda, e variantes a manter; ganho pequeno neste volume.
-- Favoritos no servidor (descartado): exigiria conta para favoritar e sincronia, contra o pedido de a anônima favoritar.
+- Favoritos só no localStorage (descartado depois da conversa): simples, mas não gera o indicador para a administração e some ao trocar de aparelho. Escolhido: localStorage para anônima e perfil no servidor para logada, com junção ao entrar.
 
 ## Em aberto para o construtor
 
