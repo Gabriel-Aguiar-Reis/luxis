@@ -73,6 +73,15 @@ O Instagram da marca trabalha forte em 3:4 e as referências (Vivara, Pandora) d
 - Cabeçalho: ícone de coração com contador ao lado do carrinho.
 - Previewer do admin: o cartão mostra o coração inativo (sem ação), para o espelho do site ficar fiel.
 
+### 4. Catálogo do admin (previewer) espelhando o site
+
+Pedido explícito do dono: o catálogo do Luxis (página Catálogo do admin, `frontend/src/components/catalog/preview/`) tem de **refletir o cartão atual do site**, não o antigo. O que o site tem hoje (novo `ProductCard` do dono, mais as mudanças deste projeto) passa para o previewer:
+- foto em **3:4** com `object-position` do ponto de foco e fundo `bg-secondary/50` (`PieceImage` deixa de ser `aspect-square`);
+- nome em até duas linhas com a largura inteira do cartão, preço (ou de/por da promoção, com o preço riscado que some em espaço apertado) com a mesma tipografia, botão de carrinho no canto inferior direito e coração inativo no canto superior direito;
+- as abas do previewer (Destaques, Catálogo, Peça, Fora do ar) usam o mesmo cartão, nos aparelhos desktop e mobile do `site-chrome`, e a aba "Peça" mostra a galeria em 3:4;
+- as classes de design do site já vêm espelhadas no admin com prefixo `site-*`; o cartão do previewer deve usar o mesmo markup e as mesmas classes do `ProductCard` do site (a ideia é um teste que compare a estrutura/classes principais, ou um componente compartilhado se o construtor achar viável), para que uma mudança futura num dos lados não deixe o outro para trás;
+- controles de curadoria (arrastar, destacar, editar) continuam sob o cartão, fora do espelho do site.
+
 ## Abordagens consideradas
 
 - **A (escolhida): S3 + CloudFront, original guardado, recorte na exibição com ponto de foco e `next/image`.** Menos peças móveis: o Next já redimensiona e converte formato; o foco dá controle onde o recorte central falha; a produção vazia remove o custo de migração.
