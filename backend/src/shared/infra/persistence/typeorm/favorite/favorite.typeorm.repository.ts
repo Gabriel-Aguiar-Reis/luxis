@@ -53,6 +53,9 @@ export class FavoriteTypeOrmRepository {
   async add(customerId: UUID, slug: string): Promise<AddFavoriteResult> {
     return this.dataSource.transaction(async (tx) => {
       await this.lock(tx, `cf:${customerId}`)
+      // A anonimização zera o cognito_sub segurando esta mesma trava: quem esperou
+      // por ela relê a conta e não grava em cliente já anonimizada.
+      if (!(await this.hasAccount(tx, customerId))) return 'unknown'
       const id = await this.modelId(tx, slug)
       if (!id) return 'unknown'
       const exists = await tx.query(
@@ -93,11 +96,13 @@ export class FavoriteTypeOrmRepository {
   ): Promise<string[]> {
     await this.dataSource.transaction(async (tx) => {
       await this.lock(tx, `cf:${customerId}`)
+      const hasAccount = await this.hasAccount(tx, customerId)
       // Mesma trava do `setAnonymous`: um PUT anônimo concorrente não insere
       // linha depois do DELETE (que ficaria contada em dobro). Ordem fixa
       // cf -> af; `setAnonymous` só pega af, sem ciclo.
       if (visitorId) await this.lock(tx, `af:${visitorId}`)
-      const unique = [...new Set(slugs)]
+      // Conta anonimizada no meio da espera: nada entra (as linhas anônimas ainda saem).
+      const unique = hasAccount ? [...new Set(slugs)] : []
       const rows: { id: UUID; slug: string }[] =
         unique.length === 0
           ? []
@@ -200,6 +205,18 @@ export class FavoriteTypeOrmRepository {
 
   private async lock(tx: EntityManager, key: string): Promise<void> {
     await tx.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [key])
+  }
+
+  /** Conta ainda ativa (cognito_sub presente); a anonimização o zera. */
+  private async hasAccount(
+    tx: EntityManager,
+    customerId: UUID
+  ): Promise<boolean> {
+    const rows = await tx.query(
+      `SELECT 1 FROM customers WHERE id = $1 AND cognito_sub IS NOT NULL`,
+      [customerId]
+    )
+    return rows.length > 0
   }
 
   private async modelId(tx: EntityManager, slug: string): Promise<UUID | null> {

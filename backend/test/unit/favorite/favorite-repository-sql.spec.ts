@@ -7,7 +7,10 @@ describe('FavoriteTypeOrmRepository: instante como parâmetro', () => {
     const tx = {
       query: jest.fn(async (sql: string, params: unknown[] = []) => {
         calls.push({ sql, params })
-        return []
+        // A conta existe (hasAccount); o resto volta vazio.
+        return sql.includes('cognito_sub IS NOT NULL')
+          ? [{ '?column?': 1 }]
+          : []
       })
     }
     const ds = {

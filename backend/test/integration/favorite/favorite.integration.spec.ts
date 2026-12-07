@@ -586,6 +586,36 @@ d('favoritos (Postgres real)', () => {
       expect(await slugs(c.sub)).toEqual([m.slug])
     })
 
+    it.each(['add', 'merge'] as const)(
+      'corrida anonimização x %s: quem esperava a trava cf: não grava em conta já anonimizada',
+      async (op) => {
+        const c = await cliente()
+        const m = await modelo()
+        const qr = ds.createQueryRunner()
+        await qr.connect()
+        await qr.startTransaction()
+        // Segura a trava como a anonimização faz e zera o cognito_sub dentro dela.
+        await qr.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [
+          `cf:${c.id}`
+        ])
+        const pending =
+          op === 'add' ? repo.add(c.id, m.slug) : repo.merge(c.id, [m.slug])
+        await new Promise((r) => setTimeout(r, 300))
+        await qr.query(
+          `UPDATE customers SET cognito_sub = NULL WHERE id = $1`,
+          [c.id]
+        )
+        await qr.commitTransaction()
+        await qr.release()
+        await pending
+        const [{ n }] = await ds.query(
+          `SELECT COUNT(*)::int AS n FROM customer_favorites WHERE customer_id = $1`,
+          [c.id]
+        )
+        expect(n).toBe(0)
+      }
+    )
+
     it('o export traz os slugs dos favoritos', async () => {
       const c = await cliente()
       const a = await modelo()
