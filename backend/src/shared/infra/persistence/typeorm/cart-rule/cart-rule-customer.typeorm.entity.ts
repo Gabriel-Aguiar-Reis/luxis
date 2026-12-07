@@ -1,5 +1,5 @@
 import { UUID } from 'crypto'
-import { Column, Entity, ForeignKey, Index, PrimaryColumn } from 'typeorm'
+import { Entity, ForeignKey, Index, PrimaryColumn } from 'typeorm'
 import { CartRuleTypeOrmEntity } from '@/shared/infra/persistence/typeorm/cart-rule/cart-rule.typeorm.entity'
 import { CustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer/customer.typeorm.entity'
 
