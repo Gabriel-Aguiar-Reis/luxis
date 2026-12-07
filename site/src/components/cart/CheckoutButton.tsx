@@ -7,7 +7,9 @@ import type { PublicOrderDto } from '@/api/model'
 import { checkSession, createOrder } from '@/lib/account-api'
 import { useSession } from '../account/SessionProvider'
 import { FormMessage } from '../account/fields'
+import { isCouponDead } from '@/lib/cart'
 import { Button } from '../ui/Button'
+import { useCouponHintText } from './CouponField'
 import { useCart } from './CartProvider'
 import { OrderPlaced } from './OrderPlaced'
 
@@ -40,7 +42,8 @@ export function CheckoutButton({
   const t = useTranslations('Cart.checkout')
   const router = useRouter()
   const { status, setStatus } = useSession()
-  const { items, removeMany, clear } = useCart()
+  const { items, removeMany, clear, coupon, setCoupon } = useCart()
+  const couponHint = useCouponHintText()
   const [phase, setPhase] = useState<Phase>({ name: 'idle' })
 
   const toLogin = () =>
@@ -62,7 +65,8 @@ export function CheckoutButton({
     }
 
     const result = await createOrder({
-      items: items.map(({ slug, quantity }) => ({ slug, quantity }))
+      items: items.map(({ slug, quantity }) => ({ slug, quantity })),
+      ...(coupon ? { coupon } : {})
     })
     if (result.ok && result.data) {
       clear()
@@ -89,6 +93,20 @@ export function CheckoutButton({
       removeMany(slugs)
       onOutcome?.('notice')
       return setPhase({ name: 'error', message: t('errors.unavailable') })
+    }
+    if (result.status === 409 && result.error === 'COUPON_NOT_APPLIED') {
+      // Nenhum pedido foi criado: o carrinho fica como está e nada abre.
+      const hint = (
+        result.data as { hint?: { kind?: unknown; message?: unknown } } | null
+      )?.hint
+      const kind = typeof hint?.kind === 'string' ? hint.kind : ''
+      if (isCouponDead(kind)) setCoupon(null)
+      const fallback =
+        typeof hint?.message === 'string' ? hint.message : t('errors.generic')
+      return setPhase({
+        name: 'error',
+        message: kind ? couponHint(kind, fallback) : fallback
+      })
     }
     const message = result.network
       ? t('errors.network')

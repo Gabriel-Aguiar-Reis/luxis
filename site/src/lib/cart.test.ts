@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   addItem,
   cartCount,
+  isCouponDead,
+  normalizeCoupon,
   parseCart,
   removeItem,
   removeSlugs,
@@ -108,5 +110,21 @@ describe('operações', () => {
       ])
     ).toBe(5)
     expect(cartCount([])).toBe(0)
+  })
+})
+
+describe('cupom', () => {
+  it('normaliza com trim e maiúsculas; vazio ou longo demais vira null', () => {
+    expect(normalizeCoupon('  teste10 ')).toBe('TESTE10')
+    expect(normalizeCoupon('   ')).toBeNull()
+    expect(normalizeCoupon('a'.repeat(41))).toBeNull()
+    expect(normalizeCoupon(42)).toBeNull()
+  })
+
+  it('só cupom definitivamente inválido é descartado', () => {
+    expect(isCouponDead('COUPON_UNKNOWN')).toBe(true)
+    expect(isCouponDead('COUPON_ENDED')).toBe(true)
+    expect(isCouponDead('COUPON_NOT_ELIGIBLE')).toBe(false)
+    expect(isCouponDead('COUPON_NOT_FIRST_PURCHASE')).toBe(false)
   })
 })

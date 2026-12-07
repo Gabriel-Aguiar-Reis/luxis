@@ -6,12 +6,17 @@ import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import type { PublicCatalogItemDto } from '@/api/model'
 import { API_BASE } from '@/lib/account-api'
+import { isCouponDead } from '@/lib/cart'
 import { isPromotionLive, priceLines } from '@/lib/promotion'
+import { useCartQuote } from '@/lib/use-cart-quote'
 import { formatPrice } from '../../app/_lib/price'
 import { Button } from '../ui/Button'
+import { cn } from '../ui/cn'
 import { Container, Section } from '../ui/Container'
 import { useCart } from './CartProvider'
 import { CheckoutButton } from './CheckoutButton'
+import { CouponField } from './CouponField'
+import { DiscountSummary } from './DiscountSummary'
 import { usePromotionNow } from '@/lib/use-promotion-now'
 import { PriceLines } from './PriceLines'
 import { QuantityStepper } from './QuantityStepper'
@@ -42,11 +47,30 @@ export function CartView({
 }) {
   const t = useTranslations('Cart')
   const tp = useTranslations('Promotion')
-  const { items, ready, setQty, remove } = useCart()
+  const { items, ready, setQty, remove, coupon, setCoupon } = useCart()
   const [catalog, setCatalog] = useState<Record<string, Resolved>>({})
   // Pedido feito ou aviso de peças removidas: o checkout continua montado
   // mesmo com o carrinho vazio.
   const [outcome, setOutcome] = useState<'placed' | 'notice' | null>(null)
+  // motivo (kind) de um cupom que o servidor recusou e foi descartado
+  const [droppedKind, setDroppedKind] = useState<string | null>(null)
+  const { quote, loading: quoting, failed } = useCartQuote(items, coupon, ready)
+  const couponHint =
+    quote && coupon && quote.forCoupon === coupon
+      ? quote.hints.find(
+          (hint) =>
+            hint.kind.startsWith('COUPON_') &&
+            (hint.code ?? coupon).toUpperCase() === coupon
+        )
+      : undefined
+
+  // Cupom que o servidor diz que não vale mais sai do navegador; a mensagem fica.
+  useEffect(() => {
+    if (couponHint && isCouponDead(couponHint.kind)) {
+      setDroppedKind(couponHint.kind)
+      setCoupon(null)
+    }
+  }, [couponHint, setCoupon])
 
   // relógio das promoções: promoção vencida com a página aberta sai da estimativa
   const now = usePromotionNow(
@@ -127,6 +151,7 @@ export function CartView({
           const pending = !(item.slug in catalog)
           const name = found?.name ?? t('unavailable')
           const image = found?.images[0]
+          const quoteLine = quote?.lines.find((line) => line.slug === item.slug)
           return (
             <li
               key={item.slug}
@@ -164,6 +189,25 @@ export function CartView({
                     ) : (
                       <p className="text-primary">
                         {t('unitPrice', { price: formatPrice(found.price) })}
+                      </p>
+                    )}
+                    {quoteLine && Number(quoteLine.discount) > 0 && (
+                      <p
+                        className={cn(
+                          'text-sm font-medium text-primary transition-opacity',
+                          quoting && 'opacity-50'
+                        )}
+                      >
+                        {t('lineTotal', {
+                          price: formatPrice(quoteLine.lineTotal)
+                        })}{' '}
+                        <span className="font-normal text-muted">
+                          (
+                          {t('lineDiscount', {
+                            price: formatPrice(quoteLine.discount)
+                          })}
+                          )
+                        </span>
                       </p>
                     )}
                   </>
@@ -205,14 +249,35 @@ export function CartView({
         }
       >
         {items.length > 0 && (
-          <div className="flex flex-col gap-1">
-            {estimate !== null && (
-              <p className="text-lg font-medium">
-                {t('estimate', { price: formatPrice(estimate.toFixed(2)) })}
-              </p>
+          <div className="flex flex-col gap-3">
+            <CouponField
+              coupon={coupon}
+              hintKind={couponHint?.kind ?? droppedKind}
+              hintFallback={couponHint?.message}
+              onApply={(code) => {
+                setDroppedKind(null)
+                setCoupon(code)
+              }}
+              onRemove={() => {
+                setDroppedKind(null)
+                setCoupon(null)
+              }}
+            />
+            {quote ? (
+              <DiscountSummary quote={quote} loading={quoting} />
+            ) : (
+              estimate !== null && (
+                <p className="text-lg font-medium">
+                  {t('estimate', { price: formatPrice(estimate.toFixed(2)) })}
+                </p>
+              )
             )}
             <p className="text-sm text-muted">
-              {hasPromo ? tp('finalNotice') : t('finalNote')}
+              {failed
+                ? t('stale')
+                : hasPromo
+                  ? tp('finalNotice')
+                  : t('finalNote')}
             </p>
           </div>
         )}

@@ -385,6 +385,33 @@
     "finalNote": "O valor final é confirmado no pedido.",
     "loadError": "Não foi possível carregar os dados desta peça agora.",
     "clear": "Esvaziar carrinho",
+    "lineTotal": "Total da peça: {price}",
+    "lineDiscount": "com desconto de {price}",
+    "stale": "Valor sujeito a conferência: não foi possível atualizar o preço agora.",
+    "summary": {
+      "subtotal": "Subtotal",
+      "total": "Total",
+      "minus": "− {price}"
+    },
+    "nudge": {
+      "missingTotal": "Faltam {price} para ganhar este desconto.",
+      "missingItems": "{count, plural, one {Falta # peça para ganhar este desconto.} other {Faltam # peças para ganhar este desconto.}}"
+    },
+    "coupon": {
+      "toggle": "Tenho um cupom",
+      "label": "Código do cupom",
+      "apply": "Aplicar",
+      "applied": "Cupom {code}",
+      "remove": "Remover cupom",
+      "hints": {
+        "COUPON_UNKNOWN": "Cupom não encontrado.",
+        "COUPON_NOT_STARTED": "Este cupom ainda não começou.",
+        "COUPON_ENDED": "Este cupom já venceu.",
+        "COUPON_EXHAUSTED": "Este cupom esgotou ou já foi usado por você.",
+        "COUPON_NOT_ELIGIBLE": "Este cupom não está disponível para você.",
+        "COUPON_NOT_FIRST_PURCHASE": "Este cupom vale só na primeira compra (entre na sua conta para usá-lo)."
+      }
+    },
     "checkout": {
       "cta": "Fechar o pedido",
       "loading": "Enviando seu pedido...",

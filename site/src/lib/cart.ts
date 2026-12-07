@@ -2,6 +2,8 @@
 // nome, foto e preço vêm do catálogo público, e o valor final é calculado pelo
 // servidor ao confirmar o pedido.
 export const CART_STORAGE_KEY = 'luxis-cart:v1'
+export const COUPON_STORAGE_KEY = 'luxis-cart-coupon:v1'
+export const COUPON_MAX_LENGTH = 40
 export const CART_MAX_ITEMS = 20
 export const CART_MAX_QUANTITY = 20
 
@@ -97,3 +99,23 @@ export function removeSlugs(cart: CartItem[], slugs: string[]): CartItem[] {
 export function cartCount(cart: CartItem[]): number {
   return cart.reduce((sum, item) => sum + item.quantity, 0)
 }
+
+// Cupom: texto livre digitado pela cliente (sem dado pessoal). Normaliza com
+// trim + maiúsculas; vazio ou maior que o limite do servidor vira `null`.
+export function normalizeCoupon(raw: unknown): string | null {
+  if (typeof raw !== 'string') return null
+  const code = raw.trim().toUpperCase()
+  if (code.length === 0 || code.length > COUPON_MAX_LENGTH) return null
+  return code
+}
+
+// Dicas em que o servidor diz que o cupom não serve mais (não existe, venceu,
+// esgotou ou ainda não começou): o cupom guardado é descartado. As demais
+// (não elegível, só primeira compra) podem mudar com o carrinho ou o login.
+const DEAD_COUPON_HINTS = new Set([
+  'COUPON_UNKNOWN',
+  'COUPON_ENDED',
+  'COUPON_EXHAUSTED',
+  'COUPON_NOT_STARTED'
+])
+export const isCouponDead = (kind: string) => DEAD_COUPON_HINTS.has(kind)

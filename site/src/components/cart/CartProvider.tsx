@@ -14,7 +14,9 @@ import {
   addItem,
   CART_STORAGE_KEY,
   type CartItem,
+  COUPON_STORAGE_KEY,
   cartCount,
+  normalizeCoupon,
   parseCart,
   removeItem,
   removeSlugs,
@@ -32,6 +34,9 @@ type CartContextValue = {
   removeMany: (slugs: string[]) => void
   clear: () => void
   count: number
+  // cupom guardado junto do carrinho (já normalizado) ou null
+  coupon: string | null
+  setCoupon: (code: string | null) => void
 }
 
 const noop = () => undefined
@@ -43,7 +48,9 @@ const CartContext = createContext<CartContextValue>({
   remove: noop,
   removeMany: noop,
   clear: noop,
-  count: 0
+  count: 0,
+  coupon: null,
+  setCoupon: noop
 })
 
 function readStorage(): CartItem[] {
@@ -64,9 +71,27 @@ function writeStorage(items: CartItem[]) {
   }
 }
 
+function readCoupon(): string | null {
+  try {
+    return normalizeCoupon(window.localStorage.getItem(COUPON_STORAGE_KEY))
+  } catch {
+    return null
+  }
+}
+
+function writeCoupon(code: string | null) {
+  try {
+    if (code === null) window.localStorage.removeItem(COUPON_STORAGE_KEY)
+    else window.localStorage.setItem(COUPON_STORAGE_KEY, code)
+  } catch {
+    // Armazenamento bloqueado: o cupom vale só nesta aba.
+  }
+}
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([])
   const [ready, setReady] = useState(false)
+  const [coupon, setCouponState] = useState<string | null>(null)
   const latest = useRef<CartItem[]>([])
 
   useEffect(() => {
@@ -75,11 +100,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setItems(next)
     }
     apply(readStorage())
+    setCouponState(readCoupon())
     setReady(true)
     // Outras abas: o evento só dispara fora da aba que gravou.
     const onStorage = (event: StorageEvent) => {
       if (event.key === null || event.key === CART_STORAGE_KEY) {
         apply(readStorage())
+      }
+      if (event.key === null || event.key === COUPON_STORAGE_KEY) {
+        setCouponState(readCoupon())
       }
     }
     window.addEventListener('storage', onStorage)
@@ -94,6 +123,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     writeStorage(next)
   }, [])
 
+  const setCoupon = useCallback((code: string | null) => {
+    const next = normalizeCoupon(code)
+    setCouponState(next)
+    writeCoupon(next)
+  }, [])
+
   const value = useMemo<CartContextValue>(
     () => ({
       items,
@@ -102,10 +137,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setQty: (slug, quantity) => update((c) => setQuantity(c, slug, quantity)),
       remove: (slug) => update((c) => removeItem(c, slug)),
       removeMany: (slugs) => update((c) => removeSlugs(c, slugs)),
-      clear: () => update(() => []),
-      count: cartCount(items)
+      clear: () => {
+        update(() => [])
+        setCoupon(null)
+      },
+      count: cartCount(items),
+      coupon,
+      setCoupon
     }),
-    [items, ready, update]
+    [items, ready, update, coupon, setCoupon]
   )
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>

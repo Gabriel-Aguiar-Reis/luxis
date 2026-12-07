@@ -244,3 +244,59 @@ describe('CheckoutButton (fechar o carrinho)', () => {
     expect(api.createOrder).not.toHaveBeenCalled()
   })
 })
+
+describe('CheckoutButton com cupom', () => {
+  it('envia o cupom guardado no pedido', async () => {
+    window.localStorage.setItem('luxis-cart-coupon:v1', 'TESTE10')
+    api.createOrder.mockResolvedValue(
+      res(201, { code: 'ABC123', waUrl: WA, assignedTo: { type: 'ADMIN' } })
+    )
+    renderCheckout()
+    closeOrder()
+    await waitFor(() => expect(api.createOrder).toHaveBeenCalled())
+    expect(api.createOrder.mock.calls[0][0].coupon).toBe('TESTE10')
+  })
+
+  it('409 COUPON_NOT_APPLIED mostra a mensagem, não abre o WhatsApp e mantém o carrinho', async () => {
+    window.localStorage.setItem('luxis-cart-coupon:v1', 'VIP')
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    api.createOrder.mockResolvedValue(
+      res(
+        409,
+        {
+          hint: {
+            kind: 'COUPON_NOT_ELIGIBLE',
+            code: 'VIP',
+            message: 'texto do servidor'
+          }
+        },
+        'COUPON_NOT_APPLIED'
+      )
+    )
+    renderCheckout()
+    closeOrder()
+    expect(
+      await screen.findByText('Este cupom não está disponível para você.')
+    ).toBeTruthy()
+    expect(open).not.toHaveBeenCalled()
+    expect(screen.queryByRole('link', { name: 'Abrir o WhatsApp' })).toBeNull()
+    expect(stored()).toHaveLength(3)
+    open.mockRestore()
+  })
+
+  it('409 com cupom inexistente descarta o cupom e mantém o carrinho', async () => {
+    window.localStorage.setItem('luxis-cart-coupon:v1', 'XYZ')
+    api.createOrder.mockResolvedValue(
+      res(
+        409,
+        { hint: { kind: 'COUPON_UNKNOWN', code: 'XYZ', message: 'x' } },
+        'COUPON_NOT_APPLIED'
+      )
+    )
+    renderCheckout()
+    closeOrder()
+    expect(await screen.findByText('Cupom não encontrado.')).toBeTruthy()
+    expect(window.localStorage.getItem('luxis-cart-coupon:v1')).toBeNull()
+    expect(stored()).toHaveLength(3)
+  })
+})
