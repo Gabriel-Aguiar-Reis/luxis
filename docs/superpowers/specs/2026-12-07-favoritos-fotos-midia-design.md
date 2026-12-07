@@ -24,7 +24,7 @@ O Instagram da marca trabalha forte em 3:4 e as referências (Vivara, Pandora) d
 
 ## Não-objetivos
 
-- Lista compartilhável, aviso de queda de preço, favoritos de anônima contados no indicador (só o que está no perfil de cliente logada conta), mostrar à administração quem favoritou (o indicador é só número agregado).
+- Lista compartilhável, aviso de queda de preço, mostrar à administração quem favoritou (o indicador é só número agregado, sem nome nem contato), identificar a anônima (o contador é por aparelho, sem dado pessoal).
 - Pipeline de variantes pré-geradas (`sharp`/Lambda): o otimizador do Next (`next/image`) já redimensiona e converte formato.
 - Migrar fotos do Cloudinary (produção vazia). As peças de dev/seed passam a usar fotos servidas pelo mock de mídia ou por hosts de teste.
 - Recorte automático inteligente (equivalente ao `g_auto`): quem corrige é o ponto de foco.
@@ -75,7 +75,9 @@ O Instagram da marca trabalha forte em 3:4 e as referências (Vivara, Pandora) d
 - Ao entrar na conta, o site manda a lista local para o `merge` e passa a usar a do servidor; as marcações são otimistas (coração muda na hora, desfaz em erro). Ao sair da conta, a cópia local é esvaziada (aparelho compartilhado) e volta a ser a lista da anônima.
 - Os dois modos usam a mesma interface no front (`useFavorites()`), só muda a fonte.
 
-**Indicador para a administração.** Número agregado, sem nome nem lista de quem favoritou: `favoritesCount` por modelo (contagem de clientes logadas) no DTO de listagem do catálogo do admin, calculado em lote (um `GROUP BY` por página, sem N+1). Aparece como "♥ N" no cartão do previewer (e na tabela de peças), com ordenação/filtro "mais favoritadas" na página Catálogo e um destaque "mais favoritadas" (top 5) na aba de destaques. Favoritos de anônima não entram: ficam só no aparelho.
+**Anônima também conta (sinal de lead).** O localStorage guarda, além da lista, um `visitorId` aleatório (UUID gerado no primeiro favorito, sem dado pessoal). Cada favoritar/desfavoritar da anônima avisa o servidor em segundo plano (`PUT`/`DELETE /public/v1/catalog/{slug}/anonymous-favorite` com o `visitorId` no corpo; sem cookie, sem IP gravado). Tabela `anonymous_favorites` (`visitor_id` uuid, `product_model_id` FK `ON DELETE CASCADE`, `created_at`; chave primária composta, máximo de 100 por visitante). Throttle por IP, falha silenciosa (nunca atrapalha o coração) e limite de criações para o número não ser inflado à mão. Ao entrar na conta, o `merge` leva as peças do `visitorId` para `customer_favorites` e apaga as linhas anônimas desse visitante, para ninguém contar em dobro. Linhas anônimas sem atividade há 12 meses são apagadas por rotina (retenção). A Política de privacidade (rascunho) ganha uma linha explicando o contador anônimo; texto a ser revisado junto do restante pelo jurídico.
+
+**Indicador para a administração.** Números agregados, sem nome nem lista de quem favoritou: `favoritesCount` por modelo, separado em `loggedFavorites` (clientes logadas) e `anonymousFavorites` (aparelhos), no DTO de listagem do catálogo do admin, calculados em lote (um `GROUP BY` por tabela por página, sem N+1). Aparece como "♥ N" (soma) no cartão do previewer e na tabela de peças, com os dois números no tooltip, ordenação e filtro "mais favoritadas" na página Catálogo e um destaque "mais favoritadas" (top 5) na aba de destaques.
 
 **Interface.**
 - Coração (ícone `HeartIcon`, `aria-pressed`, rótulo "Favoritar {nome}") no canto superior direito da foto do cartão, fora do `<a>`, alvo de 44 px, preenchido na cor `primary` quando salvo; o mesmo botão na página da peça.
