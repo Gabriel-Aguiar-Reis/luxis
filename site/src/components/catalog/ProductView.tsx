@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { Container, Section } from '@/components/ui/Container'
 import { Gallery } from '@/components/ui/Gallery'
 import { AddToCartButton } from '../cart/AddToCartButton'
+import { FavoriteButton } from '../favorites/FavoriteButton'
 import { PromoPrice } from './PromoPrice'
 import { RegionStock } from './RegionStock'
 import { buildWhatsappUrl } from '../../app/_lib/whatsapp'
@@ -66,7 +67,12 @@ export function ProductView({
             <p className="text-sm text-muted">
               {t('category')}: {item.category.name}
             </p>
-            <h1 className="text-4xl font-semibold text-primary">{item.name}</h1>
+            <div className="flex items-start justify-between gap-2">
+              <h1 className="text-4xl font-semibold text-primary">
+                {item.name}
+              </h1>
+              <FavoriteButton slug={item.slug} name={item.name} />
+            </div>
             <PromoPrice
               price={item.price}
               promotion={item.promotion}

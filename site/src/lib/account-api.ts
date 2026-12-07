@@ -11,6 +11,8 @@ import type {
   CustomerLoginDto,
   CustomerResetPasswordDto,
   CustomerSignUpDto,
+  FavoriteSlugsDto,
+  MergeFavoritesDto,
   MeProfileDto,
   MeUpdateDto,
   PublicOrderDto,
@@ -176,3 +178,30 @@ export const createOrder = (dto: CreateOrderDto) =>
 
 export const markWaOpened = (code: string) =>
   authed('PATCH', `/orders/${encodeURIComponent(code)}/wa-opened`, {})
+
+// --- favoritos (cliente logada) ---
+
+export const listMyFavorites = () =>
+  authed<FavoriteSlugsDto>('GET', '/me/favorites')
+
+export const addMyFavorite = (slug: string) =>
+  authed('PUT', `/me/favorites/${encodeURIComponent(slug)}`)
+
+export const removeMyFavorite = (slug: string) =>
+  authed('DELETE', `/me/favorites/${encodeURIComponent(slug)}`)
+
+export const mergeMyFavorites = (dto: MergeFavoritesDto) =>
+  authed<FavoriteSlugsDto>('POST', '/me/favorites/merge', dto)
+
+// Aviso anônimo (contador para a administração): só o visitorId, sem login.
+// Quem chama ignora a falha.
+export const setAnonymousFavorite = (
+  slug: string,
+  visitorId: string,
+  on: boolean
+) =>
+  request(
+    on ? 'PUT' : 'DELETE',
+    `/catalog/${encodeURIComponent(slug)}/anonymous-favorite`,
+    { visitorId }
+  )

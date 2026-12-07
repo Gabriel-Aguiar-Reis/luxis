@@ -113,3 +113,12 @@ describe('ProductCard', () => {
     expect((imgs[1] as HTMLElement).style.objectPosition).toBe('70% 40%')
   })
 })
+
+describe('ProductCard coração', () => {
+  it('tem o coração de favoritos fora do link do cartão', () => {
+    const { container } = renderCard()
+    const heart = screen.getByRole('button', { name: 'Favoritar Anel Teste' })
+    expect(heart.closest('a')).toBeNull()
+    expect(container.querySelector('a button')).toBeNull()
+  })
+})

@@ -9,6 +9,7 @@ import { brand } from '@/config/brand'
 import { cn } from '../ui/cn'
 import { Container } from '../ui/Container'
 import { CartLink } from '../cart/CartLink'
+import { FavoritesLink } from '../favorites/FavoritesLink'
 import { AccountNavLink } from './AccountNavLink'
 import { navItems } from './navItems'
 
@@ -118,6 +119,11 @@ export function Header() {
               <AccountNavLink className={linkClasses(false)} />
             </li>
             <li>
+              <FavoritesLink
+                className={cn(linkClasses(isActive('/favoritos')), 'gap-0')}
+              />
+            </li>
+            <li>
               <CartLink
                 className={cn(linkClasses(isActive('/carrinho')), 'gap-0')}
               />
@@ -127,6 +133,7 @@ export function Header() {
 
         {/* Celular: o carrinho fica fora da gaveta para a contagem estar sempre visível. */}
         <div className="ml-auto flex items-center gap-1 md:hidden">
+          <FavoritesLink className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-text hover:bg-secondary/60" />
           <CartLink className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-text hover:bg-secondary/60" />
           <button
             ref={buttonRef}

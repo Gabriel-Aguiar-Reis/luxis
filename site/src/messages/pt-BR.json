@@ -36,7 +36,9 @@
     "login": "Entrar",
     "account": "Minha conta",
     "cart": "Carrinho",
-    "cartCount": "Carrinho, {count, plural, one {# peça} other {# peças}}"
+    "cartCount": "Carrinho, {count, plural, one {# peça} other {# peças}}",
+    "favorites": "Favoritos",
+    "favoritesCount": "Favoritos, {count, plural, one {# peça} other {# peças}}"
   },
   "Header": {
     "homeLabel": "Ir para o início",
@@ -363,6 +365,22 @@
         "save": "Não foi possível salvar agora. Tente de novo em instantes."
       }
     }
+  },
+  "Favorites": {
+    "metaTitle": "Favoritos",
+    "title": "Seus favoritos",
+    "lead": "As peças que você salvou para ver com calma.",
+    "loading": "Carregando suas peças...",
+    "emptyTitle": "Você ainda não favoritou nenhuma peça",
+    "emptyText": "Toque no coração de uma peça para guardá-la aqui.",
+    "toCatalog": "Ver o catálogo",
+    "signInHint": "Entre na sua conta para guardar seus favoritos neste e em outros aparelhos.",
+    "loadError": "Não foi possível carregar as suas peças agora.",
+    "retry": "Tentar de novo",
+    "gone": "Esta peça saiu do catálogo",
+    "remove": "Remover",
+    "addLabel": "Favoritar {name}",
+    "removeLabel": "Remover {name} dos favoritos"
   },
   "Cart": {
     "metaTitle": "Carrinho",

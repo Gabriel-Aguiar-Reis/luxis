@@ -4,6 +4,7 @@ import type { PublicCatalogItemDto } from '@/api/model'
 import { ProductPhoto } from '@/components/ui/ProductPhoto'
 import { photoObjectPosition } from '@/lib/photo'
 import { CardAddButton } from '../cart/CardAddButton'
+import { FavoriteButton } from '../favorites/FavoriteButton'
 import { PromoPrice } from './PromoPrice'
 
 // Cartão da listagem: foto, nome e preço levam à peça (link); o botão de
@@ -57,6 +58,12 @@ export function ProductCard({
           </div>
         </div>
       </Link>
+      {/* Coração no canto da foto, fora do link (nunca <button> dentro de <a>). */}
+      <FavoriteButton
+        slug={item.slug}
+        name={item.name}
+        className="absolute right-0 top-0"
+      />
       <CardAddButton product={item} className="absolute bottom-0 right-0" />
     </li>
   )

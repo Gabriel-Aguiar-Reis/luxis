@@ -7,6 +7,7 @@ import type { ReactNode } from 'react'
 import { SessionProvider } from '@/components/account/SessionProvider'
 import { CartDrawersProvider } from '@/components/cart/CartDrawers'
 import { CartProvider } from '@/components/cart/CartProvider'
+import { FavoritesProvider } from '@/components/favorites/FavoritesProvider'
 import { Footer } from '@/components/layout/Footer'
 import { Header } from '@/components/layout/Header'
 import { brand } from '@/config/brand'
@@ -70,22 +71,24 @@ export default async function LocaleLayout({
             {t('skipToContent')}
           </a>
           <SessionProvider>
-            <CartProvider>
-              <CartDrawersProvider>
-                <Header />
-                <main
-                  id="conteudo"
-                  tabIndex={-1}
-                  className="flex-1 outline-none"
-                >
-                  {children}
-                </main>
-                <Footer
-                  whatsappUrl={settings.whatsappUrl}
-                  instagramUrl={settings.instagramUrl}
-                />
-              </CartDrawersProvider>
-            </CartProvider>
+            <FavoritesProvider>
+              <CartProvider>
+                <CartDrawersProvider>
+                  <Header />
+                  <main
+                    id="conteudo"
+                    tabIndex={-1}
+                    className="flex-1 outline-none"
+                  >
+                    {children}
+                  </main>
+                  <Footer
+                    whatsappUrl={settings.whatsappUrl}
+                    instagramUrl={settings.instagramUrl}
+                  />
+                </CartDrawersProvider>
+              </CartProvider>
+            </FavoritesProvider>
           </SessionProvider>
         </NextIntlClientProvider>
       </body>
