@@ -35,7 +35,9 @@ export function ProductView({
   )
   const images = item.images.map((image) => ({
     src: image.url,
-    alt: image.alt || item.name
+    alt: image.alt || item.name,
+    focusX: image.focusX,
+    focusY: image.focusY
   }))
 
   return (

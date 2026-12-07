@@ -1,7 +1,6 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import type { PublicCatalogItemDto } from '@/api/model'
@@ -12,6 +11,7 @@ import { isPromotionLive, priceLines } from '@/lib/promotion'
 import { sumQuoteLines, useCartQuote } from '@/lib/use-cart-quote'
 import { formatPrice } from '../../app/_lib/price'
 import { Button } from '../ui/Button'
+import { ProductPhoto } from '../ui/ProductPhoto'
 import { cn } from '../ui/cn'
 import { Container, Section } from '../ui/Container'
 import { useCart } from './CartProvider'
@@ -166,17 +166,12 @@ export function CartView({
               key={item.slug}
               className="flex gap-4 rounded-lg border border-border p-3 sm:p-4"
             >
-              {image ? (
-                <Image
-                  src={image.url}
-                  alt={image.alt || name}
-                  width={160}
-                  height={160}
-                  className="size-20 shrink-0 rounded-md object-cover sm:size-28"
-                />
-              ) : (
-                <div className="size-20 shrink-0 rounded-md bg-secondary/50 sm:size-28" />
-              )}
+              <ProductPhoto
+                image={image}
+                fallbackAlt={name}
+                sizes="(min-width: 640px) 84px, 60px"
+                className="w-15 shrink-0 rounded-md sm:w-21"
+              />
               <div className="flex min-w-0 flex-1 flex-col gap-2">
                 {pending ? (
                   <p className="text-muted">{t('loading')}</p>

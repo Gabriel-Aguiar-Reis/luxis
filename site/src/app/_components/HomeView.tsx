@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/Button'
 import { Card, CardBody } from '@/components/ui/Card'
 import { Container, Section } from '@/components/ui/Container'
+import { ProductPhoto } from '@/components/ui/ProductPhoto'
 import { Skeleton } from '@/components/ui/Skeleton'
 import type { PublicCatalogItemDto } from '@/api/model'
 import { placeholderImages, placeholders } from '@/content/placeholders'
@@ -27,18 +28,12 @@ function FeaturedCard({ item }: { item: PublicCatalogItemDto }) {
           href={`/catalogo/${item.slug}`}
           className="block h-full rounded-lg"
         >
-          {image ? (
-            <Image
-              src={image.url}
-              alt={image.alt || item.name}
-              width={600}
-              height={600}
-              sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 50vw"
-              className="aspect-square w-full object-cover"
-            />
-          ) : (
-            <Skeleton className="aspect-square w-full rounded-none" />
-          )}
+          <ProductPhoto
+            image={image}
+            fallbackAlt={item.name}
+            sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 50vw"
+            className="w-full"
+          />
           <CardBody>
             <p className="text-sm text-muted">{item.category.name}</p>
             <h3 className="text-lg font-semibold">{item.name}</h3>
@@ -61,7 +56,7 @@ function FeaturedEmpty({ instagramUrl }: { instagramUrl: string }) {
         data-testid="featured-skeleton"
       >
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="aspect-square w-full" />
+          <Skeleton key={i} className="aspect-[3/4] w-full" />
         ))}
       </div>
       <p className="mt-6 text-center text-muted">{t('featuredEmpty')}</p>

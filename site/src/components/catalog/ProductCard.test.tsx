@@ -87,4 +87,29 @@ describe('ProductCard', () => {
     expect(container.querySelector('s')).toBeNull()
     expect(screen.queryByText('Promoção')).toBeNull()
   })
+
+  it('foto principal em 3:4 com foco e a segunda no hover', () => {
+    const withPhotos = {
+      ...item,
+      images: [
+        { url: '/a.webp', alt: null, focusX: 20, focusY: 80 },
+        { url: '/b.webp', alt: null, focusX: 70, focusY: 40 }
+      ]
+    } as unknown as PublicCatalogItemDto
+    const { container } = renderIntl(
+      <CartProvider>
+        <CartDrawersProvider>
+          <ul>
+            <ProductCard item={withPhotos} />
+          </ul>
+        </CartDrawersProvider>
+      </CartProvider>
+    )
+    expect(container.querySelector('.aspect-\\[3\\/4\\]')).not.toBeNull()
+    expect(container.querySelector('.aspect-square')).toBeNull()
+    const imgs = container.querySelectorAll('img')
+    expect(imgs).toHaveLength(2)
+    expect((imgs[0] as HTMLElement).style.objectPosition).toBe('20% 80%')
+    expect((imgs[1] as HTMLElement).style.objectPosition).toBe('70% 40%')
+  })
 })

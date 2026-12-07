@@ -1,7 +1,8 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import type { PublicCatalogItemDto } from '@/api/model'
-import { Skeleton } from '@/components/ui/Skeleton'
+import { ProductPhoto } from '@/components/ui/ProductPhoto'
+import { photoObjectPosition } from '@/lib/photo'
 import { CardAddButton } from '../cart/CardAddButton'
 import { PromoPrice } from './PromoPrice'
 
@@ -22,32 +23,28 @@ export function ProductCard({
   return (
     <li className="group relative transition-transform duration-200 hover:scale-102">
       <Link href={href} className="flex flex-1 flex-col">
-        {image ? (
-          <div className="relative aspect-square w-full overflow-hidden">
+        <ProductPhoto
+          image={image}
+          fallbackAlt={item.name}
+          sizes={sizes}
+          priority={priority}
+          className="w-full"
+          imageClassName={`transition-opacity duration-300 ${
+            hoverImage ? 'group-hover:opacity-0' : ''
+          }`}
+        >
+          {image && hoverImage && (
             <Image
-              src={image.url}
-              alt={image.alt || item.name}
+              src={hoverImage.url}
+              alt=""
+              aria-hidden
               fill
-              priority={priority}
               sizes={sizes}
-              className={`object-cover transition-opacity duration-300 ${
-                hoverImage ? 'group-hover:opacity-0' : ''
-              }`}
+              className="object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+              style={{ objectPosition: photoObjectPosition(hoverImage) }}
             />
-            {hoverImage && (
-              <Image
-                src={hoverImage.url}
-                alt=""
-                aria-hidden
-                fill
-                sizes={sizes}
-                className="object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100"
-              />
-            )}
-          </div>
-        ) : (
-          <Skeleton className="aspect-square w-full rounded-none" />
-        )}
+          )}
+        </ProductPhoto>
         <div className="p-3 pb-2">
           <div>
             <p className="line-clamp-2 font-light leading-snug group-hover:text-primary-hover group-hover:underline">

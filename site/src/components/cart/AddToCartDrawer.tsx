@@ -1,7 +1,6 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import Image from 'next/image'
 import { type ReactNode, useState } from 'react'
 import type { PublicCatalogItemDto } from '@/api/model'
 import { addItem, CART_MAX_QUANTITY } from '@/lib/cart'
@@ -9,6 +8,7 @@ import { isPromotionLive } from '@/lib/promotion'
 import { formatPrice } from '../../app/_lib/price'
 import { FormMessage } from '../account/fields'
 import { Button } from '../ui/Button'
+import { ProductPhoto } from '../ui/ProductPhoto'
 import { Drawer } from '../ui/Drawer'
 import { useCart } from './CartProvider'
 import { usePromotionNow } from '@/lib/use-promotion-now'
@@ -72,17 +72,12 @@ function Panel({ product, onClose, onViewCart, options }: Props) {
     >
       <div className="flex flex-col gap-6">
         <div className="flex items-center gap-4">
-          {image ? (
-            <Image
-              src={image.url}
-              alt={image.alt || product.name}
-              width={160}
-              height={160}
-              className="size-24 shrink-0 rounded-md object-cover"
-            />
-          ) : (
-            <div className="size-24 shrink-0 rounded-md bg-secondary/50" />
-          )}
+          <ProductPhoto
+            image={image}
+            fallbackAlt={product.name}
+            sizes="72px"
+            className="aspect-[3/4] w-18 shrink-0 rounded-md"
+          />
           <div className="flex min-w-0 flex-col gap-1">
             <p className="font-semibold leading-snug">{product.name}</p>
             {isPromotionLive(product.promotion, now) ? (

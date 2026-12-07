@@ -2,7 +2,7 @@ import type { NextConfig } from 'next'
 import createNextIntlPlugin from 'next-intl/plugin'
 
 // Hosts extras de imagem so para ambiente local (ex.: o seed usa placehold.co).
-// Em producao fica vazio: so o Cloudinary entra.
+// Em producao fica vazio: so o CloudFront da midia (MEDIA_PUBLIC_BASE_URL) entra.
 // Em dev, picsum.photos (fotos do seed do backend) e placehold.co entram por padrao: sem isso
 // o catalogo quebra com "hostname not configured" ate alguem criar o .env.local.
 const extraImageHosts = (
@@ -13,6 +13,22 @@ const extraImageHosts = (
   .map((host) => host.trim())
   .filter(Boolean)
 
+// CloudFront da midia: o host vem de MEDIA_PUBLIC_BASE_URL (nunca fixo no codigo).
+const mediaPattern = (() => {
+  try {
+    const url = new URL(process.env.MEDIA_PUBLIC_BASE_URL ?? '')
+    return [
+      {
+        protocol: url.protocol.replace(':', '') as 'http' | 'https',
+        hostname: url.hostname,
+        ...(url.port && { port: url.port })
+      }
+    ]
+  } catch {
+    return []
+  }
+})()
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   experimental: { agentUpgrade: false },
@@ -21,12 +37,12 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   images: {
     remotePatterns: [
-      { protocol: 'https', hostname: 'res.cloudinary.com' },
+      ...mediaPattern,
       ...extraImageHosts.map((hostname) => ({
         protocol: 'https' as const,
         hostname
       })),
-      // Cloudinary simulado (dev/mock-services)
+      // Midia simulada (dev/mock-services)
       ...(process.env.NODE_ENV !== 'production'
         ? [{ protocol: 'http' as const, hostname: 'localhost', port: '4010' }]
         : [])

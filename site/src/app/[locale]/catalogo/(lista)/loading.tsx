@@ -15,7 +15,7 @@ export default function CatalogLoading() {
         <Skeleton className="h-11 w-full" />
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-            <Skeleton key={i} className="aspect-square w-full" />
+            <Skeleton key={i} className="aspect-[3/4] w-full" />
           ))}
         </div>
       </Container>

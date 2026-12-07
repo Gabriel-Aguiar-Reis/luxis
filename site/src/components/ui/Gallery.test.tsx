@@ -46,4 +46,26 @@ describe('Gallery', () => {
     fireEvent.pointerUp(viewport(), { clientX: 100 })
     expect(viewport().getAttribute('aria-label')).toBe('Foto 2 de 3')
   })
+
+  it('foto principal e miniaturas em 3:4 mantendo o foco por imagem', () => {
+    renderIntl(
+      <Gallery
+        images={[
+          { src: '/a.webp', alt: 'A', focusX: 20, focusY: 80 },
+          { src: '/b.webp', alt: 'B', focusX: 10, focusY: 30 }
+        ]}
+      />
+    )
+    expect(
+      screen.getByRole('group', { name: /Foto \d de 2/ }).className
+    ).not.toContain('aspect-square')
+    expect(
+      screen.getByRole('group', { name: /Foto \d de 2/ }).className
+    ).toContain('aspect-[3/4]')
+    const imgs = [...document.querySelectorAll('img')]
+    expect(imgs[0].style.objectPosition).toBe('20% 80%')
+    const thumb = screen.getByRole('button', { name: 'Ver foto 2 de 2' })
+    expect(thumb.className).toContain('aspect-[3/4]')
+    expect(thumb.querySelector('img')?.style.objectPosition).toBe('10% 30%')
+  })
 })

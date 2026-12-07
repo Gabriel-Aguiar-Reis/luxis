@@ -3,12 +3,16 @@
 import { useTranslations } from 'next-intl'
 import Image from 'next/image'
 import { type KeyboardEvent, type PointerEvent, useRef, useState } from 'react'
+import { photoObjectPosition } from '@/lib/photo'
 import { cn } from './cn'
 
 export type GalleryImage = {
   src: string
   // Obrigatorio: descricao da foto para leitores de tela.
   alt: string
+  // Ponto de foco (0-100) do recorte 3:4; ausente = centro.
+  focusX?: number
+  focusY?: number
 }
 
 type GalleryProps = {
@@ -67,7 +71,7 @@ export function Gallery({ images, className }: GalleryProps) {
         onPointerCancel={() => {
           startX.current = null
         }}
-        className="relative aspect-square touch-pan-y select-none overflow-hidden rounded-lg bg-secondary/50"
+        className="relative aspect-[3/4] touch-pan-y select-none overflow-hidden rounded-lg bg-secondary/50"
       >
         <Image
           key={current.src}
@@ -77,6 +81,7 @@ export function Gallery({ images, className }: GalleryProps) {
           sizes="(min-width: 1024px) 560px, 100vw"
           draggable={false}
           className="object-cover"
+          style={{ objectPosition: photoObjectPosition(current) }}
           priority={index === 0}
         />
         {total > 1 && (
@@ -111,7 +116,7 @@ export function Gallery({ images, className }: GalleryProps) {
                 aria-current={i === index ? 'true' : undefined}
                 onClick={() => setIndex(i)}
                 className={cn(
-                  'relative block size-16 overflow-hidden rounded-md border-2 sm:size-20',
+                  'relative block aspect-[3/4] w-14 overflow-hidden rounded-md border-2 sm:w-16',
                   i === index ? 'border-primary' : 'border-transparent'
                 )}
               >
@@ -121,6 +126,7 @@ export function Gallery({ images, className }: GalleryProps) {
                   fill
                   sizes="80px"
                   className="object-cover"
+                  style={{ objectPosition: photoObjectPosition(image) }}
                 />
               </button>
             </li>
