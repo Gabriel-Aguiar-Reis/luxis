@@ -137,6 +137,14 @@ export class PublicCatalogBySlugsDto {
     description: 'Slugs pedidos que não estão (mais) à venda no catálogo'
   })
   missing: string[]
+
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: { type: 'string' },
+    description:
+      'Slug pedido que mudou -> slug atual da mesma peça (renomeada pelo admin ou unida a outra). A peça vem em `items` com o slug atual'
+  })
+  renamed: Record<string, string>
 }
 
 export class PublicRegionStockDto {

@@ -59,7 +59,10 @@ describe('favoritos: validação e limites HTTP', () => {
   })
 
   it('by-slugs: mais de 100 slugs vira 400; formato inválido vai para missing', async () => {
-    const repo = { findBySlugs: jest.fn(async () => []) }
+    const repo = {
+      findBySlugs: jest.fn(async () => []),
+      findByFormerSlugs: jest.fn(async () => [])
+    }
     const uc = new ListCatalogBySlugsUseCase(
       repo as never,
       { resolveForCatalog: jest.fn() } as never

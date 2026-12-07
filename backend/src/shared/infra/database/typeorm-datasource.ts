@@ -14,6 +14,7 @@ import { BatchItemSpecTypeOrmEntity } from '@/shared/infra/persistence/typeorm/s
 import { QualityOccurrenceTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/quality-occurrence.typeorm.entity'
 import { SupplierDispatchTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/supplier-dispatch.typeorm.entity'
 import { SupplierDispatchItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/quality/supplier-dispatch-item.typeorm.entity'
+import { ProductModelSlugHistoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-slug-history.typeorm.entity'
 import { ProductModelMergeTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-merge.typeorm.entity'
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
 import { ProductModelImageTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-image.typeorm.entity'
@@ -63,6 +64,7 @@ const commonConfig = {
     CategoryTypeOrmEntity,
     ProductModelTypeOrmEntity,
     ProductModelMergeTypeOrmEntity,
+    ProductModelSlugHistoryTypeOrmEntity,
     ProductModelImageTypeOrmEntity,
     SupplierTypeOrmEntity,
     ReturnTypeOrmEntity,

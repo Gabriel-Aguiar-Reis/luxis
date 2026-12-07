@@ -33,11 +33,24 @@ export class ListCatalogBySlugsUseCase {
     const wanted = [...new Set(slugs)]
     const valid = wanted.filter((s) => s.length <= 80 && SLUG.test(s))
     const rows = await this.repository.findBySlugs(valid)
-    const promotions = await resolveCatalogPromotions(this.pricing, rows)
     const found = new Set(rows.map((r) => r.slug))
+    // Slug que não é mais o vivo pode ser de uma peça renomeada ou unida a outra:
+    // segue o histórico (favoritos antigos) em vez de dizer que saiu do catálogo.
+    const renamed: Record<string, string> = {}
+    const seen = new Set(rows.map((r) => r.modelId))
+    for (const { formerSlug, row } of await this.repository.findByFormerSlugs(
+      valid.filter((s) => !found.has(s))
+    )) {
+      renamed[formerSlug] = row.slug
+      if (seen.has(row.modelId)) continue
+      seen.add(row.modelId)
+      rows.push(row)
+    }
+    const promotions = await resolveCatalogPromotions(this.pricing, rows)
     return {
       items: rows.map((r) => toPublicCatalogItem(r, promotions.get(r.modelId))),
-      missing: wanted.filter((s) => !found.has(s))
+      missing: wanted.filter((s) => !found.has(s) && !(s in renamed)),
+      renamed
     }
   }
 }

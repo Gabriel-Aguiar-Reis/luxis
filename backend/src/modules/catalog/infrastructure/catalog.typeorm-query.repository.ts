@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { InjectDataSource } from '@nestjs/typeorm'
 import type { UUID } from 'crypto'
-import type { DataSource, SelectQueryBuilder } from 'typeorm'
+import { type DataSource, In, type SelectQueryBuilder } from 'typeorm'
 import {
   CatalogCategoryRow,
   CatalogItemRow,
@@ -19,6 +19,7 @@ import {
   RESELLER_IN_BOX_SQL
 } from '@/shared/infra/persistence/typeorm/geo-sql'
 import { ProductModelMergeTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-merge.typeorm.entity'
+import { ProductModelSlugHistoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-slug-history.typeorm.entity'
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
 
 /**
@@ -209,8 +210,47 @@ export class CatalogTypeOrmQueryRepository implements CatalogQueryRepository {
     const merge = await this.dataSource
       .getRepository(ProductModelMergeTypeOrmEntity)
       .findOne({ where: { oldSlug: slug }, order: { mergedAt: 'DESC' } })
-    if (!merge) return null
-    return this.findVisibleBy('pm.id = :keptId', { keptId: merge.keptId })
+    if (merge) {
+      return this.findVisibleBy('pm.id = :keptId', { keptId: merge.keptId })
+    }
+    // Slug que o admin trocou depois de publicar: o alias leva ao modelo.
+    const renamed = await this.dataSource
+      .getRepository(ProductModelSlugHistoryTypeOrmEntity)
+      .findOne({ where: { slug } })
+    if (!renamed) return null
+    return this.findVisibleBy('pm.id = :modelId', {
+      modelId: renamed.productModelId
+    })
+  }
+
+  async findByFormerSlugs(
+    slugs: string[]
+  ): Promise<{ formerSlug: string; row: CatalogItemRow }[]> {
+    if (slugs.length === 0) return []
+    // Duas consultas curtas (uniões e renomeações) e uma para os itens.
+    const merges = await this.dataSource
+      .getRepository(ProductModelMergeTypeOrmEntity)
+      .find({ where: { oldSlug: In(slugs) }, order: { mergedAt: 'ASC' } })
+    const renames = await this.dataSource
+      .getRepository(ProductModelSlugHistoryTypeOrmEntity)
+      .find({ where: { slug: In(slugs) } })
+    const target = new Map<string, UUID>()
+    for (const r of renames) target.set(r.slug, r.productModelId)
+    for (const m of merges) target.set(m.oldSlug, m.keptId)
+    const ids = [...new Set(target.values())]
+    if (ids.length === 0) return []
+    const rows = await this.hydrate(
+      await this.selectItem(
+        this.visibleModels().andWhere('pm.id IN (:...ids)', { ids })
+      ).getRawMany<RawItem>()
+    )
+    const byId = new Map(rows.map((r) => [r.modelId, r]))
+    const out: { formerSlug: string; row: CatalogItemRow }[] = []
+    for (const [formerSlug, id] of target) {
+      const row = byId.get(id)
+      if (row) out.push({ formerSlug, row })
+    }
+    return out
   }
 
   async findBySlugs(slugs: string[]): Promise<CatalogItemRow[]> {

@@ -1,6 +1,6 @@
 import { ConflictException, Injectable } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
-import { In, QueryFailedError, Repository } from 'typeorm'
+import { EntityManager, In, QueryFailedError, Repository } from 'typeorm'
 import { ProductModel } from '@/modules/product-model/domain/entities/product-model.entity'
 import { ProductModelRepository } from '@/modules/product-model/domain/repositories/product-model.repository'
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
@@ -12,6 +12,7 @@ import {
   ACCENT_TO
 } from '@/modules/product-model/domain/model-identity-key'
 import { ProductModelMergeTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-merge.typeorm.entity'
+import { ProductModelSlugHistoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-slug-history.typeorm.entity'
 import { UUID } from 'crypto'
 
 const IDENTITY_INDEX = 'UQ_product_models_identity_category'
@@ -72,7 +73,15 @@ export class ProductModelTypeOrmRepository implements ProductModelRepository {
       .createQueryBuilder('g')
       .where('g.oldSlug = :slug', { slug })
     if (ignoreId) merges.andWhere('g.keptId <> :ignoreId', { ignoreId })
-    return (await merges.getCount()) > 0
+    if ((await merges.getCount()) > 0) return true
+    // Slug que outro modelo publicado deixou de usar também fica reservado.
+    const aliases = this.repository.manager
+      .getRepository(ProductModelSlugHistoryTypeOrmEntity)
+      .createQueryBuilder('h')
+      .where('h.slug = :slug', { slug })
+    if (ignoreId)
+      aliases.andWhere('h.productModelId <> :ignoreId', { ignoreId })
+    return (await aliases.getCount()) > 0
   }
 
   async findByIdentity(
@@ -149,7 +158,14 @@ export class ProductModelTypeOrmRepository implements ProductModelRepository {
     entity: ProductModelTypeOrmEntity
   ): Promise<void> {
     await this.repository.manager.transaction(async (manager) => {
+      const before = await manager
+        .getRepository(ProductModelTypeOrmEntity)
+        .findOne({
+          where: { id: model.id },
+          select: { id: true, slug: true, publishedAt: true }
+        })
       await manager.save(entity)
+      await this.recordSlugChange(manager, model, before)
       const images = manager.getRepository(ProductModelImageTypeOrmEntity)
       // Apaga antes de inserir para respeitar o único (modelo, posição).
       await images.delete({ productModelId: model.id })
@@ -166,6 +182,30 @@ export class ProductModelTypeOrmRepository implements ProductModelRepository {
         )
       }
     })
+  }
+
+  /**
+   * Modelo publicado que troca de slug deixa o antigo como alias (links e
+   * favoritos guardados seguem valendo); quem volta a um slug antigo o tira
+   * do histórico.
+   */
+  private async recordSlugChange(
+    manager: EntityManager,
+    model: ProductModel,
+    before: Pick<ProductModelTypeOrmEntity, 'slug' | 'publishedAt'> | null
+  ): Promise<void> {
+    const history = manager.getRepository(ProductModelSlugHistoryTypeOrmEntity)
+    const current = model.slug?.getValue()
+    if (current) {
+      await history.delete({ slug: current, productModelId: model.id })
+    }
+    if (!before?.publishedAt || !before.slug || before.slug === current) return
+    await history
+      .createQueryBuilder()
+      .insert()
+      .values({ slug: before.slug, productModelId: model.id })
+      .orIgnore()
+      .execute()
   }
 
   async delete(id: UUID): Promise<void> {

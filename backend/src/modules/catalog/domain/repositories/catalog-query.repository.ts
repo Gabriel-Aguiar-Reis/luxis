@@ -46,6 +46,13 @@ export interface CatalogQueryRepository {
   findBySlug(slug: string): Promise<CatalogItemRow | null>
   /** Itens visíveis com esses slugs vivos (sem seguir slug antigo), na ordem pedida. */
   findBySlugs(slugs: string[]): Promise<CatalogItemRow[]>
+  /**
+   * Itens visíveis cujo slug ANTIGO (renomeado pelo admin ou de modelo unido) é
+   * um dos pedidos. Cada item traz o slug canônico; `formerSlug` é o pedido.
+   */
+  findByFormerSlugs(
+    slugs: string[]
+  ): Promise<{ formerSlug: string; row: CatalogItemRow }[]>
   listCategories(): Promise<CatalogCategoryRow[]>
   /** Preço dos modelos hoje visíveis no site (mesma regra de visibilidade do catálogo). */
   findVisibleByModelIds(ids: UUID[]): Promise<ModelPriceRow[]>

@@ -33,6 +33,7 @@ import { AddConfirmedDiscount1789082100000 } from './1789082100000-AddConfirmedD
 import { HardenCartRules1789082200000 } from './1789082200000-HardenCartRules'
 import { AddImageFocus1789082300000 } from './1789082300000-AddImageFocus'
 import { CreateFavorites1789082400000 } from './1789082400000-CreateFavorites'
+import { CreateProductModelSlugHistory1789082500000 } from './1789082500000-CreateProductModelSlugHistory'
 
 export const migrations = [
   Init1749406833692,
@@ -69,5 +70,6 @@ export const migrations = [
   AddConfirmedDiscount1789082100000,
   HardenCartRules1789082200000,
   AddImageFocus1789082300000,
-  CreateFavorites1789082400000
+  CreateFavorites1789082400000,
+  CreateProductModelSlugHistory1789082500000
 ]

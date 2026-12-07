@@ -9,6 +9,7 @@ import { ProductTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product
 import { ProductModelImageTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-image.typeorm.entity'
 import { modelIdentityKey } from '@/modules/product-model/domain/model-identity-key'
 import { ProductModelMergeTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-merge.typeorm.entity'
+import { ProductModelSlugHistoryTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model-slug-history.typeorm.entity'
 import { ProductModelTypeOrmEntity } from '@/shared/infra/persistence/typeorm/product-model/product-model.typeorm.entity'
 
 /** Valores sensíveis da fixture: nunca podem aparecer no JSON público. */
@@ -57,6 +58,7 @@ export async function makeCatalogDataSource(
       ProductModelTypeOrmEntity,
       ProductModelImageTypeOrmEntity,
       ProductModelMergeTypeOrmEntity,
+      ProductModelSlugHistoryTypeOrmEntity,
       ProductTypeOrmEntity,
       ...extraEntities
     ],
