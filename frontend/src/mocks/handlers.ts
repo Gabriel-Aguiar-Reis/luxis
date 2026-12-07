@@ -2009,11 +2009,14 @@ async function route(pathname: string, request: Request): Promise<MockResult> {
     database.productModels.push(item)
     return result(item, 201)
   }
-  if (pathname === '/product-models/cloudinary-signature') {
+  if (pathname === '/product-models/images/upload-url' && method === 'POST') {
+    const key = `product-models/${id('img')}.jpg`
     return result({
-      signature: 'mock-signature',
-      timestamp: Date.now(),
-      apiKey: 'mock'
+      url: 'http://localhost:4010/media',
+      fields: { key },
+      key,
+      publicUrl: `http://localhost:4010/media/files/${key}`,
+      expiresAt: Math.floor(Date.now() / 1000) + 300
     })
   }
   if (pathname.startsWith('/product-models/')) {

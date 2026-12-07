@@ -15,7 +15,7 @@ import {
 } from '@/components/form'
 import { Input } from '@/components/ui/input'
 import { NewCategoryDialog } from '@/components/categories/new-category-dialog'
-import { useCloudinaryUpload } from '@/hooks/use-cloudinary-upload'
+import { useMediaUpload } from '@/hooks/use-media-upload'
 import {
   type CreateCategoryDto,
   type GetAllCategoriesResponse,
@@ -75,7 +75,7 @@ export function NewModelDialog({
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [showNewCategoryDialog, setShowNewCategoryDialog] = useState(false)
   const [extraCategories, setExtraCategories] = useState<Category[]>([])
-  const { upload, loading: uploadingImage } = useCloudinaryUpload()
+  const { upload, uploading: uploadingImage } = useMediaUpload()
   const { mutateAsync: createCategory } = useCreateCategory(queryClient)
 
   const options = [...(categories ?? []), ...extraCategories]
@@ -94,7 +94,7 @@ export function NewModelDialog({
     if (!file) return
     setUploadError(null)
     try {
-      setPhotoUrl(await upload(file))
+      setPhotoUrl((await upload([file]))[0])
     } catch {
       setUploadError(t('uploadImageError'))
     }

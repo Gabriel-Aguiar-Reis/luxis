@@ -22,7 +22,7 @@ import {
   CatalogGallery,
   type GalleryImage
 } from '@/components/models/catalog-gallery'
-import { useCloudinaryUpload } from '@/hooks/use-cloudinary-upload'
+import { useMediaUpload } from '@/hooks/use-media-upload'
 import {
   catalogErrorMessage,
   useSaveProductModelCatalog
@@ -72,7 +72,14 @@ export function catalogSchema(
         .regex(/^\d{1,7}$/, messages.invalidOrder)
         .refine((v) => Number(v) <= 1_000_000, messages.invalidOrder),
       images: z
-        .array(z.object({ url: z.string().min(1), alt: z.string().optional() }))
+        .array(
+          z.object({
+            url: z.string().min(1),
+            alt: z.string().optional(),
+            focusX: z.number().int().min(0).max(100).optional(),
+            focusY: z.number().int().min(0).max(100).optional()
+          })
+        )
         .max(10)
     })
     .refine((v) => !v.published || v.images.length > 0, {
@@ -122,7 +129,9 @@ const baseValues = (model?: ProductModel) => ({
   sortOrder: String(model?.sortOrder ?? 0),
   images: (model?.images ?? []).map((image) => ({
     url: image.url,
-    ...(image.alt ? { alt: image.alt } : {})
+    ...(image.alt ? { alt: image.alt } : {}),
+    focusX: image.focusX,
+    focusY: image.focusY
   }))
 })
 
@@ -155,8 +164,8 @@ export function publicationChange(
 
 async function compressImage(file: File): Promise<File> {
   return imageCompression(file, {
-    maxWidthOrHeight: 1200,
-    initialQuality: 0.8,
+    maxWidthOrHeight: 2400,
+    initialQuality: 0.85,
     useWebWorker: true
   })
 }
@@ -179,8 +188,7 @@ export function CatalogDialog({ model, isOpen, onClose }: CatalogDialogProps) {
     defaultValues: valuesOf(model)
   })
   const { save } = useSaveProductModelCatalog()
-  const { upload } = useCloudinaryUpload()
-  const [uploading, setUploading] = useState(false)
+  const { upload, uploading } = useMediaUpload()
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -202,19 +210,14 @@ export function CatalogDialog({ model, isOpen, onClose }: CatalogDialogProps) {
   const live = initial.published && initial.when === 'now'
 
   async function uploadFiles(files: File[]) {
-    setUploading(true)
     setError(null)
-    const urls: string[] = []
     try {
-      for (const file of files) {
-        urls.push(await upload(await compressImage(file)))
-      }
+      const compressed = await Promise.all(files.map(compressImage))
+      return await upload(compressed)
     } catch {
       setError(t('uploadError'))
-    } finally {
-      setUploading(false)
+      return []
     }
-    return urls
   }
 
   async function submit(values: CatalogFormValues) {

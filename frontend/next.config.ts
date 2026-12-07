@@ -28,11 +28,21 @@ const nextConfig: NextConfig = {
   },
   images: {
     remotePatterns: [
+      // Imagens legadas ainda hospedadas no Cloudinary
       {
         protocol: 'https',
         hostname: 'res.cloudinary.com'
       },
-      // Cloudinary simulado (dev/mock-services)
+      // CloudFront das imagens do catálogo
+      ...(process.env.NEXT_PUBLIC_MEDIA_HOST
+        ? [
+            {
+              protocol: 'https' as const,
+              hostname: process.env.NEXT_PUBLIC_MEDIA_HOST
+            }
+          ]
+        : []),
+      // S3 simulado (dev/mock-services)
       ...(process.env.NODE_ENV !== 'production'
         ? [{ protocol: 'http' as const, hostname: 'localhost', port: '4010' }]
         : [])

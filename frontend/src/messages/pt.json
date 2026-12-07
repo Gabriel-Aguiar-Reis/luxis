@@ -1114,8 +1114,10 @@
       "cancelSuccess": "Transferência cancelada!",
       "cancelError": "Falha ao cancelar a transferência: {message}"
     },
-    "cloudinary": {
-      "uploadError": "Erro ao fazer upload"
+    "media": {
+      "uploadError": "Erro ao enviar a imagem",
+      "tooBig": "A imagem passa de 10 MB",
+      "badType": "Use uma imagem JPEG, PNG ou WebP"
     }
   },
   "ReceiptPreview": {
@@ -4770,7 +4772,18 @@
       "remove": "Remover a foto {position}",
       "add": "Adicionar fotos",
       "uploading": "Enviando...",
-      "full": "Limite de 10 fotos atingido"
+      "full": "Limite de 10 fotos atingido",
+      "adjustFocus": "Ajustar foco da foto {position}",
+      "lowRes": "{count, plural, one {1 foto tem} other {# fotos têm}} menos de 900 × 1200 px e pode ficar sem nitidez. O envio segue normalmente."
+    },
+    "focus": {
+      "title": "Ajustar foco",
+      "hint": "Clique no ponto que não pode ser cortado. A foto aparece em 3:4 no site.",
+      "areaLabel": "Foto inteira: clique para definir o foco",
+      "original": "Foto inteira",
+      "preview": "Recorte 3:4",
+      "cancel": "Cancelar",
+      "save": "Salvar foco"
     },
     "health": {
       "title": "Saúde do catálogo",

@@ -6,7 +6,6 @@ import { useTranslations } from 'next-intl'
 import { Combobox } from '@/components/ui/combobox'
 import { Button } from '@/components/ui/button'
 import { siteCatalogUrl } from '@/lib/catalog-page'
-import { cloudinaryThumb } from '@/lib/cloudinary'
 import {
   formatSitePrice,
   type PreviewItem,
@@ -167,7 +166,7 @@ function PieceDetail({
           <div className="flex flex-col gap-2">
             {main ? (
               <img
-                src={cloudinaryThumb(main.url, 900)}
+                src={main.url}
                 alt={main.alt || item.name}
                 className="border-site-border aspect-square w-full rounded-[1.25rem] border object-cover"
               />
@@ -196,7 +195,7 @@ function PieceDetail({
                       )}
                     >
                       <img
-                        src={cloudinaryThumb(image.url, 120)}
+                        src={image.url}
                         alt=""
                         className="size-full object-cover"
                       />

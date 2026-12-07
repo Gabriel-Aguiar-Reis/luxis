@@ -19,7 +19,6 @@ import type {
 import type { BatchSummary } from '@/hooks/use-batches'
 import { useProductHolders, useProductsPage } from '@/hooks/use-products'
 import { toProductsPageParams } from '@/components/products/products-query'
-import { cloudinaryThumb } from '@/lib/cloudinary'
 import { useFormatters } from '@/lib/use-formatters'
 import { useRouter } from '@/lib/i18n/navigation'
 import { cn } from '@/lib/utils'
@@ -133,7 +132,7 @@ function ProductThumb({
 }) {
   return row.photoUrl ? (
     <img
-      src={cloudinaryThumb(row.photoUrl)}
+      src={row.photoUrl}
       alt={row.modelName}
       loading="lazy"
       decoding="async"
@@ -568,7 +567,7 @@ export function ProductsTable({
           <div className="relative">
             {row.photoUrl ? (
               <img
-                src={cloudinaryThumb(row.photoUrl, 480)}
+                src={row.photoUrl}
                 alt={row.modelName}
                 loading="lazy"
                 decoding="async"

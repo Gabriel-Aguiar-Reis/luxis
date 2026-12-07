@@ -16,7 +16,6 @@ import { useGetCategories } from '@/hooks/use-categories'
 import { CreateBatchDto, useCreateBatch } from '@/hooks/use-batches'
 import { ProductModel } from '@/lib/api-types'
 import { useRouter } from '@/lib/i18n/navigation'
-import { cloudinaryThumb } from '@/lib/cloudinary'
 import { useFormatters } from '@/lib/use-formatters'
 import {
   FormCombobox,
@@ -217,7 +216,7 @@ export function BatchCreateForm() {
             >
               {photo ? (
                 <img
-                  src={cloudinaryThumb(photo, 96)}
+                  src={photo}
                   alt={name}
                   loading="lazy"
                   className="ring-border size-11 shrink-0 rounded-md object-cover ring-1"

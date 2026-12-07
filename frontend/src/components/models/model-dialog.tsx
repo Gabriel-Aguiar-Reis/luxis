@@ -18,7 +18,7 @@ import {
 } from '@/components/form'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useCloudinaryUpload } from '@/hooks/use-cloudinary-upload'
+import { useMediaUpload } from '@/hooks/use-media-upload'
 import type { UpdateModelDto } from '@/hooks/use-product-models'
 import type {
   Category,
@@ -62,8 +62,8 @@ const valuesOf = (model?: ProductModel): ModelFormValues => ({
 
 async function compressImage(file: File): Promise<File> {
   return imageCompression(file, {
-    maxWidthOrHeight: 500,
-    initialQuality: 0.7,
+    maxWidthOrHeight: 1600,
+    initialQuality: 0.8,
     useWebWorker: true
   })
 }
@@ -80,7 +80,7 @@ export function ModelDialog({
   const form = useForm<ModelFormValues>({ defaultValues: valuesOf(model) })
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [photoError, setPhotoError] = useState<string | null>(null)
-  const { upload, loading: uploadingImage } = useCloudinaryUpload()
+  const { upload, uploading: uploadingImage } = useMediaUpload()
 
   useEffect(() => {
     if (isOpen && model) {
@@ -135,7 +135,7 @@ export function ModelDialog({
     let url = values.photoUrl
     if (photoFile) {
       try {
-        url = await upload(photoFile)
+        url = (await upload([photoFile]))[0]
       } catch (err: any) {
         setPhotoError(`${t('uploadImageError')}: ${err.message || ''}`)
         return

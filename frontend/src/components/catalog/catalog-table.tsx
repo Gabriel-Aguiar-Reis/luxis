@@ -16,7 +16,6 @@ import {
   publicationState,
   siteCatalogUrl
 } from '@/lib/catalog-page'
-import { cloudinaryThumb } from '@/lib/cloudinary'
 import {
   modelCountsFromSummary,
   type ProductSummaryRow
@@ -88,7 +87,7 @@ function Thumb({
 }) {
   return row.thumbUrl ? (
     <img
-      src={cloudinaryThumb(row.thumbUrl)}
+      src={row.thumbUrl}
       alt=""
       loading="lazy"
       decoding="async"

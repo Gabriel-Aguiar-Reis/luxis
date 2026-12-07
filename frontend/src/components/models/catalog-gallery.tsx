@@ -1,14 +1,24 @@
 'use client'
 
-import { useRef } from 'react'
-import { ArrowDown, ArrowUp, ImagePlus, Trash2 } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { ArrowDown, ArrowUp, Crosshair, ImagePlus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { cloudinaryThumb } from '@/lib/cloudinary'
+import { FocusPickerDialog } from '@/components/models/focus-picker-dialog'
+import {
+  isLowResolution,
+  photoObjectPosition,
+  readImageSize
+} from '@/lib/photo'
 
 export const MAX_GALLERY_IMAGES = 10
 
-export type GalleryImage = { url: string; alt?: string }
+export type GalleryImage = {
+  url: string
+  alt?: string
+  focusX?: number
+  focusY?: number
+}
 
 /** Move o item de `from` para `to` (índices já validados pelo chamador). */
 export function moveImage<T>(items: T[], from: number, to: number): T[] {
@@ -22,7 +32,7 @@ export function moveImage<T>(items: T[], from: number, to: number): T[] {
 type CatalogGalleryProps = {
   images: GalleryImage[]
   onChange: (images: GalleryImage[]) => void
-  /** Envia os arquivos escolhidos (Cloudinary) e devolve as URLs. */
+  /** Envia os arquivos escolhidos (S3) e devolve as URLs. */
   onUpload: (files: File[]) => Promise<string[]>
   uploading?: boolean
   disabled?: boolean
@@ -42,6 +52,8 @@ export function CatalogGallery({
   const t = useTranslations('CatalogAdmin.gallery')
   const inputRef = useRef<HTMLInputElement>(null)
   const full = images.length >= MAX_GALLERY_IMAGES
+  const [focusIndex, setFocusIndex] = useState<number | null>(null)
+  const [lowRes, setLowRes] = useState(0)
 
   async function handleFiles(e: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(e.target.files ?? []).slice(
@@ -50,6 +62,11 @@ export function CatalogGallery({
     )
     e.target.value = ''
     if (files.length === 0) return
+    // Aviso de resolução: só informa, nunca bloqueia o envio.
+    const sizes = await Promise.all(
+      files.map((file) => readImageSize(file).catch(() => null))
+    )
+    setLowRes(sizes.filter((size) => size && isLowResolution(size)).length)
     const urls = await onUpload(files)
     if (urls.length > 0) {
       onChange([...images, ...urls.map((url) => ({ url }))])
@@ -72,11 +89,14 @@ export function CatalogGallery({
               key={`${image.url}-${index}`}
               className="flex items-center gap-2 rounded-lg border p-2"
             >
-              <img
-                src={cloudinaryThumb(image.url, 120)}
-                alt={image.alt || t('photoAlt', { position: index + 1 })}
-                className="size-14 shrink-0 rounded-md object-cover"
-              />
+              <div className="bg-secondary/50 aspect-[3/4] w-12 shrink-0 overflow-hidden rounded-md">
+                <img
+                  src={image.url}
+                  alt={image.alt || t('photoAlt', { position: index + 1 })}
+                  className="size-full object-cover"
+                  style={{ objectPosition: photoObjectPosition(image) }}
+                />
+              </div>
               <div className="min-w-0 flex-1 text-sm">
                 {index === 0 ? (
                   <span className="font-medium">{t('main')}</span>
@@ -86,6 +106,17 @@ export function CatalogGallery({
                   </span>
                 )}
               </div>
+              <Button
+                type="button"
+                size="icon"
+                variant="ghost"
+                className="size-10"
+                aria-label={t('adjustFocus', { position: index + 1 })}
+                disabled={disabled}
+                onClick={() => setFocusIndex(index)}
+              >
+                <Crosshair />
+              </Button>
               <Button
                 type="button"
                 size="icon"
@@ -124,6 +155,26 @@ export function CatalogGallery({
             </li>
           ))}
         </ul>
+      )}
+      {lowRes > 0 && (
+        <p role="status" className="text-sm text-amber-600">
+          {t('lowRes', { count: lowRes })}
+        </p>
+      )}
+      {focusIndex !== null && images[focusIndex] && (
+        <FocusPickerDialog
+          open
+          image={images[focusIndex]}
+          onClose={() => setFocusIndex(null)}
+          onSave={(focus) => {
+            onChange(
+              images.map((image, i) =>
+                i === focusIndex ? { ...image, ...focus } : image
+              )
+            )
+            setFocusIndex(null)
+          }}
+        />
       )}
       <input
         ref={inputRef}

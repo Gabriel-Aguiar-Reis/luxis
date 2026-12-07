@@ -11,7 +11,6 @@ import {
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button } from '@/components/ui/button'
-import { cloudinaryThumb } from '@/lib/cloudinary'
 import {
   formatSitePrice,
   neighborInGroup,
@@ -46,7 +45,7 @@ export function PieceImage({
   const image = item.images[0]
   return image ? (
     <img
-      src={cloudinaryThumb(image.url, width)}
+      src={image.url}
       alt={image.alt || item.name}
       loading="lazy"
       decoding="async"

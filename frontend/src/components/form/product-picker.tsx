@@ -29,7 +29,6 @@ import {
   SheetTitle
 } from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
-import { cloudinaryThumb } from '@/lib/cloudinary'
 import { useFormatters } from '@/lib/use-formatters'
 import { priceRangeLabel } from '@/components/models/model-prices'
 import { cn } from '@/lib/utils'
@@ -264,7 +263,7 @@ function Thumb({
   }
   return (
     <img
-      src={cloudinaryThumb(src, size === 'sm' ? 64 : 96)}
+      src={src}
       alt={alt}
       loading="lazy"
       decoding="async"
@@ -822,7 +821,7 @@ function PickerImage({ src, alt }: { src?: string; alt: string }) {
   }
   return (
     <img
-      src={cloudinaryThumb(src, 480)}
+      src={src}
       alt={alt}
       loading="lazy"
       decoding="async"

@@ -1114,8 +1114,10 @@
       "cancelSuccess": "Transfer cancelled!",
       "cancelError": "Failed to cancel the transfer: {message}"
     },
-    "cloudinary": {
-      "uploadError": "Error uploading image"
+    "media": {
+      "uploadError": "Error uploading the image",
+      "tooBig": "The image is over 10 MB",
+      "badType": "Use a JPEG, PNG or WebP image"
     }
   },
   "ReceiptPreview": {
@@ -4766,7 +4768,18 @@
       "remove": "Remove photo {position}",
       "add": "Add photos",
       "uploading": "Uploading...",
-      "full": "10-photo limit reached"
+      "full": "10-photo limit reached",
+      "adjustFocus": "Adjust focus of photo {position}",
+      "lowRes": "{count, plural, one {1 photo is} other {# photos are}} smaller than 900 × 1200 px and may look soft. Upload continues normally."
+    },
+    "focus": {
+      "title": "Adjust focus",
+      "hint": "Click the point that must not be cropped. The photo shows as 3:4 on the site.",
+      "areaLabel": "Full photo: click to set the focus",
+      "original": "Full photo",
+      "preview": "3:4 crop",
+      "cancel": "Cancel",
+      "save": "Save focus"
     },
     "health": {
       "title": "Catalog health",

@@ -18,8 +18,13 @@ vi.mock('@/hooks/use-product-model-catalog', async (original) => ({
   ...(await original<typeof import('@/hooks/use-product-model-catalog')>()),
   useSaveProductModelCatalog: () => ({ save })
 }))
-vi.mock('@/hooks/use-cloudinary-upload', () => ({
-  useCloudinaryUpload: () => ({ upload: vi.fn(), loading: false })
+vi.mock('@/hooks/use-media-upload', () => ({
+  useMediaUpload: () => ({ upload: vi.fn(), uploading: false })
+}))
+const readImageSize = vi.fn().mockResolvedValue({ width: 1800, height: 2400 })
+vi.mock('@/lib/photo', async (original) => ({
+  ...(await original<typeof import('@/lib/photo')>()),
+  readImageSize: (...a: unknown[]) => readImageSize(...a)
 }))
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
@@ -118,6 +123,41 @@ describe('galeria', () => {
         { url: 'https://x/new.jpg' }
       ])
     )
+  })
+
+  it('miniaturas 3:4 com object-position do foco e botão Ajustar foco', async () => {
+    const onChange = vi.fn()
+    await withIntl(
+      <CatalogGallery
+        images={[{ url: 'https://x/1.jpg', focusX: 20, focusY: 70 }]}
+        onChange={onChange}
+        onUpload={vi.fn()}
+      />
+    )
+    const thumb = screen.getByAltText('Foto 1') as HTMLElement
+    expect(thumb.style.objectPosition).toBe('20% 70%')
+    expect(thumb.parentElement?.className).toContain('aspect-[3/4]')
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Ajustar foco da foto 1' })
+    )
+    fireEvent.click(await screen.findByRole('button', { name: 'Salvar foco' }))
+    expect(onChange).toHaveBeenCalledWith([
+      { url: 'https://x/1.jpg', focusX: 20, focusY: 70 }
+    ])
+  })
+
+  it('avisa, sem bloquear, quando a foto enviada tem menos de 900 x 1200', async () => {
+    readImageSize.mockResolvedValueOnce({ width: 500, height: 600 })
+    const onChange = vi.fn()
+    const onUpload = vi.fn().mockResolvedValue(['https://x/new.jpg'])
+    await withIntl(
+      <CatalogGallery images={[]} onChange={onChange} onUpload={onUpload} />
+    )
+    fireEvent.change(screen.getByTestId('gallery-file-input'), {
+      target: { files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] }
+    })
+    expect(await screen.findByText(/menos de 900 × 1200/)).toBeInTheDocument()
+    await waitFor(() => expect(onChange).toHaveBeenCalled())
   })
 })
 

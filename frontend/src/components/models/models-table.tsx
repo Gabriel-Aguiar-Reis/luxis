@@ -22,7 +22,6 @@ import {
   modelCountsFromSummary,
   type ProductSummaryRow
 } from '@/lib/kpi/metrics'
-import { cloudinaryThumb } from '@/lib/cloudinary'
 import { useFormatters } from '@/lib/use-formatters'
 import { useRouter } from '@/lib/i18n/navigation'
 import { cn } from '@/lib/utils'
@@ -116,7 +115,7 @@ function ModelThumb({
 }) {
   return model.photoUrl?.value ? (
     <img
-      src={cloudinaryThumb(model.photoUrl.value)}
+      src={model.photoUrl.value}
       alt={model.modelName}
       loading="lazy"
       decoding="async"
@@ -404,7 +403,7 @@ export function ModelsTable({
           <div className="relative">
             {row.photoUrl?.value ? (
               <img
-                src={cloudinaryThumb(row.photoUrl.value, 480)}
+                src={row.photoUrl.value}
                 alt={row.modelName}
                 loading="lazy"
                 decoding="async"
@@ -502,7 +501,7 @@ export function ModelsTable({
           <DetailBody>
             {row.photoUrl?.value ? (
               <img
-                src={cloudinaryThumb(row.photoUrl.value, 640)}
+                src={row.photoUrl.value}
                 alt={row.modelName}
                 loading="lazy"
                 decoding="async"
