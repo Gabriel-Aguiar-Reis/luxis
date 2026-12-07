@@ -383,33 +383,131 @@ describe('evaluateCart - desconto de pedido', () => {
       expect(r.applied).toEqual([])
       expect(r.hints).toEqual([{ ruleId: rl.id, code: 'CUPOM', kind }])
     })
-    it('exclusivo de outra cliente: COUPON_NOT_ELIGIBLE', () => {
-      const rl = rule(pct('10.00'), { code: 'VIP' })
-      const r = run(
-        l,
-        [rl],
-        ctx({
-          couponCode: 'vip',
-          customerId: id('c2'),
-          eligibleCustomerIds: new Map([[rl.id, [id('c1')]]])
+    describe('exclusivo: quem não está na lista vê COUPON_UNKNOWN (sem enumeração)', () => {
+      const vip = () => rule(pct('10.00'), { code: 'VIP' })
+      const listed = (r: EngineRule) =>
+        new Map([[r.id, [id('c1')]]]) as Map<UUID, UUID[]>
+      it.each([
+        ['outra cliente', id('c2')],
+        ['anônima', null]
+      ])('%s', (_n, customerId) => {
+        const rl = vip()
+        const r = run(
+          l,
+          [rl],
+          ctx({
+            couponCode: 'vip',
+            customerId,
+            eligibleCustomerIds: listed(rl)
+          })
+        )
+        expect(r.applied).toEqual([])
+        expect(r.hints).toEqual([
+          { ruleId: null, code: 'VIP', kind: 'COUPON_UNKNOWN' }
+        ])
+      })
+      it('agendado, vencido ou esgotado, exclusivo: igual a desconhecido', () => {
+        for (const over of [
+          { startsAt: new Date('2026-06-16T00:00:00Z') },
+          { endsAt: new Date('2026-06-10T00:00:00Z') },
+          { exhausted: true }
+        ]) {
+          const rl = rule(pct('10.00'), { code: 'VIP', ...over })
+          const r = run(
+            l,
+            [rl],
+            ctx({
+              couponCode: 'vip',
+              customerId: id('c2'),
+              eligibleCustomerIds: listed(rl)
+            })
+          )
+          expect(r.hints).toEqual([
+            { ruleId: null, code: 'VIP', kind: 'COUPON_UNKNOWN' }
+          ])
+        }
+      })
+      it('a cliente da lista usa o cupom', () => {
+        const rl = vip()
+        const r = run(
+          l,
+          [rl],
+          ctx({
+            couponCode: 'vip',
+            customerId: id('c1'),
+            eligibleCustomerIds: listed(rl)
+          })
+        )
+        expect(r.totalDiscountCents).toBe(1000)
+        expect(r.hints).toEqual([])
+      })
+      it('agendado e não exclusivo mantém COUPON_NOT_STARTED', () => {
+        const rl = rule(pct('10.00'), {
+          code: 'LOGO',
+          startsAt: new Date('2026-06-16T00:00:00Z')
         })
-      )
-      expect(r.applied).toEqual([])
-      expect(r.hints).toEqual([
-        { ruleId: rl.id, code: 'VIP', kind: 'COUPON_NOT_ELIGIBLE' }
-      ])
+        expect(run(l, [rl], ctx({ couponCode: 'logo' })).hints).toEqual([
+          { ruleId: rl.id, code: 'LOGO', kind: 'COUPON_NOT_STARTED' }
+        ])
+      })
+    })
+    describe('cupom válido sem desconto: COUPON_NOT_ELIGIBLE', () => {
+      const notEligible = (code: string) => ({
+        ruleId: expect.any(String),
+        code,
+        kind: 'COUPON_NOT_ELIGIBLE'
+      })
+      it('fora do escopo do carrinho', () => {
+        const rl = rule(pct('10.00'), {
+          code: 'ANEIS',
+          scope: { models: [], categories: [CB], all: false }
+        })
+        const r = run(l, [rl], ctx({ couponCode: 'aneis' }))
+        expect(r.applied).toEqual([])
+        expect(r.hints).toEqual([notEligible('ANEIS')])
+      })
+      it('só linhas promovidas e a regra exclui promovidas', () => {
+        const rl = rule(pct('10.00'), {
+          code: 'SEMPROMO',
+          excludePromoted: true
+        })
+        const r = run(
+          [line({ index: 0, promoted: true })],
+          [rl],
+          ctx({ couponCode: 'sempromo' })
+        )
+        expect(r.hints).toEqual([notEligible('SEMPROMO')])
+      })
+      it('não somável que perde para as somáveis', () => {
+        const auto = rule(pct('20.00'))
+        const rl = rule(pct('10.00'), { code: 'FRACO', stackable: false })
+        const r = run(l, [auto, rl], ctx({ couponCode: 'fraco' }))
+        expect(r.applied.map((a) => a.ruleId)).toEqual([auto.id])
+        expect(r.hints).toEqual([notEligible('FRACO')])
+      })
+      it('condição não atendida: a dica de falta vem junto', () => {
+        const rl = rule(amt('5.00'), { code: 'MIN', minOrderTotal: '200.00' })
+        const r = run(l, [rl], ctx({ couponCode: 'min' }))
+        expect(r.hints.map((h) => h.kind)).toEqual([
+          'MISSING_TOTAL',
+          'COUPON_NOT_ELIGIBLE'
+        ])
+      })
+      it('cupom aplicado não gera a dica', () => {
+        const rl = rule(pct('10.00'), { code: 'OK1' })
+        const r = run(l, [rl], ctx({ couponCode: 'ok1' }))
+        expect(r.hints).toEqual([])
+      })
     })
     it('cupom com mínimo não atendido traz o código na dica', () => {
       const rl = rule(amt('5.00'), { code: 'MIN', minOrderTotal: '200.00' })
       const r = run(l, [rl], ctx({ couponCode: 'min' }))
-      expect(r.hints).toEqual([
-        {
-          ruleId: rl.id,
-          code: 'MIN',
-          kind: 'MISSING_TOTAL',
-          missingCents: 10000
-        }
-      ])
+      expect(r.hints[0]).toEqual({
+        ruleId: rl.id,
+        code: 'MIN',
+        kind: 'MISSING_TOTAL',
+        missingCents: 10000
+      })
     })
     it('só o cupom informado entra; os outros códigos ficam de fora', () => {
       const a = rule(pct('10.00'), { code: 'A' })

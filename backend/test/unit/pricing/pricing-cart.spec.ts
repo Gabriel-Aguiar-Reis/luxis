@@ -166,7 +166,7 @@ describe('PricingService.quoteCart', () => {
     expect(out.total).toBe('100.00')
   })
 
-  it('cupom exclusivo de outra cliente e anônima: não elegível', async () => {
+  it('cupom exclusivo de outra cliente e anônima: igual a desconhecido', async () => {
     const lines = [{ productModelId: A, quantity: 1 }]
     const r = rule({ code: 'VIP', eligibleCustomerIds: [B as UUID] })
     const other = await make([r]).service.quoteCart({
@@ -175,13 +175,17 @@ describe('PricingService.quoteCart', () => {
       customerId: CUST,
       now: NOW
     })
-    expect(other.hints[0].kind).toBe('COUPON_NOT_ELIGIBLE')
+    expect(other.hints).toEqual([
+      { ruleId: null, code: 'VIP', kind: 'COUPON_UNKNOWN' }
+    ])
     const anon = await make([r]).service.quoteCart({
       lines,
       couponCode: 'vip',
       now: NOW
     })
-    expect(anon.hints[0].kind).toBe('COUPON_NOT_ELIGIBLE')
+    expect(anon.hints).toEqual([
+      { ruleId: null, code: 'VIP', kind: 'COUPON_UNKNOWN' }
+    ])
     const mine = await make([
       rule({ code: 'VIP', eligibleCustomerIds: [CUST] })
     ]).service.quoteCart({

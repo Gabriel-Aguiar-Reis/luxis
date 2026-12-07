@@ -670,6 +670,56 @@ describe('CreateOrderUseCase', () => {
       )
     })
 
+    it('cupom sem desconto (COUPON_NOT_ELIGIBLE): 409 "não se aplica aos itens do carrinho"', async () => {
+      const { useCase, orders } = build({
+        cart: {
+          hints: [
+            { ruleId: 'rule-1', kind: 'COUPON_NOT_ELIGIBLE', code: 'XPTO' }
+          ]
+        }
+      })
+      const err = await useCase.execute(principal, ONE, 'xpto').catch((e) => e)
+      expect(err).toBeInstanceOf(CouponNotAppliedException)
+      expect(err.getResponse().hint).toEqual({
+        kind: 'COUPON_NOT_ELIGIBLE',
+        code: 'XPTO',
+        message: 'Este cupom não se aplica aos itens do carrinho.'
+      })
+      expect(err.getResponse().message).toBe(
+        'Este cupom não se aplica aos itens do carrinho.'
+      )
+      expect(orders.routeAndCreate).not.toHaveBeenCalled()
+    })
+
+    it('falta de valor junto com NOT_ELIGIBLE: o 409 traz a falta (mais útil)', async () => {
+      const { useCase } = build({
+        cart: {
+          hints: [
+            {
+              ruleId: 'rule-1',
+              kind: 'MISSING_TOTAL',
+              code: 'XPTO',
+              missingCents: 500
+            } as never,
+            { ruleId: 'rule-1', kind: 'COUPON_NOT_ELIGIBLE', code: 'XPTO' }
+          ]
+        }
+      })
+      const err = await useCase.execute(principal, ONE, 'xpto').catch((e) => e)
+      expect(err.getResponse().hint.kind).toBe('MISSING_TOTAL')
+    })
+
+    it('compara o código normalizado dos dois lados (aplicada gravada com espaço/minúscula)', async () => {
+      const { useCase, orders } = build({
+        cart: {
+          applied: [{ ...RULE, code: ' xpto ' }],
+          discountCents: { 'model-brinco': 200, 'model-anel': 100 }
+        }
+      })
+      await useCase.execute(principal, ONE, ' Xpto')
+      expect(orders.routeAndCreate).toHaveBeenCalled()
+    })
+
     it('hint de outra regra (sem relação com o cupom) não aparece no 409, e sem hint algum o aviso é genérico', async () => {
       const { useCase } = build({
         cart: {

@@ -124,7 +124,8 @@ export class CreateCartRuleDto {
   @ApiPropertyOptional({
     type: Number,
     nullable: true,
-    description: 'Usos por cliente (>= 1); vazio = sem limite'
+    description:
+      'Usos por cliente (>= 1). Omitido em cupom (regra com código) = 1; null = sem limite'
   })
   @IsOptional()
   @IsNumber({}, { message: 'O limite por cliente deve ser um número.' })

@@ -6,7 +6,7 @@ describe('cartHintMessage (pt-BR)', () => {
     ['COUPON_NOT_STARTED', 'Este cupom ainda não começou.'],
     ['COUPON_ENDED', 'Este cupom já venceu.'],
     ['COUPON_EXHAUSTED', 'Este cupom esgotou ou já foi usado por você.'],
-    ['COUPON_NOT_ELIGIBLE', 'Este cupom não está disponível para você.'],
+    ['COUPON_NOT_ELIGIBLE', 'Este cupom não se aplica aos itens do carrinho.'],
     [
       'COUPON_NOT_FIRST_PURCHASE',
       'Este cupom vale só na primeira compra (entre na sua conta para usá-lo).'

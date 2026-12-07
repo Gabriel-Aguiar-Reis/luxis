@@ -76,6 +76,10 @@ export class CouponNotAppliedException extends ConflictException {
   }
 }
 
+/** Trim + maiúsculas; vazio vira `null`. Os dois lados da comparação passam por aqui. */
+const normalizeCoupon = (code: string | null | undefined): string | null =>
+  code?.trim().toUpperCase() || null
+
 export interface CreateOrderLineInput {
   slug: string
   quantity: number
@@ -119,7 +123,7 @@ export class CreateOrderUseCase {
         ? [{ productModelId: m.modelId, quantity: wanted.get(slug) as number }]
         : []
     })
-    const couponCode = coupon?.trim().toUpperCase() || null
+    const couponCode = normalizeCoupon(coupon)
     // o reenvio do mesmo carrinho reaproveita (ou expira) o pedido aberto da
     // cliente na janela: a reserva dele não conta contra a nova cotação
     const quote = await this.pricing.quoteCart({
@@ -143,7 +147,10 @@ export class CreateOrderUseCase {
       )
     }
     // cupom enviado que não se aplicou nunca é descartado em silêncio
-    if (couponCode && !quote.applied.some((a) => a.code === couponCode)) {
+    if (
+      couponCode &&
+      !quote.applied.some((a) => normalizeCoupon(a.code) === couponCode)
+    ) {
       throw new CouponNotAppliedException(
         this.couponHint(quote.hints, couponCode)
       )
@@ -198,14 +205,22 @@ export class CreateOrderUseCase {
   }
 
   /**
-   * A dica do cupom que não valeu: a de situação do cupom (COUPON_*), senão a de
-   * condição da regra do cupom (falta valor/peças); sem nenhuma, um aviso genérico.
+   * A dica do cupom que não valeu, da mais específica para a mais genérica: a de
+   * situação do cupom (COUPON_*, exceto NOT_ELIGIBLE), a de condição da regra do
+   * cupom (falta valor/peças) e por fim COUPON_NOT_ELIGIBLE ("não se aplica aos
+   * itens do carrinho"), que também é o aviso quando nenhuma dica veio.
    */
   private couponHint(hints: CartHint[], couponCode: string): CartHint {
-    const status = hints.find((h) => h.kind.startsWith('COUPON_'))
+    const status = hints.find(
+      (h) => h.kind.startsWith('COUPON_') && h.kind !== 'COUPON_NOT_ELIGIBLE'
+    )
     if (status) return { ...status, code: status.code ?? couponCode }
     return (
-      hints.find((h) => h.code?.toUpperCase() === couponCode) ?? {
+      hints.find(
+        (h) =>
+          h.kind !== 'COUPON_NOT_ELIGIBLE' &&
+          normalizeCoupon(h.code) === couponCode
+      ) ?? {
         ruleId: null,
         code: couponCode,
         kind: 'COUPON_NOT_ELIGIBLE'

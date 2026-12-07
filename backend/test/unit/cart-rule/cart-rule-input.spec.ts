@@ -419,6 +419,23 @@ describe('normalizeRule: campos comuns', () => {
     await rejects(base({ startsAt: new Date('x') }), /início/i)
   })
 
+  it('limite por cliente: cupom omitido vira 1; null explícito = sem limite; automática segue sem limite', async () => {
+    const coupon = await normalizeRule(base({ code: 'natal10' }), deps)
+    expect(coupon.perCustomerUses).toBe(1)
+    const unlimited = await normalizeRule(
+      base({ code: 'natal10', perCustomerUses: null }),
+      deps
+    )
+    expect(unlimited.perCustomerUses).toBeNull()
+    const three = await normalizeRule(
+      base({ code: 'natal10', perCustomerUses: 3 }),
+      deps
+    )
+    expect(three.perCustomerUses).toBe(3)
+    const auto = await normalizeRule(base(), deps)
+    expect(auto.perCustomerUses).toBeNull()
+  })
+
   it('limites de uso: max_uses 1..1.000.000 e por cliente >= 1 (inteiros)', async () => {
     await normalizeRule(base({ maxUses: 1_000_000, perCustomerUses: 1 }), deps)
     for (const v of [0, -1, 1_000_001, 1.5, 3e9, Number.NaN])

@@ -48,13 +48,21 @@ type GateFailure = Extract<
   | 'COUPON_NOT_STARTED'
   | 'COUPON_ENDED'
   | 'COUPON_EXHAUSTED'
-  | 'COUPON_NOT_ELIGIBLE'
+  | 'COUPON_UNKNOWN'
   | 'COUPON_NOT_FIRST_PURCHASE'
 >
 
-/** Por que a regra não pode valer agora (vigência, limite, cliente, primeira compra). */
+/**
+ * Por que a regra não pode valer agora (vigência, limite, cliente, primeira
+ * compra). Regra exclusiva e cliente fora da lista: `COUPON_UNKNOWN`, antes de
+ * qualquer outra checagem, para o código de uma campanha privada (ou agendada)
+ * ser indistinguível de um código que não existe.
+ */
 function gate(rule: EngineRule, ctx: EngineContext): GateFailure | null {
   const t = ctx.now.getTime()
+  const allowed = ctx.eligibleCustomerIds.get(rule.id)
+  if (allowed && (ctx.customerId === null || !allowed.includes(ctx.customerId)))
+    return 'COUPON_UNKNOWN'
   if (t < rule.startsAt.getTime()) return 'COUPON_NOT_STARTED'
   if (
     t >= rule.endsAt.getTime() ||
@@ -62,9 +70,6 @@ function gate(rule: EngineRule, ctx: EngineContext): GateFailure | null {
   )
     return 'COUPON_ENDED'
   if (rule.exhausted) return 'COUPON_EXHAUSTED'
-  const allowed = ctx.eligibleCustomerIds.get(rule.id)
-  if (allowed && (ctx.customerId === null || !allowed.includes(ctx.customerId)))
-    return 'COUPON_NOT_ELIGIBLE'
   if (rule.firstPurchaseOnly && !ctx.isFirstPurchase)
     return 'COUPON_NOT_FIRST_PURCHASE'
   return null
@@ -163,6 +168,7 @@ export function evaluateCart(
 
   // 1. quais regras entram: automáticas válidas + o cupom informado
   const candidates: EngineRule[] = []
+  let couponRule: EngineRule | null = null
   let couponFound = false
   for (const rule of [...rules].sort(byOrder)) {
     if (rule.code !== null) {
@@ -171,9 +177,14 @@ export function evaluateCart(
       couponFound = true
       const fail = gate(rule, ctx)
       if (fail) {
-        hints.push({ ruleId: rule.id, code: coupon, kind: fail })
+        hints.push({
+          ruleId: fail === 'COUPON_UNKNOWN' ? null : rule.id,
+          code: coupon,
+          kind: fail
+        })
         continue
       }
+      couponRule = rule
     } else if (gate(rule, ctx)) {
       continue
     }
@@ -216,6 +227,15 @@ export function evaluateCart(
   }
   const applied =
     best !== null && best.discountCents > stackedTotal ? [best] : stacked
+
+  // o cupom passou pelo gate mas não deu desconto (fora do escopo, só peças
+  // promovidas, não somável que perdeu, condição não atendida): nunca em silêncio
+  if (couponRule !== null && !applied.some((r) => r.ruleId === couponRule.id))
+    hints.push({
+      ruleId: couponRule.id,
+      code: coupon ?? undefined,
+      kind: 'COUPON_NOT_ELIGIBLE'
+    })
 
   return {
     applied,

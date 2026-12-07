@@ -26,7 +26,7 @@ export function cartHintMessage(hint: CartHint): string {
     case 'COUPON_EXHAUSTED':
       return 'Este cupom esgotou ou já foi usado por você.'
     case 'COUPON_NOT_ELIGIBLE':
-      return 'Este cupom não está disponível para você.'
+      return 'Este cupom não se aplica aos itens do carrinho.'
     case 'COUPON_NOT_FIRST_PURCHASE':
       return 'Este cupom vale só na primeira compra (entre na sua conta para usá-lo).'
   }

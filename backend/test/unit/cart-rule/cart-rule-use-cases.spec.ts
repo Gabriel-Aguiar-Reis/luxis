@@ -59,7 +59,7 @@ describe('CreateCartRuleUseCase', () => {
       name: 'Black',
       code: 'BLACK10',
       status: 'SCHEDULED',
-      usage: { consumed: 0, reserved: 0, remaining: 300, perCustomer: null }
+      usage: { consumed: 0, reserved: 0, remaining: 300, perCustomer: 1 }
     })
     expect(repo.rows.size).toBe(1)
     expect([...repo.rows.values()][0].createdBy).toBe(ADMIN.id)

@@ -451,7 +451,12 @@ export async function normalizeRule(
   const scope = normalizeScopeShape(input.scope)
   const params = normalizeParamsShape(kind, input.params)
   const maxUses = assertMaxUses(input.maxUses)
-  const perCustomerUses = assertPerCustomerUses(input.perCustomerUses)
+  // padrão da spec: cupom vale 1 uso por cliente quando o campo é omitido;
+  // `null` explícito é "sem limite" (a edição repassa o valor atual, nunca omite)
+  const perCustomerUses =
+    input.perCustomerUses === undefined && code !== null
+      ? 1
+      : assertPerCustomerUses(input.perCustomerUses)
   const minOrderTotal = normalizeOptionalMoney(
     input.minOrderTotal,
     'O valor mínimo do pedido'

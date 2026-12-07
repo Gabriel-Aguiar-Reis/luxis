@@ -182,7 +182,7 @@ describe('cart-rules: HTTP (guards, validação e formato dos erros)', () => {
     expect(dto).toMatchObject({
       status: 'SCHEDULED',
       code: 'CUPOM10',
-      usage: { consumed: 0, reserved: 0, remaining: 300, perCustomer: null }
+      usage: { consumed: 0, reserved: 0, remaining: 300, perCustomer: 1 }
     })
 
     const page = JSON.parse(
