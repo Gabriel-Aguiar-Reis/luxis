@@ -40,6 +40,26 @@ import type { ErrorType } from '../../lib/orval-mutator';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -147,6 +167,7 @@ export type GetPromotionsPageQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type GetPromotionsPageQueryError = ErrorType<void>
 
 
+/** @summary List promotions (admin), filter by computed status and name */
 export function useGetPromotionsPage<TData = Awaited<ReturnType<typeof getPromotionsPage>>, TError = ErrorType<void>>(
  params: undefined |  GetPromotionsPageParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPromotionsPage>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -157,6 +178,7 @@ export function useGetPromotionsPage<TData = Awaited<ReturnType<typeof getPromot
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List promotions (admin), filter by computed status and name */
 export function useGetPromotionsPage<TData = Awaited<ReturnType<typeof getPromotionsPage>>, TError = ErrorType<void>>(
  params?: GetPromotionsPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPromotionsPage>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -167,14 +189,12 @@ export function useGetPromotionsPage<TData = Awaited<ReturnType<typeof getPromot
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List promotions (admin), filter by computed status and name */
 export function useGetPromotionsPage<TData = Awaited<ReturnType<typeof getPromotionsPage>>, TError = ErrorType<void>>(
  params?: GetPromotionsPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPromotionsPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary List promotions (admin), filter by computed status and name
- */
-
+/** @summary List promotions (admin), filter by computed status and name */
 export function useGetPromotionsPage<TData = Awaited<ReturnType<typeof getPromotionsPage>>, TError = ErrorType<void>>(
  params?: GetPromotionsPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPromotionsPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -281,6 +301,7 @@ export type GetPromotionQueryResult = NonNullable<Awaited<ReturnType<typeof getP
 export type GetPromotionQueryError = ErrorType<void>
 
 
+/** @summary Promotion detail with per-target consumed/reserved/remaining */
 export function useGetPromotion<TData = Awaited<ReturnType<typeof getPromotion>>, TError = ErrorType<void>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPromotion>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -291,6 +312,7 @@ export function useGetPromotion<TData = Awaited<ReturnType<typeof getPromotion>>
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Promotion detail with per-target consumed/reserved/remaining */
 export function useGetPromotion<TData = Awaited<ReturnType<typeof getPromotion>>, TError = ErrorType<void>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPromotion>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -301,14 +323,12 @@ export function useGetPromotion<TData = Awaited<ReturnType<typeof getPromotion>>
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Promotion detail with per-target consumed/reserved/remaining */
 export function useGetPromotion<TData = Awaited<ReturnType<typeof getPromotion>>, TError = ErrorType<void>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPromotion>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Promotion detail with per-target consumed/reserved/remaining
- */
-
+/** @summary Promotion detail with per-target consumed/reserved/remaining */
 export function useGetPromotion<TData = Awaited<ReturnType<typeof getPromotion>>, TError = ErrorType<void>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPromotion>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -375,25 +395,11 @@ export const getUpdatePromotionUrl = (id: string,) => {
 export const updatePromotion = async (id: string,
     updatePromotionDto: UpdatePromotionDto, options?: Parameters<typeof customInstance>[1]): Promise<updatePromotionResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<updatePromotionResponse>(getUpdatePromotionUrl(id),
+  return customInstance<updatePromotionResponse>(getUpdatePromotionUrl(id),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updatePromotionDto)
   }
 );}
@@ -437,6 +443,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdatePromotionMutationVariables = {id: string;data: UpdatePromotionDto}
 
     /**
+ * Nome e término sempre (promoção encerrada à mão só aceita o nome). Início, tipo, alvos e valores só antes de começar. Depois de começar, `targets` deve repetir os mesmos alvos (por id) e valores, e o limite só pode aumentar (vazio = sem limite).
  * @summary Edit a promotion
  */
 export const useUpdatePromotion = <TError = ErrorType<void>,
@@ -492,25 +499,11 @@ export const getCreatePromotionUrl = () => {
  */
 export const createPromotion = async (createPromotionDto: CreatePromotionDto, options?: Parameters<typeof customInstance>[1]): Promise<createPromotionResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<createPromotionResponse>(getCreatePromotionUrl(),
+  return customInstance<createPromotionResponse>(getCreatePromotionUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(createPromotionDto)
   }
 );}
@@ -554,6 +547,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreatePromotionMutationVariables = {data: CreatePromotionDto}
 
     /**
+ * Preço fixo e limite de unidades só em alvo por modelo; percentual de 0 (exclusive) a 100; preço fixo abaixo do preço base atual; término depois do início. Falhas respondem 400 com mensagem em português.
  * @summary Create a promotion
  */
 export const useCreatePromotion = <TError = ErrorType<void>,
@@ -662,6 +656,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type EndPromotionMutationVariables = {id: string}
 
     /**
+ * Grava o encerramento (`endedAt`); a promoção sai da vitrine e das cotações. Já encerrada responde 409.
  * @summary End a promotion now
  */
 export const useEndPromotion = <TError = ErrorType<void>,
@@ -765,6 +760,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DuplicatePromotionMutationVariables = {id: string}
 
     /**
+ * Não grava nada: devolve o rascunho com nome "… (cópia)", alvos e valores iguais e datas vazias, para o formulário preencher e enviar em POST /promotions.
  * @summary Draft a copy of a promotion for the form
  */
 export const useDuplicatePromotion = <TError = ErrorType<void>,

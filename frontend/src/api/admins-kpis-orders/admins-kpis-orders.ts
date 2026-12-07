@@ -137,6 +137,10 @@ export type GetOrderKpiSummaryQueryResult = NonNullable<Awaited<ReturnType<typeo
 export type GetOrderKpiSummaryQueryError = ErrorType<void>
 
 
+/**
+ * Conversão (CONFIRMED / recebidos), tempo médio até o primeiro contato e % que caiu na administração. Período opcional (start/end) sobre a data de criação do pedido.
+ * @summary Get Pedido KPI Summary
+ */
 export function useGetOrderKpiSummary<TData = Awaited<ReturnType<typeof getOrderKpiSummary>>, TError = ErrorType<void>>(
  params: undefined |  GetOrderKpiSummaryParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderKpiSummary>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -147,6 +151,10 @@ export function useGetOrderKpiSummary<TData = Awaited<ReturnType<typeof getOrder
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Conversão (CONFIRMED / recebidos), tempo médio até o primeiro contato e % que caiu na administração. Período opcional (start/end) sobre a data de criação do pedido.
+ * @summary Get Pedido KPI Summary
+ */
 export function useGetOrderKpiSummary<TData = Awaited<ReturnType<typeof getOrderKpiSummary>>, TError = ErrorType<void>>(
  params?: GetOrderKpiSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderKpiSummary>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -157,14 +165,18 @@ export function useGetOrderKpiSummary<TData = Awaited<ReturnType<typeof getOrder
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Conversão (CONFIRMED / recebidos), tempo médio até o primeiro contato e % que caiu na administração. Período opcional (start/end) sobre a data de criação do pedido.
+ * @summary Get Pedido KPI Summary
+ */
 export function useGetOrderKpiSummary<TData = Awaited<ReturnType<typeof getOrderKpiSummary>>, TError = ErrorType<void>>(
  params?: GetOrderKpiSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderKpiSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Conversão (CONFIRMED / recebidos), tempo médio até o primeiro contato e % que caiu na administração. Período opcional (start/end) sobre a data de criação do pedido.
  * @summary Get Pedido KPI Summary
  */
-
 export function useGetOrderKpiSummary<TData = Awaited<ReturnType<typeof getOrderKpiSummary>>, TError = ErrorType<void>>(
  params?: GetOrderKpiSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderKpiSummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -268,6 +280,7 @@ export type GetOrdersByResellerQueryResult = NonNullable<Awaited<ReturnType<type
 export type GetOrdersByResellerQueryError = ErrorType<void>
 
 
+/** @summary Get Pedidos By Reseller */
 export function useGetOrdersByReseller<TData = Awaited<ReturnType<typeof getOrdersByReseller>>, TError = ErrorType<void>>(
  params: undefined |  GetOrdersByResellerParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrdersByReseller>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -278,6 +291,7 @@ export function useGetOrdersByReseller<TData = Awaited<ReturnType<typeof getOrde
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Pedidos By Reseller */
 export function useGetOrdersByReseller<TData = Awaited<ReturnType<typeof getOrdersByReseller>>, TError = ErrorType<void>>(
  params?: GetOrdersByResellerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrdersByReseller>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -288,14 +302,12 @@ export function useGetOrdersByReseller<TData = Awaited<ReturnType<typeof getOrde
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Pedidos By Reseller */
 export function useGetOrdersByReseller<TData = Awaited<ReturnType<typeof getOrdersByReseller>>, TError = ErrorType<void>>(
  params?: GetOrdersByResellerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrdersByReseller>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get Pedidos By Reseller
- */
-
+/** @summary Get Pedidos By Reseller */
 export function useGetOrdersByReseller<TData = Awaited<ReturnType<typeof getOrdersByReseller>>, TError = ErrorType<void>>(
  params?: GetOrdersByResellerParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrdersByReseller>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient

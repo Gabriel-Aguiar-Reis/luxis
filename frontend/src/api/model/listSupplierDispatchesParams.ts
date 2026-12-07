@@ -8,6 +8,6 @@
 import type { DispatchStatus } from './dispatchStatus';
 
 export type ListSupplierDispatchesParams = {
-supplierId?: string;
-status?: DispatchStatus;
+  supplierId?: string;
+  status?: DispatchStatus;
 };

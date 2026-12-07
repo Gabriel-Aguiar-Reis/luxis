@@ -43,6 +43,26 @@ import type { ErrorType } from '../../lib/orval-mutator';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -126,6 +146,7 @@ export type ListModelSupplierSpecsQueryResult = NonNullable<Awaited<ReturnType<t
 export type ListModelSupplierSpecsQueryError = ErrorType<unknown>
 
 
+/** @summary List the agreed specs of a model, one per supplier */
 export function useListModelSupplierSpecs<TData = Awaited<ReturnType<typeof listModelSupplierSpecs>>, TError = ErrorType<unknown>>(
  modelId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listModelSupplierSpecs>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -136,6 +157,7 @@ export function useListModelSupplierSpecs<TData = Awaited<ReturnType<typeof list
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List the agreed specs of a model, one per supplier */
 export function useListModelSupplierSpecs<TData = Awaited<ReturnType<typeof listModelSupplierSpecs>>, TError = ErrorType<unknown>>(
  modelId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listModelSupplierSpecs>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -146,14 +168,12 @@ export function useListModelSupplierSpecs<TData = Awaited<ReturnType<typeof list
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List the agreed specs of a model, one per supplier */
 export function useListModelSupplierSpecs<TData = Awaited<ReturnType<typeof listModelSupplierSpecs>>, TError = ErrorType<unknown>>(
  modelId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listModelSupplierSpecs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary List the agreed specs of a model, one per supplier
- */
-
+/** @summary List the agreed specs of a model, one per supplier */
 export function useListModelSupplierSpecs<TData = Awaited<ReturnType<typeof listModelSupplierSpecs>>, TError = ErrorType<unknown>>(
  modelId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listModelSupplierSpecs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -211,25 +231,11 @@ export const upsertModelSupplierSpec = async (modelId: string,
     supplierId: string,
     upsertModelSupplierSpecDto: UpsertModelSupplierSpecDto, options?: Parameters<typeof customInstance>[1]): Promise<upsertModelSupplierSpecResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<upsertModelSupplierSpecResponse>(getUpsertModelSupplierSpecUrl(modelId,supplierId),
+  return customInstance<upsertModelSupplierSpecResponse>(getUpsertModelSupplierSpecUrl(modelId,supplierId),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(upsertModelSupplierSpecDto)
   }
 );}
@@ -272,9 +278,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpsertModelSupplierSpecMutationError = ErrorType<void>
     export type UpsertModelSupplierSpecMutationVariables = {modelId: string;supplierId: string;data: UpsertModelSupplierSpecDto}
 
-    /**
- * @summary Create or update the agreed spec of a model with a supplier
- */
+    /** @summary Create or update the agreed spec of a model with a supplier */
 export const useUpsertModelSupplierSpec = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertModelSupplierSpec>>, TError,UpsertModelSupplierSpecMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -366,9 +370,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteModelSupplierSpecMutationError = ErrorType<void>
     export type DeleteModelSupplierSpecMutationVariables = {modelId: string;supplierId: string}
 
-    /**
- * @summary Remove the agreed spec of a model with a supplier
- */
+    /** @summary Remove the agreed spec of a model with a supplier */
 export const useDeleteModelSupplierSpec = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteModelSupplierSpec>>, TError,DeleteModelSupplierSpecMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -453,6 +455,7 @@ export type GetBatchItemSpecsQueryResult = NonNullable<Awaited<ReturnType<typeof
 export type GetBatchItemSpecsQueryError = ErrorType<void>
 
 
+/** @summary List the conference of each item (model) of a batch */
 export function useGetBatchItemSpecs<TData = Awaited<ReturnType<typeof getBatchItemSpecs>>, TError = ErrorType<void>>(
  batchId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBatchItemSpecs>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -463,6 +466,7 @@ export function useGetBatchItemSpecs<TData = Awaited<ReturnType<typeof getBatchI
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List the conference of each item (model) of a batch */
 export function useGetBatchItemSpecs<TData = Awaited<ReturnType<typeof getBatchItemSpecs>>, TError = ErrorType<void>>(
  batchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBatchItemSpecs>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -473,14 +477,12 @@ export function useGetBatchItemSpecs<TData = Awaited<ReturnType<typeof getBatchI
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List the conference of each item (model) of a batch */
 export function useGetBatchItemSpecs<TData = Awaited<ReturnType<typeof getBatchItemSpecs>>, TError = ErrorType<void>>(
  batchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBatchItemSpecs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary List the conference of each item (model) of a batch
- */
-
+/** @summary List the conference of each item (model) of a batch */
 export function useGetBatchItemSpecs<TData = Awaited<ReturnType<typeof getBatchItemSpecs>>, TError = ErrorType<void>>(
  batchId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBatchItemSpecs>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -538,25 +540,11 @@ export const upsertBatchItemSpec = async (batchId: string,
     modelId: string,
     upsertBatchItemSpecDto: UpsertBatchItemSpecDto, options?: Parameters<typeof customInstance>[1]): Promise<upsertBatchItemSpecResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<upsertBatchItemSpecResponse>(getUpsertBatchItemSpecUrl(batchId,modelId),
+  return customInstance<upsertBatchItemSpecResponse>(getUpsertBatchItemSpecUrl(batchId,modelId),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(upsertBatchItemSpecDto)
   }
 );}
@@ -599,9 +587,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpsertBatchItemSpecMutationError = ErrorType<void>
     export type UpsertBatchItemSpecMutationVariables = {batchId: string;modelId: string;data: UpsertBatchItemSpecDto}
 
-    /**
- * @summary Register the conference of a batch item (copies the current agreed spec on first save)
- */
+    /** @summary Register the conference of a batch item (copies the current agreed spec on first save) */
 export const useUpsertBatchItemSpec = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof upsertBatchItemSpec>>, TError,UpsertBatchItemSpecMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -650,25 +636,11 @@ export const getSetProductMeasuredWeightUrl = (productId: string,) => {
 export const setProductMeasuredWeight = async (productId: string,
     setProductMeasuredWeightDto: SetProductMeasuredWeightDto, options?: Parameters<typeof customInstance>[1]): Promise<setProductMeasuredWeightResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<setProductMeasuredWeightResponse>(getSetProductMeasuredWeightUrl(productId),
+  return customInstance<setProductMeasuredWeightResponse>(getSetProductMeasuredWeightUrl(productId),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setProductMeasuredWeightDto)
   }
 );}
@@ -711,9 +683,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetProductMeasuredWeightMutationError = ErrorType<void>
     export type SetProductMeasuredWeightMutationVariables = {productId: string;data: SetProductMeasuredWeightDto}
 
-    /**
- * @summary Set (or remove with null) the measured weight of one piece
- */
+    /** @summary Set (or remove with null) the measured weight of one piece */
 export const useSetProductMeasuredWeight = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setProductMeasuredWeight>>, TError,SetProductMeasuredWeightMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -764,25 +734,11 @@ export const openOutOfSpecOccurrences = async (batchId: string,
     modelId: string,
     openOutOfSpecOccurrencesDto: OpenOutOfSpecOccurrencesDto, options?: Parameters<typeof customInstance>[1]): Promise<openOutOfSpecOccurrencesResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<openOutOfSpecOccurrencesResponse>(getOpenOutOfSpecOccurrencesUrl(batchId,modelId),
+  return customInstance<openOutOfSpecOccurrencesResponse>(getOpenOutOfSpecOccurrencesUrl(batchId,modelId),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(openOutOfSpecOccurrencesDto)
   }
 );}
@@ -825,9 +781,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type OpenOutOfSpecOccurrencesMutationError = ErrorType<void>
     export type OpenOutOfSpecOccurrencesMutationVariables = {batchId: string;modelId: string;data: OpenOutOfSpecOccurrencesDto}
 
-    /**
- * @summary Open an OUT_OF_SPEC quality occurrence for each free piece of an out-of-spec item
- */
+    /** @summary Open an OUT_OF_SPEC quality occurrence for each free piece of an out-of-spec item */
 export const useOpenOutOfSpecOccurrences = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof openOutOfSpecOccurrences>>, TError,OpenOutOfSpecOccurrencesMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -912,6 +866,7 @@ export type GetModelSupplierComparisonQueryResult = NonNullable<Awaited<ReturnTy
 export type GetModelSupplierComparisonQueryError = ErrorType<void>
 
 
+/** @summary Compare the suppliers of a model (agreed spec vs what arrived) */
 export function useGetModelSupplierComparison<TData = Awaited<ReturnType<typeof getModelSupplierComparison>>, TError = ErrorType<void>>(
  modelId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getModelSupplierComparison>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -922,6 +877,7 @@ export function useGetModelSupplierComparison<TData = Awaited<ReturnType<typeof 
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Compare the suppliers of a model (agreed spec vs what arrived) */
 export function useGetModelSupplierComparison<TData = Awaited<ReturnType<typeof getModelSupplierComparison>>, TError = ErrorType<void>>(
  modelId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getModelSupplierComparison>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -932,14 +888,12 @@ export function useGetModelSupplierComparison<TData = Awaited<ReturnType<typeof 
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Compare the suppliers of a model (agreed spec vs what arrived) */
 export function useGetModelSupplierComparison<TData = Awaited<ReturnType<typeof getModelSupplierComparison>>, TError = ErrorType<void>>(
  modelId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getModelSupplierComparison>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Compare the suppliers of a model (agreed spec vs what arrived)
- */
-
+/** @summary Compare the suppliers of a model (agreed spec vs what arrived) */
 export function useGetModelSupplierComparison<TData = Awaited<ReturnType<typeof getModelSupplierComparison>>, TError = ErrorType<void>>(
  modelId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getModelSupplierComparison>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient

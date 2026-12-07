@@ -8,6 +8,6 @@
 import type { OccurrenceStatus } from './occurrenceStatus';
 
 export type ListQualityOccurrencesParams = {
-status?: OccurrenceStatus;
-supplierId?: string;
+  status?: OccurrenceStatus;
+  supplierId?: string;
 };

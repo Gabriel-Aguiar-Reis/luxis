@@ -6,6 +6,7 @@ export * from './admins-kpis-sales/admins-kpis-sales';
 export * from './app/app';
 export * from './auth/auth';
 export * from './batches/batches';
+export * from './cart-rules/cart-rules';
 export * from './categories/categories';
 export * from './customers/customers';
 export * from './inventory/inventory';

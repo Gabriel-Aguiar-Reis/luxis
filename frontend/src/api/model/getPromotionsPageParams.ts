@@ -8,14 +8,10 @@
 import type { GetPromotionsPageStatus } from './getPromotionsPageStatus';
 
 export type GetPromotionsPageParams = {
-status?: GetPromotionsPageStatus;
-/**
- * Texto no nome da promoção
- */
-q?: string;
-page?: number;
-/**
- * @maximum 100
- */
-limit?: number;
+  status?: GetPromotionsPageStatus;
+  /** Texto no nome da promoção */
+  q?: string;
+  page?: number;
+  /** @maximum 100 */
+  limit?: number;
 };

@@ -43,6 +43,26 @@ import type { ErrorType } from '../../lib/orval-mutator';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -138,6 +158,7 @@ export type GetCloudinarySignatureQueryResult = NonNullable<Awaited<ReturnType<t
 export type GetCloudinarySignatureQueryError = ErrorType<void>
 
 
+/** @summary Get Cloudinary upload signature */
 export function useGetCloudinarySignature<TData = Awaited<ReturnType<typeof getCloudinarySignature>>, TError = ErrorType<void>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCloudinarySignature>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -148,6 +169,7 @@ export function useGetCloudinarySignature<TData = Awaited<ReturnType<typeof getC
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Cloudinary upload signature */
 export function useGetCloudinarySignature<TData = Awaited<ReturnType<typeof getCloudinarySignature>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCloudinarySignature>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -158,14 +180,12 @@ export function useGetCloudinarySignature<TData = Awaited<ReturnType<typeof getC
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get Cloudinary upload signature */
 export function useGetCloudinarySignature<TData = Awaited<ReturnType<typeof getCloudinarySignature>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCloudinarySignature>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get Cloudinary upload signature
- */
-
+/** @summary Get Cloudinary upload signature */
 export function useGetCloudinarySignature<TData = Awaited<ReturnType<typeof getCloudinarySignature>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCloudinarySignature>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -262,6 +282,7 @@ export type GetAllProductModelsQueryResult = NonNullable<Awaited<ReturnType<type
 export type GetAllProductModelsQueryError = ErrorType<void>
 
 
+/** @summary Get all product models */
 export function useGetAllProductModels<TData = Awaited<ReturnType<typeof getAllProductModels>>, TError = ErrorType<void>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllProductModels>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -272,6 +293,7 @@ export function useGetAllProductModels<TData = Awaited<ReturnType<typeof getAllP
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get all product models */
 export function useGetAllProductModels<TData = Awaited<ReturnType<typeof getAllProductModels>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllProductModels>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -282,14 +304,12 @@ export function useGetAllProductModels<TData = Awaited<ReturnType<typeof getAllP
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get all product models */
 export function useGetAllProductModels<TData = Awaited<ReturnType<typeof getAllProductModels>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllProductModels>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get all product models
- */
-
+/** @summary Get all product models */
 export function useGetAllProductModels<TData = Awaited<ReturnType<typeof getAllProductModels>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllProductModels>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -344,25 +364,11 @@ export const getCreateProductModelUrl = () => {
  */
 export const createProductModel = async (createProductModelDto: CreateProductModelDto, options?: Parameters<typeof customInstance>[1]): Promise<createProductModelResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<createProductModelResponse>(getCreateProductModelUrl(),
+  return customInstance<createProductModelResponse>(getCreateProductModelUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(createProductModelDto)
   }
 );}
@@ -405,9 +411,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateProductModelMutationError = ErrorType<void>
     export type CreateProductModelMutationVariables = {data: CreateProductModelDto}
 
-    /**
- * @summary Create a new product model
- */
+    /** @summary Create a new product model */
 export const useCreateProductModel = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createProductModel>>, TError,CreateProductModelMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -498,6 +502,10 @@ export type GetProductModelPricesQueryResult = NonNullable<Awaited<ReturnType<ty
 export type GetProductModelPricesQueryError = ErrorType<void>
 
 
+/**
+ * Só admin e assistente. Traz preço de venda, quantidade, lotes e fornecedores; nunca o custo.
+ * @summary Faixa e detalhe de preços por modelo (derivados das peças)
+ */
 export function useGetProductModelPrices<TData = Awaited<ReturnType<typeof getProductModelPrices>>, TError = ErrorType<void>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductModelPrices>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -508,6 +516,10 @@ export function useGetProductModelPrices<TData = Awaited<ReturnType<typeof getPr
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Só admin e assistente. Traz preço de venda, quantidade, lotes e fornecedores; nunca o custo.
+ * @summary Faixa e detalhe de preços por modelo (derivados das peças)
+ */
 export function useGetProductModelPrices<TData = Awaited<ReturnType<typeof getProductModelPrices>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductModelPrices>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -518,14 +530,18 @@ export function useGetProductModelPrices<TData = Awaited<ReturnType<typeof getPr
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Só admin e assistente. Traz preço de venda, quantidade, lotes e fornecedores; nunca o custo.
+ * @summary Faixa e detalhe de preços por modelo (derivados das peças)
+ */
 export function useGetProductModelPrices<TData = Awaited<ReturnType<typeof getProductModelPrices>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductModelPrices>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Só admin e assistente. Traz preço de venda, quantidade, lotes e fornecedores; nunca o custo.
  * @summary Faixa e detalhe de preços por modelo (derivados das peças)
  */
-
 export function useGetProductModelPrices<TData = Awaited<ReturnType<typeof getProductModelPrices>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getProductModelPrices>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -627,6 +643,7 @@ export type GetOneProductModelQueryResult = NonNullable<Awaited<ReturnType<typeo
 export type GetOneProductModelQueryError = ErrorType<void>
 
 
+/** @summary Get a specific product model */
 export function useGetOneProductModel<TData = Awaited<ReturnType<typeof getOneProductModel>>, TError = ErrorType<void>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOneProductModel>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -637,6 +654,7 @@ export function useGetOneProductModel<TData = Awaited<ReturnType<typeof getOnePr
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get a specific product model */
 export function useGetOneProductModel<TData = Awaited<ReturnType<typeof getOneProductModel>>, TError = ErrorType<void>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOneProductModel>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -647,14 +665,12 @@ export function useGetOneProductModel<TData = Awaited<ReturnType<typeof getOnePr
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get a specific product model */
 export function useGetOneProductModel<TData = Awaited<ReturnType<typeof getOneProductModel>>, TError = ErrorType<void>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOneProductModel>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get a specific product model
- */
-
+/** @summary Get a specific product model */
 export function useGetOneProductModel<TData = Awaited<ReturnType<typeof getOneProductModel>>, TError = ErrorType<void>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOneProductModel>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -710,25 +726,11 @@ export const getUpdateProductModelUrl = (id: string,) => {
 export const updateProductModel = async (id: string,
     updateProductModelDto: UpdateProductModelDto, options?: Parameters<typeof customInstance>[1]): Promise<updateProductModelResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<updateProductModelResponse>(getUpdateProductModelUrl(id),
+  return customInstance<updateProductModelResponse>(getUpdateProductModelUrl(id),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateProductModelDto)
   }
 );}
@@ -771,9 +773,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateProductModelMutationError = ErrorType<void>
     export type UpdateProductModelMutationVariables = {id: string;data: UpdateProductModelDto}
 
-    /**
- * @summary Update a product model
- */
+    /** @summary Update a product model */
 export const useUpdateProductModel = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateProductModel>>, TError,UpdateProductModelMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -868,9 +868,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteProductModelMutationError = ErrorType<void>
     export type DeleteProductModelMutationVariables = {id: string}
 
-    /**
- * @summary Delete a product model
- */
+    /** @summary Delete a product model */
 export const useDeleteProductModel = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteProductModel>>, TError,DeleteProductModelMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -929,25 +927,11 @@ export const getSetProductModelPublicationUrl = (id: string,) => {
 export const setProductModelPublication = async (id: string,
     setProductModelPublicationDto: SetProductModelPublicationDto, options?: Parameters<typeof customInstance>[1]): Promise<setProductModelPublicationResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<setProductModelPublicationResponse>(getSetProductModelPublicationUrl(id),
+  return customInstance<setProductModelPublicationResponse>(getSetProductModelPublicationUrl(id),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setProductModelPublicationDto)
   }
 );}
@@ -990,9 +974,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetProductModelPublicationMutationError = ErrorType<void>
     export type SetProductModelPublicationMutationVariables = {id: string;data: SetProductModelPublicationDto}
 
-    /**
- * @summary Publish or unpublish a product model in the catalog
- */
+    /** @summary Publish or unpublish a product model in the catalog */
 export const useSetProductModelPublication = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setProductModelPublication>>, TError,SetProductModelPublicationMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1051,25 +1033,11 @@ export const getSetProductModelFeaturedUrl = (id: string,) => {
 export const setProductModelFeatured = async (id: string,
     setProductModelFeaturedDto: SetProductModelFeaturedDto, options?: Parameters<typeof customInstance>[1]): Promise<setProductModelFeaturedResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<setProductModelFeaturedResponse>(getSetProductModelFeaturedUrl(id),
+  return customInstance<setProductModelFeaturedResponse>(getSetProductModelFeaturedUrl(id),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setProductModelFeaturedDto)
   }
 );}
@@ -1112,9 +1080,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetProductModelFeaturedMutationError = ErrorType<void>
     export type SetProductModelFeaturedMutationVariables = {id: string;data: SetProductModelFeaturedDto}
 
-    /**
- * @summary Highlight or un-highlight a product model in the catalog
- */
+    /** @summary Highlight or un-highlight a product model in the catalog */
 export const useSetProductModelFeatured = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setProductModelFeatured>>, TError,SetProductModelFeaturedMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1173,25 +1139,11 @@ export const getSetProductModelSortOrderUrl = (id: string,) => {
 export const setProductModelSortOrder = async (id: string,
     setProductModelSortOrderDto: SetProductModelSortOrderDto, options?: Parameters<typeof customInstance>[1]): Promise<setProductModelSortOrderResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<setProductModelSortOrderResponse>(getSetProductModelSortOrderUrl(id),
+  return customInstance<setProductModelSortOrderResponse>(getSetProductModelSortOrderUrl(id),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setProductModelSortOrderDto)
   }
 );}
@@ -1234,9 +1186,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetProductModelSortOrderMutationError = ErrorType<void>
     export type SetProductModelSortOrderMutationVariables = {id: string;data: SetProductModelSortOrderDto}
 
-    /**
- * @summary Set the catalog sort order of a product model
- */
+    /** @summary Set the catalog sort order of a product model */
 export const useSetProductModelSortOrder = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setProductModelSortOrder>>, TError,SetProductModelSortOrderMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1295,25 +1245,11 @@ export const getReplaceProductModelImagesUrl = (id: string,) => {
 export const replaceProductModelImages = async (id: string,
     replaceProductModelImagesDto: ReplaceProductModelImagesDto, options?: Parameters<typeof customInstance>[1]): Promise<replaceProductModelImagesResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<replaceProductModelImagesResponse>(getReplaceProductModelImagesUrl(id),
+  return customInstance<replaceProductModelImagesResponse>(getReplaceProductModelImagesUrl(id),
   {
     ...options,
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(replaceProductModelImagesDto)
   }
 );}
@@ -1356,9 +1292,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ReplaceProductModelImagesMutationError = ErrorType<void>
     export type ReplaceProductModelImagesMutationVariables = {id: string;data: ReplaceProductModelImagesDto}
 
-    /**
- * @summary Replace the image gallery of a product model
- */
+    /** @summary Replace the image gallery of a product model */
 export const useReplaceProductModelImages = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replaceProductModelImages>>, TError,ReplaceProductModelImagesMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1417,25 +1351,11 @@ export const getSetProductModelSlugUrl = (id: string,) => {
 export const setProductModelSlug = async (id: string,
     setProductModelSlugDto: SetProductModelSlugDto, options?: Parameters<typeof customInstance>[1]): Promise<setProductModelSlugResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<setProductModelSlugResponse>(getSetProductModelSlugUrl(id),
+  return customInstance<setProductModelSlugResponse>(getSetProductModelSlugUrl(id),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setProductModelSlugDto)
   }
 );}
@@ -1478,9 +1398,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetProductModelSlugMutationError = ErrorType<void>
     export type SetProductModelSlugMutationVariables = {id: string;data: SetProductModelSlugDto}
 
-    /**
- * @summary Edit the catalog slug of a product model
- */
+    /** @summary Edit the catalog slug of a product model */
 export const useSetProductModelSlug = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setProductModelSlug>>, TError,SetProductModelSlugMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<

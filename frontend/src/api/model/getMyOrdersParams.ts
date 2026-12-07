@@ -8,14 +8,12 @@
 import type { GetMyOrdersStatus } from './getMyOrdersStatus';
 
 export type GetMyOrdersParams = {
-/**
- * @minimum 1
- */
-page?: number;
-/**
- * @minimum 1
- * @maximum 100
- */
-limit?: number;
-status?: GetMyOrdersStatus;
+  /** @minimum 1 */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+  status?: GetMyOrdersStatus;
 };

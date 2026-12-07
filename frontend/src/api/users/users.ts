@@ -45,6 +45,26 @@ import type { ErrorType } from '../../lib/orval-mutator';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -140,6 +160,7 @@ export type GetAllUsersQueryResult = NonNullable<Awaited<ReturnType<typeof getAl
 export type GetAllUsersQueryError = ErrorType<void>
 
 
+/** @summary Get all users */
 export function useGetAllUsers<TData = Awaited<ReturnType<typeof getAllUsers>>, TError = ErrorType<void>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllUsers>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -150,6 +171,7 @@ export function useGetAllUsers<TData = Awaited<ReturnType<typeof getAllUsers>>, 
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get all users */
 export function useGetAllUsers<TData = Awaited<ReturnType<typeof getAllUsers>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllUsers>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -160,14 +182,12 @@ export function useGetAllUsers<TData = Awaited<ReturnType<typeof getAllUsers>>, 
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get all users */
 export function useGetAllUsers<TData = Awaited<ReturnType<typeof getAllUsers>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllUsers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get all users
- */
-
+/** @summary Get all users */
 export function useGetAllUsers<TData = Awaited<ReturnType<typeof getAllUsers>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllUsers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -284,6 +304,7 @@ export type GetUsersPageQueryResult = NonNullable<Awaited<ReturnType<typeof getU
 export type GetUsersPageQueryError = ErrorType<void>
 
 
+/** @summary Get a page of users (search, filters and sorting in the database) */
 export function useGetUsersPage<TData = Awaited<ReturnType<typeof getUsersPage>>, TError = ErrorType<void>>(
  params: undefined |  GetUsersPageParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUsersPage>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -294,6 +315,7 @@ export function useGetUsersPage<TData = Awaited<ReturnType<typeof getUsersPage>>
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get a page of users (search, filters and sorting in the database) */
 export function useGetUsersPage<TData = Awaited<ReturnType<typeof getUsersPage>>, TError = ErrorType<void>>(
  params?: GetUsersPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUsersPage>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -304,14 +326,12 @@ export function useGetUsersPage<TData = Awaited<ReturnType<typeof getUsersPage>>
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get a page of users (search, filters and sorting in the database) */
 export function useGetUsersPage<TData = Awaited<ReturnType<typeof getUsersPage>>, TError = ErrorType<void>>(
  params?: GetUsersPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUsersPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get a page of users (search, filters and sorting in the database)
- */
-
+/** @summary Get a page of users (search, filters and sorting in the database) */
 export function useGetUsersPage<TData = Awaited<ReturnType<typeof getUsersPage>>, TError = ErrorType<void>>(
  params?: GetUsersPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUsersPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -408,6 +428,7 @@ export type GetAllPendingUsersQueryResult = NonNullable<Awaited<ReturnType<typeo
 export type GetAllPendingUsersQueryError = ErrorType<void>
 
 
+/** @summary Get all pending users */
 export function useGetAllPendingUsers<TData = Awaited<ReturnType<typeof getAllPendingUsers>>, TError = ErrorType<void>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllPendingUsers>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -418,6 +439,7 @@ export function useGetAllPendingUsers<TData = Awaited<ReturnType<typeof getAllPe
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get all pending users */
 export function useGetAllPendingUsers<TData = Awaited<ReturnType<typeof getAllPendingUsers>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllPendingUsers>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -428,14 +450,12 @@ export function useGetAllPendingUsers<TData = Awaited<ReturnType<typeof getAllPe
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get all pending users */
 export function useGetAllPendingUsers<TData = Awaited<ReturnType<typeof getAllPendingUsers>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllPendingUsers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get all pending users
- */
-
+/** @summary Get all pending users */
 export function useGetAllPendingUsers<TData = Awaited<ReturnType<typeof getAllPendingUsers>>, TError = ErrorType<void>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAllPendingUsers>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -491,25 +511,11 @@ export const getUpdateMyOrdersOptInUrl = () => {
  */
 export const updateMyOrdersOptIn = async (updateOrdersOptInDto: UpdateOrdersOptInDto, options?: Parameters<typeof customInstance>[1]): Promise<updateMyOrdersOptInResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<updateMyOrdersOptInResponse>(getUpdateMyOrdersOptInUrl(),
+  return customInstance<updateMyOrdersOptInResponse>(getUpdateMyOrdersOptInUrl(),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateOrdersOptInDto)
   }
 );}
@@ -553,6 +559,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateMyOrdersOptInMutationVariables = {data: UpdateOrdersOptInDto}
 
     /**
+ * Turning it on without coordinates is allowed, but the response carries hasLocation=false: a reseller without coordinates does not receive orders until the postal code is geocoded or an admin adjusts the location.
  * @summary Turn on/off receiving customer contacts from the site (own user, RESELLER only)
  */
 export const useUpdateMyOrdersOptIn = <TError = ErrorType<void>,
@@ -613,25 +620,11 @@ export const getUpdateResellerLocationUrl = (id: string,) => {
 export const updateResellerLocation = async (id: string,
     updateResellerLocationDto: UpdateResellerLocationDto, options?: Parameters<typeof customInstance>[1]): Promise<updateResellerLocationResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<updateResellerLocationResponse>(getUpdateResellerLocationUrl(id),
+  return customInstance<updateResellerLocationResponse>(getUpdateResellerLocationUrl(id),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateResellerLocationDto)
   }
 );}
@@ -674,9 +667,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateResellerLocationMutationError = ErrorType<void>
     export type UpdateResellerLocationMutationVariables = {id: string;data: UpdateResellerLocationDto}
 
-    /**
- * @summary Adjust a reseller location (admin only)
- */
+    /** @summary Adjust a reseller location (admin only) */
 export const useUpdateResellerLocation = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateResellerLocation>>, TError,UpdateResellerLocationMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -771,6 +762,7 @@ export type GetOneUserQueryResult = NonNullable<Awaited<ReturnType<typeof getOne
 export type GetOneUserQueryError = ErrorType<void>
 
 
+/** @summary Get a specific user */
 export function useGetOneUser<TData = Awaited<ReturnType<typeof getOneUser>>, TError = ErrorType<void>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOneUser>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -781,6 +773,7 @@ export function useGetOneUser<TData = Awaited<ReturnType<typeof getOneUser>>, TE
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get a specific user */
 export function useGetOneUser<TData = Awaited<ReturnType<typeof getOneUser>>, TError = ErrorType<void>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOneUser>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -791,14 +784,12 @@ export function useGetOneUser<TData = Awaited<ReturnType<typeof getOneUser>>, TE
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get a specific user */
 export function useGetOneUser<TData = Awaited<ReturnType<typeof getOneUser>>, TError = ErrorType<void>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOneUser>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get a specific user
- */
-
+/** @summary Get a specific user */
 export function useGetOneUser<TData = Awaited<ReturnType<typeof getOneUser>>, TError = ErrorType<void>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOneUser>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -859,25 +850,11 @@ export const getUpdateUserUrl = (id: string,) => {
 export const updateUser = async (id: string,
     updateUserDto: UpdateUserDto, options?: Parameters<typeof customInstance>[1]): Promise<updateUserResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<updateUserResponse>(getUpdateUserUrl(id),
+  return customInstance<updateUserResponse>(getUpdateUserUrl(id),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateUserDto)
   }
 );}
@@ -920,9 +897,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateUserMutationError = ErrorType<void>
     export type UpdateUserMutationVariables = {id: string;data: UpdateUserDto}
 
-    /**
- * @summary Update a user
- */
+    /** @summary Update a user */
 export const useUpdateUser = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateUser>>, TError,UpdateUserMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1022,9 +997,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DeleteUserMutationError = ErrorType<void>
     export type DeleteUserMutationVariables = {id: string}
 
-    /**
- * @summary Delete a user
- */
+    /** @summary Delete a user */
 export const useDeleteUser = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteUser>>, TError,DeleteUserMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1067,25 +1040,11 @@ export const getCreateUserUrl = () => {
  */
 export const createUser = async (createUserDto: CreateUserDto, options?: Parameters<typeof customInstance>[1]): Promise<createUserResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<createUserResponse>(getCreateUserUrl(),
+  return customInstance<createUserResponse>(getCreateUserUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(createUserDto)
   }
 );}
@@ -1128,9 +1087,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateUserMutationError = ErrorType<void>
     export type CreateUserMutationVariables = {data: CreateUserDto}
 
-    /**
- * @summary Create a new user
- */
+    /** @summary Create a new user */
 export const useCreateUser = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createUser>>, TError,CreateUserMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1184,25 +1141,11 @@ export const getUpdateUserRoleUrl = (id: string,) => {
 export const updateUserRole = async (id: string,
     updateUserRoleDto: UpdateUserRoleDto, options?: Parameters<typeof customInstance>[1]): Promise<updateUserRoleResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<updateUserRoleResponse>(getUpdateUserRoleUrl(id),
+  return customInstance<updateUserRoleResponse>(getUpdateUserRoleUrl(id),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateUserRoleDto)
   }
 );}
@@ -1245,9 +1188,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateUserRoleMutationError = ErrorType<void>
     export type UpdateUserRoleMutationVariables = {id: string;data: UpdateUserRoleDto}
 
-    /**
- * @summary Update a user role
- */
+    /** @summary Update a user role */
 export const useUpdateUserRole = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateUserRole>>, TError,UpdateUserRoleMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1347,9 +1288,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DisableUserMutationError = ErrorType<void>
     export type DisableUserMutationVariables = {id: string}
 
-    /**
- * @summary Disable a user
- */
+    /** @summary Disable a user */
 export const useDisableUser = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disableUser>>, TError,DisableUserMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1403,25 +1342,11 @@ export const getUpdateUserStatusUrl = (id: string,) => {
 export const updateUserStatus = async (id: string,
     updateUserStatusDto: UpdateUserStatusDto, options?: Parameters<typeof customInstance>[1]): Promise<updateUserStatusResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<updateUserStatusResponse>(getUpdateUserStatusUrl(id),
+  return customInstance<updateUserStatusResponse>(getUpdateUserStatusUrl(id),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateUserStatusDto)
   }
 );}
@@ -1464,9 +1389,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateUserStatusMutationError = ErrorType<void>
     export type UpdateUserStatusMutationVariables = {id: string;data: UpdateUserStatusDto}
 
-    /**
- * @summary Update a user status
- */
+    /** @summary Update a user status */
 export const useUpdateUserStatus = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateUserStatus>>, TError,UpdateUserStatusMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1561,6 +1484,7 @@ export type GetUserProductsQueryResult = NonNullable<Awaited<ReturnType<typeof g
 export type GetUserProductsQueryError = ErrorType<void>
 
 
+/** @summary Get user products */
 export function useGetUserProducts<TData = Awaited<ReturnType<typeof getUserProducts>>, TError = ErrorType<void>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserProducts>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1571,6 +1495,7 @@ export function useGetUserProducts<TData = Awaited<ReturnType<typeof getUserProd
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get user products */
 export function useGetUserProducts<TData = Awaited<ReturnType<typeof getUserProducts>>, TError = ErrorType<void>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserProducts>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1581,14 +1506,12 @@ export function useGetUserProducts<TData = Awaited<ReturnType<typeof getUserProd
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get user products */
 export function useGetUserProducts<TData = Awaited<ReturnType<typeof getUserProducts>>, TError = ErrorType<void>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserProducts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get user products
- */
-
+/** @summary Get user products */
 export function useGetUserProducts<TData = Awaited<ReturnType<typeof getUserProducts>>, TError = ErrorType<void>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getUserProducts>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient

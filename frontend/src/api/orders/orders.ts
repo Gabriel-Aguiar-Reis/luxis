@@ -45,6 +45,26 @@ import type { ErrorType } from '../../lib/orval-mutator';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -147,6 +167,7 @@ export type GetMyOrdersQueryResult = NonNullable<Awaited<ReturnType<typeof getMy
 export type GetMyOrdersQueryError = ErrorType<void>
 
 
+/** @summary My orders (reseller): newest first, optional status filter, with the customer contact */
 export function useGetMyOrders<TData = Awaited<ReturnType<typeof getMyOrders>>, TError = ErrorType<void>>(
  params: undefined |  GetMyOrdersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyOrders>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -157,6 +178,7 @@ export function useGetMyOrders<TData = Awaited<ReturnType<typeof getMyOrders>>, 
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary My orders (reseller): newest first, optional status filter, with the customer contact */
 export function useGetMyOrders<TData = Awaited<ReturnType<typeof getMyOrders>>, TError = ErrorType<void>>(
  params?: GetMyOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyOrders>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -167,14 +189,12 @@ export function useGetMyOrders<TData = Awaited<ReturnType<typeof getMyOrders>>, 
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary My orders (reseller): newest first, optional status filter, with the customer contact */
 export function useGetMyOrders<TData = Awaited<ReturnType<typeof getMyOrders>>, TError = ErrorType<void>>(
  params?: GetMyOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyOrders>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary My orders (reseller): newest first, optional status filter, with the customer contact
- */
-
+/** @summary My orders (reseller): newest first, optional status filter, with the customer contact */
 export function useGetMyOrders<TData = Awaited<ReturnType<typeof getMyOrders>>, TError = ErrorType<void>>(
  params?: GetMyOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyOrders>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -278,6 +298,7 @@ export type GetOrdersPageQueryResult = NonNullable<Awaited<ReturnType<typeof get
 export type GetOrdersPageQueryError = ErrorType<void>
 
 
+/** @summary All orders (admin), filter by status, reseller, period and text search */
 export function useGetOrdersPage<TData = Awaited<ReturnType<typeof getOrdersPage>>, TError = ErrorType<void>>(
  params: undefined |  GetOrdersPageParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrdersPage>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -288,6 +309,7 @@ export function useGetOrdersPage<TData = Awaited<ReturnType<typeof getOrdersPage
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary All orders (admin), filter by status, reseller, period and text search */
 export function useGetOrdersPage<TData = Awaited<ReturnType<typeof getOrdersPage>>, TError = ErrorType<void>>(
  params?: GetOrdersPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrdersPage>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -298,14 +320,12 @@ export function useGetOrdersPage<TData = Awaited<ReturnType<typeof getOrdersPage
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary All orders (admin), filter by status, reseller, period and text search */
 export function useGetOrdersPage<TData = Awaited<ReturnType<typeof getOrdersPage>>, TError = ErrorType<void>>(
  params?: GetOrdersPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrdersPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary All orders (admin), filter by status, reseller, period and text search
- */
-
+/** @summary All orders (admin), filter by status, reseller, period and text search */
 export function useGetOrdersPage<TData = Awaited<ReturnType<typeof getOrdersPage>>, TError = ErrorType<void>>(
  params?: GetOrdersPageParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrdersPage>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -377,25 +397,11 @@ export const getUpdateOrderStatusUrl = (id: string,) => {
 export const updateOrderStatus = async (id: string,
     updateOrderStatusDto: UpdateOrderStatusDto, options?: Parameters<typeof customInstance>[1]): Promise<updateOrderStatusResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<updateOrderStatusResponse>(getUpdateOrderStatusUrl(id),
+  return customInstance<updateOrderStatusResponse>(getUpdateOrderStatusUrl(id),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(updateOrderStatusDto)
   }
 );}
@@ -439,6 +445,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateOrderStatusMutationVariables = {id: string;data: UpdateOrderStatusDto}
 
     /**
+ * NEW → CONTACTED, ou CONTACTED → LOST (CONFIRMED não é aceito: use POST /orders/:id/confirm). Pedido de outra revendedora responde 404, igual a inexistente. CONTACTED coloca a cliente na carteira da revendedora.
  * @summary Change an order status (owner reseller or admin)
  */
 export const useUpdateOrderStatus = <TError = ErrorType<void>,
@@ -541,6 +548,10 @@ export type GetOrderQueryResult = NonNullable<Awaited<ReturnType<typeof getOrder
 export type GetOrderQueryError = ErrorType<void>
 
 
+/**
+ * Itens com preço e conferência. Pedido de outra revendedora responde 404, igual a inexistente. `nearby` só vem nos itens MISSING (outras revendedoras do raio da cliente, com nome e peças).
+ * @summary Order detail (owner reseller or admin)
+ */
 export function useGetOrder<TData = Awaited<ReturnType<typeof getOrder>>, TError = ErrorType<void>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -551,6 +562,10 @@ export function useGetOrder<TData = Awaited<ReturnType<typeof getOrder>>, TError
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Itens com preço e conferência. Pedido de outra revendedora responde 404, igual a inexistente. `nearby` só vem nos itens MISSING (outras revendedoras do raio da cliente, com nome e peças).
+ * @summary Order detail (owner reseller or admin)
+ */
 export function useGetOrder<TData = Awaited<ReturnType<typeof getOrder>>, TError = ErrorType<void>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -561,14 +576,18 @@ export function useGetOrder<TData = Awaited<ReturnType<typeof getOrder>>, TError
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Itens com preço e conferência. Pedido de outra revendedora responde 404, igual a inexistente. `nearby` só vem nos itens MISSING (outras revendedoras do raio da cliente, com nome e peças).
+ * @summary Order detail (owner reseller or admin)
+ */
 export function useGetOrder<TData = Awaited<ReturnType<typeof getOrder>>, TError = ErrorType<void>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Itens com preço e conferência. Pedido de outra revendedora responde 404, igual a inexistente. `nearby` só vem nos itens MISSING (outras revendedoras do raio da cliente, com nome e peças).
  * @summary Order detail (owner reseller or admin)
  */
-
 export function useGetOrder<TData = Awaited<ReturnType<typeof getOrder>>, TError = ErrorType<void>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -637,25 +656,11 @@ export const setOrderItemAvailability = async (id: string,
     itemId: string,
     setOrderItemAvailabilityDto: SetOrderItemAvailabilityDto, options?: Parameters<typeof customInstance>[1]): Promise<setOrderItemAvailabilityResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<setOrderItemAvailabilityResponse>(getSetOrderItemAvailabilityUrl(id,itemId),
+  return customInstance<setOrderItemAvailabilityResponse>(getSetOrderItemAvailabilityUrl(id,itemId),
   {
     ...options,
     method: 'PATCH',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(setOrderItemAvailabilityDto)
   }
 );}
@@ -699,6 +704,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetOrderItemAvailabilityMutationVariables = {id: string;itemId: string;data: SetOrderItemAvailabilityDto}
 
     /**
+ * Muda só `availability` do item (UNKNOWN, HAVE ou MISSING) e devolve o detalhe atualizado. Pedido de outra revendedora ou item que não é do pedido respondem 404.
  * @summary Mark whether the reseller has an order item (owner or admin)
  */
 export const useSetOrderItemAvailability = <TError = ErrorType<void>,
@@ -801,6 +807,10 @@ export type PreviewOrderConfirmationQueryResult = NonNullable<Awaited<ReturnType
 export type PreviewOrderConfirmationQueryError = ErrorType<void>
 
 
+/**
+ * Compara, por item, o preço do pedido com o preço atual do modelo. Pedido migrado nunca marca mudança. Pedido de outra revendedora responde 404, igual a inexistente.
+ * @summary Preview the order confirmation (owner reseller or admin)
+ */
 export function usePreviewOrderConfirmation<TData = Awaited<ReturnType<typeof previewOrderConfirmation>>, TError = ErrorType<void>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewOrderConfirmation>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -811,6 +821,10 @@ export function usePreviewOrderConfirmation<TData = Awaited<ReturnType<typeof pr
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Compara, por item, o preço do pedido com o preço atual do modelo. Pedido migrado nunca marca mudança. Pedido de outra revendedora responde 404, igual a inexistente.
+ * @summary Preview the order confirmation (owner reseller or admin)
+ */
 export function usePreviewOrderConfirmation<TData = Awaited<ReturnType<typeof previewOrderConfirmation>>, TError = ErrorType<void>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewOrderConfirmation>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -821,14 +835,18 @@ export function usePreviewOrderConfirmation<TData = Awaited<ReturnType<typeof pr
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Compara, por item, o preço do pedido com o preço atual do modelo. Pedido migrado nunca marca mudança. Pedido de outra revendedora responde 404, igual a inexistente.
+ * @summary Preview the order confirmation (owner reseller or admin)
+ */
 export function usePreviewOrderConfirmation<TData = Awaited<ReturnType<typeof previewOrderConfirmation>>, TError = ErrorType<void>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewOrderConfirmation>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
+ * Compara, por item, o preço do pedido com o preço atual do modelo. Pedido migrado nunca marca mudança. Pedido de outra revendedora responde 404, igual a inexistente.
  * @summary Preview the order confirmation (owner reseller or admin)
  */
-
 export function usePreviewOrderConfirmation<TData = Awaited<ReturnType<typeof previewOrderConfirmation>>, TError = ErrorType<void>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewOrderConfirmation>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -900,25 +918,11 @@ export const getConfirmOrderUrl = (id: string,) => {
 export const confirmOrder = async (id: string,
     confirmOrderDto: ConfirmOrderDto, options?: Parameters<typeof customInstance>[1]): Promise<confirmOrderResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<confirmOrderResponse>(getConfirmOrderUrl(id),
+  return customInstance<confirmOrderResponse>(getConfirmOrderUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(confirmOrderDto)
   }
 );}
@@ -962,6 +966,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ConfirmOrderMutationVariables = {id: string;data: ConfirmOrderDto}
 
     /**
+ * Escolhe as peças físicas por item (do modelo do item), registra o que ficou de fora e cria a venda (revendedora: inventário dela; administração: estoque central, venda PENDING). KEEP_ORDER só para a administração e com motivo. Pedido já CONFIRMED, LOST ou EXPIRED responde 409; duas confirmações simultâneas criam uma venda só.
  * @summary Confirm an order and create the sale (owner reseller or admin)
  */
 export const useConfirmOrder = <TError = ErrorType<void>,

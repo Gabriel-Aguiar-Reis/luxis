@@ -2656,6 +2656,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cart-rules/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List cart rules and coupons (admin), filter by computed status, kind and name/code */
+        get: operations["getCartRulesPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cart-rules/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cart rule detail with consumed/reserved/remaining usage */
+        get: operations["getCartRule"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit a cart rule
+         * @description Antes de começar, tudo. Depois de começar, só nome, término, aumento de `maxUses` e de `perCustomerUses` (null remove o limite; omitido mantém). Encerrada à mão: só o nome. Estender o término de uma regra cujo prazo já passou é permitido. As regras são reconferidas sob trava: se a regra mudou enquanto isso, responde 409.
+         */
+        patch: operations["updateCartRule"];
+        trace?: never;
+    };
+    "/cart-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a cart rule or coupon
+         * @description Parâmetros por tipo (ver `params`). Percentual de desconto de pedido entre 0 e 100 (exclusive); valores com até 2 casas e 10 dígitos inteiros; `maxUses` de 1 a 1.000.000; código de 3 a 32 caracteres [A-Z0-9_-] (aparado, em maiúsculas; vazio é inválido, ausente ou null = regra automática); término depois do início; escopo com ao menos modelos, categorias ou catálogo todo. Falhas respondem 400 com mensagem em português; código duplicado responde 409.
+         */
+        post: operations["createCartRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cart-rules/{id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a cart rule now
+         * @description Grava o encerramento (`endedAt`); a regra sai das cotações. Já encerrada (à mão ou pelo prazo) responde 409.
+         */
+        post: operations["endCartRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cart-rules/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft a copy of a cart rule for the form
+         * @description Não grava nada: devolve o rascunho com nome "… (cópia)", mesmos parâmetros, escopo e limites, e código e datas vazios, para o formulário preencher e enviar em POST /cart-rules.
+         */
+        post: operations["duplicateCartRule"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/quality/occurrences": {
         parameters: {
             query?: never;
@@ -6643,6 +6741,162 @@ export interface components {
              * @example 225.00
              */
             total: string;
+        };
+        CartRuleScopeDto: {
+            models?: string[];
+            categories?: string[];
+            /** @description Catálogo todo (domina modelos e categorias) */
+            all?: boolean;
+        };
+        CartRuleUsageDto: {
+            /** @description Usos já consumidos (confirmados) */
+            consumed: number;
+            /** @description Pedidos abertos (NEW/CONTACTED) que carregam a regra */
+            reserved: number;
+            /** @description limite - consumidos - reservados (mínimo 0); null = sem limite */
+            remaining: number | null;
+            /** @description Limite de usos por cliente; null = sem limite */
+            perCustomer: number | null;
+        };
+        CartRuleDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** @enum {string} */
+            kind: "ORDER_DISCOUNT" | "BUY_X_GET_Y" | "BUNDLE";
+            code: string | null;
+            /** @enum {string} */
+            status: "SCHEDULED" | "ACTIVE" | "ENDED" | "EXHAUSTED";
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** Format: date-time */
+            endedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            scope: components["schemas"]["CartRuleScopeDto"];
+            excludePromoted: boolean;
+            stackable: boolean;
+            priority: number;
+            maxUses: number | null;
+            perCustomerUses: number | null;
+            firstPurchaseOnly: boolean;
+            /** @example 300.00 */
+            minOrderTotal: string | null;
+            minItems: number | null;
+            params: {
+                [key: string]: unknown;
+            };
+            customerIds: string[];
+            usage: components["schemas"]["CartRuleUsageDto"];
+        };
+        CartRulePageDto: {
+            items: components["schemas"]["CartRuleDto"][];
+            total: number;
+            page: number;
+            limit: number;
+        };
+        CreateCartRuleDto: {
+            name: string;
+            /** @enum {string} */
+            kind: "ORDER_DISCOUNT" | "BUY_X_GET_Y" | "BUNDLE";
+            /** @description Código do cupom: 3 a 32 caracteres [A-Z0-9_-] (aparado e em maiúsculas). Ausente ou null = regra automática; vazio é inválido. Único sem diferenciar maiúsculas (409). */
+            code?: string | null;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            scope: components["schemas"]["CartRuleScopeDto"];
+            /** @default false */
+            excludePromoted: boolean;
+            /** @default true */
+            stackable: boolean;
+            /** @default 100 */
+            priority: number;
+            /** @description Limite total de usos (1 a 1.000.000); vazio = sem limite */
+            maxUses?: number | null;
+            /** @description Usos por cliente (>= 1); vazio = sem limite */
+            perCustomerUses?: number | null;
+            /** @default false */
+            firstPurchaseOnly: boolean;
+            /** @example 300.00 */
+            minOrderTotal?: string | null;
+            minItems?: number | null;
+            /** @description Por tipo. ORDER_DISCOUNT: { discountKind: PERCENT|AMOUNT, value, maxDiscount?, tiers?: [{ by: ITEMS|TOTAL, min, value }] } (faixas todas do mesmo critério, mínimo crescente). BUY_X_GET_Y: { buy, get, percentOff? } (inteiros positivos; percentual em (0, 100], padrão 100.00). BUNDLE: { items: [{ productModelId, quantity }], bundlePrice } (ao menos 2 unidades, sem modelo repetido, preço abaixo da soma dos preços atuais). Dinheiro e percentual são strings com até 2 casas. */
+            params: {
+                [key: string]: unknown;
+            };
+            /** @description Regra exclusiva dessas clientes (vazio = vale para todas) */
+            customerIds?: string[];
+        };
+        UpdateCartRuleDto: {
+            name?: string;
+            /**
+             * @description Só antes de começar
+             * @enum {string}
+             */
+            kind?: "ORDER_DISCOUNT" | "BUY_X_GET_Y" | "BUNDLE";
+            /** @description Só antes de começar; null remove o código (regra automática) */
+            code?: string | null;
+            /**
+             * Format: date-time
+             * @description Só antes de começar
+             */
+            startsAt?: string;
+            /**
+             * Format: date-time
+             * @description Sempre (exceto regra encerrada à mão); estender um prazo já vencido é permitido
+             */
+            endsAt?: string;
+            /** @description Só antes de começar */
+            scope?: components["schemas"]["CartRuleScopeDto"];
+            /** @description Só antes de começar */
+            excludePromoted?: boolean;
+            /** @description Só antes de começar */
+            stackable?: boolean;
+            /** @description Só antes de começar */
+            priority?: number;
+            /** @description Omitido mantém o limite. Antes de começar troca; depois só aumenta (null remove o limite) */
+            maxUses?: number | null;
+            /** @description Omitido mantém. Antes de começar troca; depois só aumenta (null remove o limite) */
+            perCustomerUses?: number | null;
+            /** @description Só antes de começar */
+            firstPurchaseOnly?: boolean;
+            /** @description Só antes de começar */
+            minOrderTotal?: string | null;
+            /** @description Só antes de começar */
+            minItems?: number | null;
+            /** @description Só antes de começar. Por tipo. ORDER_DISCOUNT: { discountKind: PERCENT|AMOUNT, value, maxDiscount?, tiers?: [{ by: ITEMS|TOTAL, min, value }] } (faixas todas do mesmo critério, mínimo crescente). BUY_X_GET_Y: { buy, get, percentOff? } (inteiros positivos; percentual em (0, 100], padrão 100.00). BUNDLE: { items: [{ productModelId, quantity }], bundlePrice } (ao menos 2 unidades, sem modelo repetido, preço abaixo da soma dos preços atuais). Dinheiro e percentual são strings com até 2 casas. */
+            params?: {
+                [key: string]: unknown;
+            };
+            /** @description Só antes de começar */
+            customerIds?: string[];
+        };
+        CartRuleDraftDto: {
+            name: string;
+            /** @enum {string} */
+            kind: "ORDER_DISCOUNT" | "BUY_X_GET_Y" | "BUNDLE";
+            /** @description Sempre vazio (o código é único e a cópia precisa de um novo) */
+            code: string | null;
+            /** Format: date-time */
+            startsAt: string | null;
+            /** Format: date-time */
+            endsAt: string | null;
+            scope: components["schemas"]["CartRuleScopeDto"];
+            excludePromoted: boolean;
+            stackable: boolean;
+            priority: number;
+            maxUses: number | null;
+            perCustomerUses: number | null;
+            firstPurchaseOnly: boolean;
+            minOrderTotal: string | null;
+            minItems: number | null;
+            params: {
+                [key: string]: unknown;
+            };
+            customerIds: string[];
         };
         /** @enum {string} */
         QualityReason: "DAMAGE" | "TARNISH" | "TONE_MISMATCH" | "OUT_OF_SPEC" | "OTHER";
@@ -14122,6 +14376,304 @@ export interface operations {
             };
             /** @description Too many requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCartRulesPage: {
+        parameters: {
+            query?: {
+                status?: "SCHEDULED" | "ACTIVE" | "ENDED" | "EXHAUSTED";
+                kind?: "ORDER_DISCOUNT" | "BUY_X_GET_Y" | "BUNDLE";
+                /** @description Texto no nome ou no código */
+                q?: string;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartRulePageDto"];
+                };
+            };
+            /** @description Invalid filter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCartRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartRuleDto"];
+                };
+            };
+            /** @description Invalid id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cart rule not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateCartRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCartRuleDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartRuleDto"];
+                };
+            };
+            /** @description Invalid or not allowed change */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cart rule not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rule changed concurrently or duplicate code */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createCartRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCartRuleDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartRuleDto"];
+                };
+            };
+            /** @description Invalid cart rule */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Coupon code already exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    endCartRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartRuleDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cart rule not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Already ended */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    duplicateCartRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartRuleDraftDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cart rule not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

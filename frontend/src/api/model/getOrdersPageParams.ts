@@ -9,26 +9,22 @@ import type { GetOrdersPageSort } from './getOrdersPageSort';
 import type { GetOrdersPageStatus } from './getOrdersPageStatus';
 
 export type GetOrdersPageParams = {
-/**
- * @minimum 1
- */
-page?: number;
-/**
- * @minimum 1
- * @maximum 100
- */
-limit?: number;
-/**
- * Texto: código do order, nome da peça ou nome da cliente (contém, sem diferenciar maiúsculas)
- * @maxLength 80
- */
-search?: string;
-/**
- * createdAt = mais novos primeiro; status = NEW antes dos demais
- */
-sort?: GetOrdersPageSort;
-status?: GetOrdersPageStatus;
-resellerId?: string;
-start?: string;
-end?: string;
+  /** @minimum 1 */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 100
+   */
+  limit?: number;
+  /**
+   * Texto: código do order, nome da peça ou nome da cliente (contém, sem diferenciar maiúsculas)
+   * @maxLength 80
+   */
+  search?: string;
+  /** createdAt = mais novos primeiro; status = NEW antes dos demais */
+  sort?: GetOrdersPageSort;
+  status?: GetOrdersPageStatus;
+  resellerId?: string;
+  start?: string;
+  end?: string;
 };

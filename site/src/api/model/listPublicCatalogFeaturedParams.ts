@@ -7,9 +7,9 @@
  */
 
 export type ListPublicCatalogFeaturedParams = {
-/**
- * @minimum 1
- * @maximum 48
- */
-limit?: number;
+  /**
+   * @minimum 1
+   * @maximum 48
+   */
+  limit?: number;
 };

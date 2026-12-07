@@ -9775,6 +9775,351 @@
         ]
       }
     },
+    "/cart-rules/page": {
+      "get": {
+        "operationId": "getCartRulesPage",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SCHEDULED",
+                "ACTIVE",
+                "ENDED",
+                "EXHAUSTED"
+              ]
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ORDER_DISCOUNT",
+                "BUY_X_GET_Y",
+                "BUNDLE"
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Texto no nome ou no código",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartRulePageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid filter"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List cart rules and coupons (admin), filter by computed status, kind and name/code",
+        "tags": [
+          "Cart rules"
+        ]
+      }
+    },
+    "/cart-rules/{id}": {
+      "get": {
+        "operationId": "getCartRule",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartRuleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid id"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Cart rule not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Cart rule detail with consumed/reserved/remaining usage",
+        "tags": [
+          "Cart rules"
+        ]
+      },
+      "patch": {
+        "description": "Antes de começar, tudo. Depois de começar, só nome, término, aumento de `maxUses` e de `perCustomerUses` (null remove o limite; omitido mantém). Encerrada à mão: só o nome. Estender o término de uma regra cujo prazo já passou é permitido. As regras são reconferidas sob trava: se a regra mudou enquanto isso, responde 409.",
+        "operationId": "updateCartRule",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCartRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartRuleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid or not allowed change"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Cart rule not found"
+          },
+          "409": {
+            "description": "Rule changed concurrently or duplicate code"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit a cart rule",
+        "tags": [
+          "Cart rules"
+        ]
+      }
+    },
+    "/cart-rules": {
+      "post": {
+        "description": "Parâmetros por tipo (ver `params`). Percentual de desconto de pedido entre 0 e 100 (exclusive); valores com até 2 casas e 10 dígitos inteiros; `maxUses` de 1 a 1.000.000; código de 3 a 32 caracteres [A-Z0-9_-] (aparado, em maiúsculas; vazio é inválido, ausente ou null = regra automática); término depois do início; escopo com ao menos modelos, categorias ou catálogo todo. Falhas respondem 400 com mensagem em português; código duplicado responde 409.",
+        "operationId": "createCartRule",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCartRuleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartRuleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid cart rule"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "409": {
+            "description": "Coupon code already exists"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a cart rule or coupon",
+        "tags": [
+          "Cart rules"
+        ]
+      }
+    },
+    "/cart-rules/{id}/end": {
+      "post": {
+        "description": "Grava o encerramento (`endedAt`); a regra sai das cotações. Já encerrada (à mão ou pelo prazo) responde 409.",
+        "operationId": "endCartRule",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartRuleDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Cart rule not found"
+          },
+          "409": {
+            "description": "Already ended"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "End a cart rule now",
+        "tags": [
+          "Cart rules"
+        ]
+      }
+    },
+    "/cart-rules/{id}/duplicate": {
+      "post": {
+        "description": "Não grava nada: devolve o rascunho com nome \"… (cópia)\", mesmos parâmetros, escopo e limites, e código e datas vazios, para o formulário preencher e enviar em POST /cart-rules.",
+        "operationId": "duplicateCartRule",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartRuleDraftDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Cart rule not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Draft a copy of a cart rule for the form",
+        "tags": [
+          "Cart rules"
+        ]
+      }
+    },
     "/quality/occurrences": {
       "post": {
         "operationId": "openQualityOccurrence",
@@ -18180,6 +18525,475 @@
           "hints",
           "subtotal",
           "total"
+        ]
+      },
+      "CartRuleScopeDto": {
+        "type": "object",
+        "properties": {
+          "models": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "all": {
+            "type": "boolean",
+            "description": "Catálogo todo (domina modelos e categorias)"
+          }
+        }
+      },
+      "CartRuleUsageDto": {
+        "type": "object",
+        "properties": {
+          "consumed": {
+            "type": "number",
+            "description": "Usos já consumidos (confirmados)"
+          },
+          "reserved": {
+            "type": "number",
+            "description": "Pedidos abertos (NEW/CONTACTED) que carregam a regra"
+          },
+          "remaining": {
+            "type": "number",
+            "nullable": true,
+            "description": "limite - consumidos - reservados (mínimo 0); null = sem limite"
+          },
+          "perCustomer": {
+            "type": "number",
+            "nullable": true,
+            "description": "Limite de usos por cliente; null = sem limite"
+          }
+        },
+        "required": [
+          "consumed",
+          "reserved",
+          "remaining",
+          "perCustomer"
+        ]
+      },
+      "CartRuleDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ORDER_DISCOUNT",
+              "BUY_X_GET_Y",
+              "BUNDLE"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED",
+              "ACTIVE",
+              "ENDED",
+              "EXHAUSTED"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/CartRuleScopeDto"
+          },
+          "excludePromoted": {
+            "type": "boolean"
+          },
+          "stackable": {
+            "type": "boolean"
+          },
+          "priority": {
+            "type": "number"
+          },
+          "maxUses": {
+            "type": "number",
+            "nullable": true
+          },
+          "perCustomerUses": {
+            "type": "number",
+            "nullable": true
+          },
+          "firstPurchaseOnly": {
+            "type": "boolean"
+          },
+          "minOrderTotal": {
+            "type": "string",
+            "nullable": true,
+            "example": "300.00"
+          },
+          "minItems": {
+            "type": "number",
+            "nullable": true
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "customerIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "usage": {
+            "$ref": "#/components/schemas/CartRuleUsageDto"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "code",
+          "status",
+          "startsAt",
+          "endsAt",
+          "endedAt",
+          "createdAt",
+          "scope",
+          "excludePromoted",
+          "stackable",
+          "priority",
+          "maxUses",
+          "perCustomerUses",
+          "firstPurchaseOnly",
+          "minOrderTotal",
+          "minItems",
+          "params",
+          "customerIds",
+          "usage"
+        ]
+      },
+      "CartRulePageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartRuleDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ]
+      },
+      "CreateCartRuleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ORDER_DISCOUNT",
+              "BUY_X_GET_Y",
+              "BUNDLE"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "description": "Código do cupom: 3 a 32 caracteres [A-Z0-9_-] (aparado e em maiúsculas). Ausente ou null = regra automática; vazio é inválido. Único sem diferenciar maiúsculas (409)."
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/CartRuleScopeDto"
+          },
+          "excludePromoted": {
+            "type": "boolean",
+            "default": false
+          },
+          "stackable": {
+            "type": "boolean",
+            "default": true
+          },
+          "priority": {
+            "type": "number",
+            "default": 100,
+            "minimum": 0,
+            "maximum": 10000
+          },
+          "maxUses": {
+            "type": "number",
+            "nullable": true,
+            "description": "Limite total de usos (1 a 1.000.000); vazio = sem limite"
+          },
+          "perCustomerUses": {
+            "type": "number",
+            "nullable": true,
+            "description": "Usos por cliente (>= 1); vazio = sem limite"
+          },
+          "firstPurchaseOnly": {
+            "type": "boolean",
+            "default": false
+          },
+          "minOrderTotal": {
+            "type": "string",
+            "nullable": true,
+            "example": "300.00"
+          },
+          "minItems": {
+            "type": "number",
+            "nullable": true
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Por tipo. ORDER_DISCOUNT: { discountKind: PERCENT|AMOUNT, value, maxDiscount?, tiers?: [{ by: ITEMS|TOTAL, min, value }] } (faixas todas do mesmo critério, mínimo crescente). BUY_X_GET_Y: { buy, get, percentOff? } (inteiros positivos; percentual em (0, 100], padrão 100.00). BUNDLE: { items: [{ productModelId, quantity }], bundlePrice } (ao menos 2 unidades, sem modelo repetido, preço abaixo da soma dos preços atuais). Dinheiro e percentual são strings com até 2 casas."
+          },
+          "customerIds": {
+            "description": "Regra exclusiva dessas clientes (vazio = vale para todas)",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "startsAt",
+          "endsAt",
+          "scope",
+          "params"
+        ]
+      },
+      "UpdateCartRuleDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ORDER_DISCOUNT",
+              "BUY_X_GET_Y",
+              "BUNDLE"
+            ],
+            "description": "Só antes de começar"
+          },
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "description": "Só antes de começar; null remove o código (regra automática)"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Só antes de começar"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Sempre (exceto regra encerrada à mão); estender um prazo já vencido é permitido"
+          },
+          "scope": {
+            "description": "Só antes de começar",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CartRuleScopeDto"
+              }
+            ]
+          },
+          "excludePromoted": {
+            "type": "boolean",
+            "description": "Só antes de começar"
+          },
+          "stackable": {
+            "type": "boolean",
+            "description": "Só antes de começar"
+          },
+          "priority": {
+            "type": "number",
+            "description": "Só antes de começar"
+          },
+          "maxUses": {
+            "type": "number",
+            "nullable": true,
+            "description": "Omitido mantém o limite. Antes de começar troca; depois só aumenta (null remove o limite)"
+          },
+          "perCustomerUses": {
+            "type": "number",
+            "nullable": true,
+            "description": "Omitido mantém. Antes de começar troca; depois só aumenta (null remove o limite)"
+          },
+          "firstPurchaseOnly": {
+            "type": "boolean",
+            "description": "Só antes de começar"
+          },
+          "minOrderTotal": {
+            "type": "string",
+            "nullable": true,
+            "description": "Só antes de começar"
+          },
+          "minItems": {
+            "type": "number",
+            "nullable": true,
+            "description": "Só antes de começar"
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Só antes de começar. Por tipo. ORDER_DISCOUNT: { discountKind: PERCENT|AMOUNT, value, maxDiscount?, tiers?: [{ by: ITEMS|TOTAL, min, value }] } (faixas todas do mesmo critério, mínimo crescente). BUY_X_GET_Y: { buy, get, percentOff? } (inteiros positivos; percentual em (0, 100], padrão 100.00). BUNDLE: { items: [{ productModelId, quantity }], bundlePrice } (ao menos 2 unidades, sem modelo repetido, preço abaixo da soma dos preços atuais). Dinheiro e percentual são strings com até 2 casas."
+          },
+          "customerIds": {
+            "description": "Só antes de começar",
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "CartRuleDraftDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "ORDER_DISCOUNT",
+              "BUY_X_GET_Y",
+              "BUNDLE"
+            ]
+          },
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "description": "Sempre vazio (o código é único e a cópia precisa de um novo)"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "scope": {
+            "$ref": "#/components/schemas/CartRuleScopeDto"
+          },
+          "excludePromoted": {
+            "type": "boolean"
+          },
+          "stackable": {
+            "type": "boolean"
+          },
+          "priority": {
+            "type": "number"
+          },
+          "maxUses": {
+            "type": "number",
+            "nullable": true
+          },
+          "perCustomerUses": {
+            "type": "number",
+            "nullable": true
+          },
+          "firstPurchaseOnly": {
+            "type": "boolean"
+          },
+          "minOrderTotal": {
+            "type": "string",
+            "nullable": true
+          },
+          "minItems": {
+            "type": "number",
+            "nullable": true
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "customerIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "code",
+          "startsAt",
+          "endsAt",
+          "scope",
+          "excludePromoted",
+          "stackable",
+          "priority",
+          "maxUses",
+          "perCustomerUses",
+          "firstPurchaseOnly",
+          "minOrderTotal",
+          "minItems",
+          "params",
+          "customerIds"
         ]
       },
       "QualityReason": {

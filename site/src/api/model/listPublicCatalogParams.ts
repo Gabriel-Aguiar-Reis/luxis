@@ -7,22 +7,18 @@
  */
 
 export type ListPublicCatalogParams = {
-/**
- * Id da categoria (as categorias não têm slug)
- */
-category?: string;
-/**
- * Busca por nome ou descrição (máx. 80 caracteres)
- * @maxLength 80
- */
-q?: string;
-/**
- * @minimum 1
- */
-page?: number;
-/**
- * @minimum 1
- * @maximum 48
- */
-limit?: number;
+  /** Id da categoria (as categorias não têm slug) */
+  category?: string;
+  /**
+   * Busca por nome ou descrição (máx. 80 caracteres)
+   * @maxLength 80
+   */
+  q?: string;
+  /** @minimum 1 */
+  page?: number;
+  /**
+   * @minimum 1
+   * @maximum 48
+   */
+  limit?: number;
 };

@@ -45,6 +45,26 @@ import type { ErrorType } from '../../lib/orval-mutator';
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
 
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
+
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
   const result = { queryKey } as T & { queryKey: K };
@@ -98,25 +118,11 @@ export const getOpenQualityOccurrenceUrl = () => {
  */
 export const openQualityOccurrence = async (openQualityOccurrenceDto: OpenQualityOccurrenceDto, options?: Parameters<typeof customInstance>[1]): Promise<openQualityOccurrenceResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<openQualityOccurrenceResponse>(getOpenQualityOccurrenceUrl(),
+  return customInstance<openQualityOccurrenceResponse>(getOpenQualityOccurrenceUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(openQualityOccurrenceDto)
   }
 );}
@@ -159,9 +165,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type OpenQualityOccurrenceMutationError = ErrorType<void>
     export type OpenQualityOccurrenceMutationVariables = {data: OpenQualityOccurrenceDto}
 
-    /**
- * @summary Open a quality occurrence (piece goes to quarantine)
- */
+    /** @summary Open a quality occurrence (piece goes to quarantine) */
 export const useOpenQualityOccurrence = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof openQualityOccurrence>>, TError,OpenQualityOccurrenceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -246,6 +250,7 @@ export type ListQualityOccurrencesQueryResult = NonNullable<Awaited<ReturnType<t
 export type ListQualityOccurrencesQueryError = ErrorType<unknown>
 
 
+/** @summary List quality occurrences with product, model, batch and supplier */
 export function useListQualityOccurrences<TData = Awaited<ReturnType<typeof listQualityOccurrences>>, TError = ErrorType<unknown>>(
  params: undefined |  ListQualityOccurrencesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listQualityOccurrences>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -256,6 +261,7 @@ export function useListQualityOccurrences<TData = Awaited<ReturnType<typeof list
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List quality occurrences with product, model, batch and supplier */
 export function useListQualityOccurrences<TData = Awaited<ReturnType<typeof listQualityOccurrences>>, TError = ErrorType<unknown>>(
  params?: ListQualityOccurrencesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listQualityOccurrences>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -266,14 +272,12 @@ export function useListQualityOccurrences<TData = Awaited<ReturnType<typeof list
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List quality occurrences with product, model, batch and supplier */
 export function useListQualityOccurrences<TData = Awaited<ReturnType<typeof listQualityOccurrences>>, TError = ErrorType<unknown>>(
  params?: ListQualityOccurrencesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listQualityOccurrences>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary List quality occurrences with product, model, batch and supplier
- */
-
+/** @summary List quality occurrences with product, model, batch and supplier */
 export function useListQualityOccurrences<TData = Awaited<ReturnType<typeof listQualityOccurrences>>, TError = ErrorType<unknown>>(
  params?: ListQualityOccurrencesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listQualityOccurrences>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -375,9 +379,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CancelQualityOccurrenceMutationError = ErrorType<void>
     export type CancelQualityOccurrenceMutationVariables = {id: string}
 
-    /**
- * @summary Cancel an open quality occurrence (piece returns to stock)
- */
+    /** @summary Cancel an open quality occurrence (piece returns to stock) */
 export const useCancelQualityOccurrence = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelQualityOccurrence>>, TError,CancelQualityOccurrenceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -472,9 +474,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type DiscardQualityOccurrenceMutationError = ErrorType<void>
     export type DiscardQualityOccurrenceMutationVariables = {id: string}
 
-    /**
- * @summary Direct loss without dispatch (piece becomes LOST)
- */
+    /** @summary Direct loss without dispatch (piece becomes LOST) */
 export const useDiscardQualityOccurrence = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof discardQualityOccurrence>>, TError,DiscardQualityOccurrenceMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -517,25 +517,11 @@ export const getCreateSupplierDispatchUrl = () => {
  */
 export const createSupplierDispatch = async (createSupplierDispatchDto: CreateSupplierDispatchDto, options?: Parameters<typeof customInstance>[1]): Promise<createSupplierDispatchResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<createSupplierDispatchResponse>(getCreateSupplierDispatchUrl(),
+  return customInstance<createSupplierDispatchResponse>(getCreateSupplierDispatchUrl(),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(createSupplierDispatchDto)
   }
 );}
@@ -578,9 +564,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreateSupplierDispatchMutationError = ErrorType<void>
     export type CreateSupplierDispatchMutationVariables = {data: CreateSupplierDispatchDto}
 
-    /**
- * @summary Create an empty dispatch to one supplier
- */
+    /** @summary Create an empty dispatch to one supplier */
 export const useCreateSupplierDispatch = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSupplierDispatch>>, TError,CreateSupplierDispatchMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -665,6 +649,7 @@ export type ListSupplierDispatchesQueryResult = NonNullable<Awaited<ReturnType<t
 export type ListSupplierDispatchesQueryError = ErrorType<unknown>
 
 
+/** @summary List dispatches */
 export function useListSupplierDispatches<TData = Awaited<ReturnType<typeof listSupplierDispatches>>, TError = ErrorType<unknown>>(
  params: undefined |  ListSupplierDispatchesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSupplierDispatches>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -675,6 +660,7 @@ export function useListSupplierDispatches<TData = Awaited<ReturnType<typeof list
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List dispatches */
 export function useListSupplierDispatches<TData = Awaited<ReturnType<typeof listSupplierDispatches>>, TError = ErrorType<unknown>>(
  params?: ListSupplierDispatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSupplierDispatches>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -685,14 +671,12 @@ export function useListSupplierDispatches<TData = Awaited<ReturnType<typeof list
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List dispatches */
 export function useListSupplierDispatches<TData = Awaited<ReturnType<typeof listSupplierDispatches>>, TError = ErrorType<unknown>>(
  params?: ListSupplierDispatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSupplierDispatches>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary List dispatches
- */
-
+/** @summary List dispatches */
 export function useListSupplierDispatches<TData = Awaited<ReturnType<typeof listSupplierDispatches>>, TError = ErrorType<unknown>>(
  params?: ListSupplierDispatchesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSupplierDispatches>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -753,25 +737,11 @@ export const getAddOccurrencesToSupplierDispatchUrl = (id: string,) => {
 export const addOccurrencesToSupplierDispatch = async (id: string,
     addOccurrencesToDispatchDto: AddOccurrencesToDispatchDto, options?: Parameters<typeof customInstance>[1]): Promise<addOccurrencesToSupplierDispatchResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<addOccurrencesToSupplierDispatchResponse>(getAddOccurrencesToSupplierDispatchUrl(id),
+  return customInstance<addOccurrencesToSupplierDispatchResponse>(getAddOccurrencesToSupplierDispatchUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(addOccurrencesToDispatchDto)
   }
 );}
@@ -814,9 +784,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AddOccurrencesToSupplierDispatchMutationError = ErrorType<void>
     export type AddOccurrencesToSupplierDispatchMutationVariables = {id: string;data: AddOccurrencesToDispatchDto}
 
-    /**
- * @summary Add open occurrences (same supplier) to an open dispatch
- */
+    /** @summary Add open occurrences (same supplier) to an open dispatch */
 export const useAddOccurrencesToSupplierDispatch = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addOccurrencesToSupplierDispatch>>, TError,AddOccurrencesToSupplierDispatchMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -911,9 +879,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SendSupplierDispatchMutationError = ErrorType<void>
     export type SendSupplierDispatchMutationVariables = {id: string}
 
-    /**
- * @summary Send the dispatch: pieces go to AT_SUPPLIER
- */
+    /** @summary Send the dispatch: pieces go to AT_SUPPLIER */
 export const useSendSupplierDispatch = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendSupplierDispatch>>, TError,SendSupplierDispatchMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1003,9 +969,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CloseSupplierDispatchMutationError = ErrorType<void>
     export type CloseSupplierDispatchMutationVariables = {id: string}
 
-    /**
- * @summary Close the dispatch; undecided items stay pending at the supplier
- */
+    /** @summary Close the dispatch; undecided items stay pending at the supplier */
 export const useCloseSupplierDispatch = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof closeSupplierDispatch>>, TError,CloseSupplierDispatchMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1100,9 +1064,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CancelSupplierDispatchMutationError = ErrorType<void>
     export type CancelSupplierDispatchMutationVariables = {id: string}
 
-    /**
- * @summary Cancel an open dispatch (items leave, occurrences stay open)
- */
+    /** @summary Cancel an open dispatch (items leave, occurrences stay open) */
 export const useCancelSupplierDispatch = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelSupplierDispatch>>, TError,CancelSupplierDispatchMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1199,9 +1161,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RemoveOccurrenceFromSupplierDispatchMutationError = ErrorType<void>
     export type RemoveOccurrenceFromSupplierDispatchMutationVariables = {id: string;occurrenceId: string}
 
-    /**
- * @summary Remove an unsent occurrence from an open dispatch
- */
+    /** @summary Remove an unsent occurrence from an open dispatch */
 export const useRemoveOccurrenceFromSupplierDispatch = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof removeOccurrenceFromSupplierDispatch>>, TError,RemoveOccurrenceFromSupplierDispatchMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1255,25 +1215,11 @@ export const getResolveSupplierDispatchItemUrl = (id: string,) => {
 export const resolveSupplierDispatchItem = async (id: string,
     resolveDispatchItemDto: ResolveDispatchItemDto, options?: Parameters<typeof customInstance>[1]): Promise<resolveSupplierDispatchItemResponse> => {
 
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return customInstance<resolveSupplierDispatchItemResponse>(getResolveSupplierDispatchItemUrl(id),
+  return customInstance<resolveSupplierDispatchItemResponse>(getResolveSupplierDispatchItemUrl(id),
   {
     ...options,
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(resolveDispatchItemDto)
   }
 );}
@@ -1316,9 +1262,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ResolveSupplierDispatchItemMutationError = ErrorType<void>
     export type ResolveSupplierDispatchItemMutationVariables = {id: string;data: ResolveDispatchItemDto}
 
-    /**
- * @summary Resolve one dispatch item (rebath, exchange, refund or loss)
- */
+    /** @summary Resolve one dispatch item (rebath, exchange, refund or loss) */
 export const useResolveSupplierDispatchItem = <TError = ErrorType<void>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resolveSupplierDispatchItem>>, TError,ResolveSupplierDispatchItemMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient): UseMutationResult<
@@ -1403,6 +1347,7 @@ export type GetSupplierDispatchQueryResult = NonNullable<Awaited<ReturnType<type
 export type GetSupplierDispatchQueryError = ErrorType<void>
 
 
+/** @summary Get a dispatch with its items */
 export function useGetSupplierDispatch<TData = Awaited<ReturnType<typeof getSupplierDispatch>>, TError = ErrorType<void>>(
  id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierDispatch>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1413,6 +1358,7 @@ export function useGetSupplierDispatch<TData = Awaited<ReturnType<typeof getSupp
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get a dispatch with its items */
 export function useGetSupplierDispatch<TData = Awaited<ReturnType<typeof getSupplierDispatch>>, TError = ErrorType<void>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierDispatch>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1423,14 +1369,12 @@ export function useGetSupplierDispatch<TData = Awaited<ReturnType<typeof getSupp
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Get a dispatch with its items */
 export function useGetSupplierDispatch<TData = Awaited<ReturnType<typeof getSupplierDispatch>>, TError = ErrorType<void>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierDispatch>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Get a dispatch with its items
- */
-
+/** @summary Get a dispatch with its items */
 export function useGetSupplierDispatch<TData = Awaited<ReturnType<typeof getSupplierDispatch>>, TError = ErrorType<void>>(
  id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierDispatch>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
@@ -1515,6 +1459,7 @@ export type GetSupplierQualitySummaryQueryResult = NonNullable<Awaited<ReturnTyp
 export type GetSupplierQualitySummaryQueryError = ErrorType<unknown>
 
 
+/** @summary Quality summary per supplier (open, overdue, outcomes, cost) */
 export function useGetSupplierQualitySummary<TData = Awaited<ReturnType<typeof getSupplierQualitySummary>>, TError = ErrorType<unknown>>(
   options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierQualitySummary>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
@@ -1525,6 +1470,7 @@ export function useGetSupplierQualitySummary<TData = Awaited<ReturnType<typeof g
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Quality summary per supplier (open, overdue, outcomes, cost) */
 export function useGetSupplierQualitySummary<TData = Awaited<ReturnType<typeof getSupplierQualitySummary>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierQualitySummary>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
@@ -1535,14 +1481,12 @@ export function useGetSupplierQualitySummary<TData = Awaited<ReturnType<typeof g
       >, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Quality summary per supplier (open, overdue, outcomes, cost) */
 export function useGetSupplierQualitySummary<TData = Awaited<ReturnType<typeof getSupplierQualitySummary>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierQualitySummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Quality summary per supplier (open, overdue, outcomes, cost)
- */
-
+/** @summary Quality summary per supplier (open, overdue, outcomes, cost) */
 export function useGetSupplierQualitySummary<TData = Awaited<ReturnType<typeof getSupplierQualitySummary>>, TError = ErrorType<unknown>>(
   options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSupplierQualitySummary>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
  , queryClient?: QueryClient
