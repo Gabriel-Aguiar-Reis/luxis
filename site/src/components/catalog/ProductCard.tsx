@@ -60,7 +60,7 @@ export function ProductCard({
           </div>
         </div>
       </Link>
-      <CardAddButton product={item} className="absolute bottom-1 right-1" />
+      <CardAddButton product={item} className="absolute bottom-0 right-0" />
     </li>
   )
 }
