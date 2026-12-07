@@ -79,7 +79,12 @@ const fileNameForKey = (key) => key.replace(/[^\w./-]/g, '').replaceAll('/', '__
 /** POST pré-assinado (multipart): campos `key`, `Content-Type` e o `file` por último. */
 async function handleUpload(req, res, bucket) {
   const raw = await readBody(req)
-  const form = await parseForm(req, raw)
+  let form
+  try {
+    form = await parseForm(req, raw)
+  } catch {
+    return send(res, 400, { error: 'Invalid multipart body' })
+  }
   const key = String(form.get('key') ?? '')
   const file = form.get('file')
   if (!key || key.includes('..') || !file || typeof file !== 'object' || !('arrayBuffer' in file)) {

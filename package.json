@@ -23,6 +23,7 @@
     "api:generate": "npm run generate:spec -w backend && npm run generate:api -w frontend && npm run generate:types -w frontend && npm run generate:api -w site",
     "api:check": "npm run api:generate && git diff --exit-code --stat -- backend/openapi.json frontend/src/api frontend/src/types/openapi.d.ts site/src/api",
     "dev:mobile-check": "node dev/mobile-check.mjs",
+    "dev:mocks-test": "node --test dev/mock-services/server.test.mjs",
     "dev:lighthouse": "node dev/lighthouse-site.mjs",
     "check": "biome check backend/src backend/test frontend/src frontend/*.ts frontend/*.mts frontend/*.mjs site/src site/*.ts site/*.mts site/*.mjs",
     "format": "biome format --write backend/src backend/test frontend/src frontend/*.ts frontend/*.mts frontend/*.mjs site/src site/*.ts site/*.mts site/*.mjs",
