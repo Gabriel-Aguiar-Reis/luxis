@@ -48,12 +48,15 @@ export function ProductCard({
         ) : (
           <Skeleton className="aspect-square w-full rounded-none" />
         )}
-        <div className="p-3 pb-2 pr-14">
+        <div className="p-3 pb-2">
           <div>
             <p className="line-clamp-2 font-light leading-snug group-hover:text-primary-hover group-hover:underline">
               {item.name}
             </p>
-            <PromoPrice price={item.price} promotion={item.promotion} />
+            {/* Só a linha do preço reserva espaço para o botão; o nome usa a largura toda. */}
+            <div className="pr-11">
+              <PromoPrice price={item.price} promotion={item.promotion} />
+            </div>
           </div>
         </div>
       </Link>
