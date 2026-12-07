@@ -56,3 +56,30 @@ export class AnonymousFavoriteDto {
   @IsUUID('4')
   visitorId: string
 }
+
+/** Números agregados para a administração: nunca nomes nem listas. */
+export class FavoritesSummaryDto {
+  @ApiProperty({
+    type: Number,
+    description: 'Clientes logadas que favoritaram'
+  })
+  logged: number
+
+  @ApiProperty({
+    type: Number,
+    description: 'Aparelhos anônimos que favoritaram (contagem por visitante)'
+  })
+  anonymous: number
+
+  @ApiProperty({ type: Number, description: 'logged + anonymous' })
+  total: number
+}
+
+export function toFavoritesSummary(count?: {
+  logged: number
+  anonymous: number
+}): FavoritesSummaryDto {
+  const logged = count?.logged ?? 0
+  const anonymous = count?.anonymous ?? 0
+  return { logged, anonymous, total: logged + anonymous }
+}

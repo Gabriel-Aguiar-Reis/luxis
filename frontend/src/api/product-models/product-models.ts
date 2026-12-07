@@ -30,6 +30,7 @@ import type {
   ImageUploadUrlResponseDto,
   ModelPricesDto,
   ProductModel,
+  ProductModelListItemDto,
   ReplaceProductModelImagesDto,
   SetProductModelFeaturedDto,
   SetProductModelPublicationDto,
@@ -182,7 +183,7 @@ export const useCreateProductModelImageUploadUrl = <TError = ErrorType<void>,
       return useMutation(getCreateProductModelImageUploadUrlMutationOptions(options), queryClient);
     }
     export type getAllProductModelsResponse200 = {
-  data: ProductModel[]
+  data: ProductModelListItemDto[]
   status: 200
 }
 

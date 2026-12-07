@@ -26,6 +26,7 @@ import type {
 
 import type {
   Category,
+  CategoryListItemDto,
   CreateCategoryDto,
   UpdateCategoryDto
 } from '../model';
@@ -74,7 +75,7 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
 };
 
 export type getAllCategoriesResponse200 = {
-  data: Category[]
+  data: CategoryListItemDto[]
   status: 200
 }
 

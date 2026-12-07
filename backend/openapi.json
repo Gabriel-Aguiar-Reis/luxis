@@ -299,7 +299,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/Category"
+                    "$ref": "#/components/schemas/CategoryListItemDto"
                   }
                 }
               }
@@ -1521,13 +1521,13 @@
         "parameters": [],
         "responses": {
           "200": {
-            "description": "List of product models returned successfully",
+            "description": "List of product models returned successfully (favorites only for ADMIN)",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/ProductModel"
+                    "$ref": "#/components/schemas/ProductModelListItemDto"
                   }
                 }
               }
@@ -12115,6 +12115,78 @@
           "value"
         ]
       },
+      "FavoritesSummaryDto": {
+        "type": "object",
+        "properties": {
+          "logged": {
+            "type": "number",
+            "description": "Clientes logadas que favoritaram"
+          },
+          "anonymous": {
+            "type": "number",
+            "description": "Aparelhos anônimos que favoritaram (contagem por visitante)"
+          },
+          "total": {
+            "type": "number",
+            "description": "logged + anonymous"
+          }
+        },
+        "required": [
+          "logged",
+          "anonymous",
+          "total"
+        ]
+      },
+      "CategoryListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The ID of the category",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "name": {
+            "description": "The name of the category",
+            "example": "Smartphones",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CategoryName"
+              }
+            ]
+          },
+          "description": {
+            "description": "The description of the category",
+            "example": "Electronic devices for communication",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Description"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "The status of the category",
+            "enum": [
+              "ACTIVE",
+              "INACTIVE"
+            ],
+            "example": "ACTIVE"
+          },
+          "favorites": {
+            "description": "Só para administradores; ausente para os demais perfis",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FavoritesSummaryDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status"
+        ]
+      },
       "Category": {
         "type": "object",
         "properties": {
@@ -12898,6 +12970,188 @@
           "focusY"
         ]
       },
+      "ProductModelListItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The ID of the product model",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "name": {
+            "description": "The name of the product model",
+            "example": "iPhone 13 Pro Max",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ModelName"
+              }
+            ]
+          },
+          "categoryId": {
+            "type": "string",
+            "description": "The ID of the category",
+            "example": "123e4567-e89b-12d3-a456-426614174000"
+          },
+          "suggestedPrice": {
+            "description": "The suggested price of the product model",
+            "example": "999.99",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              }
+            ]
+          },
+          "description": {
+            "description": "The description of the product model",
+            "example": "Latest iPhone model with advanced features",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Description"
+              }
+            ]
+          },
+          "photoUrl": {
+            "description": "The URL of the product model photo",
+            "example": "https://example.com/iphone13.jpg",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ImageURL"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "description": "The status of the product model",
+            "enum": [
+              "USED",
+              "ACTIVE",
+              "ARCHIVED"
+            ],
+            "example": "ACTIVE"
+          },
+          "slug": {
+            "type": "string",
+            "description": "URL slug used by the public catalog (stable once published)",
+            "example": "anel-solitario"
+          },
+          "publishedAt": {
+            "type": "string",
+            "description": "When the model was published in the catalog (null = not published)",
+            "example": "2026-12-04T10:00:00.000Z",
+            "format": "date-time",
+            "nullable": true
+          },
+          "isFeatured": {
+            "type": "boolean",
+            "description": "Whether the model is highlighted in the catalog",
+            "example": false
+          },
+          "sortOrder": {
+            "type": "number",
+            "description": "Manual ordering in the catalog (lower first)",
+            "example": 0
+          },
+          "images": {
+            "description": "Ordered image gallery (position 0 is the main photo)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductModelImage"
+            }
+          },
+          "favorites": {
+            "description": "Só para administradores; ausente para os demais perfis",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FavoritesSummaryDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "categoryId",
+          "suggestedPrice",
+          "status",
+          "publishedAt",
+          "isFeatured",
+          "sortOrder",
+          "images"
+        ]
+      },
+      "ModelPriceLineDto": {
+        "type": "object",
+        "properties": {
+          "salePrice": {
+            "type": "number",
+            "example": 120
+          },
+          "quantity": {
+            "type": "number",
+            "description": "Peças com este preço"
+          },
+          "batchCodes": {
+            "description": "Lotes de origem (8 primeiros caracteres do id)",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "suppliers": {
+            "description": "Fornecedores de origem",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "lastArrivalAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "salePrice",
+          "quantity",
+          "batchCodes",
+          "suppliers",
+          "lastArrivalAt"
+        ]
+      },
+      "ModelPricesDto": {
+        "type": "object",
+        "properties": {
+          "modelId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "inStockCount": {
+            "type": "number",
+            "description": "Peças em estoque (IN_STOCK ou ASSIGNED)"
+          },
+          "minPrice": {
+            "type": "number",
+            "nullable": true,
+            "description": "Menor preço entre as peças em estoque (sem estoque, entre todas)"
+          },
+          "maxPrice": {
+            "type": "number",
+            "nullable": true
+          },
+          "prices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelPriceLineDto"
+            }
+          }
+        },
+        "required": [
+          "modelId",
+          "inStockCount",
+          "minPrice",
+          "maxPrice",
+          "prices"
+        ]
+      },
       "ProductModel": {
         "type": "object",
         "properties": {
@@ -12997,79 +13251,6 @@
           "isFeatured",
           "sortOrder",
           "images"
-        ]
-      },
-      "ModelPriceLineDto": {
-        "type": "object",
-        "properties": {
-          "salePrice": {
-            "type": "number",
-            "example": 120
-          },
-          "quantity": {
-            "type": "number",
-            "description": "Peças com este preço"
-          },
-          "batchCodes": {
-            "description": "Lotes de origem (8 primeiros caracteres do id)",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "suppliers": {
-            "description": "Fornecedores de origem",
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "lastArrivalAt": {
-            "type": "string",
-            "format": "date-time"
-          }
-        },
-        "required": [
-          "salePrice",
-          "quantity",
-          "batchCodes",
-          "suppliers",
-          "lastArrivalAt"
-        ]
-      },
-      "ModelPricesDto": {
-        "type": "object",
-        "properties": {
-          "modelId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "inStockCount": {
-            "type": "number",
-            "description": "Peças em estoque (IN_STOCK ou ASSIGNED)"
-          },
-          "minPrice": {
-            "type": "number",
-            "nullable": true,
-            "description": "Menor preço entre as peças em estoque (sem estoque, entre todas)"
-          },
-          "maxPrice": {
-            "type": "number",
-            "nullable": true
-          },
-          "prices": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ModelPriceLineDto"
-            }
-          }
-        },
-        "required": [
-          "modelId",
-          "inStockCount",
-          "minPrice",
-          "maxPrice",
-          "prices"
         ]
       },
       "CreateProductModelDto": {

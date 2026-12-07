@@ -1,3 +1,4 @@
+import { FavoriteModule } from '@/modules/favorite/favorite.module'
 import { CreateProductModelUseCase } from '@/modules/product-model/application/use-cases/create-product-model.use-case'
 import { DeleteProductModelUseCase } from '@/modules/product-model/application/use-cases/delete-product-model.use-case'
 import { GetAllProductModelUseCase } from '@/modules/product-model/application/use-cases/get-all/get-all-product-model.use-case'
@@ -28,7 +29,8 @@ import { CustomLogger } from '@/shared/infra/logging/logger.service'
   imports: [
     TypeOrmModule.forFeature([ProductModelTypeOrmEntity]),
     forwardRef(() => AppModule),
-    MediaModule
+    MediaModule,
+    FavoriteModule
   ],
   controllers: [ProductModelController],
   providers: [

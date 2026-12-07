@@ -38,6 +38,7 @@ import {
   ApiTags,
   ApiBearerAuth
 } from '@nestjs/swagger'
+import { CategoryListItemDto } from '@/modules/category/application/dtos/category-list-item.dto'
 import { Category } from '@/modules/category/domain/entities/category.entity'
 
 @ApiTags('Categories')
@@ -62,7 +63,7 @@ export class CategoryController {
   @ApiResponse({
     status: 200,
     description: 'List of categories returned successfully',
-    type: [Category]
+    type: [CategoryListItemDto]
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })
@@ -74,7 +75,7 @@ export class CategoryController {
       `Getting all categories - Requested by user ${user.id}`,
       'CategoryController'
     )
-    return await this.getAllCategoryUseCase.execute()
+    return await this.getAllCategoryUseCase.execute(user)
   }
 
   @ApiOperation({

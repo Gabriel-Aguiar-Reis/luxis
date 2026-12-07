@@ -52,6 +52,7 @@ import {
   ApiTags,
   ApiBearerAuth
 } from '@nestjs/swagger'
+import { ProductModelListItemDto } from '@/modules/product-model/application/dtos/product-model-list-item.dto'
 import { ProductModel } from '@/modules/product-model/domain/entities/product-model.entity'
 import { GetModelPricesUseCase } from '@/modules/product-model/application/use-cases/get-model-prices.use-case'
 import { ModelPricesDto } from '@/modules/product-model/application/dtos/model-prices.dto'
@@ -107,8 +108,9 @@ export class ProductModelController {
   })
   @ApiResponse({
     status: 200,
-    description: 'List of product models returned successfully',
-    type: [ProductModel]
+    description:
+      'List of product models returned successfully (favorites only for ADMIN)',
+    type: [ProductModelListItemDto]
   })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 403, description: 'Access denied' })

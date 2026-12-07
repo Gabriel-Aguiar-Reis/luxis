@@ -3510,6 +3510,39 @@ export interface components {
              */
             value: string;
         };
+        FavoritesSummaryDto: {
+            /** @description Clientes logadas que favoritaram */
+            logged: number;
+            /** @description Aparelhos anônimos que favoritaram (contagem por visitante) */
+            anonymous: number;
+            /** @description logged + anonymous */
+            total: number;
+        };
+        CategoryListItemDto: {
+            /**
+             * @description The ID of the category
+             * @example 123e4567-e89b-12d3-a456-426614174000
+             */
+            id: string;
+            /**
+             * @description The name of the category
+             * @example Smartphones
+             */
+            name: components["schemas"]["CategoryName"];
+            /**
+             * @description The description of the category
+             * @example Electronic devices for communication
+             */
+            description?: components["schemas"]["Description"];
+            /**
+             * @description The status of the category
+             * @example ACTIVE
+             * @enum {string}
+             */
+            status: "ACTIVE" | "INACTIVE";
+            /** @description Só para administradores; ausente para os demais perfis */
+            favorites?: components["schemas"]["FavoritesSummaryDto"];
+        };
         Category: {
             /**
              * @description The ID of the category
@@ -3862,6 +3895,91 @@ export interface components {
              */
             focusY: number;
         };
+        ProductModelListItemDto: {
+            /**
+             * @description The ID of the product model
+             * @example 123e4567-e89b-12d3-a456-426614174000
+             */
+            id: string;
+            /**
+             * @description The name of the product model
+             * @example iPhone 13 Pro Max
+             */
+            name: components["schemas"]["ModelName"];
+            /**
+             * @description The ID of the category
+             * @example 123e4567-e89b-12d3-a456-426614174000
+             */
+            categoryId: string;
+            /**
+             * @description The suggested price of the product model
+             * @example 999.99
+             */
+            suggestedPrice: components["schemas"]["Currency"];
+            /**
+             * @description The description of the product model
+             * @example Latest iPhone model with advanced features
+             */
+            description?: components["schemas"]["Description"];
+            /**
+             * @description The URL of the product model photo
+             * @example https://example.com/iphone13.jpg
+             */
+            photoUrl?: components["schemas"]["ImageURL"];
+            /**
+             * @description The status of the product model
+             * @example ACTIVE
+             * @enum {string}
+             */
+            status: "USED" | "ACTIVE" | "ARCHIVED";
+            /**
+             * @description URL slug used by the public catalog (stable once published)
+             * @example anel-solitario
+             */
+            slug?: string;
+            /**
+             * Format: date-time
+             * @description When the model was published in the catalog (null = not published)
+             * @example 2026-12-04T10:00:00.000Z
+             */
+            publishedAt: string | null;
+            /**
+             * @description Whether the model is highlighted in the catalog
+             * @example false
+             */
+            isFeatured: boolean;
+            /**
+             * @description Manual ordering in the catalog (lower first)
+             * @example 0
+             */
+            sortOrder: number;
+            /** @description Ordered image gallery (position 0 is the main photo) */
+            images: components["schemas"]["ProductModelImage"][];
+            /** @description Só para administradores; ausente para os demais perfis */
+            favorites?: components["schemas"]["FavoritesSummaryDto"];
+        };
+        ModelPriceLineDto: {
+            /** @example 120 */
+            salePrice: number;
+            /** @description Peças com este preço */
+            quantity: number;
+            /** @description Lotes de origem (8 primeiros caracteres do id) */
+            batchCodes: string[];
+            /** @description Fornecedores de origem */
+            suppliers: string[];
+            /** Format: date-time */
+            lastArrivalAt: string;
+        };
+        ModelPricesDto: {
+            /** Format: uuid */
+            modelId: string;
+            /** @description Peças em estoque (IN_STOCK ou ASSIGNED) */
+            inStockCount: number;
+            /** @description Menor preço entre as peças em estoque (sem estoque, entre todas) */
+            minPrice: number | null;
+            maxPrice: number | null;
+            prices: components["schemas"]["ModelPriceLineDto"][];
+        };
         ProductModel: {
             /**
              * @description The ID of the product model
@@ -3922,28 +4040,6 @@ export interface components {
             sortOrder: number;
             /** @description Ordered image gallery (position 0 is the main photo) */
             images: components["schemas"]["ProductModelImage"][];
-        };
-        ModelPriceLineDto: {
-            /** @example 120 */
-            salePrice: number;
-            /** @description Peças com este preço */
-            quantity: number;
-            /** @description Lotes de origem (8 primeiros caracteres do id) */
-            batchCodes: string[];
-            /** @description Fornecedores de origem */
-            suppliers: string[];
-            /** Format: date-time */
-            lastArrivalAt: string;
-        };
-        ModelPricesDto: {
-            /** Format: uuid */
-            modelId: string;
-            /** @description Peças em estoque (IN_STOCK ou ASSIGNED) */
-            inStockCount: number;
-            /** @description Menor preço entre as peças em estoque (sem estoque, entre todas) */
-            minPrice: number | null;
-            maxPrice: number | null;
-            prices: components["schemas"]["ModelPriceLineDto"][];
         };
         CreateProductModelDto: {
             /**
@@ -7680,7 +7776,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Category"][];
+                    "application/json": components["schemas"]["CategoryListItemDto"][];
                 };
             };
             /** @description Unauthorized */
@@ -8620,13 +8716,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description List of product models returned successfully */
+            /** @description List of product models returned successfully (favorites only for ADMIN) */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ProductModel"][];
+                    "application/json": components["schemas"]["ProductModelListItemDto"][];
                 };
             };
             /** @description Unauthorized */
