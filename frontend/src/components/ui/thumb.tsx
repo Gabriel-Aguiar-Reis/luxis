@@ -18,8 +18,9 @@ export function Thumb({
   onError,
   ...props
 }: Omit<ComponentProps<'img'>, 'loading' | 'decoding'> & { alt: string }) {
-  const [failedSrc, setFailedSrc] = useState<string | undefined>()
+  const [failedSrc, setFailedSrc] = useState<typeof src>()
   const useOriginal = failedSrc === src
+  const derived = typeof src === 'string' ? thumbUrl(src) : src
   return (
     <img
       width={width}
@@ -28,9 +29,9 @@ export function Thumb({
       loading="lazy"
       decoding="async"
       className={cn('object-cover', className)}
-      src={useOriginal ? src : thumbUrl(src)}
+      src={useOriginal ? src : derived}
       onError={(event) => {
-        if (!useOriginal && thumbUrl(src) !== src) setFailedSrc(src)
+        if (!useOriginal && derived !== src) setFailedSrc(src)
         onError?.(event)
       }}
       {...props}
