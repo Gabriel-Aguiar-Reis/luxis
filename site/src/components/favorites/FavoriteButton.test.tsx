@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { SessionProvider } from '../account/SessionProvider'
 import { CartDrawersProvider } from '../cart/CartDrawers'
@@ -82,5 +82,19 @@ describe('FavoritesLink', () => {
       screen.getByRole('link', { name: 'Abrir página dos favoritos' })
     ).toBeTruthy()
     vi.unstubAllGlobals()
+  })
+
+  it('no vazio, "Ver o catálogo" fecha a gaveta mesmo sem mudar de página', async () => {
+    wrap(
+      <CartProvider>
+        <CartDrawersProvider>
+          <FavoritesLink />
+        </CartDrawersProvider>
+      </CartProvider>
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Favoritos' }))
+    await screen.findByRole('dialog')
+    fireEvent.click(screen.getByRole('link', { name: 'Ver o catálogo' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 })

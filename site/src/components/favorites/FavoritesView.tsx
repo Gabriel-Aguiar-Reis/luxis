@@ -8,6 +8,7 @@ import { ProductCard } from '../catalog/ProductCard'
 import { Button } from '../ui/Button'
 import { Container, Section } from '../ui/Container'
 import { useSession } from '../account/SessionProvider'
+import { useCartDrawers } from '../cart/CartDrawers'
 import { useFavorites } from './FavoritesProvider'
 
 // Na página: Section + Container; na gaveta: só o conteúdo.
@@ -56,6 +57,7 @@ export function FavoritesView({
   const t = useTranslations('Favorites')
   const { slugs, ready, remove } = useFavorites()
   const { status } = useSession()
+  const { close } = useCartDrawers()
   const [resolved, setResolved] = useState<Resolved>({
     items: {},
     missing: new Set()
@@ -106,7 +108,12 @@ export function FavoritesView({
       <Wrapper variant={variant} className="flex flex-col items-start gap-4">
         <h2 className="text-2xl font-semibold">{t('emptyTitle')}</h2>
         <p>{t('emptyText')}</p>
-        <Button href="/catalogo">{t('toCatalog')}</Button>
+        <Button
+          href="/catalogo"
+          onClick={variant === 'drawer' ? close : undefined}
+        >
+          {t('toCatalog')}
+        </Button>
         {notice}
       </Wrapper>
     )
