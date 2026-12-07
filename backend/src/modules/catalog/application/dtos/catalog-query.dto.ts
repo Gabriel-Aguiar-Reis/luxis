@@ -1,4 +1,4 @@
-import { ApiPropertyOptional } from '@nestjs/swagger'
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
   IsInt,
@@ -70,4 +70,18 @@ export class FeaturedQueryDto {
   @Min(1)
   @Max(CATALOG_MAX_LIMIT)
   limit: number = 8
+}
+
+export const BY_SLUGS_MAX = 100
+
+/** `GET /public/v1/catalog/by-slugs?slugs=a,b,c` (até 100, separados por vírgula). */
+export class BySlugsQueryDto {
+  @ApiProperty({
+    description: 'Slugs separados por vírgula (até 100)',
+    type: String,
+    example: 'brinco-perola,colar-ouro'
+  })
+  @IsString()
+  @MaxLength(BY_SLUGS_MAX * 81)
+  slugs: string
 }

@@ -11,14 +11,17 @@ import {
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { Throttle } from '@nestjs/throttler'
 import {
+  BySlugsQueryDto,
   CatalogQueryDto,
   FeaturedQueryDto
 } from '@/modules/catalog/application/dtos/catalog-query.dto'
 import {
+  PublicCatalogBySlugsDto,
   PublicCatalogItemDto,
   PublicCatalogPageDto
 } from '@/modules/catalog/application/dtos/public-catalog.dto'
 import { GetCatalogItemUseCase } from '@/modules/catalog/application/use-cases/get-catalog-item.use-case'
+import { ListCatalogBySlugsUseCase } from '@/modules/catalog/application/use-cases/list-catalog-by-slugs.use-case'
 import { ListCatalogUseCase } from '@/modules/catalog/application/use-cases/list-catalog.use-case'
 import { ListFeaturedCatalogUseCase } from '@/modules/catalog/application/use-cases/list-featured-catalog.use-case'
 import { Public } from '@/shared/infra/auth/decorators/public.decorator'
@@ -42,7 +45,8 @@ export class PublicCatalogController {
   constructor(
     private readonly listCatalogUseCase: ListCatalogUseCase,
     private readonly listFeaturedUseCase: ListFeaturedCatalogUseCase,
-    private readonly getCatalogItemUseCase: GetCatalogItemUseCase
+    private readonly getCatalogItemUseCase: GetCatalogItemUseCase,
+    private readonly listBySlugsUseCase: ListCatalogBySlugsUseCase
   ) {}
 
   @ApiOperation({
@@ -69,6 +73,27 @@ export class PublicCatalogController {
     @Query() query: FeaturedQueryDto
   ): Promise<PublicCatalogItemDto[]> {
     return this.listFeaturedUseCase.execute(query)
+  }
+
+  @ApiOperation({
+    summary: 'List catalog items by slugs (favorites page)',
+    operationId: 'listPublicCatalogBySlugs',
+    description:
+      'Até 100 slugs separados por vírgula. Mesma visibilidade, preços e promoções do catálogo; o que não estiver à venda vem em `missing`.'
+  })
+  @ApiResponse({ status: 200, type: PublicCatalogBySlugsDto })
+  @ApiResponse({ status: 400, description: 'More than 100 slugs' })
+  @Header('Cache-Control', CATALOG_CACHE_CONTROL)
+  @HttpCode(200)
+  @Get('by-slugs')
+  async bySlugs(
+    @Query() query: BySlugsQueryDto
+  ): Promise<PublicCatalogBySlugsDto> {
+    const slugs = query.slugs
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+    return this.listBySlugsUseCase.execute(slugs)
   }
 
   @ApiOperation({

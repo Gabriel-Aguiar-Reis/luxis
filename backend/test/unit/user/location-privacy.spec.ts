@@ -4,6 +4,7 @@ import { readdirSync, readFileSync, statSync } from 'fs'
 import { join } from 'path'
 import type { DataSource } from 'typeorm'
 import { GetCatalogItemUseCase } from '@/modules/catalog/application/use-cases/get-catalog-item.use-case'
+import { ListCatalogBySlugsUseCase } from '@/modules/catalog/application/use-cases/list-catalog-by-slugs.use-case'
 import { ListCatalogUseCase } from '@/modules/catalog/application/use-cases/list-catalog.use-case'
 import { ListFeaturedCatalogUseCase } from '@/modules/catalog/application/use-cases/list-featured-catalog.use-case'
 import { ListPublicCategoriesUseCase } from '@/modules/catalog/application/use-cases/list-public-categories.use-case'
@@ -91,7 +92,8 @@ describe('privacidade da localização da revendedora', () => {
       catalog = new PublicCatalogController(
         new ListCatalogUseCase(repo, noPromotionPricing as never),
         new ListFeaturedCatalogUseCase(repo, noPromotionPricing as never),
-        new GetCatalogItemUseCase(repo, noPromotionPricing as never)
+        new GetCatalogItemUseCase(repo, noPromotionPricing as never),
+        new ListCatalogBySlugsUseCase(repo, noPromotionPricing as never)
       )
       categories = new PublicCategoriesController(
         new ListPublicCategoriesUseCase(repo)
@@ -275,13 +277,17 @@ describe('privacidade da localização da revendedora', () => {
       // revendedora (endereço, coordenadas); seus testes de segurança ficam em test/unit/customer-auth.
       // customer-profile.controller.ts (/me) só devolve os dados da própria cliente logada, nunca
       // os de revendedora; coberto em test/unit/customer-profile (vazamento recursivo).
+      // me-favorites / public-favorites só trocam slugs de peças (nunca dado de revendedora);
+      // coberto em test/integration/favorite e test/unit/favorite.
       expect(publicControllers).toEqual([
         'customer-auth.controller.ts',
         'customer-profile.controller.ts',
+        'me-favorites.controller.ts',
         'public-cart-quote.controller.ts',
         'public-catalog-region.controller.ts',
         'public-catalog.controller.ts',
         'public-categories.controller.ts',
+        'public-favorites.controller.ts',
         'public-order.controller.ts',
         'public-site-settings.controller.ts'
       ])

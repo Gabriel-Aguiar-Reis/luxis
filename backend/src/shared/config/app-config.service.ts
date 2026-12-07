@@ -71,6 +71,14 @@ export class AppConfigService {
     return this.isProduction()
   }
 
+  /** Limpeza de favoritos anônimos (12 meses): padrão ligado só em produção. */
+  isFavoritesPurgeEnabled(): boolean {
+    const raw = this.config.get<string>('FAVORITES_PURGE_ENABLED')
+    if (raw === 'true') return true
+    if (raw === 'false') return false
+    return this.isProduction()
+  }
+
   /** Rotina de retenção de pedidos (expirar e apagar): padrão ligado só em produção. */
   isOrderRetentionEnabled(): boolean {
     const raw = this.config.get<string>('LEAD_RETENTION_ENABLED')

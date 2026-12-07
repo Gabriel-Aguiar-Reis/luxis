@@ -213,6 +213,18 @@ export class CatalogTypeOrmQueryRepository implements CatalogQueryRepository {
     return this.findVisibleBy('pm.id = :keptId', { keptId: merge.keptId })
   }
 
+  async findBySlugs(slugs: string[]): Promise<CatalogItemRow[]> {
+    if (slugs.length === 0) return []
+    const rows = await this.selectItem(
+      this.visibleModels().andWhere('pm.slug IN (:...slugs)', { slugs })
+    ).getRawMany<RawItem>()
+    const items = await this.hydrate(rows)
+    const order = new Map(slugs.map((s, i) => [s, i]))
+    return items.sort(
+      (a, b) => (order.get(a.slug) ?? 0) - (order.get(b.slug) ?? 0)
+    )
+  }
+
   private async findVisibleBy(
     condition: string,
     params: Record<string, unknown>

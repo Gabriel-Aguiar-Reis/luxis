@@ -186,6 +186,12 @@ export class CustomerTypeOrmRepository implements CustomerRepository {
   }
 
   async anonymize(id: UUID): Promise<void> {
+    // Favoritos são dado da cliente (LGPD): a linha fica por causa das vendas,
+    // mas a lista não.
+    await this.repository.manager.query(
+      `DELETE FROM customer_favorites WHERE customer_id = $1`,
+      [id]
+    )
     await this.repository.update(
       { id },
       {

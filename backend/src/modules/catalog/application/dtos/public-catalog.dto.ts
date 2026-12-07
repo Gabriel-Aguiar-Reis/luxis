@@ -122,6 +122,20 @@ export class PublicCatalogPageDto {
   limit: number
 }
 
+export class PublicCatalogBySlugsDto {
+  @ApiProperty({
+    type: [PublicCatalogItemDto],
+    description: 'Itens à venda, na ordem pedida'
+  })
+  items: PublicCatalogItemDto[]
+
+  @ApiProperty({
+    type: [String],
+    description: 'Slugs pedidos que não estão (mais) à venda no catálogo'
+  })
+  missing: string[]
+}
+
 export class PublicRegionStockDto {
   @ApiProperty({
     type: Number,

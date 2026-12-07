@@ -38,6 +38,8 @@ import { OrderItemTypeOrmEntity } from '@/shared/infra/persistence/typeorm/order
 import { CustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer/customer.typeorm.entity'
 import { CustomerPortfolioTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer-portfolio/customer-portfolio.typeorm.entity'
 import { CustomerPortfolioCustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/customer-portfolio/customer-portfolio-customer.typeorm.entity'
+import { CustomerFavoriteTypeOrmEntity } from '@/shared/infra/persistence/typeorm/favorite/customer-favorite.typeorm.entity'
+import { AnonymousFavoriteTypeOrmEntity } from '@/shared/infra/persistence/typeorm/favorite/anonymous-favorite.typeorm.entity'
 import { buildPostgresConnection } from '@/shared/config/postgres-connection'
 import { migrations } from '@/shared/infra/database/migrations'
 dotenv.config({ path: '.env.development' })
@@ -80,7 +82,9 @@ const commonConfig = {
     SupplierDispatchTypeOrmEntity,
     SupplierDispatchItemTypeOrmEntity,
     ModelSupplierSpecTypeOrmEntity,
-    BatchItemSpecTypeOrmEntity
+    BatchItemSpecTypeOrmEntity,
+    CustomerFavoriteTypeOrmEntity,
+    AnonymousFavoriteTypeOrmEntity
   ],
   migrations,
   synchronize: false

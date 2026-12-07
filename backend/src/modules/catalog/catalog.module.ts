@@ -3,6 +3,7 @@ import { Module } from '@nestjs/common'
 import { TypeOrmModule } from '@nestjs/typeorm'
 import { GetRegionStockUseCase } from '@/modules/catalog/application/use-cases/get-region-stock.use-case'
 import { GetCatalogItemUseCase } from '@/modules/catalog/application/use-cases/get-catalog-item.use-case'
+import { ListCatalogBySlugsUseCase } from '@/modules/catalog/application/use-cases/list-catalog-by-slugs.use-case'
 import { ListCatalogUseCase } from '@/modules/catalog/application/use-cases/list-catalog.use-case'
 import { ListFeaturedCatalogUseCase } from '@/modules/catalog/application/use-cases/list-featured-catalog.use-case'
 import { ListPublicCategoriesUseCase } from '@/modules/catalog/application/use-cases/list-public-categories.use-case'
@@ -35,6 +36,7 @@ import { SiteSettingsTypeOrmRepository } from '@/shared/infra/persistence/typeor
   ],
   providers: [
     ListCatalogUseCase,
+    ListCatalogBySlugsUseCase,
     ListFeaturedCatalogUseCase,
     GetCatalogItemUseCase,
     ListPublicCategoriesUseCase,

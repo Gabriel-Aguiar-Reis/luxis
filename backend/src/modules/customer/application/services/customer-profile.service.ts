@@ -257,7 +257,9 @@ export class CustomerProfileService {
       },
       // Pedidos da cliente (orders): preenchidos pelo ExportContributor `orders`
       // (order-export.contributor.ts); vazio se o contribuidor não estiver ligado.
-      orders: []
+      orders: [],
+      // Favoritos (slugs): preenchidos pelo ExportContributor `favorites`.
+      favorites: []
     }
     if (customer.lat !== undefined && customer.lng !== undefined) {
       out.approximateLocation = {

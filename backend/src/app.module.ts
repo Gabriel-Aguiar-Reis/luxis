@@ -37,6 +37,7 @@ import { AuthModule } from '@/modules/auth/auth.module'
 import { AppConfigService } from '@/shared/config/app-config.service'
 import { InventoryModule } from '@/modules/inventory/inventory.module'
 import { SeedsModule } from '@/shared/infra/database/seeds/seeds.module'
+import { FavoriteModule } from '@/modules/favorite/favorite.module'
 import { ThrottlerModule } from '@nestjs/throttler'
 import { ClientIpModule } from '@/shared/infra/http/client-ip.module'
 import { ClientIpThrottlerGuard } from '@/shared/infra/http/client-ip-throttler.guard'
@@ -124,6 +125,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     forwardRef(() => ResellerKpiModule),
     forwardRef(() => SiteSettingsModule),
     CatalogModule,
+    FavoriteModule,
     CustomerAuthModule,
     forwardRef(() => OrderModule),
     CartQuoteModule,

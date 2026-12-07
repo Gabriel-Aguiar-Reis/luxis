@@ -173,4 +173,11 @@ export class MeExportDto {
     type: [Object]
   })
   orders: unknown[]
+
+  @ApiProperty({
+    description:
+      'Slugs das peças favoritas da cliente (mais recentes primeiro)',
+    type: [String]
+  })
+  favorites: string[]
 }

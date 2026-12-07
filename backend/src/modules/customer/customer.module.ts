@@ -37,6 +37,7 @@ import {
   CustomerProfileService
 } from '@/modules/customer/application/services/customer-profile.service'
 import { createOrderExportContributor } from '@/modules/customer/application/services/order-export.contributor'
+import { createFavoritesExportContributor } from '@/modules/favorite/application/services/favorites-export.contributor'
 import { CustomerProfileLimits } from '@/modules/customer/application/services/customer-profile-limits'
 @Module({
   imports: [
@@ -70,7 +71,8 @@ import { CustomerProfileLimits } from '@/modules/customer/application/services/c
       // pedidos da própria cliente entram na exportação LGPD (GET /me/export)
       provide: CUSTOMER_EXPORT_CONTRIBUTORS,
       useFactory: (dataSource: DataSource) => [
-        createOrderExportContributor(dataSource)
+        createOrderExportContributor(dataSource),
+        createFavoritesExportContributor(dataSource)
       ],
       inject: [DataSource]
     },
