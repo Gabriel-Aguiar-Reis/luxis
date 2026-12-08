@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/lib/api-client'
 import { loadMessages } from '@/lib/i18n/load-messages'
 import { campaignFixture } from './fixtures'
@@ -68,6 +68,18 @@ vi.mock('./campaign-window-dialog', () => ({
 }))
 
 const messages = await loadMessages('pt')
+
+// O Radix Slider mede o trilho com ResizeObserver, que o jsdom não tem.
+beforeAll(() => {
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+  )
+})
 
 function setup(
   props: Partial<React.ComponentProps<typeof CampaignFormDialog>> = {}
@@ -262,6 +274,62 @@ describe('CampaignFormDialog', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: 'Catálogo' }))
     expect(screen.getByTestId('catalog-sample')).toBeInTheDocument()
+  })
+
+  describe('tamanho da imagem no site', () => {
+    const sliders = () => screen.queryAllByRole('slider')
+
+    it('TEXT não mostra os controles de altura', () => {
+      setup()
+      expect(sliders()).toHaveLength(0)
+    })
+
+    it('BANNER e HERO mostram um controle por aparelho, com os padrões 420 e 360 px', () => {
+      setup()
+      fireEvent.click(screen.getByRole('radio', { name: 'Banner' }))
+      const [desktop, mobile] = sliders()
+      expect(sliders()).toHaveLength(2)
+      expect(desktop).toHaveAttribute('aria-valuenow', '420')
+      expect(mobile).toHaveAttribute('aria-valuenow', '360')
+      expect(desktop).toHaveAttribute('aria-valuemin', '120')
+      expect(desktop).toHaveAttribute('aria-valuemax', '900')
+      expect(screen.getByText('420 px')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('radio', { name: 'Hero' }))
+      expect(sliders()).toHaveLength(2)
+    })
+
+    it('mexer no controle muda o valor mostrado, o previewer e o que é enviado', async () => {
+      const { onSubmit } = setup()
+      fillBasics()
+      fireEvent.click(screen.getByRole('radio', { name: 'Banner' }))
+      fireEvent.click(
+        screen.getByRole('button', { name: /Soltar Imagem do desktop/ })
+      )
+      fireEvent.click(
+        screen.getByRole('button', { name: /Soltar Imagem do celular/ })
+      )
+      const [desktop] = sliders()
+      desktop.focus()
+      fireEvent.keyDown(desktop, { key: 'ArrowRight' })
+      fireEvent.keyDown(desktop, { key: 'ArrowRight' })
+      expect(desktop).toHaveAttribute('aria-valuenow', '440')
+      expect(screen.getByText('440 px')).toBeInTheDocument()
+      expect(screen.getByTestId('drop-desktopImageUrl').style.height).toBe(
+        '440px'
+      )
+      submit()
+      await waitFor(() => expect(onSubmit).toHaveBeenCalled())
+      expect(onSubmit.mock.calls[0][0]).toMatchObject({
+        desktopHeight: 440,
+        mobileHeight: 360
+      })
+    })
+
+    it('a imagem do cabeçalho não pede ponto de foco (aparece inteira)', () => {
+      setup()
+      fireEvent.click(screen.getByRole('radio', { name: 'Banner' }))
+      expect(screen.queryByRole('button', { name: /foco/i })).toBeNull()
+    })
   })
 
   describe('desktop largo (preview ao lado)', () => {

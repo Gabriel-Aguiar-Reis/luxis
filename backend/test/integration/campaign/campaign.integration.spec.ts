@@ -269,6 +269,39 @@ d('Campanha (Postgres real)', () => {
     it('paleta fora do catálogo é recusada', () =>
       bad({ palette: 'rosa-choque' as never }))
     it('foco fora de 0-100 é recusado', () => bad({ desktopFocusX: 101 }))
+    it('altura da imagem fora de 120–900 px é recusada', async () => {
+      await bad({ desktopHeight: 119 })
+      await bad({ desktopHeight: 901 })
+      await bad({ mobileHeight: 50 })
+      await bad({ mobileHeight: 400.5 })
+    })
+    it('altura da imagem: padrão 420 (computador) e 360 (celular); grava a escolhida', async () => {
+      const a = await create.execute(user, dto(), NOW)
+      expect(a).toMatchObject({ desktopHeight: 420, mobileHeight: 360 })
+      const b = await create.execute(
+        user,
+        dto({
+          startsAt: day(20),
+          endsAt: day(30),
+          desktopHeight: 300,
+          mobileHeight: 240
+        }),
+        NOW
+      )
+      expect(b).toMatchObject({ desktopHeight: 300, mobileHeight: 240 })
+      const edited = await update.execute(
+        b.id as UUID,
+        { title: 'Outro título' },
+        NOW
+      )
+      expect(edited).toMatchObject({ desktopHeight: 300, mobileHeight: 240 })
+      const changed = await update.execute(
+        b.id as UUID,
+        { desktopHeight: 500 },
+        NOW
+      )
+      expect(changed).toMatchObject({ desktopHeight: 500, mobileHeight: 240 })
+    })
     it('home_* e textos opcionais ficam nulos', async () => {
       const c = await create.execute(user, dto(), NOW)
       expect(c).toMatchObject({

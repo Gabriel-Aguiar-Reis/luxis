@@ -35,6 +35,8 @@ interface RawCampaign {
   mobile_image_url: string | null
   mobile_focus_x: number
   mobile_focus_y: number
+  desktop_height: number
+  mobile_height: number
   home_title: string | null
   home_text: string | null
   home_desktop_image_url: string | null
@@ -63,6 +65,8 @@ const toDomain = (r: RawCampaign): Campaign =>
     r.mobile_image_url,
     r.mobile_focus_x,
     r.mobile_focus_y,
+    r.desktop_height,
+    r.mobile_height,
     r.home_title,
     r.home_text,
     r.home_desktop_image_url,
@@ -96,6 +100,7 @@ const slugify = (text: string): string =>
 
 const WRITE_COLUMNS = `name, starts_at, ends_at, palette, header_mode, title, subtitle, button_label, hero_side,
   desktop_image_url, desktop_focus_x, desktop_focus_y, mobile_image_url, mobile_focus_x, mobile_focus_y,
+  desktop_height, mobile_height,
   home_title, home_text, home_desktop_image_url, home_mobile_image_url`
 
 const writeParams = (d: CampaignWrite) => [
@@ -114,6 +119,8 @@ const writeParams = (d: CampaignWrite) => [
   d.mobileImageUrl,
   d.mobileFocusX,
   d.mobileFocusY,
+  d.desktopHeight,
+  d.mobileHeight,
   d.homeTitle,
   d.homeText,
   d.homeDesktopImageUrl,

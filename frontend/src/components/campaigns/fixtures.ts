@@ -22,6 +22,8 @@ export const campaignFixture = (over: Partial<CampaignDto> = {}): CampaignDto =>
     mobileImageUrl: null,
     mobileFocusX: 50,
     mobileFocusY: 50,
+    desktopHeight: 420,
+    mobileHeight: 360,
     homeTitle: null,
     homeText: null,
     homeDesktopImageUrl: null,

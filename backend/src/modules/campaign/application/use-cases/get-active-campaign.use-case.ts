@@ -11,8 +11,12 @@ import {
   type PaletteKey
 } from '@/modules/campaign/domain/palettes'
 
-const image = (url: string | null, focusX: number, focusY: number) =>
-  url ? { url, focusX, focusY } : null
+const image = (
+  url: string | null,
+  focusX: number,
+  focusY: number,
+  height: number
+) => (url ? { url, focusX, focusY, height } : null)
 
 /** Paleta fora do catálogo (dado antigo ou adulterado) cai no padrão: nunca devolve valor livre. */
 const safePalette = (key: string): PaletteKey =>
@@ -28,8 +32,8 @@ export const toPublicCampaign = (c: Campaign): PublicCampaignDto => ({
   title: c.title,
   subtitle: c.subtitle,
   buttonLabel: c.buttonLabel,
-  desktopImage: image(c.desktopImageUrl, c.desktopFocusX, c.desktopFocusY),
-  mobileImage: image(c.mobileImageUrl, c.mobileFocusX, c.mobileFocusY),
+  desktopImage: image(c.desktopImageUrl, c.desktopFocusX, c.desktopFocusY, c.desktopHeight),
+  mobileImage: image(c.mobileImageUrl, c.mobileFocusX, c.mobileFocusY, c.mobileHeight),
   home: {
     title: c.homeTitle,
     text: c.homeText,

@@ -12,4 +12,6 @@ export interface PublicCampaignImageDto {
   focusX: number;
   /** Ponto de foco vertical, 0-100 */
   focusY: number;
+  /** Altura máxima (px) da imagem neste aparelho; ela aparece inteira, sem recorte */
+  height: number;
 }

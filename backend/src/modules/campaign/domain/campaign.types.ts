@@ -35,6 +35,9 @@ export interface CampaignWrite {
   mobileImageUrl: string | null
   mobileFocusX: number
   mobileFocusY: number
+  /** Altura máxima da imagem do cabeçalho no site (px); a imagem aparece inteira dentro dela. */
+  desktopHeight: number
+  mobileHeight: number
   homeTitle: string | null
   homeText: string | null
   homeDesktopImageUrl: string | null

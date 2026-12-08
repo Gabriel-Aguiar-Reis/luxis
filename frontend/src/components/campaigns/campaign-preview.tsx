@@ -1,6 +1,6 @@
 'use client'
 
-import { type ReactNode, useState } from 'react'
+import { type CSSProperties, type ReactNode, useState } from 'react'
 import { ImagePlus, Loader2 } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 import {
@@ -40,11 +40,13 @@ function DropArea({
   field,
   onImageDrop,
   className,
+  style,
   children
 }: {
   field: PreviewImageField
   onImageDrop?: Props['onImageDrop']
   className?: string
+  style?: CSSProperties
   children: ReactNode
 }) {
   const t = useTranslations('Campaigns.preview')
@@ -78,6 +80,7 @@ function DropArea({
         void drop(e.dataTransfer?.files?.[0])
       }}
       className={cn('relative', className)}
+      style={style}
     >
       {children}
       {(over || uploading) && (
@@ -104,18 +107,26 @@ function DropArea({
 
 function Photo({
   url,
-  focus
+  focus,
+  contain = false
 }: {
   url: string
   focus: { focusX: number; focusY: number }
+  /** Imagem inteira, sem recorte (cabeçalho); senão preenche o quadro (home). */
+  contain?: boolean
 }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- previewer de admin
     <img
       src={url}
       alt=""
-      className="absolute inset-0 h-full w-full object-cover"
-      style={{ objectPosition: photoObjectPosition(focus) }}
+      className={cn(
+        'absolute inset-0 h-full w-full',
+        contain ? 'object-contain object-center' : 'object-cover'
+      )}
+      style={
+        contain ? undefined : { objectPosition: photoObjectPosition(focus) }
+      }
     />
   )
 }
@@ -237,6 +248,7 @@ export function CampaignPreview({
     ? draft.homeMobileImageUrl || draft.homeDesktopImageUrl
     : draft.homeDesktopImageUrl || draft.homeMobileImageUrl
 
+  const headerHeight = mobile ? draft.mobileHeight : draft.desktopHeight
   const title = draft.title.trim() || t('titleFallback')
   const lead = draft.subtitle.trim() || t('leadFallback')
   const hasImage = !!headerUrl
@@ -317,12 +329,10 @@ export function CampaignPreview({
                 <DropArea
                   field={headerField}
                   onImageDrop={onImageDrop}
-                  className={cn(
-                    'mx-auto w-full overflow-hidden',
-                    mobile ? 'aspect-[4/5]' : 'aspect-[3/1]'
-                  )}
+                  style={{ height: headerHeight }}
+                  className="mx-auto w-full overflow-hidden"
                 >
-                  <Photo url={headerUrl} focus={headerFocus} />
+                  <Photo url={headerUrl} focus={headerFocus} contain />
                 </DropArea>
               ) : mode === 'HERO' ? (
                 <div
@@ -334,13 +344,13 @@ export function CampaignPreview({
                   <DropArea
                     field={headerField}
                     onImageDrop={onImageDrop}
+                    style={{ height: headerHeight }}
                     className={cn(
-                      'w-full overflow-hidden rounded-lg',
-                      mobile ? 'aspect-[4/3]' : 'aspect-[4/5]',
+                      'w-full overflow-hidden',
                       !mobile && draft.heroSide === 'RIGHT' && 'order-last'
                     )}
                   >
-                    <Photo url={headerUrl} focus={headerFocus} />
+                    <Photo url={headerUrl} focus={headerFocus} contain />
                   </DropArea>
                   {textBlock}
                 </div>

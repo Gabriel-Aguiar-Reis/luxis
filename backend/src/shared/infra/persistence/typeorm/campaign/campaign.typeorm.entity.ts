@@ -17,6 +17,10 @@ import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.
   'CHK_campaigns_focus',
   `"desktop_focus_x" BETWEEN 0 AND 100 AND "desktop_focus_y" BETWEEN 0 AND 100 AND "mobile_focus_x" BETWEEN 0 AND 100 AND "mobile_focus_y" BETWEEN 0 AND 100`
 )
+@Check(
+  'CHK_campaigns_image_height',
+  `"desktop_height" BETWEEN 120 AND 900 AND "mobile_height" BETWEEN 120 AND 900`
+)
 @Index('IDX_campaigns_window', ['startsAt', 'endsAt'])
 @Index('UQ_campaigns_slug', ['slug'], { unique: true })
 export class CampaignTypeOrmEntity {
@@ -70,6 +74,12 @@ export class CampaignTypeOrmEntity {
 
   @Column('smallint', { name: 'mobile_focus_y', default: 50 })
   mobileFocusY: number
+
+  @Column('smallint', { name: 'desktop_height', default: 420 })
+  desktopHeight: number
+
+  @Column('smallint', { name: 'mobile_height', default: 360 })
+  mobileHeight: number
 
   @Column('varchar', { name: 'home_title', nullable: true })
   homeTitle: string | null

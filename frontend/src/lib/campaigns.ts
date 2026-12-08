@@ -54,11 +54,20 @@ export type CampaignFormValues = {
   mobileImageUrl: string
   mobileFocusX: number
   mobileFocusY: number
+  /** Altura máxima da imagem do cabeçalho no site (px), por aparelho. */
+  desktopHeight: number
+  mobileHeight: number
   homeTitle: string
   homeText: string
   homeDesktopImageUrl: string
   homeMobileImageUrl: string
 }
+
+/** Altura máxima da imagem do cabeçalho no site (px): limites e padrões (iguais aos do backend). */
+export const IMAGE_HEIGHT_MIN = 120
+export const IMAGE_HEIGHT_MAX = 900
+export const DEFAULT_DESKTOP_HEIGHT = 420
+export const DEFAULT_MOBILE_HEIGHT = 360
 
 export const emptyCampaignValues = (): CampaignFormValues => ({
   name: '',
@@ -76,6 +85,8 @@ export const emptyCampaignValues = (): CampaignFormValues => ({
   mobileImageUrl: '',
   mobileFocusX: 50,
   mobileFocusY: 50,
+  desktopHeight: DEFAULT_DESKTOP_HEIGHT,
+  mobileHeight: DEFAULT_MOBILE_HEIGHT,
   homeTitle: '',
   homeText: '',
   homeDesktopImageUrl: '',
@@ -108,6 +119,8 @@ function fromSource(c: Source): CampaignFormValues {
     mobileImageUrl: c.mobileImageUrl ?? '',
     mobileFocusX: c.mobileFocusX,
     mobileFocusY: c.mobileFocusY,
+    desktopHeight: c.desktopHeight,
+    mobileHeight: c.mobileHeight,
     homeTitle: c.homeTitle ?? '',
     homeText: c.homeText ?? '',
     homeDesktopImageUrl: c.homeDesktopImageUrl ?? '',
@@ -141,6 +154,8 @@ function body(values: CampaignFormValues) {
     mobileImageUrl: orNull(values.mobileImageUrl),
     mobileFocusX: values.mobileFocusX,
     mobileFocusY: values.mobileFocusY,
+    desktopHeight: values.desktopHeight,
+    mobileHeight: values.mobileHeight,
     homeTitle: orNull(values.homeTitle),
     homeText: orNull(values.homeText),
     homeDesktopImageUrl: orNull(values.homeDesktopImageUrl),

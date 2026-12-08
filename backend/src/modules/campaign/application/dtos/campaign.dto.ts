@@ -150,6 +150,34 @@ export class CreateCampaignDto {
   mobileFocusY?: number
 
   @ApiPropertyOptional({
+    type: Number,
+    minimum: 120,
+    maximum: 900,
+    default: 420,
+    description:
+      'Altura máxima (px) da imagem do cabeçalho no site; ela aparece inteira, sem recorte'
+  })
+  @IsOptional()
+  @IsInt({ message: 'A altura deve ser um número inteiro de 120 a 900.' })
+  @Min(120, { message: 'A altura deve ser de 120 a 900.' })
+  @Max(900, { message: 'A altura deve ser de 120 a 900.' })
+  desktopHeight?: number
+
+  @ApiPropertyOptional({
+    type: Number,
+    minimum: 120,
+    maximum: 900,
+    default: 360,
+    description:
+      'Altura máxima (px) da imagem do cabeçalho no site; ela aparece inteira, sem recorte'
+  })
+  @IsOptional()
+  @IsInt({ message: 'A altura deve ser um número inteiro de 120 a 900.' })
+  @Min(120, { message: 'A altura deve ser de 120 a 900.' })
+  @Max(900, { message: 'A altura deve ser de 120 a 900.' })
+  mobileHeight?: number
+
+  @ApiPropertyOptional({
     type: String,
     nullable: true,
     maxLength: CAMPAIGN_TEXT_MAX
@@ -289,6 +317,8 @@ export class CampaignDto {
   @ApiProperty({ type: String, nullable: true }) mobileImageUrl: string | null
   @ApiProperty({ type: Number }) mobileFocusX: number
   @ApiProperty({ type: Number }) mobileFocusY: number
+  @ApiProperty({ type: Number }) desktopHeight: number
+  @ApiProperty({ type: Number }) mobileHeight: number
   @ApiProperty({ type: String, nullable: true }) homeTitle: string | null
   @ApiProperty({ type: String, nullable: true }) homeText: string | null
   @ApiProperty({ type: String, nullable: true }) homeDesktopImageUrl:
@@ -326,6 +356,8 @@ export class CampaignDraftDto {
   @ApiProperty({ type: String, nullable: true }) mobileImageUrl: string | null
   @ApiProperty({ type: Number }) mobileFocusX: number
   @ApiProperty({ type: Number }) mobileFocusY: number
+  @ApiProperty({ type: Number }) desktopHeight: number
+  @ApiProperty({ type: Number }) mobileHeight: number
   @ApiProperty({ type: String, nullable: true }) homeTitle: string | null
   @ApiProperty({ type: String, nullable: true }) homeText: string | null
   @ApiProperty({ type: String, nullable: true }) homeDesktopImageUrl:
@@ -384,6 +416,12 @@ export class PublicCampaignImageDto {
   focusX: number
   @ApiProperty({ type: Number, description: 'Ponto de foco vertical, 0-100' })
   focusY: number
+  @ApiProperty({
+    type: Number,
+    description:
+      'Altura máxima (px) da imagem neste aparelho; ela aparece inteira, sem recorte'
+  })
+  height: number
 }
 
 export class PublicCampaignHomeDto {

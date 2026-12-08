@@ -30,6 +30,20 @@ function focus(v: number | undefined, fallback: number): number {
   return n
 }
 
+export const IMAGE_HEIGHT_MIN = 120
+export const IMAGE_HEIGHT_MAX = 900
+export const DEFAULT_DESKTOP_HEIGHT = 420
+export const DEFAULT_MOBILE_HEIGHT = 360
+
+function height(v: number | undefined, fallback: number): number {
+  const n = v ?? fallback
+  if (!Number.isInteger(n) || n < IMAGE_HEIGHT_MIN || n > IMAGE_HEIGHT_MAX)
+    bad(
+      `A altura da imagem deve ser um número inteiro de ${IMAGE_HEIGHT_MIN} a ${IMAGE_HEIGHT_MAX} px.`
+    )
+  return n
+}
+
 /**
  * Junta o que veio com o estado atual (edição parcial: `undefined` mantém,
  * `null` limpa) e valida as regras da campanha. Devolve o registro completo
@@ -91,6 +105,14 @@ export function normalizeCampaign(
     mobileImageUrl: text(pick('mobileImageUrl', null), 'Imagem celular'),
     mobileFocusX: focus(input.mobileFocusX, base?.mobileFocusX ?? 50),
     mobileFocusY: focus(input.mobileFocusY, base?.mobileFocusY ?? 50),
+    desktopHeight: height(
+      input.desktopHeight,
+      base?.desktopHeight ?? DEFAULT_DESKTOP_HEIGHT
+    ),
+    mobileHeight: height(
+      input.mobileHeight,
+      base?.mobileHeight ?? DEFAULT_MOBILE_HEIGHT
+    ),
     homeTitle: text(pick('homeTitle', null), 'Título da home'),
     homeText: text(pick('homeText', null), 'Texto da home'),
     homeDesktopImageUrl: text(

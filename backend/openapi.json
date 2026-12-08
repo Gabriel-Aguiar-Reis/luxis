@@ -20289,6 +20289,12 @@
           "mobileFocusY": {
             "type": "number"
           },
+          "desktopHeight": {
+            "type": "number"
+          },
+          "mobileHeight": {
+            "type": "number"
+          },
           "homeTitle": {
             "type": "string",
             "nullable": true
@@ -20330,6 +20336,8 @@
           "mobileImageUrl",
           "mobileFocusX",
           "mobileFocusY",
+          "desktopHeight",
+          "mobileHeight",
           "homeTitle",
           "homeText",
           "homeDesktopImageUrl",
@@ -20484,6 +20492,20 @@
             "maximum": 100,
             "default": 50
           },
+          "desktopHeight": {
+            "type": "number",
+            "minimum": 120,
+            "maximum": 900,
+            "default": 420,
+            "description": "Altura máxima (px) da imagem do cabeçalho no site; ela aparece inteira, sem recorte"
+          },
+          "mobileHeight": {
+            "type": "number",
+            "minimum": 120,
+            "maximum": 900,
+            "default": 360,
+            "description": "Altura máxima (px) da imagem do cabeçalho no site; ela aparece inteira, sem recorte"
+          },
           "homeTitle": {
             "type": "string",
             "nullable": true,
@@ -20629,6 +20651,20 @@
             "minimum": 0,
             "maximum": 100,
             "default": 50
+          },
+          "desktopHeight": {
+            "type": "number",
+            "minimum": 120,
+            "maximum": 900,
+            "default": 420,
+            "description": "Altura máxima (px) da imagem do cabeçalho no site; ela aparece inteira, sem recorte"
+          },
+          "mobileHeight": {
+            "type": "number",
+            "minimum": 120,
+            "maximum": 900,
+            "default": 360,
+            "description": "Altura máxima (px) da imagem do cabeçalho no site; ela aparece inteira, sem recorte"
           },
           "homeTitle": {
             "type": "string",
@@ -20837,6 +20873,12 @@
           "mobileFocusY": {
             "type": "number"
           },
+          "desktopHeight": {
+            "type": "number"
+          },
+          "mobileHeight": {
+            "type": "number"
+          },
           "homeTitle": {
             "type": "string",
             "nullable": true
@@ -20870,6 +20912,8 @@
           "mobileImageUrl",
           "mobileFocusX",
           "mobileFocusY",
+          "desktopHeight",
+          "mobileHeight",
           "homeTitle",
           "homeText",
           "homeDesktopImageUrl",
@@ -20889,12 +20933,17 @@
           "focusY": {
             "type": "number",
             "description": "Ponto de foco vertical, 0-100"
+          },
+          "height": {
+            "type": "number",
+            "description": "Altura máxima (px) da imagem neste aparelho; ela aparece inteira, sem recorte"
           }
         },
         "required": [
           "url",
           "focusX",
-          "focusY"
+          "focusY",
+          "height"
         ]
       },
       "PublicCampaignHomeDto": {

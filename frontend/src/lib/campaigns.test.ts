@@ -72,6 +72,23 @@ describe('valores do formulário', () => {
     expect(dto.buttonLabel).toBeNull()
     expect(dto.heroSide).toBeNull()
   })
+  it('altura da imagem: padrão 420/360, vai e volta pelo formulário e pelo dto', () => {
+    expect(emptyCampaignValues()).toMatchObject({
+      desktopHeight: 420,
+      mobileHeight: 360
+    })
+    const values = campaignToValues(
+      campaignFixture({ desktopHeight: 300, mobileHeight: 200 })
+    )
+    expect(values).toMatchObject({ desktopHeight: 300, mobileHeight: 200 })
+    const dto = toUpdateDto({
+      ...values,
+      startsAt: '2026-12-01T10:00',
+      endsAt: '2026-12-26T10:00'
+    })
+    expect(dto).toMatchObject({ desktopHeight: 300, mobileHeight: 200 })
+  })
+
   it('heroSide só vale no modo HERO', () => {
     const base = {
       ...emptyCampaignValues(),

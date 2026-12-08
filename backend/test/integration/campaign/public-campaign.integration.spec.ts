@@ -103,6 +103,8 @@ d('Campanha ativa pública (Postgres real)', () => {
       desktopImageUrl: 'https://cdn.example.test/campaigns/a.jpg',
       desktopFocusX: 30,
       desktopFocusY: 70,
+      desktopHeight: 300,
+      mobileHeight: 240,
       mobileImageUrl: 'https://cdn.example.test/campaigns/b.jpg',
       homeTitle: 'Presentes',
       homeText: 'Texto da home',
@@ -120,12 +122,14 @@ d('Campanha ativa pública (Postgres real)', () => {
       desktopImage: {
         url: 'https://cdn.example.test/campaigns/a.jpg',
         focusX: 30,
-        focusY: 70
+        focusY: 70,
+        height: 300
       },
       mobileImage: {
         url: 'https://cdn.example.test/campaigns/b.jpg',
         focusX: 50,
-        focusY: 50
+        focusY: 50,
+        height: 240
       },
       home: {
         title: 'Presentes',

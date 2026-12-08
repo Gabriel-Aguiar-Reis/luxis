@@ -35,6 +35,8 @@ export interface CampaignDto {
   mobileImageUrl: string | null;
   mobileFocusX: number;
   mobileFocusY: number;
+  desktopHeight: number;
+  mobileHeight: number;
   /** @nullable */
   homeTitle: string | null;
   /** @nullable */

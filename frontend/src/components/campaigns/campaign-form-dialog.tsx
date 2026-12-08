@@ -13,6 +13,7 @@ import {
   type PreviewPage,
   type PreviewImageField
 } from '@/components/campaigns/campaign-preview'
+import { Slider } from '@/components/ui/slider'
 import { useIsFormWide } from '@/components/form/use-form-layout'
 import { CampaignWindowDialog } from '@/components/campaigns/campaign-window-dialog'
 import { ImageDropzone } from '@/components/campaigns/image-dropzone'
@@ -36,7 +37,9 @@ import {
   draftToValues,
   emptyCampaignValues,
   HEADER_MODES,
-  type HeaderMode
+  type HeaderMode,
+  IMAGE_HEIGHT_MAX,
+  IMAGE_HEIGHT_MIN
 } from '@/lib/campaigns'
 import { useFormatters } from '@/lib/use-formatters'
 
@@ -73,6 +76,16 @@ function buildSchema(t: Translate) {
       mobileImageUrl: z.string(),
       mobileFocusX: z.number(),
       mobileFocusY: z.number(),
+      desktopHeight: z
+        .number()
+        .int()
+        .min(IMAGE_HEIGHT_MIN)
+        .max(IMAGE_HEIGHT_MAX),
+      mobileHeight: z
+        .number()
+        .int()
+        .min(IMAGE_HEIGHT_MIN)
+        .max(IMAGE_HEIGHT_MAX),
       homeTitle: text(120),
       homeText: text(500),
       homeDesktopImageUrl: z.string(),
@@ -131,6 +144,7 @@ function HeaderImageField({
           label={label}
           shape={shape}
           recommendedSize={recommendedSize}
+          focusable={false}
           aria-invalid={undefined}
           value={url ? { url, focusX: x, focusY: y } : null}
           onChange={(next) => {
@@ -139,6 +153,48 @@ function HeaderImageField({
             form.setValue(yKey, next?.focusY ?? 50)
           }}
         />
+      )}
+    />
+  )
+}
+
+type HeightFieldProps = {
+  form: UseFormReturn<CampaignFormValues>
+  name: 'desktopHeight' | 'mobileHeight'
+  label: string
+  hint?: string
+  valueLabel: (value: number) => string
+}
+
+/** Altura máxima da imagem no site (px): a imagem aparece inteira dentro dela. */
+function HeightField({
+  form,
+  name,
+  label,
+  hint,
+  valueLabel
+}: HeightFieldProps) {
+  return (
+    <FormField
+      control={form.control}
+      name={name}
+      label={label}
+      hint={hint}
+      render={({ field }) => (
+        <div className="flex items-center gap-3">
+          <Slider
+            min={IMAGE_HEIGHT_MIN}
+            max={IMAGE_HEIGHT_MAX}
+            step={10}
+            value={[field.value]}
+            onValueChange={([next]) => field.onChange(next)}
+            onBlur={field.onBlur}
+            aria-label={label}
+          />
+          <span className="tabular w-16 shrink-0 text-right text-sm">
+            {valueLabel(field.value)}
+          </span>
+        </div>
       )}
     />
   )
@@ -383,7 +439,9 @@ export function CampaignFormDialog({
               'subtitle',
               'buttonLabel',
               'desktopImageUrl',
-              'mobileImageUrl'
+              'mobileImageUrl',
+              'desktopHeight',
+              'mobileHeight'
             ],
             content: (
               <>
@@ -459,18 +517,31 @@ export function CampaignFormDialog({
                       name="desktop"
                       label={t('desktopImage')}
                       shape="wide"
-                      recommendedSize={
-                        mode === 'BANNER'
-                          ? { width: 2400, height: 800 }
-                          : { width: 1200, height: 1500 }
-                      }
+                      recommendedSize={{ width: 1200, height: 600 }}
                     />
                     <HeaderImageField
                       form={form}
                       name="mobile"
                       label={t('mobileImage')}
                       shape="portrait"
-                      recommendedSize={{ width: 1080, height: 1350 }}
+                      recommendedSize={{ width: 800, height: 800 }}
+                    />
+                  </FormRow>
+                )}
+                {mode !== 'TEXT' && (
+                  <FormRow>
+                    <HeightField
+                      form={form}
+                      name="desktopHeight"
+                      label={t('desktopHeight')}
+                      hint={t('heightHint')}
+                      valueLabel={(v) => t('heightValue', { value: v })}
+                    />
+                    <HeightField
+                      form={form}
+                      name="mobileHeight"
+                      label={t('mobileHeight')}
+                      valueLabel={(v) => t('heightValue', { value: v })}
                     />
                   </FormRow>
                 )}

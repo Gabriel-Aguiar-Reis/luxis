@@ -7390,6 +7390,8 @@ export interface components {
             mobileImageUrl: string | null;
             mobileFocusX: number;
             mobileFocusY: number;
+            desktopHeight: number;
+            mobileHeight: number;
             homeTitle: string | null;
             homeText: string | null;
             homeDesktopImageUrl: string | null;
@@ -7441,6 +7443,16 @@ export interface components {
             mobileFocusX: number;
             /** @default 50 */
             mobileFocusY: number;
+            /**
+             * @description Altura máxima (px) da imagem do cabeçalho no site; ela aparece inteira, sem recorte
+             * @default 420
+             */
+            desktopHeight: number;
+            /**
+             * @description Altura máxima (px) da imagem do cabeçalho no site; ela aparece inteira, sem recorte
+             * @default 360
+             */
+            mobileHeight: number;
             homeTitle?: string | null;
             homeText?: string | null;
             homeDesktopImageUrl?: string | null;
@@ -7483,6 +7495,16 @@ export interface components {
             mobileFocusX: number;
             /** @default 50 */
             mobileFocusY: number;
+            /**
+             * @description Altura máxima (px) da imagem do cabeçalho no site; ela aparece inteira, sem recorte
+             * @default 420
+             */
+            desktopHeight: number;
+            /**
+             * @description Altura máxima (px) da imagem do cabeçalho no site; ela aparece inteira, sem recorte
+             * @default 360
+             */
+            mobileHeight: number;
             homeTitle?: string | null;
             homeText?: string | null;
             homeDesktopImageUrl?: string | null;
@@ -7541,6 +7563,8 @@ export interface components {
             mobileImageUrl: string | null;
             mobileFocusX: number;
             mobileFocusY: number;
+            desktopHeight: number;
+            mobileHeight: number;
             homeTitle: string | null;
             homeText: string | null;
             homeDesktopImageUrl: string | null;
@@ -7552,6 +7576,8 @@ export interface components {
             focusX: number;
             /** @description Ponto de foco vertical, 0-100 */
             focusY: number;
+            /** @description Altura máxima (px) da imagem neste aparelho; ela aparece inteira, sem recorte */
+            height: number;
         };
         PublicCampaignHomeDto: {
             /** @description Vazio = a home mantém o título padrão */

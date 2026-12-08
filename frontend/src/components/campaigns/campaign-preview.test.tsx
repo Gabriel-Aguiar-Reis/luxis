@@ -142,14 +142,32 @@ describe('CampaignPreview', () => {
     ).toBeInTheDocument()
   })
 
-  it('celular usa o recorte retrato do banner; desktop, o largo', () => {
-    const desktop = setup({ headerMode: 'BANNER', ...IMG })
-    expect(
-      desktop.container.querySelector('.aspect-\\[3\\/1\\]')
-    ).not.toBeNull()
+  it('banner: imagem inteira (contain) na altura escolhida para cada aparelho', () => {
+    const over = { headerMode: 'BANNER' as const, ...IMG }
+    const desktop = setup({ ...over, desktopHeight: 300, mobileHeight: 200 })
+    const dBox = screen.getByTestId('drop-desktopImageUrl')
+    expect(dBox.style.height).toBe('300px')
+    expect(dBox.className).not.toMatch(/aspect-/)
+    expect(dBox.querySelector('img')?.className).toContain('object-contain')
     desktop.unmount()
-    const mobile = setup({ headerMode: 'BANNER', ...IMG }, { device: 'mobile' })
-    expect(mobile.container.querySelector('.aspect-\\[4\\/5\\]')).not.toBeNull()
+    setup(
+      { ...over, desktopHeight: 300, mobileHeight: 200 },
+      { device: 'mobile' }
+    )
+    expect(screen.getByTestId('drop-mobileImageUrl').style.height).toBe('200px')
+  })
+
+  it('hero: imagem inteira na altura escolhida', () => {
+    setup({
+      headerMode: 'HERO',
+      heroSide: 'LEFT',
+      ...IMG,
+      desktopHeight: 500,
+      mobileHeight: 260
+    })
+    const box = screen.getByTestId('drop-desktopImageUrl')
+    expect(box.style.height).toBe('500px')
+    expect(box.querySelector('img')?.className).toContain('object-contain')
   })
 
   it('HERO à direita põe a imagem por último no desktop', () => {
@@ -221,17 +239,14 @@ describe('paridade de classes com o CampaignHeader do site', () => {
     )
   )
   const keys = [
-    'aspect-[4/5]',
-    'aspect-[3/1]',
-    'aspect-[4/3]',
+    'object-contain',
+    'object-center',
     'order-last',
     'grid',
     'items-center',
     'gap-8',
-    'object-cover',
     'inset-0',
     'overflow-hidden',
-    'rounded-lg',
     'text-4xl',
     'text-5xl',
     'font-semibold',

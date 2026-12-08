@@ -44,6 +44,7 @@ d(
     })
 
     it('a correção marca como conferido o item antigo de ocorrência já resolvida (e só ele)', async () => {
+      await ds.undoLastMigration() // altura da imagem da campanha
       await ds.undoLastMigration() // paletas de campanha
       await ds.undoLastMigration() // vínculo de campanhas
       await ds.undoLastMigration() // campanhas
@@ -125,6 +126,7 @@ d(
         l: await piece('LOST'),
         sold: await piece('SOLD')
       }
+      await ds.undoLastMigration() // altura da imagem da campanha
       await ds.undoLastMigration() // paletas de campanha
       await ds.undoLastMigration() // vínculo de campanhas
       await ds.undoLastMigration() // campanhas

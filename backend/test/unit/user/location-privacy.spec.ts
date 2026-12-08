@@ -261,6 +261,8 @@ describe('privacidade da localização da revendedora', () => {
         null,
         50,
         50,
+        420,
+        360,
         null,
         null,
         null,

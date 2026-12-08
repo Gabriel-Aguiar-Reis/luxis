@@ -23,12 +23,30 @@ export function safeCampaignImageUrl(url: string | null | undefined) {
 
 const clampPct = (n: number) => Math.min(100, Math.max(0, Math.round(n)))
 
-export type Img = { url: string; focusX: number; focusY: number }
+export type Img = {
+  url: string
+  focusX: number
+  focusY: number
+  /** Altura máxima no aparelho (px), escolhida pela administradora. */
+  height?: number
+}
+
+const MIN_HEIGHT = 120
+const MAX_HEIGHT = 900
+const clampHeight = (n: number | undefined) =>
+  typeof n === 'number' && Number.isFinite(n)
+    ? Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, Math.round(n)))
+    : undefined
 
 function validImage(image: PublicCampaignImageDto | null): Img | null {
   const url = safeCampaignImageUrl(image?.url)
   return url && image
-    ? { url, focusX: clampPct(image.focusX), focusY: clampPct(image.focusY) }
+    ? {
+        url,
+        focusX: clampPct(image.focusX),
+        focusY: clampPct(image.focusY),
+        height: clampHeight(image.height)
+      }
     : null
 }
 
@@ -76,6 +94,25 @@ export function CampaignPicture({
     </picture>
   )
 }
+
+/**
+ * Cabeçalho: a imagem aparece INTEIRA (sem recorte), reduzida para caber na
+ * altura escolhida, centralizada sobre a cor do tema.
+ */
+export const CONTAIN_CLASS =
+  'absolute inset-0 h-full w-full object-contain object-center'
+
+/** Alturas por aparelho (celular abaixo de 640 px, computador a partir dele). */
+function heightVars(desktop: Img | null, mobile: Img | null): CSSProperties {
+  const d = desktop?.height ?? mobile?.height
+  const m = mobile?.height ?? desktop?.height
+  return {
+    '--h-d': d ? `${d}px` : undefined,
+    '--h-m': m ? `${m}px` : undefined
+  } as CSSProperties
+}
+
+const HEIGHT_CLASS = 'h-[var(--h-m)] sm:h-[var(--h-d)]'
 
 export const PICTURE_CLASS =
   'absolute inset-0 h-full w-full object-cover [object-position:var(--fp-m)] sm:[object-position:var(--fp-d)]'
@@ -125,12 +162,16 @@ export function CampaignHeader({
     return (
       <section aria-label={campaign.name} className="bg-secondary/40">
         <h1 className="sr-only">{campaign.title?.trim() || campaign.name}</h1>
-        <div className="relative mx-auto aspect-[4/5] w-full max-w-[1920px] overflow-hidden sm:aspect-[3/1]">
+        <div
+          data-header-media
+          style={heightVars(desktop, mobile)}
+          className={`relative mx-auto w-full max-w-[1920px] overflow-hidden ${HEIGHT_CLASS}`}
+        >
           <CampaignPicture
             desktop={desktop}
             mobile={mobile}
             sizes="100vw"
-            className={PICTURE_CLASS}
+            className={CONTAIN_CLASS}
           />
         </div>
         {campaign.buttonLabel && (
@@ -155,7 +196,8 @@ export function CampaignHeader({
         <Container className="grid items-center gap-8 lg:grid-cols-2">
           <div
             data-hero-media
-            className={`relative aspect-[4/3] w-full overflow-hidden rounded-lg shadow-card lg:aspect-[4/5] ${
+            style={heightVars(desktop, mobile)}
+            className={`relative w-full overflow-hidden ${HEIGHT_CLASS} ${
               imageLast ? 'lg:order-last' : ''
             }`}
           >
@@ -163,7 +205,7 @@ export function CampaignHeader({
               desktop={desktop}
               mobile={mobile}
               sizes="(min-width: 1024px) 50vw, 100vw"
-              className={PICTURE_CLASS}
+              className={CONTAIN_CLASS}
             />
           </div>
           <TextBlock campaign={campaign} title={title} lead={lead} />

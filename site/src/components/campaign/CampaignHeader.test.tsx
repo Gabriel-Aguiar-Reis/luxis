@@ -12,12 +12,14 @@ const ID2 = '4f2b8c1e-4a5d-4e6f-8a9b-0c1d2e3f4a5b'
 const desktop = {
   url: `http://localhost:4010/campaigns/${ID}.webp`,
   focusX: 30,
-  focusY: 70
+  focusY: 70,
+  height: 300
 }
 const mobile = {
   url: `http://localhost:4010/campaigns/${ID2}.webp`,
   focusX: 50,
-  focusY: 20
+  focusY: 20,
+  height: 240
 }
 
 const base: PublicCampaignDto = {
@@ -113,6 +115,56 @@ describe('CampaignHeader', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.queryByText('Presentes que ficam')).toBeNull()
     expect(screen.queryByText('Escolha sua semijoia')).toBeNull()
+  })
+
+  it('BANNER mostra a imagem inteira (sem recorte) na altura escolhida por aparelho', () => {
+    const { container } = view({
+      headerMode: 'BANNER',
+      desktopImage: desktop,
+      mobileImage: mobile
+    })
+    const img = container.querySelector('picture img') as HTMLElement
+    expect(img.className).toContain('object-contain')
+    expect(img.className).not.toContain('object-cover')
+    const box = img.closest('[data-header-media]') as HTMLElement
+    expect(box.style.getPropertyValue('--h-d')).toBe('300px')
+    expect(box.style.getPropertyValue('--h-m')).toBe('240px')
+    expect(box.className).toContain('h-[var(--h-m)]')
+    expect(box.className).toContain('sm:h-[var(--h-d)]')
+    // sem proporção fixa: a caixa não força 3:1 nem 4:5
+    expect(box.className).not.toMatch(/aspect-/)
+  })
+
+  it('HERO também mostra a imagem inteira na altura escolhida', () => {
+    const { container } = view({
+      headerMode: 'HERO',
+      heroSide: 'LEFT',
+      desktopImage: desktop,
+      mobileImage: mobile
+    })
+    const media = container.querySelector('[data-hero-media]') as HTMLElement
+    expect(media.querySelector('img')?.className).toContain('object-contain')
+    expect(media.style.getPropertyValue('--h-d')).toBe('300px')
+    expect(media.style.getPropertyValue('--h-m')).toBe('240px')
+    expect(media.className).not.toMatch(/aspect-/)
+  })
+
+  it('só uma imagem: a altura do aparelho sem imagem segue a da outra', () => {
+    const { container } = view({ headerMode: 'BANNER', desktopImage: desktop })
+    const box = container.querySelector('[data-header-media]') as HTMLElement
+    expect(box.style.getPropertyValue('--h-d')).toBe('300px')
+    expect(box.style.getPropertyValue('--h-m')).toBe('300px')
+  })
+
+  it('altura fora de 120–900 é limitada (dado adulterado)', () => {
+    const { container } = view({
+      headerMode: 'BANNER',
+      desktopImage: { ...desktop, height: 99999 },
+      mobileImage: { ...mobile, height: 3 }
+    })
+    const box = container.querySelector('[data-header-media]') as HTMLElement
+    expect(box.style.getPropertyValue('--h-d')).toBe('900px')
+    expect(box.style.getPropertyValue('--h-m')).toBe('120px')
   })
 
   it('BANNER com só uma imagem usa a mesma nos dois tamanhos', () => {

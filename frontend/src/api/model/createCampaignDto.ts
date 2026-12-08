@@ -62,6 +62,18 @@ export interface CreateCampaignDto {
      */
   mobileFocusY?: number;
   /**
+     * Altura máxima (px) da imagem do cabeçalho no site; ela aparece inteira, sem recorte
+     * @minimum 120
+     * @maximum 900
+     */
+  desktopHeight?: number;
+  /**
+     * Altura máxima (px) da imagem do cabeçalho no site; ela aparece inteira, sem recorte
+     * @minimum 120
+     * @maximum 900
+     */
+  mobileHeight?: number;
+  /**
      * @maxLength 160
      * @nullable
      */

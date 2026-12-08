@@ -21,6 +21,8 @@ export class Campaign implements CampaignWrite {
     public readonly mobileImageUrl: string | null,
     public readonly mobileFocusX: number,
     public readonly mobileFocusY: number,
+    public readonly desktopHeight: number,
+    public readonly mobileHeight: number,
     public readonly homeTitle: string | null,
     public readonly homeText: string | null,
     public readonly homeDesktopImageUrl: string | null,
