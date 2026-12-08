@@ -95,6 +95,8 @@ function setup(
     onEdit: vi.fn(),
     onArchive: vi.fn().mockResolvedValue(undefined),
     onDuplicate: vi.fn().mockResolvedValue(undefined),
+    onChangeWindow: vi.fn(),
+    onEndNow: vi.fn(),
     ...over
   }
   render(
@@ -155,5 +157,28 @@ describe('CampaignsTable', () => {
     expect(await screen.findByText(/Arquivar a campanha/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Arquivar agora' }))
     expect(props.onArchive).toHaveBeenCalledWith('c1')
+  })
+
+  it('Alterar janela abre o diálogo; Encerrar antes só aparece na ativa', () => {
+    const props = setup()
+    fireEvent.click(screen.getByRole('button', { name: 'Alterar janela' }))
+    expect(props.onChangeWindow).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'c1' })
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Encerrar antes' }))
+    expect(props.onEndNow).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'c1' })
+    )
+  })
+
+  it('agendada não oferece Encerrar antes; arquivada não oferece janela', () => {
+    h.items = [campaignFixture({ status: 'SCHEDULED' })]
+    const first = render(<div />)
+    first.unmount()
+    setup()
+    expect(screen.queryByRole('button', { name: 'Encerrar antes' })).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Alterar janela' })
+    ).toBeInTheDocument()
   })
 })

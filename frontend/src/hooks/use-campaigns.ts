@@ -5,6 +5,7 @@ import type {
   CampaignDraftDto,
   CampaignDto,
   CampaignPageDto,
+  CampaignWindowPreviewDto,
   CreateCampaignDto,
   GetCampaignPageParams,
   PaletteDto,
@@ -16,6 +17,7 @@ import {
   useDuplicateCampaign as useDuplicateCampaignRaw,
   useGetCampaignPage as useGetCampaignPageRaw,
   useListCampaignPalettes as useListCampaignPalettesRaw,
+  usePreviewCampaignWindow as usePreviewCampaignWindowRaw,
   useUpdateCampaign as useUpdateCampaignRaw
 } from '@/api/campaigns/campaigns'
 import { ApiError } from '@/lib/api-client'
@@ -107,5 +109,17 @@ export function useCampaignActions() {
       duplicate.mutateAsync({ id }).then((r) => r.data as CampaignDraftDto),
     isArchiving: archive.isPending,
     isDuplicating: duplicate.isPending
+  }
+}
+
+/** Efeito de uma nova janela nas ofertas ligadas (só leitura, nada é gravado). */
+export function useCampaignWindowPreview() {
+  const preview = usePreviewCampaignWindowRaw()
+  return {
+    preview: (id: string, window: { startsAt: string; endsAt: string }) =>
+      preview
+        .mutateAsync({ id, data: window })
+        .then((r) => r.data as CampaignWindowPreviewDto),
+    isPending: preview.isPending
   }
 }

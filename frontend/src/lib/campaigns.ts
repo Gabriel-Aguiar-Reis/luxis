@@ -150,9 +150,18 @@ function body(values: CampaignFormValues) {
 
 export const toCreateDto = (values: CampaignFormValues): CreateCampaignDto =>
   body(values) as CreateCampaignDto
-/** Edição manda tudo (campo vazio vira `null` e limpa no servidor). */
-export const toUpdateDto = (values: CampaignFormValues): UpdateCampaignDto =>
-  body(values) as UpdateCampaignDto
+/**
+ * Edição manda tudo (campo vazio vira `null` e limpa no servidor). A janela só
+ * vai quando `withWindow`: na edição ela muda pelo diálogo "Alterar janela",
+ * que mostra o efeito nas ofertas antes de gravar.
+ */
+export function toUpdateDto(
+  values: CampaignFormValues,
+  { withWindow = true }: { withWindow?: boolean } = {}
+): UpdateCampaignDto {
+  const { startsAt: _s, endsAt: _e, ...rest } = body(values)
+  return (withWindow ? body(values) : rest) as UpdateCampaignDto
+}
 
 /** Estado da tabela (servidor) em parâmetros da API: busca, estado/arquivadas e página. */
 export function toCampaignsPageParams(query: {

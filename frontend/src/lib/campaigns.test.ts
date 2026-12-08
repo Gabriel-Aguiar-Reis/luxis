@@ -80,4 +80,16 @@ describe('valores do formulário', () => {
     expect(toCreateDto({ ...base, headerMode: 'TEXT' }).heroSide).toBeNull()
     expect(toCreateDto({ ...base, headerMode: 'HERO' }).heroSide).toBe('LEFT')
   })
+
+  it('edição sem janela não manda startsAt/endsAt (a janela muda só pelo diálogo)', () => {
+    const values = {
+      ...campaignToValues(campaignFixture()),
+      startsAt: '2026-12-01T10:00',
+      endsAt: '2026-12-26T10:00'
+    }
+    const without = toUpdateDto(values, { withWindow: false })
+    expect('startsAt' in without).toBe(false)
+    expect('endsAt' in without).toBe(false)
+    expect(toUpdateDto(values).startsAt).toBeDefined()
+  })
 })

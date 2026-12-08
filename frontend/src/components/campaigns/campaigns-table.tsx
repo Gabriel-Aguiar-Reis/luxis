@@ -1,7 +1,14 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { Archive, Copy, Megaphone, Pencil } from 'lucide-react'
+import {
+  Archive,
+  CalendarClock,
+  Copy,
+  Megaphone,
+  Pencil,
+  TimerOff
+} from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { CampaignDto } from '@/api/model'
 import { CampaignStatusChip } from '@/components/campaigns/campaign-status-chip'
@@ -46,6 +53,10 @@ type Props = {
   onEdit: (campaign: CampaignDto) => void
   onArchive: (id: string) => Promise<unknown>
   onDuplicate: (id: string) => Promise<unknown>
+  /** Abre o diálogo da janela (efeito nas ofertas antes de gravar). */
+  onChangeWindow: (campaign: CampaignDto) => void
+  /** Mesmo diálogo, com o fim em agora (só campanha ativa). */
+  onEndNow: (campaign: CampaignDto) => void
   emptyState?: React.ReactNode
 }
 
@@ -54,6 +65,8 @@ export function CampaignsTable({
   onEdit,
   onArchive,
   onDuplicate,
+  onChangeWindow,
+  onEndNow,
   emptyState
 }: Props) {
   const t = useTranslations('Campaigns')
@@ -154,6 +167,26 @@ export function CampaignsTable({
       primary: true,
       onSelect: () => onEdit(row)
     },
+    ...(row.archived
+      ? []
+      : [
+          {
+            id: 'window',
+            label: t('windowDialog.change'),
+            icon: CalendarClock,
+            onSelect: () => onChangeWindow(row)
+          }
+        ]),
+    ...(!row.archived && row.status === 'ACTIVE'
+      ? [
+          {
+            id: 'end-now',
+            label: t('windowDialog.endEarly'),
+            icon: TimerOff,
+            onSelect: () => onEndNow(row)
+          }
+        ]
+      : []),
     {
       id: 'duplicate',
       label: t('duplicate'),

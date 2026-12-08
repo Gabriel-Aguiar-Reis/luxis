@@ -36,6 +36,32 @@ vi.mock('./image-dropzone', () => ({
   )
 }))
 
+vi.mock('./campaign-offers-panel', () => ({
+  CampaignOffersPanel: ({ campaignId }: { campaignId: string }) => (
+    <div data-testid="offers-panel">{campaignId}</div>
+  )
+}))
+vi.mock('./campaign-window-dialog', () => ({
+  CampaignWindowDialog: (p: {
+    onApplied: (c: unknown) => void
+    onClose: () => void
+  }) => (
+    <button
+      type="button"
+      onClick={() => {
+        p.onApplied({
+          ...campaignFixture(),
+          startsAt: '2027-01-01T10:00:00.000Z',
+          endsAt: '2027-02-01T10:00:00.000Z'
+        })
+        p.onClose()
+      }}
+    >
+      Aplicar janela (diálogo)
+    </button>
+  )
+}))
+
 const messages = await loadMessages('pt')
 
 function setup(
@@ -173,5 +199,45 @@ describe('CampaignFormDialog', () => {
       'Natal Preciosas'
     )
     expect(screen.getByRole('button', { name: 'Salvar' })).toBeInTheDocument()
+  })
+
+  it('edição: a janela é só leitura com "Alterar janela" e o painel de ofertas aparece', () => {
+    setup({ campaign: campaignFixture() })
+    expect(screen.queryByLabelText(/^Início/)).toBeNull()
+    expect(
+      screen.getByRole('button', { name: 'Alterar janela' })
+    ).toBeInTheDocument()
+    expect(screen.getByTestId('offers-panel')).toHaveTextContent('c1')
+  })
+
+  it('criação: janela editável e sem painel de ofertas', () => {
+    setup()
+    expect(screen.getByLabelText(/^Início/)).toBeInTheDocument()
+    expect(screen.queryByTestId('offers-panel')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Alterar janela' })).toBeNull()
+  })
+
+  it('Alterar janela abre o diálogo e o resumo passa a mostrar a janela gravada', async () => {
+    setup({ campaign: campaignFixture() })
+    fireEvent.click(screen.getByRole('button', { name: 'Alterar janela' }))
+    fireEvent.click(
+      await screen.findByRole('button', {
+        name: /Aplicar janela/,
+        hidden: true
+      })
+    )
+    await waitFor(() => expect(screen.getByText(/2027/)).toBeInTheDocument())
+  })
+
+  it('o previewer reflete o título digitado e trocar o aparelho funciona', () => {
+    setup()
+    fill(/^Título do cabeçalho/, 'Título novo')
+    expect(screen.getByTestId('campaign-preview')).toHaveTextContent(
+      'Título novo'
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Celular' }))
+    expect(
+      screen.getByTestId('campaign-preview').getAttribute('data-device')
+    ).toBe('mobile')
   })
 })

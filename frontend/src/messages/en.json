@@ -5430,6 +5430,68 @@
       "focusHint": "Click the point that must not be cropped. The site crops the image to the screen width.",
       "focusPreview": "Crop on the site"
     },
+    "preview": {
+      "frameLabel": "Site preview",
+      "homeLabel": "Home block",
+      "headerLabel": "Catalog header",
+      "titleFallback": "Catalog",
+      "leadFallback": "Choose your next piece of jewelry.",
+      "homeTitleDefault": "Jewelry for your everyday shine",
+      "homeTextDefault": "Bracelets, necklaces, rings and earrings with careful finishing. Choose at your pace and talk to us on WhatsApp.",
+      "homeImageDefault": "Default home image",
+      "uploading": "Uploading…",
+      "dropHere": "Drop to replace the image",
+      "dropError": "Could not upload the image.",
+      "deviceLabel": "Device",
+      "desktop": "Desktop",
+      "mobile": "Mobile",
+      "hint": "Drag an image onto the preview's image to replace it."
+    },
+    "windowDialog": {
+      "title": "Change window",
+      "description": "See the effect of the new window on linked offers before confirming.",
+      "startsAt": "Start",
+      "endsAt": "End",
+      "invalid": "Enter start and end, with the end after the start.",
+      "preview": "See the effect",
+      "previewing": "Calculating…",
+      "conflict": "The new window overlaps the campaign \"{name}\". Adjust the dates.",
+      "shortenTitle": "End together with the campaign ({count})",
+      "shortenHint": "They run past the new period and will be trimmed to fit.",
+      "unlinkInstead": "Unlink from the campaign instead of shortening",
+      "extendTitle": "Can be extended ({count})",
+      "extendHint": "They used to end with the campaign. Check the ones that should follow the new window.",
+      "outsideTitle": "Fall outside the new window ({count})",
+      "outsideHint": "They do not fit the new period: they will be unlinked from the campaign (their dates do not change).",
+      "nothing": "No linked offer is affected.",
+      "confirm": "Confirm new window",
+      "cancel": "Cancel",
+      "endEarly": "End early",
+      "change": "Change window",
+      "error": "Could not change the window. Try again.",
+      "kinds": {
+        "promotion": "Promotion",
+        "cart-rule": "Cart rule"
+      }
+    },
+    "offers": {
+      "title": "Linked offers",
+      "hint": "Promotions and cart rules that follow this campaign's window.",
+      "empty": "No linked offers yet.",
+      "kinds": {
+        "promotion": "Promotion",
+        "cart-rule": "Cart rule"
+      },
+      "unlink": "Unlink",
+      "linkLabel": "Link an offer",
+      "linkPlaceholder": "Choose an offer",
+      "link": "Link",
+      "noneToLink": "There are no promotions or rules without a campaign to link.",
+      "linked": "Offer linked.",
+      "unlinked": "Offer unlinked.",
+      "error": "Could not complete. Try again.",
+      "saveFirst": "Save the campaign to link offers."
+    },
     "form": {
       "createTitle": "New campaign",
       "editTitle": "Edit campaign",
@@ -5440,12 +5502,16 @@
       "sections": {
         "basics": "Campaign details",
         "header": "Site header",
-        "home": "Home block"
+        "home": "Home block",
+        "preview": "Preview",
+        "offers": "Linked offers"
       },
       "short": {
         "basics": "Details",
         "header": "Header",
-        "home": "Home"
+        "home": "Home",
+        "preview": "Preview",
+        "offers": "Offers"
       },
       "name": "Name",
       "namePlaceholder": "E.g. Christmas 2026",
@@ -5484,7 +5550,8 @@
         "heroSide": "Choose the image side.",
         "tooLong": "Text too long.",
         "noHtml": "Do not use < or >."
-      }
+      },
+      "window": "Window"
     }
   },
   "Promotions": {

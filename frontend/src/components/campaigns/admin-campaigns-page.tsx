@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import type { CampaignDraftDto, CampaignDto } from '@/api/model'
 import { CampaignFormDialog } from '@/components/campaigns/campaign-form-dialog'
+import { CampaignWindowDialog } from '@/components/campaigns/campaign-window-dialog'
 import { CampaignsTable } from '@/components/campaigns/campaigns-table'
 import { useCreateIntent } from '@/components/layout/command-menu'
 import { HeaderActions } from '@/components/layout/page-shell'
@@ -31,6 +32,11 @@ export function AdminCampaignsPage() {
   const actions = useCampaignActions()
   const [form, setForm] = useState<FormState | null>(null)
   const [opened, setOpened] = useState(0)
+  const [windowFor, setWindowFor] = useState<{
+    campaign: CampaignDto
+    endNow: boolean
+    key: number
+  } | null>(null)
 
   const open = (next: Omit<FormState, 'key'> = {}) => {
     setOpened((n) => n + 1)
@@ -44,7 +50,10 @@ export function AdminCampaignsPage() {
 
   const save = async (values: CampaignFormValues) => {
     if (form?.campaign) {
-      await actions.update(form.campaign.id, toUpdateDto(values))
+      await actions.update(
+        form.campaign.id,
+        toUpdateDto(values, { withWindow: false })
+      )
     } else {
       await actions.create(toCreateDto(values))
     }
@@ -68,7 +77,23 @@ export function AdminCampaignsPage() {
         onEdit={(campaign) => open({ campaign })}
         onArchive={actions.archive}
         onDuplicate={async (id) => open({ draft: await actions.duplicate(id) })}
+        onChangeWindow={(campaign) =>
+          setWindowFor({ campaign, endNow: false, key: Date.now() })
+        }
+        onEndNow={(campaign) =>
+          setWindowFor({ campaign, endNow: true, key: Date.now() })
+        }
       />
+
+      {windowFor && (
+        <CampaignWindowDialog
+          key={windowFor.key}
+          open
+          campaign={windowFor.campaign}
+          endNow={windowFor.endNow}
+          onClose={() => setWindowFor(null)}
+        />
+      )}
 
       {form && (
         <CampaignFormDialog

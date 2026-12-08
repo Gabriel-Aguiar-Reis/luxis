@@ -5434,6 +5434,68 @@
       "focusHint": "Clique no ponto que não pode ser cortado. O site recorta a imagem conforme a largura da tela.",
       "focusPreview": "Recorte no site"
     },
+    "preview": {
+      "frameLabel": "Pré-visualização do site",
+      "homeLabel": "Bloco da home",
+      "headerLabel": "Cabeçalho do Catálogo",
+      "titleFallback": "Catálogo",
+      "leadFallback": "Escolha sua próxima semijoia.",
+      "homeTitleDefault": "Semijoias para o seu brilho de todo dia",
+      "homeTextDefault": "Pulseiras, colares, anéis e brincos com acabamento cuidadoso. Escolha com calma e fale com a gente pelo WhatsApp.",
+      "homeImageDefault": "Imagem padrão da home",
+      "uploading": "Enviando…",
+      "dropHere": "Solte para trocar a imagem",
+      "dropError": "Não foi possível enviar a imagem.",
+      "deviceLabel": "Aparelho",
+      "desktop": "Computador",
+      "mobile": "Celular",
+      "hint": "Arraste uma imagem sobre a do previewer para trocá-la."
+    },
+    "windowDialog": {
+      "title": "Alterar janela",
+      "description": "Veja o efeito da nova janela nas ofertas ligadas antes de confirmar.",
+      "startsAt": "Início",
+      "endsAt": "Fim",
+      "invalid": "Informe início e fim, com o fim depois do início.",
+      "preview": "Ver o efeito",
+      "previewing": "Calculando…",
+      "conflict": "A nova janela cruza a da campanha \"{name}\". Ajuste as datas.",
+      "shortenTitle": "Encerram junto com a campanha ({count})",
+      "shortenHint": "Passam do novo período e serão recortadas para caber.",
+      "unlinkInstead": "Desligar da campanha em vez de encurtar",
+      "extendTitle": "Podem ser estendidas ({count})",
+      "extendHint": "Acabavam junto com a campanha. Marque as que devem acompanhar a nova janela.",
+      "outsideTitle": "Ficam fora da nova janela ({count})",
+      "outsideHint": "Não cabem no novo período: serão desligadas da campanha (as datas delas não mudam).",
+      "nothing": "Nenhuma oferta ligada é afetada.",
+      "confirm": "Confirmar nova janela",
+      "cancel": "Cancelar",
+      "endEarly": "Encerrar antes",
+      "change": "Alterar janela",
+      "error": "Não foi possível alterar a janela. Tente de novo.",
+      "kinds": {
+        "promotion": "Promoção",
+        "cart-rule": "Regra de carrinho"
+      }
+    },
+    "offers": {
+      "title": "Ofertas ligadas",
+      "hint": "Promoções e regras de carrinho que seguem a janela desta campanha.",
+      "empty": "Nenhuma oferta ligada ainda.",
+      "kinds": {
+        "promotion": "Promoção",
+        "cart-rule": "Regra de carrinho"
+      },
+      "unlink": "Desligar",
+      "linkLabel": "Ligar uma oferta",
+      "linkPlaceholder": "Escolha uma oferta",
+      "link": "Ligar",
+      "noneToLink": "Não há promoções ou regras sem campanha para ligar.",
+      "linked": "Oferta ligada.",
+      "unlinked": "Oferta desligada.",
+      "error": "Não foi possível concluir. Tente de novo.",
+      "saveFirst": "Salve a campanha para ligar ofertas."
+    },
     "form": {
       "createTitle": "Nova campanha",
       "editTitle": "Editar campanha",
@@ -5444,12 +5506,16 @@
       "sections": {
         "basics": "Dados da campanha",
         "header": "Cabeçalho do site",
-        "home": "Bloco da home"
+        "home": "Bloco da home",
+        "preview": "Pré-visualização",
+        "offers": "Ofertas ligadas"
       },
       "short": {
         "basics": "Dados",
         "header": "Cabeçalho",
-        "home": "Home"
+        "home": "Home",
+        "preview": "Prévia",
+        "offers": "Ofertas"
       },
       "name": "Nome",
       "namePlaceholder": "Ex.: Natal 2026",
@@ -5488,7 +5554,8 @@
         "heroSide": "Escolha o lado da imagem.",
         "tooLong": "Texto grande demais.",
         "noHtml": "Não use < nem >."
-      }
+      },
+      "window": "Janela"
     }
   },
   "Promotions": {
