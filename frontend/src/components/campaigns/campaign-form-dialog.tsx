@@ -12,6 +12,7 @@ import {
   CampaignPreview,
   type PreviewImageField
 } from '@/components/campaigns/campaign-preview'
+import { useIsFormWide } from '@/components/form/use-form-layout'
 import { CampaignWindowDialog } from '@/components/campaigns/campaign-window-dialog'
 import { ImageDropzone } from '@/components/campaigns/image-dropzone'
 import { PalettePicker } from '@/components/campaigns/palette-picker'
@@ -196,6 +197,36 @@ export function CampaignFormDialog({
     }
   }
 
+  const wide = useIsFormWide()
+  const previewPanel = (
+    <div className="flex flex-col gap-3">
+      <div
+        role="group"
+        aria-label={tRoot('preview.deviceLabel')}
+        className="flex gap-2"
+      >
+        {(['desktop', 'mobile'] as const).map((d) => (
+          <Button
+            key={d}
+            type="button"
+            size="sm"
+            variant={device === d ? 'default' : 'outline'}
+            aria-pressed={device === d}
+            onClick={() => setDevice(d)}
+          >
+            {tRoot(`preview.${d}`)}
+          </Button>
+        ))}
+      </div>
+      <p className="text-muted-foreground text-xs">{tRoot('preview.hint')}</p>
+      <CampaignPreview
+        draft={form.watch()}
+        device={device}
+        onImageDrop={dropOnPreview}
+      />
+    </div>
+  )
+
   const handleClose = () => {
     setError(null)
     onClose()
@@ -224,6 +255,7 @@ export function CampaignFormDialog({
         cancelLabel={t('cancel')}
         error={error}
         isSubmitting={form.formState.isSubmitting}
+        sidePanel={wide ? previewPanel : undefined}
         sections={[
           {
             id: 'basics',
@@ -481,43 +513,20 @@ export function CampaignFormDialog({
               </>
             )
           },
-          {
-            id: 'preview',
-            title: t('sections.preview'),
-            stepLabel: t('short.preview'),
-            icon: Eye,
-            fields: [],
-            content: (
-              <div className="flex flex-col gap-3">
-                <div
-                  role="group"
-                  aria-label={tRoot('preview.deviceLabel')}
-                  className="flex gap-2"
-                >
-                  {(['desktop', 'mobile'] as const).map((d) => (
-                    <Button
-                      key={d}
-                      type="button"
-                      size="sm"
-                      variant={device === d ? 'default' : 'outline'}
-                      aria-pressed={device === d}
-                      onClick={() => setDevice(d)}
-                    >
-                      {tRoot(`preview.${d}`)}
-                    </Button>
-                  ))}
-                </div>
-                <p className="text-muted-foreground text-xs">
-                  {tRoot('preview.hint')}
-                </p>
-                <CampaignPreview
-                  draft={form.watch()}
-                  device={device}
-                  onImageDrop={dropOnPreview}
-                />
-              </div>
-            )
-          },
+          // Em tela larga o previewer fica fixo ao lado (sidePanel); abaixo
+          // disso continua como uma etapa do formulário.
+          ...(wide
+            ? []
+            : [
+                {
+                  id: 'preview',
+                  title: t('sections.preview'),
+                  stepLabel: t('short.preview'),
+                  icon: Eye,
+                  fields: [] as never[],
+                  content: previewPanel
+                }
+              ]),
           ...(campaign
             ? [
                 {

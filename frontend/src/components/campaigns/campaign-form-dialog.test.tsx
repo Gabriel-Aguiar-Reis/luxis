@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/lib/api-client'
 import { loadMessages } from '@/lib/i18n/load-messages'
 import { campaignFixture } from './fixtures'
@@ -239,5 +239,41 @@ describe('CampaignFormDialog', () => {
     expect(
       screen.getByTestId('campaign-preview').getAttribute('data-device')
     ).toBe('mobile')
+  })
+
+  describe('desktop largo (preview ao lado)', () => {
+    afterEach(() => vi.unstubAllGlobals())
+    const wide = () =>
+      vi.stubGlobal(
+        'matchMedia',
+        vi.fn().mockImplementation((query: string) => ({
+          matches: query.includes('min-width: 1024px'),
+          media: query,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn()
+        }))
+      )
+
+    it('o previewer sai da etapa e fica fixo ao lado, atualizando ao digitar', () => {
+      wide()
+      setup()
+      const side = screen.getByTestId('form-side-panel')
+      expect(side).toContainElement(screen.getByTestId('campaign-preview'))
+      expect(screen.getAllByTestId('campaign-preview')).toHaveLength(1)
+      fill(/^Título do cabeçalho/, 'Ao vivo')
+      expect(screen.getByTestId('campaign-preview')).toHaveTextContent(
+        'Ao vivo'
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Celular' }))
+      expect(
+        screen.getByTestId('campaign-preview').getAttribute('data-device')
+      ).toBe('mobile')
+    })
+
+    it('abaixo de 1024px o previewer continua como etapa do formulário', () => {
+      setup()
+      expect(screen.queryByTestId('form-side-panel')).toBeNull()
+      expect(screen.getByTestId('campaign-preview')).toBeInTheDocument()
+    })
   })
 })
