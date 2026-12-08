@@ -685,7 +685,7 @@ export function FormShell<T extends FieldValues>({
             <>
               <aside
                 data-testid="form-side-panel"
-                className="bg-muted/30 scrollbar-thin min-w-0 flex-1 overflow-y-auto p-6"
+                className="bg-muted/30 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden p-6"
               >
                 {sidePanel}
               </aside>

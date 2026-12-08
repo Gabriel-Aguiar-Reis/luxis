@@ -8,7 +8,7 @@ import type {
   CampaignOfferRefDto,
   CampaignWindowPreviewDto
 } from '@/api/model'
-import { formControlClass } from '@/components/form'
+import { FormDateTimePicker } from '@/components/form'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -174,21 +174,11 @@ export function CampaignWindowDialog({
         <div className="grid gap-3 sm:grid-cols-2">
           <label className="flex flex-col gap-1 text-sm font-medium">
             {t('startsAt')}
-            <input
-              type="datetime-local"
-              className={formControlClass}
-              value={startsAt}
-              onChange={(e) => edit(setStartsAt)(e.target.value)}
-            />
+            <FormDateTimePicker value={startsAt} onChange={edit(setStartsAt)} />
           </label>
           <label className="flex flex-col gap-1 text-sm font-medium">
             {t('endsAt')}
-            <input
-              type="datetime-local"
-              className={formControlClass}
-              value={endsAt}
-              onChange={(e) => edit(setEndsAt)(e.target.value)}
-            />
+            <FormDateTimePicker value={endsAt} onChange={edit(setEndsAt)} />
           </label>
         </div>
         {!valid && (

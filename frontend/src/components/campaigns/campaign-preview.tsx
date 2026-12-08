@@ -173,7 +173,12 @@ export function CampaignPreview({ draft, device, onImageDrop }: Props) {
   )
 
   return (
-    <div style={vars} data-testid="campaign-preview" data-device={device}>
+    <div
+      style={vars}
+      data-testid="campaign-preview"
+      data-device={device}
+      className="flex min-h-0 flex-1 flex-col"
+    >
       <DeviceFrame device={device} label={t('frameLabel')}>
         {/* Bloco da home */}
         <section

@@ -19,6 +19,7 @@ import { PalettePicker } from '@/components/campaigns/palette-picker'
 import {
   FormChoiceGroup,
   FormField,
+  FormDateTimePicker,
   FormInput,
   FormRow,
   FormShell,
@@ -199,7 +200,7 @@ export function CampaignFormDialog({
 
   const wide = useIsFormWide()
   const previewPanel = (
-    <div className="flex flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
       <div
         role="group"
         aria-label={tRoot('preview.deviceLabel')}
@@ -305,9 +306,7 @@ export function CampaignFormDialog({
                       name="startsAt"
                       label={t('startsAt')}
                       required
-                      render={({ field }) => (
-                        <FormInput {...field} type="datetime-local" />
-                      )}
+                      render={({ field }) => <FormDateTimePicker {...field} />}
                     />
                     <FormField
                       control={form.control}
@@ -315,9 +314,7 @@ export function CampaignFormDialog({
                       label={t('endsAt')}
                       required
                       hint={t('windowHint')}
-                      render={({ field }) => (
-                        <FormInput {...field} type="datetime-local" />
-                      )}
+                      render={({ field }) => <FormDateTimePicker {...field} />}
                     />
                   </FormRow>
                 )}
@@ -524,7 +521,12 @@ export function CampaignFormDialog({
                   stepLabel: t('short.preview'),
                   icon: Eye,
                   fields: [] as never[],
-                  content: previewPanel
+                  // O quadro do aparelho preenche a altura que recebe.
+                  content: (
+                    <div className="flex h-[34rem] flex-col">
+                      {previewPanel}
+                    </div>
+                  )
                 }
               ]),
           ...(campaign

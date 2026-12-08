@@ -4630,6 +4630,8 @@
     "search": "Search...",
     "noResults": "Nothing found.",
     "refineSearch": "{count} more result(s). Refine your search.",
+    "time": "Time",
+    "selectDateTime": "Select date and time",
     "selectDate": "Pick a date",
     "discardTitle": "Discard changes?",
     "discardDescription": "You filled in data that hasn't been saved. If you leave now, it will be lost.",

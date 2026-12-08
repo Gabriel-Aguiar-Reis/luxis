@@ -10,6 +10,23 @@ const h = vi.hoisted(() => ({
   preview: vi.fn(),
   update: vi.fn()
 }))
+// O seletor de data/hora é testado em form-date-time-picker.test.tsx; aqui um
+// campo simples com o mesmo contrato (valor AAAA-MM-DDTHH:mm).
+vi.mock('@/components/form/form-date-time-picker', () => ({
+  FormDateTimePicker: (p: {
+    id?: string
+    value: string
+    onChange: (v: string) => void
+  }) => (
+    <input
+      id={p.id}
+      type="datetime-local"
+      value={p.value}
+      onChange={(e) => p.onChange(e.target.value)}
+    />
+  )
+}))
+
 vi.mock('@/hooks/use-campaigns', async (orig) => ({
   ...(await orig<typeof import('@/hooks/use-campaigns')>()),
   useCampaignWindowPreview: () => ({ preview: h.preview, isPending: false }),

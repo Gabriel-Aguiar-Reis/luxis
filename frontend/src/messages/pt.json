@@ -4634,6 +4634,8 @@
     "search": "Buscar...",
     "noResults": "Nada encontrado.",
     "refineSearch": "Mais {count} resultado(s). Refine a busca.",
+    "time": "Hora",
+    "selectDateTime": "Selecionar data e hora",
     "selectDate": "Selecionar data",
     "discardTitle": "Descartar alterações?",
     "discardDescription": "Você preencheu dados que ainda não foram salvos. Se sair agora, eles serão perdidos.",
