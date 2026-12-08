@@ -4,6 +4,9 @@ export const CATALOG_PAGE_SIZE = 12
 export const MAX_QUERY_LENGTH = 80
 const MAX_PAGE = 10_000
 
+const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+const MAX_SLUG = 80
+
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -13,6 +16,8 @@ export type CatalogParams = {
   page: number
   q: string
   category: string | undefined
+  // Slug da campanha (`?campanha=`); so formato de slug passa.
+  campanha?: string
 }
 
 const first = (value: string | string[] | undefined) =>
@@ -36,13 +41,25 @@ export function normalizeCatalogParams(raw: RawSearchParams): CatalogParams {
   const category =
     categoryText && UUID_RE.test(categoryText) ? categoryText : undefined
 
-  return { page: page >= 1 && page <= MAX_PAGE ? page : 1, q, category }
+  const slugText = first(raw.campanha)?.trim()
+  const campanha =
+    slugText && slugText.length <= MAX_SLUG && SLUG_RE.test(slugText)
+      ? slugText
+      : undefined
+
+  return {
+    page: page >= 1 && page <= MAX_PAGE ? page : 1,
+    q,
+    category,
+    campanha
+  }
 }
 
 // Link interno do catalogo; omite o que for padrao.
 export function catalogHref(params: Partial<CatalogParams>): string {
   const search = new URLSearchParams()
   if (params.category) search.set('category', params.category)
+  if (params.campanha) search.set('campanha', params.campanha)
   if (params.q) search.set('q', params.q)
   if (params.page && params.page > 1) search.set('page', String(params.page))
   const query = search.toString()

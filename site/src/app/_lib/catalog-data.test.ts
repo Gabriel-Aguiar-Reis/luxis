@@ -47,6 +47,26 @@ describe('getCatalogPage', () => {
   })
 })
 
+describe('getCatalogPage com campanha', () => {
+  it('repassa a campanha ao backend como `campaign`', async () => {
+    api.listPublicCatalog.mockResolvedValue({
+      status: 200,
+      data: { items: [], total: 0, page: 1, limit: 12 }
+    })
+    await getCatalogPage({
+      page: 1,
+      q: '',
+      category: undefined,
+      campanha: 'natal'
+    })
+    expect(api.listPublicCatalog.mock.calls[0][0]).toEqual({
+      page: 1,
+      limit: 12,
+      campaign: 'natal'
+    })
+  })
+})
+
 describe('getCategories', () => {
   it('lista vazia em falha', async () => {
     api.listPublicCategories.mockRejectedValue(new Error('x'))

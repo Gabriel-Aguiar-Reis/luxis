@@ -1,5 +1,5 @@
 import { useTranslations } from 'next-intl'
-import type { PublicCatalogCategoryDto } from '@/api/model'
+import type { PublicCampaignDto, PublicCatalogCategoryDto } from '@/api/model'
 import { Button } from '@/components/ui/Button'
 import { CategoryChip } from '@/components/ui/CategoryChip'
 import { Container, Section } from '@/components/ui/Container'
@@ -19,6 +19,8 @@ type CatalogViewProps = {
   categories: PublicCatalogCategoryDto[]
   result: CatalogPageResult
   instagramUrl: string
+  // Campanha ativa (cabecalho proprio); ausente = cabecalho padrao.
+  campaign?: PublicCampaignDto | null
 }
 
 function Filters({
@@ -27,7 +29,7 @@ function Filters({
 }: Pick<CatalogViewProps, 'params' | 'categories'>) {
   const t = useTranslations('Catalog')
   const tc = useTranslations('Category')
-  const filtered = !!params.q || !!params.category
+  const filtered = !!params.q || !!params.category || !!params.campanha
 
   return (
     // Fica fixo logo abaixo do cabeçalho (h-16) ao rolar. No celular só a busca
@@ -41,6 +43,9 @@ function Filters({
       >
         {params.category && (
           <input type="hidden" name="category" value={params.category} />
+        )}
+        {params.campanha && (
+          <input type="hidden" name="campanha" value={params.campanha} />
         )}
         <label htmlFor="catalogo-q" className="sr-only">
           {t('searchLabel')}
@@ -64,7 +69,7 @@ function Filters({
           <ul className="flex flex-wrap gap-2">
             <li>
               <CategoryChip
-                href={catalogHref({ q: params.q })}
+                href={catalogHref({ q: params.q, campanha: params.campanha })}
                 active={!params.category}
               >
                 {t('allCategories')}
@@ -73,7 +78,11 @@ function Filters({
             {categories.map((category) => (
               <li key={category.id}>
                 <CategoryChip
-                  href={catalogHref({ category: category.id, q: params.q })}
+                  href={catalogHref({
+                    category: category.id,
+                    q: params.q,
+                    campanha: params.campanha
+                  })}
                   active={params.category === category.id}
                 >
                   {category.name}
@@ -172,13 +181,14 @@ export function CatalogView({
   params,
   categories,
   result,
-  instagramUrl
+  instagramUrl,
+  campaign
 }: CatalogViewProps) {
   const t = useTranslations('Catalog')
 
   return (
     <>
-      <PageHeader title={t('title')} lead={t('lead')} />
+      <PageHeader title={t('title')} lead={t('lead')} campaign={campaign} />
       <Section className="pt-6 sm:pt-8 bg-white">
         <Container className="flex flex-col gap-6">
           <Filters params={params} categories={categories} />

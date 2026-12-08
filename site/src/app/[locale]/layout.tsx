@@ -13,6 +13,8 @@ import { Footer } from '@/components/layout/Footer'
 import { Header } from '@/components/layout/Header'
 import { brand } from '@/config/brand'
 import { routing } from '@/i18n/routing'
+import { CampaignTheme } from '@/components/campaign/CampaignTheme'
+import { getActiveCampaignSafe } from '../_lib/campaign-data'
 import { getSiteSettings } from '../_lib/site-data'
 import '../globals.css'
 
@@ -59,10 +61,16 @@ export default async function LocaleLayout({
   setRequestLocale(locale)
   const t = await getTranslations('Common')
   // Falha do backend cai no fallback (brand.ts, sem WhatsApp).
-  const settings = await getSiteSettings()
+  const [settings, campaign] = await Promise.all([
+    getSiteSettings(),
+    getActiveCampaignSafe()
+  ])
 
   return (
     <html lang={locale} className={`${heading.variable} ${body.variable}`}>
+      <head>
+        <CampaignTheme theme={campaign?.theme} />
+      </head>
       <body className="flex min-h-screen flex-col bg-background text-text antialiased">
         <NextIntlClientProvider>
           <a

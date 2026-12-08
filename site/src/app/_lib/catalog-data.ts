@@ -35,6 +35,7 @@ export async function getCatalogPage(
       {
         ...(params.category && { category: params.category }),
         ...(params.q && { q: params.q }),
+        ...(params.campanha && { campaign: params.campanha }),
         page: params.page,
         limit: CATALOG_PAGE_SIZE
       },

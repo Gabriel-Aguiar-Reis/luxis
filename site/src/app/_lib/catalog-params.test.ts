@@ -70,3 +70,34 @@ describe('totalPages', () => {
     expect(totalPages(CATALOG_PAGE_SIZE + 1)).toBe(2)
   })
 })
+
+describe('campanha', () => {
+  it('aceita slug valido e normaliza', () => {
+    expect(normalizeCatalogParams({ campanha: 'natal-2026' }).campanha).toBe(
+      'natal-2026'
+    )
+    expect(
+      normalizeCatalogParams({ campanha: ['dia-das-maes', 'x'] }).campanha
+    ).toBe('dia-das-maes')
+  })
+  it('invalido vira undefined', () => {
+    for (const campanha of [
+      '',
+      'Natal',
+      'a b',
+      '../x',
+      '-a',
+      'a--b',
+      'x'.repeat(81),
+      '<script>'
+    ]) {
+      expect(normalizeCatalogParams({ campanha }).campanha).toBeUndefined()
+    }
+  })
+  it('catalogHref carrega a campanha', () => {
+    expect(catalogHref({ campanha: 'natal', q: 'anel' })).toBe(
+      '/catalogo?campanha=natal&q=anel'
+    )
+    expect(catalogHref({ campanha: 'natal' })).toBe('/catalogo?campanha=natal')
+  })
+})

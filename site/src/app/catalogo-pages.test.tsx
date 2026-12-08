@@ -10,7 +10,8 @@ const api = vi.hoisted(() => ({
   listPublicCatalog: vi.fn(),
   listPublicCategories: vi.fn(),
   getPublicCatalogItem: vi.fn(),
-  getPublicSiteSettings: vi.fn()
+  getPublicSiteSettings: vi.fn(),
+  getActiveCampaign: vi.fn()
 }))
 vi.mock('@/api', () => api)
 
@@ -157,6 +158,90 @@ describe('/catalogo', () => {
     expect(
       screen.queryByRole('navigation', { name: 'Paginação do catálogo' })
     ).toBeNull()
+  })
+
+  describe('campanha', () => {
+    const campaign = {
+      slug: 'natal',
+      name: 'Natal Preciosas',
+      headerMode: 'TEXT',
+      heroSide: null,
+      title: 'Natal brilhante',
+      subtitle: 'Presentes que ficam',
+      buttonLabel: null,
+      desktopImage: null,
+      mobileImage: null,
+      home: { title: null, text: null, desktopImage: null, mobileImage: null },
+      theme: {},
+      endsAt: '2026-12-26T00:00:00.000Z'
+    }
+
+    it('com campanha ativa o cabeçalho é o da campanha (h1 único)', async () => {
+      api.getActiveCampaign.mockResolvedValue({ status: 200, data: campaign })
+      api.listPublicCatalog.mockResolvedValue({
+        status: 200,
+        data: { items: [item], total: 1, page: 1, limit: 12 }
+      })
+      await render()
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+        'Natal brilhante'
+      )
+      expect(screen.getByText('Presentes que ficam')).toBeTruthy()
+    })
+
+    it('?campanha=natal repassa o filtro e mantém nos chips e na busca', async () => {
+      api.getActiveCampaign.mockResolvedValue({ status: 200, data: campaign })
+      api.listPublicCatalog.mockResolvedValue({
+        status: 200,
+        data: { items: [item], total: 1, page: 1, limit: 12 }
+      })
+      await render({ campanha: 'natal' })
+      expect(api.listPublicCatalog.mock.calls[0][0]).toEqual({
+        page: 1,
+        limit: 12,
+        campaign: 'natal'
+      })
+      expect(
+        screen.getByRole('link', { name: 'Colares' }).getAttribute('href')
+      ).toBe(`/catalogo?category=${UUID}&campanha=natal`)
+      expect(
+        (document.querySelector('input[name="campanha"]') as HTMLInputElement)
+          .value
+      ).toBe('natal')
+      expect(screen.getByRole('link', { name: 'Limpar filtros' })).toBeTruthy()
+    })
+
+    it('?campanha=desconhecida mostra o estado vazio', async () => {
+      api.getActiveCampaign.mockResolvedValue({ status: 200, data: null })
+      api.listPublicCatalog.mockResolvedValue({
+        status: 200,
+        data: { items: [], total: 0, page: 1, limit: 12 }
+      })
+      await render({ campanha: 'desconhecida' })
+      expect(api.listPublicCatalog.mock.calls[0][0]).toEqual({
+        page: 1,
+        limit: 12,
+        campaign: 'desconhecida'
+      })
+      expect(screen.getByText('Nenhuma peça encontrada')).toBeTruthy()
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+        'Catálogo'
+      )
+    })
+
+    it('falha ao buscar a campanha não derruba a página', async () => {
+      api.getActiveCampaign.mockRejectedValue(new Error('ECONNREFUSED'))
+      api.listPublicCatalog.mockResolvedValue({
+        status: 200,
+        data: { items: [item], total: 1, page: 1, limit: 12 }
+      })
+      await render()
+      expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+        'Catálogo'
+      )
+      expect(screen.getByRole('link', { name: /Colar Estrela/ })).toBeTruthy()
+    })
   })
 
   it('backend fora do ar mostra mensagem amigavel sem quebrar', async () => {

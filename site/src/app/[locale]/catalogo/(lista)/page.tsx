@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { CatalogView } from '@/components/catalog/CatalogView'
+import { getActiveCampaignSafe } from '../../../_lib/campaign-data'
 import { getCatalogPage, getCategories } from '../../../_lib/catalog-data'
 import {
   normalizeCatalogParams,
@@ -39,10 +40,11 @@ export default async function CatalogPage({ params, searchParams }: Props) {
   const query = normalizeCatalogParams(await searchParams)
 
   // Todas as funcoes capturam falhas do backend (estado de erro, sem quebrar a pagina).
-  const [result, categories, settings] = await Promise.all([
+  const [result, categories, settings, campaign] = await Promise.all([
     getCatalogPage(query),
     getCategories(),
-    getSiteSettings()
+    getSiteSettings(),
+    getActiveCampaignSafe()
   ])
 
   return (
@@ -51,6 +53,7 @@ export default async function CatalogPage({ params, searchParams }: Props) {
       categories={categories}
       result={result}
       instagramUrl={settings.instagramUrl}
+      campaign={campaign}
     />
   )
 }

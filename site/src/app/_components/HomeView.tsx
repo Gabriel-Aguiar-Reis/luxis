@@ -5,7 +5,12 @@ import { Button } from '@/components/ui/Button'
 import { Card, CardBody } from '@/components/ui/Card'
 import { Container, Section } from '@/components/ui/Container'
 import { Skeleton } from '@/components/ui/Skeleton'
-import type { PublicCatalogItemDto } from '@/api/model'
+import type { PublicCampaignHomeDto, PublicCatalogItemDto } from '@/api/model'
+import {
+  CampaignPicture,
+  PICTURE_CLASS,
+  safeCampaignImageUrl
+} from '@/components/campaign/CampaignHeader'
 import { placeholderImages, placeholders } from '@/content/placeholders'
 import { ProductCard } from '@/components/catalog/ProductCard'
 
@@ -16,6 +21,8 @@ type HomeViewProps = {
   instagramUrl: string
   // Cadastro de revendedora (URL do painel ou a pagina informativa).
   signupUrl: string
+  // Bloco da home da campanha ativa; cada campo vazio mantem o padrao.
+  campaignHome?: PublicCampaignHomeDto | null
 }
 
 // Estado vazio: esqueleto (decorativo) e uma frase que leva ao Instagram.
@@ -46,10 +53,16 @@ export function HomeView({
   items,
   whatsappUrl,
   instagramUrl,
-  signupUrl
+  signupUrl,
+  campaignHome
 }: HomeViewProps) {
   const t = useTranslations('Home')
   const copy = placeholders.home
+  const heroTitle = campaignHome?.title?.trim() || copy.heroTitle
+  const heroText = campaignHome?.text?.trim() || copy.heroText
+  // Imagem propria da home (nunca a do cabecalho); celular e desktop podem diferir.
+  const homeDesktop = safeCampaignImageUrl(campaignHome?.desktopImage)
+  const homeMobile = safeCampaignImageUrl(campaignHome?.mobileImage)
 
   return (
     <>
@@ -57,9 +70,9 @@ export function HomeView({
         <Container className="grid items-center gap-8 lg:grid-cols-2">
           <div className="flex flex-col gap-5">
             <h1 className="text-4xl font-semibold text-primary sm:text-5xl">
-              {copy.heroTitle}
+              {heroTitle}
             </h1>
-            <p className="max-w-prose text-lg">{copy.heroText}</p>
+            <p className="max-w-prose text-lg">{heroText}</p>
             <div className="flex flex-col gap-3 sm:flex-row">
               <Button href="/catalogo" size="lg">
                 {t('seeCatalog')}
@@ -71,15 +84,34 @@ export function HomeView({
               )}
             </div>
           </div>
-          <Image
-            src={placeholderImages.hero}
-            alt={placeholders.images.hero}
-            width={1200}
-            height={1200}
-            priority
-            sizes="(min-width: 1024px) 50vw, 100vw"
-            className="aspect-square w-full rounded-lg object-cover shadow-card"
-          />
+          {homeDesktop || homeMobile ? (
+            <div className="relative aspect-square w-full overflow-hidden rounded-lg shadow-card">
+              <CampaignPicture
+                desktop={
+                  homeDesktop
+                    ? { url: homeDesktop, focusX: 50, focusY: 50 }
+                    : null
+                }
+                mobile={
+                  homeMobile
+                    ? { url: homeMobile, focusX: 50, focusY: 50 }
+                    : null
+                }
+                sizes="(min-width: 1024px) 50vw, 100vw"
+                className={PICTURE_CLASS}
+              />
+            </div>
+          ) : (
+            <Image
+              src={placeholderImages.hero}
+              alt={placeholders.images.hero}
+              width={1200}
+              height={1200}
+              priority
+              sizes="(min-width: 1024px) 50vw, 100vw"
+              className="aspect-square w-full rounded-lg object-cover shadow-card"
+            />
+          )}
         </Container>
       </Section>
 

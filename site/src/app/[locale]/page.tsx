@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { HomeView } from '../_components/HomeView'
+import { getActiveCampaignSafe } from '../_lib/campaign-data'
 import {
   getFeaturedItems,
   getResellerSignupUrl,
@@ -26,9 +27,10 @@ export default async function HomePage({ params }: Props) {
   setRequestLocale(locale)
 
   // Backend fora do ar: as duas funcoes capturam o erro (secao de destaques vazia).
-  const [items, settings] = await Promise.all([
+  const [items, settings, campaign] = await Promise.all([
     getFeaturedItems(4),
-    getSiteSettings()
+    getSiteSettings(),
+    getActiveCampaignSafe()
   ])
 
   return (
@@ -37,6 +39,7 @@ export default async function HomePage({ params }: Props) {
       whatsappUrl={settings.whatsappUrl}
       instagramUrl={settings.instagramUrl}
       signupUrl={getResellerSignupUrl()}
+      campaignHome={campaign?.home}
     />
   )
 }
