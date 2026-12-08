@@ -15,4 +15,9 @@ export interface CreatePromotionDto {
   startsAt: string;
   endsAt: string;
   targets: PromotionTargetInputDto[];
+  /**
+     * Campanha à qual a oferta se liga (opcional; `null` desliga). As datas precisam ficar dentro da janela da campanha (409 OFFER_OUTSIDE_CAMPAIGN_WINDOW).
+     * @nullable
+     */
+  campaignId?: string | null;
 }

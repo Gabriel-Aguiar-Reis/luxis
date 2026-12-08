@@ -23,6 +23,10 @@ export interface CartRuleDto {
   /** @nullable */
   endedAt: string | null;
   createdAt: string;
+  /** @nullable */
+  campaignId: string | null;
+  /** @nullable */
+  campaignName: string | null;
   scope: CartRuleScopeDto;
   excludePromoted: boolean;
   stackable: boolean;

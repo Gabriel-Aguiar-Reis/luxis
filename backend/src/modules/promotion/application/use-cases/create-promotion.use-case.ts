@@ -1,4 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common'
+import type { UUID } from 'crypto'
 import { NotFoundException } from '@nestjs/common'
 import {
   CATALOG_QUERY_REPOSITORY,
@@ -49,6 +50,7 @@ export class CreatePromotionUseCase {
       startsAt: dto.startsAt,
       endsAt: dto.endsAt,
       createdBy: user.id,
+      campaignId: (dto.campaignId ?? null) as UUID | null,
       targets
     })
     const view = await this.promotions.findById(id)

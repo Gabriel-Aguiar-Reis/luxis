@@ -100,13 +100,16 @@ export class UpdateCartRuleUseCase {
 
     const patch: CartRulePatch = {}
     if (dto.name !== undefined) patch.name = normalizeName(dto.name)
+    if (dto.campaignId !== undefined)
+      patch.campaignId = dto.campaignId as UUID | null
 
     if (view.endedAt !== null) {
       const touched = [
         ...STRUCTURAL,
         'endsAt',
         'maxUses',
-        'perCustomerUses'
+        'perCustomerUses',
+        'campaignId'
       ].some((k) => (dto as Record<string, unknown>)[k] !== undefined)
       if (touched)
         throw new BadRequestException(

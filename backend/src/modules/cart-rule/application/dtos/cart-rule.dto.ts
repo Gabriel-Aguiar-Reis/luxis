@@ -164,6 +164,17 @@ export class CreateCartRuleDto {
   @ArrayMaxSize(200, { message: 'No máximo 200 clientes exclusivas.' })
   @IsUUID(undefined, { each: true, message: 'O id da cliente é inválido.' })
   customerIds?: string[]
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      'Campanha à qual a oferta se liga (opcional; `null` desliga). As datas precisam ficar dentro da janela da campanha (409 OFFER_OUTSIDE_CAMPAIGN_WINDOW).'
+  })
+  @IsOptional()
+  @IsUUID(undefined, { message: 'O id da campanha é inválido.' })
+  campaignId?: string | null
 }
 
 export class UpdateCartRuleDto {
@@ -302,6 +313,17 @@ export class UpdateCartRuleDto {
   @ArrayMaxSize(200, { message: 'No máximo 200 clientes exclusivas.' })
   @IsUUID(undefined, { each: true, message: 'O id da cliente é inválido.' })
   customerIds?: string[]
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      'Campanha à qual a oferta se liga (opcional; `null` desliga). As datas precisam ficar dentro da janela da campanha (409 OFFER_OUTSIDE_CAMPAIGN_WINDOW).'
+  })
+  @IsOptional()
+  @IsUUID(undefined, { message: 'O id da campanha é inválido.' })
+  campaignId?: string | null
 }
 
 export class CartRulePageQueryDto {
@@ -321,6 +343,15 @@ export class CartRulePageQueryDto {
   @IsString()
   @MaxLength(CART_RULE_NAME_MAX)
   q?: string
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    description: 'Só as ligadas a esta campanha'
+  })
+  @IsOptional()
+  @IsUUID(undefined, { message: 'O id da campanha é inválido.' })
+  campaignId?: string
 
   @ApiPropertyOptional({ type: Number, default: 1 })
   @IsOptional()
@@ -394,6 +425,12 @@ export class CartRuleDto {
 
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt: Date
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  campaignId: string | null
+
+  @ApiProperty({ type: String, nullable: true })
+  campaignName: string | null
 
   @ApiProperty({ type: CartRuleScopeDto })
   scope: CartRuleScopeDto

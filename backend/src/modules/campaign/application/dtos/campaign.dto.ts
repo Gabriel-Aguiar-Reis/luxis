@@ -1,6 +1,8 @@
 import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger'
 import { Transform, Type } from 'class-transformer'
 import {
+  ArrayMaxSize,
+  IsArray,
   IsBoolean,
   IsDate,
   IsEnum,
@@ -9,10 +11,12 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   Max,
   MaxLength,
-  Min
+  Min,
+  ValidateNested
 } from 'class-validator'
 import {
   CampaignStatus,
@@ -182,8 +186,53 @@ export class CreateCampaignDto {
   homeMobileImageUrl?: string | null
 }
 
-/** Edição parcial: o que não vier fica como está; `null` limpa o campo opcional. */
-export class UpdateCampaignDto extends PartialType(CreateCampaignDto) {}
+export const OFFER_KINDS = ['promotion', 'cart-rule'] as const
+
+export class OfferSelectorDto {
+  @ApiProperty({ enum: OFFER_KINDS })
+  @IsIn(OFFER_KINDS, { message: 'Tipo de oferta inválido.' })
+  kind: 'promotion' | 'cart-rule'
+
+  @ApiProperty({ type: String, format: 'uuid' })
+  @IsUUID(undefined, { message: 'O id da oferta é inválido.' })
+  id: string
+}
+
+export class WindowPreviewDto {
+  @ApiProperty({ type: String, format: 'date-time' })
+  @Type(() => Date)
+  @IsDate({ message: 'Data de início inválida.' })
+  startsAt: Date
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  @Type(() => Date)
+  @IsDate({ message: 'Data de término inválida.' })
+  endsAt: Date
+}
+
+/**
+ * Edição parcial: o que não vier fica como está; `null` limpa o campo opcional.
+ * Ao mudar a janela: encurtar reescreve as ofertas ligadas que passariam
+ * (menos as de `unlinkOffers`, que saem do vínculo e mantêm as datas); estender
+ * reescreve só as de `extendOffers`.
+ */
+export class UpdateCampaignDto extends PartialType(CreateCampaignDto) {
+  @ApiPropertyOptional({ type: [OfferSelectorDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ValidateNested({ each: true })
+  @Type(() => OfferSelectorDto)
+  extendOffers?: OfferSelectorDto[]
+
+  @ApiPropertyOptional({ type: [OfferSelectorDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(500)
+  @ValidateNested({ each: true })
+  @Type(() => OfferSelectorDto)
+  unlinkOffers?: OfferSelectorDto[]
+}
 
 export class CampaignPageQueryDto {
   @ApiPropertyOptional({ enum: CampaignStatus })
@@ -292,4 +341,39 @@ export class PaletteDto {
   @ApiProperty({ type: String }) label: string
   @ApiProperty({ type: 'object', additionalProperties: { type: 'string' } })
   tokens: Record<string, string>
+}
+
+export class CampaignOfferRefDto {
+  @ApiProperty({ enum: OFFER_KINDS }) kind: 'promotion' | 'cart-rule'
+  @ApiProperty({ type: String, format: 'uuid' }) id: string
+  @ApiProperty({ type: String }) name: string
+  @ApiProperty({ type: String, format: 'date-time' }) startsAt: Date
+  @ApiProperty({ type: String, format: 'date-time' }) endsAt: Date
+}
+
+export class CampaignConflictDto {
+  @ApiProperty({ type: String, format: 'uuid' }) id: string
+  @ApiProperty({ type: String }) name: string
+}
+
+export class CampaignWindowPreviewDto {
+  @ApiProperty({
+    type: [CampaignOfferRefDto],
+    description: 'Encerram junto: passariam da nova janela e serão recortadas'
+  })
+  shorten: CampaignOfferRefDto[]
+  @ApiProperty({
+    type: [CampaignOfferRefDto],
+    description:
+      'Terminavam/começavam junto com a campanha e podem acompanhar a nova data'
+  })
+  extendable: CampaignOfferRefDto[]
+  @ApiProperty({
+    type: [CampaignOfferRefDto],
+    description:
+      'Ficariam inteiramente fora da nova janela: saem do vínculo (datas mantidas)'
+  })
+  outside: CampaignOfferRefDto[]
+  @ApiProperty({ type: CampaignConflictDto, nullable: true })
+  conflict: CampaignConflictDto | null
 }

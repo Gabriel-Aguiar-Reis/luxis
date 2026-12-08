@@ -13,6 +13,8 @@ export type GetCartRulesPageParams = {
   kind?: GetCartRulesPageKind;
   /** Texto no nome ou no código */
   q?: string;
+  /** Só as ligadas a esta campanha */
+  campaignId?: string;
   page?: number;
   /** @maximum 100 */
   limit?: number;

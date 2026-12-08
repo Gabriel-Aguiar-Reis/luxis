@@ -19,4 +19,9 @@ export interface UpdatePromotionDto {
   endsAt?: string;
   /** Lista completa. Antes de começar troca alvos e valores; depois de começar só aceita os mesmos alvos (por id) com o mesmo valor e limite igual ou maior (vazio = sem limite) */
   targets?: UpdatePromotionTargetDto[];
+  /**
+     * Campanha à qual a oferta se liga (opcional; `null` desliga). As datas precisam ficar dentro da janela da campanha (409 OFFER_OUTSIDE_CAMPAIGN_WINDOW).
+     * @nullable
+     */
+  campaignId?: string | null;
 }

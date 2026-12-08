@@ -56,13 +56,16 @@ export class UpdatePromotionUseCase {
 
     const patch: Parameters<PromotionAdminRepository['update']>[1] = {}
     if (dto.name !== undefined) patch.name = dto.name.trim()
+    if (dto.campaignId !== undefined)
+      patch.campaignId = dto.campaignId as UUID | null
 
     if (view.endedAt !== null) {
       if (
         dto.endsAt !== undefined ||
         dto.startsAt !== undefined ||
         dto.kind !== undefined ||
-        dto.targets !== undefined
+        dto.targets !== undefined ||
+        dto.campaignId !== undefined
       ) {
         throw new BadRequestException(
           'Promoção encerrada: só o nome pode ser alterado.'

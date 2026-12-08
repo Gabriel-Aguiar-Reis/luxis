@@ -2894,7 +2894,7 @@ export interface paths {
         head?: never;
         /**
          * Edit a campaign
-         * @description Edição parcial: o que não vier fica como está; `null` limpa um campo opcional. Estender/encurtar com ofertas ligadas é descrito em `window-preview`.
+         * @description Edição parcial: o que não vier fica como está; `null` limpa um campo opcional. Mudar a janela com ofertas ligadas: encurtar recorta as que passariam (menos as de `unlinkOffers`, que saem do vínculo mantendo as datas); estender só acompanha as de `extendOffers`. Tudo numa transação; cruzar outra campanha responde 409 `CAMPAIGN_OVERLAP`. Veja `window-preview` antes de confirmar.
          */
         patch: operations["updateCampaign"];
         trace?: never;
@@ -2913,6 +2913,26 @@ export interface paths {
          * @description Janela única: cruzar a janela de outra campanha não arquivada responde 409 `CAMPAIGN_OVERLAP` com `{ id, name }`. TEXT exige título; BANNER exige as imagens de desktop e celular; HERO exige o lado. Falhas de validação respondem 400 em português.
          */
         post: operations["createCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{id}/window-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview what a new window does to the linked offers (no writes)
+         * @description Devolve as ofertas ligadas que encerram junto (`shorten`), as que podem acompanhar a nova data (`extendable`), as que ficariam fora (`outside`) e a campanha em conflito, se houver.
+         */
+        post: operations["previewCampaignWindow"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7168,6 +7188,9 @@ export interface components {
             endedAt: string | null;
             /** Format: date-time */
             createdAt: string;
+            /** Format: uuid */
+            campaignId: string | null;
+            campaignName: string | null;
             scope: components["schemas"]["CartRuleScopeDto"];
             excludePromoted: boolean;
             stackable: boolean;
@@ -7222,6 +7245,11 @@ export interface components {
             };
             /** @description Regra exclusiva dessas clientes (vazio = vale para todas) */
             customerIds?: string[];
+            /**
+             * Format: uuid
+             * @description Campanha à qual a oferta se liga (opcional; `null` desliga). As datas precisam ficar dentro da janela da campanha (409 OFFER_OUTSIDE_CAMPAIGN_WINDOW).
+             */
+            campaignId?: string | null;
         };
         UpdateCartRuleDto: {
             name?: string;
@@ -7266,6 +7294,11 @@ export interface components {
             };
             /** @description Só antes de começar */
             customerIds?: string[];
+            /**
+             * Format: uuid
+             * @description Campanha à qual a oferta se liga (opcional; `null` desliga). As datas precisam ficar dentro da janela da campanha (409 OFFER_OUTSIDE_CAMPAIGN_WINDOW).
+             */
+            campaignId?: string | null;
         };
         CartRuleDraftDto: {
             name: string;
@@ -7373,6 +7406,12 @@ export interface components {
             homeDesktopImageUrl?: string | null;
             homeMobileImageUrl?: string | null;
         };
+        OfferSelectorDto: {
+            /** @enum {string} */
+            kind: "promotion" | "cart-rule";
+            /** Format: uuid */
+            id: string;
+        };
         UpdateCampaignDto: {
             name?: string;
             /** Format: date-time */
@@ -7408,6 +7447,39 @@ export interface components {
             homeText?: string | null;
             homeDesktopImageUrl?: string | null;
             homeMobileImageUrl?: string | null;
+            extendOffers?: components["schemas"]["OfferSelectorDto"][];
+            unlinkOffers?: components["schemas"]["OfferSelectorDto"][];
+        };
+        WindowPreviewDto: {
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+        };
+        CampaignOfferRefDto: {
+            /** @enum {string} */
+            kind: "promotion" | "cart-rule";
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+        };
+        CampaignConflictDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        CampaignWindowPreviewDto: {
+            /** @description Encerram junto: passariam da nova janela e serão recortadas */
+            shorten: components["schemas"]["CampaignOfferRefDto"][];
+            /** @description Terminavam/começavam junto com a campanha e podem acompanhar a nova data */
+            extendable: components["schemas"]["CampaignOfferRefDto"][];
+            /** @description Ficariam inteiramente fora da nova janela: saem do vínculo (datas mantidas) */
+            outside: components["schemas"]["CampaignOfferRefDto"][];
+            conflict: components["schemas"]["CampaignConflictDto"] | null;
         };
         CampaignDraftDto: {
             name: string;
@@ -7717,6 +7789,9 @@ export interface components {
             endedAt: string | null;
             /** Format: date-time */
             createdAt: string;
+            /** Format: uuid */
+            campaignId: string | null;
+            campaignName: string | null;
             targets: components["schemas"]["PromotionTargetDto"][];
         };
         PromotionPageDto: {
@@ -7747,6 +7822,11 @@ export interface components {
             /** Format: date-time */
             endsAt: string;
             targets: components["schemas"]["PromotionTargetInputDto"][];
+            /**
+             * Format: uuid
+             * @description Campanha à qual a oferta se liga (opcional; `null` desliga). As datas precisam ficar dentro da janela da campanha (409 OFFER_OUTSIDE_CAMPAIGN_WINDOW).
+             */
+            campaignId?: string | null;
         };
         UpdatePromotionTargetDto: {
             /** Format: uuid */
@@ -7785,6 +7865,11 @@ export interface components {
             endsAt?: string;
             /** @description Lista completa. Antes de começar troca alvos e valores; depois de começar só aceita os mesmos alvos (por id) com o mesmo valor e limite igual ou maior (vazio = sem limite) */
             targets?: components["schemas"]["UpdatePromotionTargetDto"][];
+            /**
+             * Format: uuid
+             * @description Campanha à qual a oferta se liga (opcional; `null` desliga). As datas precisam ficar dentro da janela da campanha (409 OFFER_OUTSIDE_CAMPAIGN_WINDOW).
+             */
+            campaignId?: string | null;
         };
         PromotionDraftTargetDto: {
             /** Format: uuid */
@@ -15161,6 +15246,8 @@ export interface operations {
                 kind?: "ORDER_DISCOUNT" | "BUY_X_GET_Y" | "BUNDLE";
                 /** @description Texto no nome ou no código */
                 q?: string;
+                /** @description Só as ligadas a esta campanha */
+                campaignId?: string;
                 page?: number;
                 limit?: number;
             };
@@ -15686,6 +15773,59 @@ export interface operations {
             };
             /** @description CAMPAIGN_OVERLAP */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    previewCampaignWindow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WindowPreviewDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignWindowPreviewDto"];
+                };
+            };
+            /** @description Invalid window */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Campaign not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -16541,6 +16681,8 @@ export interface operations {
                 status?: "SCHEDULED" | "ACTIVE" | "ENDED" | "EXHAUSTED";
                 /** @description Texto no nome da promoção */
                 q?: string;
+                /** @description Só as ligadas a esta campanha */
+                campaignId?: string;
                 page?: number;
                 limit?: number;
             };

@@ -32,5 +32,7 @@ export const toPromotionDto = (v: PromotionView, now: Date): PromotionDto => ({
   endsAt: v.endsAt,
   endedAt: v.endedAt,
   createdAt: v.createdAt,
+  campaignId: v.campaignId,
+  campaignName: v.campaignName,
   targets: v.targets.map(toTarget)
 })

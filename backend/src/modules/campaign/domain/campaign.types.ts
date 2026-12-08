@@ -1,3 +1,5 @@
+import type { UUID } from 'crypto'
+
 export enum HeaderMode {
   TEXT = 'TEXT',
   BANNER = 'BANNER',
@@ -37,4 +39,22 @@ export interface CampaignWrite {
   homeText: string | null
   homeDesktopImageUrl: string | null
   homeMobileImageUrl: string | null
+}
+
+export type OfferKind = 'promotion' | 'cart-rule'
+
+/** Oferta ligada a uma campanha, como o plano de janela a enxerga. */
+export interface OfferRef {
+  kind: OfferKind
+  id: UUID
+  name: string
+  startsAt: Date
+  endsAt: Date
+  /** Encerrada à mão: nunca é reescrita nem reaberta. */
+  endedAt: Date | null
+}
+
+export interface Window {
+  startsAt: Date
+  endsAt: Date
 }

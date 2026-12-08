@@ -19,5 +19,9 @@ export interface PromotionDto {
   /** @nullable */
   endedAt: string | null;
   createdAt: string;
+  /** @nullable */
+  campaignId: string | null;
+  /** @nullable */
+  campaignName: string | null;
   targets: PromotionTargetDto[];
 }

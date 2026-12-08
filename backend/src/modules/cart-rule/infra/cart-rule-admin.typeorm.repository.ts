@@ -20,6 +20,7 @@ import type {
   CartRuleView,
   CartRuleWrite
 } from '@/modules/cart-rule/domain/repositories/cart-rule-admin.repository'
+import { assertOfferInsideCampaign } from '@/shared/infra/persistence/typeorm/campaign-link'
 import { likeTerm } from '@/shared/infra/persistence/typeorm/page-helpers'
 
 interface RawRule {
@@ -43,6 +44,8 @@ interface RawRule {
   params: CartRuleParams
   created_by: string
   created_at: Date
+  campaign_id: string | null
+  campaign_name: string | null
   reserved: number
   customers: string[]
 }
@@ -107,12 +110,20 @@ export class CartRuleAdminTypeOrmRepository implements CartRuleAdminRepository {
     const id = randomUUID() as UUID
     try {
       await this.dataSource.transaction(async (m) => {
+        if (input.campaignId) {
+          await assertOfferInsideCampaign(
+            m,
+            input.campaignId,
+            input.startsAt,
+            input.endsAt
+          )
+        }
         await m.query(
           `INSERT INTO cart_rules
              (id, name, kind, code, starts_at, ends_at, scope, exclude_promoted, stackable,
               priority, max_uses, per_customer_uses, first_purchase_only, min_order_total,
-              min_items, params, created_by)
-           VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17)`,
+              min_items, params, created_by, campaign_id)
+           VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11,$12,$13,$14,$15,$16::jsonb,$17,$18)`,
           [
             id,
             input.name,
@@ -130,7 +141,8 @@ export class CartRuleAdminTypeOrmRepository implements CartRuleAdminRepository {
             input.minOrderTotal,
             input.minItems,
             JSON.stringify(input.params),
-            input.createdBy
+            input.createdBy,
+            input.campaignId ?? null
           ]
         )
         await this.insertCustomers(m, id, input.customerIds)
@@ -176,7 +188,7 @@ export class CartRuleAdminTypeOrmRepository implements CartRuleAdminRepository {
       `SELECT kind, code, starts_at, ends_at, ended_at, max_uses, uses_consumed,
               per_customer_uses, scope, exclude_promoted, stackable, priority,
               first_purchase_only, min_order_total::text AS min_order_total,
-              min_items, params
+              min_items, params, campaign_id
          FROM cart_rules WHERE id = $1 FOR UPDATE`,
       [id]
     )) as {
@@ -196,6 +208,7 @@ export class CartRuleAdminTypeOrmRepository implements CartRuleAdminRepository {
       min_order_total: string | null
       min_items: number | null
       params: CartRuleParams
+      campaign_id: string | null
     }[]
     if (!row) throw new NotFoundException('Regra não encontrada.')
 
@@ -220,6 +233,16 @@ export class CartRuleAdminTypeOrmRepository implements CartRuleAdminRepository {
       throw new BadRequestException(
         'A data de término deve ser depois da data de início.'
       )
+
+    const campaignId =
+      patch.campaignId !== undefined ? patch.campaignId : row.campaign_id
+    if (
+      campaignId &&
+      (patch.campaignId !== undefined ||
+        patch.startsAt !== undefined ||
+        patch.endsAt !== undefined)
+    )
+      await assertOfferInsideCampaign(m, campaignId, startsAt, endsAt)
 
     const started = new Date(row.starts_at).getTime() <= now.getTime()
     const STARTED = 'A regra já começou: '
@@ -321,6 +344,7 @@ export class CartRuleAdminTypeOrmRepository implements CartRuleAdminRepository {
     if (patch.maxUses !== undefined) set('max_uses', patch.maxUses)
     if (patch.perCustomerUses !== undefined)
       set('per_customer_uses', patch.perCustomerUses)
+    if (patch.campaignId !== undefined) set('campaign_id', patch.campaignId)
     if (!started) {
       if (patch.kind !== undefined) set('kind', patch.kind)
       if (patch.code !== undefined) set('code', patch.code)
@@ -383,6 +407,10 @@ export class CartRuleAdminTypeOrmRepository implements CartRuleAdminRepository {
     if (filter.kind) {
       params.push(filter.kind)
       where.push(`r.kind = $${params.length}`)
+    }
+    if (filter.campaignId) {
+      params.push(filter.campaignId)
+      where.push(`r.campaign_id = $${params.length}`)
     }
     if (filter.q) {
       params.push(likeTerm(filter.q))
@@ -451,13 +479,14 @@ export class CartRuleAdminTypeOrmRepository implements CartRuleAdminRepository {
               r.exclude_promoted, r.stackable, r.priority, r.max_uses, r.uses_consumed,
               r.per_customer_uses, r.first_purchase_only,
               r.min_order_total::text AS min_order_total, r.min_items, r.params,
-              r.created_by, r.created_at,
+              r.created_by, r.created_at, r.campaign_id, c.name AS campaign_name,
               (SELECT COUNT(*) FROM order_applied_rules oar
                  JOIN orders o ON o.id = oar.order_id
                 WHERE oar.rule_id = r.id AND o.status IN ('NEW', 'CONTACTED'))::int AS reserved,
               COALESCE((SELECT array_agg(rc.customer_id::text ORDER BY rc.customer_id)
                           FROM cart_rule_customers rc WHERE rc.rule_id = r.id), '{}') AS customers
-         FROM cart_rules r WHERE r.id = ANY($1::uuid[])`,
+         FROM cart_rules r LEFT JOIN campaigns c ON c.id = r.campaign_id
+        WHERE r.id = ANY($1::uuid[])`,
       [ids]
     )) as RawRule[]
     const byId = new Map(found.map((r) => [r.id, r]))
@@ -487,7 +516,9 @@ export class CartRuleAdminTypeOrmRepository implements CartRuleAdminRepository {
           customerIds: r.customers as UUID[],
           createdBy: r.created_by as UUID,
           createdAt: new Date(r.created_at),
-          reserved: r.reserved
+          reserved: r.reserved,
+          campaignId: r.campaign_id as UUID | null,
+          campaignName: r.campaign_name
         }
       ]
     })

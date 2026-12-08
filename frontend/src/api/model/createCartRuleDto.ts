@@ -47,4 +47,9 @@ export interface CreateCartRuleDto {
   params: CreateCartRuleDtoParams;
   /** Regra exclusiva dessas clientes (vazio = vale para todas) */
   customerIds?: string[];
+  /**
+     * Campanha à qual a oferta se liga (opcional; `null` desliga). As datas precisam ficar dentro da janela da campanha (409 OFFER_OUTSIDE_CAMPAIGN_WINDOW).
+     * @nullable
+     */
+  campaignId?: string | null;
 }

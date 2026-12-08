@@ -19,6 +19,8 @@ export const toCartRuleDto = (v: CartRuleView, now: Date): CartRuleDto => ({
   endsAt: v.endsAt,
   endedAt: v.endedAt,
   createdAt: v.createdAt,
+  campaignId: v.campaignId,
+  campaignName: v.campaignName,
   scope: v.scope,
   excludePromoted: v.excludePromoted,
   stackable: v.stackable,

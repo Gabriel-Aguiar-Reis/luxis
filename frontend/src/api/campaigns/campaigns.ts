@@ -28,10 +28,12 @@ import type {
   CampaignDraftDto,
   CampaignDto,
   CampaignPageDto,
+  CampaignWindowPreviewDto,
   CreateCampaignDto,
   GetCampaignPageParams,
   PaletteDto,
-  UpdateCampaignDto
+  UpdateCampaignDto,
+  WindowPreviewDto
 } from '../model';
 
 import { customInstance } from '../../lib/orval-mutator';
@@ -519,7 +521,7 @@ export const getUpdateCampaignUrl = (id: string,) => {
 }
 
 /**
- * Edição parcial: o que não vier fica como está; `null` limpa um campo opcional. Estender/encurtar com ofertas ligadas é descrito em `window-preview`.
+ * Edição parcial: o que não vier fica como está; `null` limpa um campo opcional. Mudar a janela com ofertas ligadas: encurtar recorta as que passariam (menos as de `unlinkOffers`, que saem do vínculo mantendo as datas); estender só acompanha as de `extendOffers`. Tudo numa transação; cruzar outra campanha responde 409 `CAMPAIGN_OVERLAP`. Veja `window-preview` antes de confirmar.
  * @summary Edit a campaign
  */
 export const updateCampaign = async (id: string,
@@ -573,7 +575,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UpdateCampaignMutationVariables = {id: string;data: UpdateCampaignDto}
 
     /**
- * Edição parcial: o que não vier fica como está; `null` limpa um campo opcional. Estender/encurtar com ofertas ligadas é descrito em `window-preview`.
+ * Edição parcial: o que não vier fica como está; `null` limpa um campo opcional. Mudar a janela com ofertas ligadas: encurtar recorta as que passariam (menos as de `unlinkOffers`, que saem do vínculo mantendo as datas); estender só acompanha as de `extendOffers`. Tudo numa transação; cruzar outra campanha responde 409 `CAMPAIGN_OVERLAP`. Veja `window-preview` antes de confirmar.
  * @summary Edit a campaign
  */
 export const useUpdateCampaign = <TError = ErrorType<void>,
@@ -694,6 +696,116 @@ export const useCreateCampaign = <TError = ErrorType<void>,
         TContext
       > => {
       return useMutation(getCreateCampaignMutationOptions(options), queryClient);
+    }
+    export type previewCampaignWindowResponse200 = {
+  data: CampaignWindowPreviewDto
+  status: 200
+}
+
+export type previewCampaignWindowResponse400 = {
+  data: void
+  status: 400
+}
+
+export type previewCampaignWindowResponse401 = {
+  data: void
+  status: 401
+}
+
+export type previewCampaignWindowResponse403 = {
+  data: void
+  status: 403
+}
+
+export type previewCampaignWindowResponse404 = {
+  data: void
+  status: 404
+}
+
+export type previewCampaignWindowResponseSuccess = (previewCampaignWindowResponse200) & {
+  headers: Headers;
+};
+export type previewCampaignWindowResponseError = (previewCampaignWindowResponse400 | previewCampaignWindowResponse401 | previewCampaignWindowResponse403 | previewCampaignWindowResponse404) & {
+  headers: Headers;
+};
+
+export type previewCampaignWindowResponse = (previewCampaignWindowResponseSuccess | previewCampaignWindowResponseError)
+
+export const getPreviewCampaignWindowUrl = (id: string,) => {
+
+
+
+
+  return `/campaigns/${id}/window-preview`
+}
+
+/**
+ * Devolve as ofertas ligadas que encerram junto (`shorten`), as que podem acompanhar a nova data (`extendable`), as que ficariam fora (`outside`) e a campanha em conflito, se houver.
+ * @summary Preview what a new window does to the linked offers (no writes)
+ */
+export const previewCampaignWindow = async (id: string,
+    windowPreviewDto: WindowPreviewDto, options?: Parameters<typeof customInstance>[1]): Promise<previewCampaignWindowResponse> => {
+
+  return customInstance<previewCampaignWindowResponse>(getPreviewCampaignWindowUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(windowPreviewDto)
+  }
+);}
+
+
+
+
+
+export const getPreviewCampaignWindowMutationKey = () => ['previewCampaignWindow'] as const;
+
+export const getPreviewCampaignWindowMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewCampaignWindow>>, TError,PreviewCampaignWindowMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof previewCampaignWindow>>, TError,PreviewCampaignWindowMutationVariables, TContext> => {
+
+const mutationKey = getPreviewCampaignWindowMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof previewCampaignWindow>>, PreviewCampaignWindowMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  previewCampaignWindow(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreviewCampaignWindowMutationResult = NonNullable<Awaited<ReturnType<typeof previewCampaignWindow>>>
+    export type PreviewCampaignWindowMutationBody = WindowPreviewDto
+    export type PreviewCampaignWindowMutationError = ErrorType<void>
+    export type PreviewCampaignWindowMutationVariables = {id: string;data: WindowPreviewDto}
+
+    /**
+ * Devolve as ofertas ligadas que encerram junto (`shorten`), as que podem acompanhar a nova data (`extendable`), as que ficariam fora (`outside`) e a campanha em conflito, se houver.
+ * @summary Preview what a new window does to the linked offers (no writes)
+ */
+export const usePreviewCampaignWindow = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewCampaignWindow>>, TError,PreviewCampaignWindowMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof previewCampaignWindow>>,
+        TError,
+        PreviewCampaignWindowMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreviewCampaignWindowMutationOptions(options), queryClient);
     }
     export type duplicateCampaignResponse200 = {
   data: CampaignDraftDto

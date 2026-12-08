@@ -5,12 +5,15 @@ import type { DataSource, EntityManager } from 'typeorm'
 import type {
   CampaignWrite,
   HeaderMode,
-  HeroSide
+  HeroSide,
+  OfferRef,
+  Window
 } from '@/modules/campaign/domain/campaign.types'
 import { Campaign } from '@/modules/campaign/domain/entities/campaign.entity'
 import type {
   CampaignPageFilter,
-  CampaignRepository
+  CampaignRepository,
+  OfferWrites
 } from '@/modules/campaign/domain/repositories/campaign.repository'
 import { likeTerm } from '@/shared/infra/persistence/typeorm/page-helpers'
 
@@ -177,32 +180,124 @@ export class CampaignTypeOrmRepository implements CampaignRepository {
     })
   }
 
+  /** Grava a campanha sob a trava; arquivada não participa da regra de janela única. */
+  private async writeCampaign(
+    em: EntityManager,
+    id: UUID,
+    data: CampaignWrite
+  ): Promise<Campaign | null> {
+    await this.lockWindows(em)
+    const current: { archived_at: Date | null }[] = await em.query(
+      `SELECT archived_at FROM campaigns WHERE id = $1 FOR UPDATE`,
+      [id]
+    )
+    if (current.length === 0) return null
+    if (current[0].archived_at === null) {
+      await this.assertNoOverlap(em, data.startsAt, data.endsAt, id)
+    }
+    const params = writeParams(data)
+    const sets = WRITE_COLUMNS.split(',')
+      .map((c, i) => `${c.trim()} = $${i + 2}`)
+      .join(', ')
+    const row = firstRow(
+      await em.query(`UPDATE campaigns SET ${sets} WHERE id = $1 RETURNING *`, [
+        id,
+        ...params
+      ])
+    )
+    return row ? toDomain(row) : null
+  }
+
   async update(id: UUID, data: CampaignWrite): Promise<Campaign | null> {
+    return this.dataSource.transaction((em) => this.writeCampaign(em, id, data))
+  }
+
+  private async loadOffers(
+    em: EntityManager,
+    campaignId: UUID,
+    lock: boolean
+  ): Promise<OfferRef[]> {
+    const suffix = lock ? ' FOR UPDATE' : ''
+    const rows: {
+      kind: OfferRef['kind']
+      id: string
+      name: string
+      starts_at: Date
+      ends_at: Date
+      ended_at: Date | null
+    }[] = await em.query(
+      `SELECT 'promotion' AS kind, id, name, starts_at, ends_at, ended_at
+         FROM promotions WHERE campaign_id = $1${suffix}`,
+      [campaignId]
+    )
+    const rules: typeof rows = await em.query(
+      `SELECT 'cart-rule' AS kind, id, name, starts_at, ends_at, ended_at
+         FROM cart_rules WHERE campaign_id = $1${suffix}`,
+      [campaignId]
+    )
+    return [...rows, ...rules].map((r) => ({
+      kind: r.kind,
+      id: r.id as UUID,
+      name: r.name,
+      startsAt: r.starts_at,
+      endsAt: r.ends_at,
+      endedAt: r.ended_at
+    }))
+  }
+
+  async findLinkedOffers(id: UUID): Promise<OfferRef[]> {
+    return this.loadOffers(this.dataSource.manager, id, false)
+  }
+
+  async findOverlap(
+    startsAt: Date,
+    endsAt: Date,
+    excludeId: UUID | null
+  ): Promise<{ id: UUID; name: string } | null> {
+    const rows: { id: string; name: string }[] = await this.dataSource.query(
+      `SELECT id, name FROM campaigns
+        WHERE archived_at IS NULL AND starts_at < $2 AND ends_at > $1
+          AND ($3::uuid IS NULL OR id <> $3::uuid)
+        ORDER BY starts_at LIMIT 1`,
+      [startsAt, endsAt, excludeId]
+    )
+    return rows[0] ? { id: rows[0].id as UUID, name: rows[0].name } : null
+  }
+
+  async updateWithOffers(
+    id: UUID,
+    data: CampaignWrite,
+    decide: (offers: OfferRef[], oldWindow: Window) => OfferWrites
+  ): Promise<Campaign | null> {
     return this.dataSource.transaction(async (em) => {
       await this.lockWindows(em)
-      const exists = await em.query(`SELECT 1 FROM campaigns WHERE id = $1`, [
-        id
-      ])
-      if (exists.length === 0) return null
-      const archived = await em.query(
-        `SELECT 1 FROM campaigns WHERE id = $1 AND archived_at IS NOT NULL`,
+      const before: { starts_at: Date; ends_at: Date }[] = await em.query(
+        `SELECT starts_at, ends_at FROM campaigns WHERE id = $1 FOR UPDATE`,
         [id]
       )
-      // arquivada não participa da regra de janela única
-      if (archived.length === 0) {
-        await this.assertNoOverlap(em, data.startsAt, data.endsAt, id)
-      }
-      const params = writeParams(data)
-      const sets = WRITE_COLUMNS.split(',')
-        .map((c, i) => `${c.trim()} = $${i + 2}`)
-        .join(', ')
-      const row = firstRow(
+      if (before.length === 0) return null
+      const offers = await this.loadOffers(em, id, true)
+      const writes = decide(offers, {
+        startsAt: before[0].starts_at,
+        endsAt: before[0].ends_at
+      })
+      const updated = await this.writeCampaign(em, id, data)
+      if (!updated) return null
+      for (const { offer, window } of writes.rewrite) {
         await em.query(
-          `UPDATE campaigns SET ${sets} WHERE id = $1 RETURNING *`,
-          [id, ...params]
+          `UPDATE ${offer.kind === 'promotion' ? 'promotions' : 'cart_rules'}
+              SET starts_at = $2, ends_at = $3 WHERE id = $1`,
+          [offer.id, window.startsAt, window.endsAt]
         )
-      )
-      return row ? toDomain(row) : null
+      }
+      for (const offer of writes.unlink) {
+        await em.query(
+          `UPDATE ${offer.kind === 'promotion' ? 'promotions' : 'cart_rules'}
+              SET campaign_id = NULL WHERE id = $1`,
+          [offer.id]
+        )
+      }
+      return updated
     })
   }
 

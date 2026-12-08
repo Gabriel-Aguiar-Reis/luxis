@@ -22,9 +22,11 @@ import {
   CampaignDto,
   CampaignPageDto,
   CampaignPageQueryDto,
+  CampaignWindowPreviewDto,
   CreateCampaignDto,
   PaletteDto,
-  UpdateCampaignDto
+  UpdateCampaignDto,
+  WindowPreviewDto
 } from '@/modules/campaign/application/dtos/campaign.dto'
 import { ArchiveCampaignUseCase } from '@/modules/campaign/application/use-cases/archive-campaign.use-case'
 import { CreateCampaignUseCase } from '@/modules/campaign/application/use-cases/create-campaign.use-case'
@@ -32,6 +34,7 @@ import { DuplicateCampaignUseCase } from '@/modules/campaign/application/use-cas
 import { GetCampaignPageUseCase } from '@/modules/campaign/application/use-cases/get-campaign-page.use-case'
 import { GetCampaignUseCase } from '@/modules/campaign/application/use-cases/get-campaign.use-case'
 import { ListCampaignPalettesUseCase } from '@/modules/campaign/application/use-cases/list-campaign-palettes.use-case'
+import { PreviewCampaignWindowUseCase } from '@/modules/campaign/application/use-cases/preview-campaign-window.use-case'
 import { UpdateCampaignUseCase } from '@/modules/campaign/application/use-cases/update-campaign.use-case'
 import { CheckPolicies } from '@/shared/infra/auth/decorators/check-policies.decorator'
 import { CurrentUser } from '@/shared/infra/auth/decorators/current-user.decorator'
@@ -57,7 +60,8 @@ export class CampaignController {
     private readonly duplicateUseCase: DuplicateCampaignUseCase,
     private readonly pageUseCase: GetCampaignPageUseCase,
     private readonly getUseCase: GetCampaignUseCase,
-    private readonly palettesUseCase: ListCampaignPalettesUseCase
+    private readonly palettesUseCase: ListCampaignPalettesUseCase,
+    private readonly previewWindowUseCase: PreviewCampaignWindowUseCase
   ) {}
 
   @ApiOperation({
@@ -128,7 +132,7 @@ export class CampaignController {
   @ApiOperation({
     summary: 'Edit a campaign',
     description:
-      'Edição parcial: o que não vier fica como está; `null` limpa um campo opcional. Estender/encurtar com ofertas ligadas é descrito em `window-preview`.',
+      'Edição parcial: o que não vier fica como está; `null` limpa um campo opcional. Mudar a janela com ofertas ligadas: encurtar recorta as que passariam (menos as de `unlinkOffers`, que saem do vínculo mantendo as datas); estender só acompanha as de `extendOffers`. Tudo numa transação; cruzar outra campanha responde 409 `CAMPAIGN_OVERLAP`. Veja `window-preview` antes de confirmar.',
     operationId: 'updateCampaign'
   })
   @ApiResponse({ status: 200, type: CampaignDto })
@@ -145,6 +149,27 @@ export class CampaignController {
     @Body() dto: UpdateCampaignDto
   ): Promise<CampaignDto> {
     return this.updateUseCase.execute(id as UUID, dto)
+  }
+
+  @ApiOperation({
+    summary: 'Preview what a new window does to the linked offers (no writes)',
+    description:
+      'Devolve as ofertas ligadas que encerram junto (`shorten`), as que podem acompanhar a nova data (`extendable`), as que ficariam fora (`outside`) e a campanha em conflito, se houver.',
+    operationId: 'previewCampaignWindow'
+  })
+  @ApiResponse({ status: 200, type: CampaignWindowPreviewDto })
+  @ApiResponse({ status: 400, description: 'Invalid window' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @ApiResponse({ status: 404, description: 'Campaign not found' })
+  @CheckPolicies(new ManageCampaignPolicy())
+  @HttpCode(200)
+  @Post(':id/window-preview')
+  async windowPreview(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: WindowPreviewDto
+  ): Promise<CampaignWindowPreviewDto> {
+    return this.previewWindowUseCase.execute(id as UUID, dto)
   }
 
   @ApiOperation({

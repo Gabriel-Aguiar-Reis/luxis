@@ -15,6 +15,7 @@ import type {
   PromotionTargetWrite,
   PromotionView
 } from '@/modules/promotion/domain/repositories/promotion-admin.repository'
+import { assertOfferInsideCampaign } from '@/shared/infra/persistence/typeorm/campaign-link'
 import { likeTerm } from '@/shared/infra/persistence/typeorm/page-helpers'
 
 interface RawPromotion {
@@ -26,6 +27,8 @@ interface RawPromotion {
   ended_at: Date | null
   created_by: string
   created_at: Date
+  campaign_id: string | null
+  campaign_name: string | null
 }
 
 interface RawTarget {
@@ -70,20 +73,30 @@ export class PromotionAdminTypeOrmRepository
     startsAt: Date
     endsAt: Date
     createdBy: UUID
+    campaignId?: UUID | null
     targets: PromotionTargetWrite[]
   }): Promise<UUID> {
     const id = randomUUID() as UUID
     await this.dataSource.transaction(async (m) => {
+      if (input.campaignId) {
+        await assertOfferInsideCampaign(
+          m,
+          input.campaignId,
+          input.startsAt,
+          input.endsAt
+        )
+      }
       await m.query(
-        `INSERT INTO promotions (id, name, kind, starts_at, ends_at, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
+        `INSERT INTO promotions (id, name, kind, starts_at, ends_at, created_by, campaign_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
         [
           id,
           input.name,
           input.kind,
           input.startsAt,
           input.endsAt,
-          input.createdBy
+          input.createdBy,
+          input.campaignId ?? null
         ]
       )
       for (const t of input.targets) await this.insertTarget(m, id, t, 0)
@@ -98,22 +111,39 @@ export class PromotionAdminTypeOrmRepository
       kind?: PromotionKind
       startsAt?: Date
       endsAt?: Date
+      campaignId?: UUID | null
       targets?: PromotionTargetWrite[]
     },
     now: Date = new Date()
   ): Promise<void> {
     await this.dataSource.transaction(async (m) => {
       const [current] = (await m.query(
-        `SELECT kind, starts_at, ends_at, ended_at FROM promotions WHERE id = $1 FOR UPDATE`,
+        `SELECT kind, starts_at, ends_at, ended_at, campaign_id FROM promotions WHERE id = $1 FOR UPDATE`,
         [id]
       )) as {
         kind: string
         starts_at: Date
         ends_at: Date
         ended_at: Date | null
+        campaign_id: string | null
       }[]
       if (!current) throw new NotFoundException('Promoção não encontrada.')
       await this.assertEditable(m, id, current, patch, now)
+      const campaignId =
+        patch.campaignId !== undefined ? patch.campaignId : current.campaign_id
+      if (
+        campaignId &&
+        (patch.campaignId !== undefined ||
+          patch.startsAt !== undefined ||
+          patch.endsAt !== undefined)
+      ) {
+        await assertOfferInsideCampaign(
+          m,
+          campaignId,
+          patch.startsAt ?? current.starts_at,
+          patch.endsAt ?? current.ends_at
+        )
+      }
       const kindChanged =
         patch.kind !== undefined && patch.kind !== current.kind
       // Os gatilhos conferem tipo x alvos: ao trocar o tipo, os alvos saem e
@@ -140,6 +170,7 @@ export class PromotionAdminTypeOrmRepository
       if (patch.kind !== undefined) set('kind', patch.kind)
       if (patch.startsAt !== undefined) set('starts_at', patch.startsAt)
       if (patch.endsAt !== undefined) set('ends_at', patch.endsAt)
+      if (patch.campaignId !== undefined) set('campaign_id', patch.campaignId)
       if (sets.length > 0) {
         await m.query(
           `UPDATE promotions SET ${sets.join(', ')} WHERE id = $1`,
@@ -200,6 +231,7 @@ export class PromotionAdminTypeOrmRepository
       kind?: PromotionKind
       startsAt?: Date
       endsAt?: Date
+      campaignId?: UUID | null
       targets?: PromotionTargetWrite[]
     },
     now: Date
@@ -209,7 +241,11 @@ export class PromotionAdminTypeOrmRepository
       patch.startsAt !== undefined ||
       patch.targets !== undefined
     if (current.ended_at !== null) {
-      if (structural || patch.endsAt !== undefined) {
+      if (
+        structural ||
+        patch.endsAt !== undefined ||
+        patch.campaignId !== undefined
+      ) {
         throw new BadRequestException(
           'Promoção encerrada: só o nome pode ser alterado.'
         )
@@ -339,6 +375,10 @@ export class PromotionAdminTypeOrmRepository
       params.push(likeTerm(filter.q))
       where.push(`p.name ILIKE $${params.length}`)
     }
+    if (filter.campaignId) {
+      params.push(filter.campaignId)
+      where.push(`p.campaign_id = $${params.length}`)
+    }
     const base = `FROM promotions p ${where.length ? `WHERE ${where.join(' AND ')}` : ''}`
     const sub = `SELECT p.id, p.starts_at, p.created_at, ${STATUS_SQL} AS status ${base}`
     const statusClause = filter.status
@@ -396,8 +436,10 @@ export class PromotionAdminTypeOrmRepository
   private async load(ids: UUID[]): Promise<PromotionView[]> {
     if (ids.length === 0) return []
     const promos = (await this.dataSource.query(
-      `SELECT id, name, kind, starts_at, ends_at, ended_at, created_by, created_at
-         FROM promotions WHERE id = ANY($1::uuid[])`,
+      `SELECT p.id, p.name, p.kind, p.starts_at, p.ends_at, p.ended_at, p.created_by, p.created_at,
+              p.campaign_id, c.name AS campaign_name
+         FROM promotions p LEFT JOIN campaigns c ON c.id = p.campaign_id
+        WHERE p.id = ANY($1::uuid[])`,
       [ids]
     )) as RawPromotion[]
     const targets = (await this.dataSource.query(
@@ -450,6 +492,8 @@ export class PromotionAdminTypeOrmRepository
           endedAt: p.ended_at ? new Date(p.ended_at) : null,
           createdBy: p.created_by as UUID,
           createdAt: new Date(p.created_at),
+          campaignId: p.campaign_id as UUID | null,
+          campaignName: p.campaign_name,
           targets: byPromotion.get(p.id) ?? []
         }
       ]

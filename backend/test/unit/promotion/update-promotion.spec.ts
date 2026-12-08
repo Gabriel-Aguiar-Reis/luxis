@@ -192,6 +192,34 @@ describe('UpdatePromotionUseCase', () => {
     })
   })
 
+  describe('campanha', () => {
+    it('campaignId vai ao repositório (liga) e null desliga', async () => {
+      const p = scheduled()
+      const c = randomUUID()
+      await expect(run(p.id, { campaignId: c })).resolves.toMatchObject({
+        campaignId: c
+      })
+      await expect(run(p.id, { campaignId: null })).resolves.toMatchObject({
+        campaignId: null
+      })
+    })
+    it('sem campaignId no corpo o vínculo não muda', async () => {
+      const c = randomUUID() as UUID
+      const p = repo.seed(
+        makeView({ startsAt: at(5), endsAt: at(50), campaignId: c })
+      )
+      await expect(run(p.id, { name: 'X' })).resolves.toMatchObject({
+        campaignId: c
+      })
+    })
+    it('encerrada à mão: não liga nem desliga', async () => {
+      const p = repo.seed(
+        makeView({ startsAt: at(-5), endedAt: at(-1), endsAt: at(50) })
+      )
+      await refuses(p.id, { campaignId: randomUUID() }, /encerrada/i)
+    })
+  })
+
   describe('encerrada', () => {
     it('à mão: só o nome muda', async () => {
       const p = repo.seed(

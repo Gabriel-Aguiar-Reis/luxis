@@ -63,6 +63,8 @@ export const makeView = (over: Partial<CartRuleView> = {}): CartRuleView => ({
   createdBy: ADMIN.id,
   createdAt: at(-5),
   reserved: 0,
+  campaignId: null,
+  campaignName: null,
   ...over
 })
 

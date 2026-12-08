@@ -1,4 +1,5 @@
 import { DataSource } from 'typeorm'
+import { AddCampaignLinks1789082700000 } from '@/shared/infra/database/migrations/1789082700000-AddCampaignLinks'
 import { CreateCampaigns1789082600000 } from '@/shared/infra/database/migrations/1789082600000-CreateCampaigns'
 import { createMigratedTempDb, pgEnabled } from '../helpers/migrated-temp-db'
 
@@ -14,10 +15,13 @@ d('CreateCampaigns (Postgres real)', () => {
         `SELECT 1 FROM information_schema.tables WHERE table_schema='public' AND table_name='campaigns'`
       )
     ).length === 1
+  // AddCampaignLinks depende da tabela: sai antes e volta depois.
   const run = async (dir: 'up' | 'down') => {
     const qr = ds.createQueryRunner()
     await qr.startTransaction()
+    if (dir === 'down') await new AddCampaignLinks1789082700000().down(qr)
     await new CreateCampaigns1789082600000()[dir](qr)
+    if (dir === 'up') await new AddCampaignLinks1789082700000().up(qr)
     await qr.commitTransaction()
     await qr.release()
   }

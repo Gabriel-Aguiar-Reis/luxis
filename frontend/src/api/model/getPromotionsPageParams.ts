@@ -11,6 +11,8 @@ export type GetPromotionsPageParams = {
   status?: GetPromotionsPageStatus;
   /** Texto no nome da promoção */
   q?: string;
+  /** Só as ligadas a esta campanha */
+  campaignId?: string;
   page?: number;
   /** @maximum 100 */
   limit?: number;

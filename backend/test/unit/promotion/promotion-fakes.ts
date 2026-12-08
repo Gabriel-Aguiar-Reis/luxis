@@ -65,6 +65,8 @@ export const makeView = (over: Partial<PromotionView> = {}): PromotionView => ({
   createdBy: ADMIN.id,
   createdAt: at(-5),
   targets: [makeTarget()],
+  campaignId: null,
+  campaignName: null,
   ...over
 })
 
@@ -85,6 +87,7 @@ export class FakeAdminRepo implements PromotionAdminRepository {
     startsAt: Date
     endsAt: Date
     createdBy: UUID
+    campaignId?: UUID | null
     targets: {
       productModelId: UUID | null
       categoryId: UUID | null
@@ -104,6 +107,7 @@ export class FakeAdminRepo implements PromotionAdminRepository {
         endedAt: null,
         createdBy: input.createdBy,
         createdAt: NOW,
+        campaignId: input.campaignId ?? null,
         targets: input.targets.map((t) =>
           makeTarget({ ...t, id: randomUUID() as UUID })
         )

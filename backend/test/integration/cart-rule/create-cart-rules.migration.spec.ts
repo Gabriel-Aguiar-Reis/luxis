@@ -3,6 +3,7 @@ import { DataSource } from 'typeorm'
 import { migrations } from '@/shared/infra/database/migrations'
 import { CreateCartRules1789082000000 } from '@/shared/infra/database/migrations/1789082000000-CreateCartRules'
 import { AddConfirmedDiscount1789082100000 } from '@/shared/infra/database/migrations/1789082100000-AddConfirmedDiscount'
+import { AddCampaignLinks1789082700000 } from '@/shared/infra/database/migrations/1789082700000-AddCampaignLinks'
 import { HardenCartRules1789082200000 } from '@/shared/infra/database/migrations/1789082200000-HardenCartRules'
 
 /**
@@ -85,7 +86,9 @@ d('CreateCartRules (Postgres real)', () => {
         (mig) =>
           mig !== CreateCartRules1789082000000 &&
           mig !== AddConfirmedDiscount1789082100000 &&
-          mig !== HardenCartRules1789082200000
+          mig !== HardenCartRules1789082200000 &&
+          // depende das tabelas de promoções e regras, que este teste não cria
+          mig !== AddCampaignLinks1789082700000
       ),
       migrationsRun: false
     }).initialize()

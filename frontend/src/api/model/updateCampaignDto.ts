@@ -5,6 +5,7 @@
  * System API for Luxis
  * OpenAPI spec version: 1.0
  */
+import type { OfferSelectorDto } from './offerSelectorDto';
 import type { UpdateCampaignDtoHeaderMode } from './updateCampaignDtoHeaderMode';
 import type { UpdateCampaignDtoHeroSide } from './updateCampaignDtoHeroSide';
 import type { UpdateCampaignDtoPalette } from './updateCampaignDtoPalette';
@@ -75,4 +76,6 @@ export interface UpdateCampaignDto {
   homeDesktopImageUrl?: string | null;
   /** @nullable */
   homeMobileImageUrl?: string | null;
+  extendOffers?: OfferSelectorDto[];
+  unlinkOffers?: OfferSelectorDto[];
 }

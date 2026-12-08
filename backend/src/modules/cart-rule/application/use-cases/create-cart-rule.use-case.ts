@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException
 } from '@nestjs/common'
+import type { UUID } from 'crypto'
 import {
   CATALOG_QUERY_REPOSITORY,
   type CatalogQueryRepository
@@ -47,7 +48,11 @@ export class CreateCartRuleUseCase {
     if (write.endsAt.getTime() <= now.getTime())
       throw new BadRequestException('A data de fim precisa estar no futuro.')
     // código duplicado: 409 do próprio repositório (índice único em UPPER(code))
-    const id = await this.rules.create({ ...write, createdBy: user.id })
+    const id = await this.rules.create({
+      ...write,
+      campaignId: (dto.campaignId ?? null) as UUID | null,
+      createdBy: user.id
+    })
     const view = await this.rules.findById(id)
     if (!view) throw new NotFoundException('Regra não encontrada.')
     return toCartRuleDto(view, now)

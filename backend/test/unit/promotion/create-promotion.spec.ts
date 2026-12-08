@@ -43,6 +43,14 @@ describe('CreatePromotionUseCase', () => {
     expect(repo.rows.size).toBe(before)
   }
 
+  it('campaignId segue ao repositório; sem ele fica nulo', async () => {
+    const c = randomUUID()
+    const ligada = await run({ campaignId: c })
+    expect(repo.rows.get(ligada.id as UUID)?.campaignId).toBe(c)
+    const solta = await run()
+    expect(repo.rows.get(solta.id as UUID)?.campaignId).toBeNull()
+  })
+
   it('cria a promoção válida (nome aparado, autor gravado) e devolve o detalhe', async () => {
     const dto = await run()
     expect(dto.name).toBe('Black Friday')

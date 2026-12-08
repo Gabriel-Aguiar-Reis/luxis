@@ -7,6 +7,7 @@ import {
   Index,
   PrimaryColumn
 } from 'typeorm'
+import { CampaignTypeOrmEntity } from '@/shared/infra/persistence/typeorm/campaign/campaign.typeorm.entity'
 import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.typeorm.entity'
 
 @Entity('promotions')
@@ -31,6 +32,14 @@ export class PromotionTypeOrmEntity {
 
   @Column('timestamptz', { name: 'ended_at', nullable: true })
   endedAt: Date | null
+
+  @Index('IDX_promotions_campaign_id')
+  @ForeignKey(() => CampaignTypeOrmEntity, {
+    name: 'FK_promotions_campaign',
+    onDelete: 'SET NULL'
+  })
+  @Column('uuid', { name: 'campaign_id', nullable: true })
+  campaignId: UUID | null
 
   @ForeignKey(() => UserTypeOrmEntity, { name: 'FK_promotions_created_by' })
   @Column('uuid', { name: 'created_by' })

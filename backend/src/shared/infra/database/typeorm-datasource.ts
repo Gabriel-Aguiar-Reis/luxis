@@ -30,6 +30,7 @@ import { BadRequestException } from '@nestjs/common'
 import { PasswordResetRequestTypeOrmEntity } from '@/shared/infra/persistence/typeorm/auth/password-reset-requests/password-reset-requests.typeorm.entity'
 import { OrderTypeOrmEntity } from '@/shared/infra/persistence/typeorm/order/order.typeorm.entity'
 import { CartRuleTypeOrmEntity } from '@/shared/infra/persistence/typeorm/cart-rule/cart-rule.typeorm.entity'
+import { CampaignTypeOrmEntity } from '@/shared/infra/persistence/typeorm/campaign/campaign.typeorm.entity'
 import { CartRuleCustomerTypeOrmEntity } from '@/shared/infra/persistence/typeorm/cart-rule/cart-rule-customer.typeorm.entity'
 import { CartRuleRedemptionTypeOrmEntity } from '@/shared/infra/persistence/typeorm/cart-rule/cart-rule-redemption.typeorm.entity'
 import { OrderAppliedRuleTypeOrmEntity } from '@/shared/infra/persistence/typeorm/cart-rule/order-applied-rule.typeorm.entity'
@@ -77,6 +78,7 @@ const commonConfig = {
     PromotionTypeOrmEntity,
     PromotionTargetTypeOrmEntity,
     CartRuleTypeOrmEntity,
+    CampaignTypeOrmEntity,
     CartRuleCustomerTypeOrmEntity,
     CartRuleRedemptionTypeOrmEntity,
     OrderAppliedRuleTypeOrmEntity,

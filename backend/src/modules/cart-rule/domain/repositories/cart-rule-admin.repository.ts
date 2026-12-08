@@ -27,6 +27,8 @@ export interface CartRuleWrite {
   params: CartRuleParams
   /** Regra exclusiva dessas clientes (vazio = vale para todas). */
   customerIds: UUID[]
+  /** Ligada a uma campanha: as datas precisam caber na janela dela (409 OFFER_OUTSIDE_CAMPAIGN_WINDOW). */
+  campaignId?: UUID | null
 }
 
 export type CartRulePatch = Partial<CartRuleWrite> & {
@@ -55,12 +57,16 @@ export interface CartRuleView extends CartRuleWrite {
   createdAt: Date
   /** Pedidos NEW/CONTACTED que carregam a regra (só para exibir). */
   reserved: number
+  campaignId: UUID | null
+  campaignName: string | null
 }
 
 export interface CartRulePageFilter {
   status?: CartRuleStatus
   kind?: CartRuleKind
   q?: string
+  /** Só as ligadas a esta campanha. */
+  campaignId?: UUID
   page: number
   limit: number
 }

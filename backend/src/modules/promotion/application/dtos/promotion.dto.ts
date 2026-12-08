@@ -105,6 +105,17 @@ export class CreatePromotionDto {
   @ValidateNested({ each: true })
   @Type(() => PromotionTargetInputDto)
   targets: PromotionTargetInputDto[]
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      'Campanha à qual a oferta se liga (opcional; `null` desliga). As datas precisam ficar dentro da janela da campanha (409 OFFER_OUTSIDE_CAMPAIGN_WINDOW).'
+  })
+  @IsOptional()
+  @IsUUID(undefined, { message: 'O id da campanha é inválido.' })
+  campaignId?: string | null
 }
 
 export class UpdatePromotionDto {
@@ -159,6 +170,17 @@ export class UpdatePromotionDto {
   @ValidateNested({ each: true })
   @Type(() => UpdatePromotionTargetDto)
   targets?: UpdatePromotionTargetDto[]
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      'Campanha à qual a oferta se liga (opcional; `null` desliga). As datas precisam ficar dentro da janela da campanha (409 OFFER_OUTSIDE_CAMPAIGN_WINDOW).'
+  })
+  @IsOptional()
+  @IsUUID(undefined, { message: 'O id da campanha é inválido.' })
+  campaignId?: string | null
 }
 
 export class PromotionPageQueryDto {
@@ -173,6 +195,15 @@ export class PromotionPageQueryDto {
   @IsString()
   @MaxLength(PROMOTION_NAME_MAX)
   q?: string
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    description: 'Só as ligadas a esta campanha'
+  })
+  @IsOptional()
+  @IsUUID(undefined, { message: 'O id da campanha é inválido.' })
+  campaignId?: string
 
   @ApiPropertyOptional({ type: Number, default: 1 })
   @IsOptional()
@@ -261,6 +292,12 @@ export class PromotionDto {
 
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt: Date
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  campaignId: string | null
+
+  @ApiProperty({ type: String, nullable: true })
+  campaignName: string | null
 
   @ApiProperty({ type: [PromotionTargetDto] })
   targets: PromotionTargetDto[]

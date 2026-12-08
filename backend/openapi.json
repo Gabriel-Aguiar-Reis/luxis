@@ -10066,6 +10066,16 @@
             }
           },
           {
+            "name": "campaignId",
+            "required": false,
+            "in": "query",
+            "description": "Só as ligadas a esta campanha",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
             "name": "page",
             "required": false,
             "in": "query",
@@ -10541,7 +10551,7 @@
         ]
       },
       "patch": {
-        "description": "Edição parcial: o que não vier fica como está; `null` limpa um campo opcional. Estender/encurtar com ofertas ligadas é descrito em `window-preview`.",
+        "description": "Edição parcial: o que não vier fica como está; `null` limpa um campo opcional. Mudar a janela com ofertas ligadas: encurtar recorta as que passariam (menos as de `unlinkOffers`, que saem do vínculo mantendo as datas); estender só acompanha as de `extendOffers`. Tudo numa transação; cruzar outra campanha responde 409 `CAMPAIGN_OVERLAP`. Veja `window-preview` antes de confirmar.",
         "operationId": "updateCampaign",
         "parameters": [
           {
@@ -10646,6 +10656,65 @@
           }
         ],
         "summary": "Create a campaign",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/campaigns/{id}/window-preview": {
+      "post": {
+        "description": "Devolve as ofertas ligadas que encerram junto (`shorten`), as que podem acompanhar a nova data (`extendable`), as que ficariam fora (`outside`) e a campanha em conflito, se houver.",
+        "operationId": "previewCampaignWindow",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WindowPreviewDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignWindowPreviewDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid window"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Campaign not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Preview what a new window does to the linked offers (no writes)",
         "tags": [
           "Campaigns"
         ]
@@ -11793,6 +11862,16 @@
             "in": "query",
             "description": "Texto no nome da promoção",
             "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "campaignId",
+            "required": false,
+            "in": "query",
+            "description": "Só as ligadas a esta campanha",
+            "schema": {
+              "format": "uuid",
               "type": "string"
             }
           },
@@ -19655,6 +19734,15 @@
             "type": "string",
             "format": "date-time"
           },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "campaignName": {
+            "type": "string",
+            "nullable": true
+          },
           "scope": {
             "$ref": "#/components/schemas/CartRuleScopeDto"
           },
@@ -19712,6 +19800,8 @@
           "endsAt",
           "endedAt",
           "createdAt",
+          "campaignId",
+          "campaignName",
           "scope",
           "excludePromoted",
           "stackable",
@@ -19832,6 +19922,12 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Campanha à qual a oferta se liga (opcional; `null` desliga). As datas precisam ficar dentro da janela da campanha (409 OFFER_OUTSIDE_CAMPAIGN_WINDOW)."
           }
         },
         "required": [
@@ -19930,6 +20026,12 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Campanha à qual a oferta se liga (opcional; `null` desliga). As datas precisam ficar dentro da janela da campanha (409 OFFER_OUTSIDE_CAMPAIGN_WINDOW)."
           }
         }
       },
@@ -20323,6 +20425,26 @@
           "headerMode"
         ]
       },
+      "OfferSelectorDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "promotion",
+              "cart-rule"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ]
+      },
       "UpdateCampaignDto": {
         "type": "object",
         "properties": {
@@ -20433,8 +20555,128 @@
           "homeMobileImageUrl": {
             "type": "string",
             "nullable": true
+          },
+          "extendOffers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferSelectorDto"
+            }
+          },
+          "unlinkOffers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferSelectorDto"
+            }
           }
         }
+      },
+      "WindowPreviewDto": {
+        "type": "object",
+        "properties": {
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "startsAt",
+          "endsAt"
+        ]
+      },
+      "CampaignOfferRefDto": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "promotion",
+              "cart-rule"
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "name",
+          "startsAt",
+          "endsAt"
+        ]
+      },
+      "CampaignConflictDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "CampaignWindowPreviewDto": {
+        "type": "object",
+        "properties": {
+          "shorten": {
+            "description": "Encerram junto: passariam da nova janela e serão recortadas",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignOfferRefDto"
+            }
+          },
+          "extendable": {
+            "description": "Terminavam/começavam junto com a campanha e podem acompanhar a nova data",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignOfferRefDto"
+            }
+          },
+          "outside": {
+            "description": "Ficariam inteiramente fora da nova janela: saem do vínculo (datas mantidas)",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignOfferRefDto"
+            }
+          },
+          "conflict": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CampaignConflictDto"
+              }
+            ]
+          }
+        },
+        "required": [
+          "shorten",
+          "extendable",
+          "outside",
+          "conflict"
+        ]
       },
       "CampaignDraftDto": {
         "type": "object",
@@ -21588,6 +21830,15 @@
             "type": "string",
             "format": "date-time"
           },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "campaignName": {
+            "type": "string",
+            "nullable": true
+          },
           "targets": {
             "type": "array",
             "items": {
@@ -21604,6 +21855,8 @@
           "endsAt",
           "endedAt",
           "createdAt",
+          "campaignId",
+          "campaignName",
           "targets"
         ]
       },
@@ -21686,6 +21939,12 @@
             "items": {
               "$ref": "#/components/schemas/PromotionTargetInputDto"
             }
+          },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Campanha à qual a oferta se liga (opcional; `null` desliga). As datas precisam ficar dentro da janela da campanha (409 OFFER_OUTSIDE_CAMPAIGN_WINDOW)."
           }
         },
         "required": [
@@ -21758,6 +22017,12 @@
             "items": {
               "$ref": "#/components/schemas/UpdatePromotionTargetDto"
             }
+          },
+          "campaignId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Campanha à qual a oferta se liga (opcional; `null` desliga). As datas precisam ficar dentro da janela da campanha (409 OFFER_OUTSIDE_CAMPAIGN_WINDOW)."
           }
         }
       },

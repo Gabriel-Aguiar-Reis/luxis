@@ -29,6 +29,8 @@ export interface PromotionView {
   endedAt: Date | null
   createdBy: UUID
   createdAt: Date
+  campaignId: UUID | null
+  campaignName: string | null
   targets: PromotionTargetView[]
 }
 
@@ -44,6 +46,8 @@ export interface PromotionTargetWrite {
 export interface PromotionPageFilter {
   status?: PromotionStatus
   q?: string
+  /** Só as ligadas a esta campanha. */
+  campaignId?: UUID
   page: number
   limit: number
 }
@@ -55,6 +59,8 @@ export interface PromotionAdminRepository {
     startsAt: Date
     endsAt: Date
     createdBy: UUID
+    /** Ligada a uma campanha: as datas precisam caber na janela dela (409 OFFER_OUTSIDE_CAMPAIGN_WINDOW). */
+    campaignId?: UUID | null
     targets: PromotionTargetWrite[]
   }): Promise<UUID>
   /**
@@ -72,6 +78,8 @@ export interface PromotionAdminRepository {
       kind?: PromotionKind
       startsAt?: Date
       endsAt?: Date
+      /** `null` desliga; id liga (datas efetivas precisam caber na campanha). */
+      campaignId?: UUID | null
       targets?: PromotionTargetWrite[]
     },
     now?: Date

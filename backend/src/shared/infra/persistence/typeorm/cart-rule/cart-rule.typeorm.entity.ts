@@ -7,6 +7,7 @@ import {
   Index,
   PrimaryColumn
 } from 'typeorm'
+import { CampaignTypeOrmEntity } from '@/shared/infra/persistence/typeorm/campaign/campaign.typeorm.entity'
 import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.typeorm.entity'
 
 /**
@@ -93,6 +94,14 @@ export class CartRuleTypeOrmEntity {
 
   @Column('jsonb', { name: 'params' })
   params: Record<string, unknown>
+
+  @Index('IDX_cart_rules_campaign_id')
+  @ForeignKey(() => CampaignTypeOrmEntity, {
+    name: 'FK_cart_rules_campaign',
+    onDelete: 'SET NULL'
+  })
+  @Column('uuid', { name: 'campaign_id', nullable: true })
+  campaignId: UUID | null
 
   @ForeignKey(() => UserTypeOrmEntity, { name: 'FK_cart_rules_created_by' })
   @Column('uuid', { name: 'created_by' })

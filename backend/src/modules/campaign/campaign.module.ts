@@ -6,6 +6,7 @@ import { DuplicateCampaignUseCase } from '@/modules/campaign/application/use-cas
 import { GetCampaignPageUseCase } from '@/modules/campaign/application/use-cases/get-campaign-page.use-case'
 import { GetCampaignUseCase } from '@/modules/campaign/application/use-cases/get-campaign.use-case'
 import { ListCampaignPalettesUseCase } from '@/modules/campaign/application/use-cases/list-campaign-palettes.use-case'
+import { PreviewCampaignWindowUseCase } from '@/modules/campaign/application/use-cases/preview-campaign-window.use-case'
 import { UpdateCampaignUseCase } from '@/modules/campaign/application/use-cases/update-campaign.use-case'
 import { CAMPAIGN_REPOSITORY } from '@/modules/campaign/domain/repositories/campaign.repository'
 import { CampaignTypeOrmRepository } from '@/modules/campaign/infra/campaign.typeorm.repository'
@@ -24,6 +25,7 @@ import { CaslAbilityFactory } from '@/shared/infra/auth/casl/casl-ability.factor
     GetCampaignPageUseCase,
     GetCampaignUseCase,
     ListCampaignPalettesUseCase,
+    PreviewCampaignWindowUseCase,
     { provide: CAMPAIGN_REPOSITORY, useClass: CampaignTypeOrmRepository },
     { provide: 'CaslAbilityFactory', useClass: CaslAbilityFactory }
   ],
