@@ -17,6 +17,7 @@ import {
   ShoppingBag,
   Sparkle,
   Store,
+  Megaphone,
   Tag,
   Truck,
   Undo2,
@@ -86,6 +87,7 @@ export function AdminSidebar({
   const tOrders = useTranslations('AdminOrders')
   const tCatalog = useTranslations('CatalogPage')
   const tPromotions = useTranslations('Promotions')
+  const tCampaigns = useTranslations('Campaigns')
 
   const tResize = useTranslations('SidebarResize')
   const { logout } = useAuthStore()
@@ -138,6 +140,18 @@ export function AdminSidebar({
       ]
     : []
 
+  // Campanhas sazonais: só ADMIN (tema, cabeçalho e home do site)
+  const campaignsItem: NavItem[] = isAdmin
+    ? [
+        {
+          title: tCampaigns('title'),
+          url: '/home/campaigns',
+          icon: Megaphone,
+          isActive: pathname.includes('/home/campaigns')
+        }
+      ]
+    : []
+
   // Qualidade: ADMIN e ASSISTANT (a regra de acesso é a mesma da tela e do backend).
   const qualityItem: NavItem[] = can(role, 'read', 'quality')
     ? [
@@ -180,6 +194,7 @@ export function AdminSidebar({
         },
         ...catalogItem,
         ...promotionsItem,
+        ...campaignsItem,
         {
           title: tBatches('title'),
           url: '/home/batches',

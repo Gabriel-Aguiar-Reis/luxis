@@ -3477,6 +3477,11 @@
         "description": "Publication, highlight, order and photos of the models on the website",
         "keywords": "catalog site publish publication schedule scheduled scheduling date time featured showcase photos gallery order health"
       },
+      "campaigns": {
+        "title": "Campaigns",
+        "description": "Site theme, header and home in a date window, with linked offers",
+        "keywords": "campaigns seasonal christmas mothers day easter black friday theme palette banner header home window"
+      },
       "promotions": {
         "title": "Promotions",
         "description": "Was/now pricing per model, category or the whole catalog, with dates and limits",
@@ -5367,6 +5372,118 @@
         "uses": "Use an integer from 1 to 1,000,000.",
         "usesDecrease": "The limit can only increase (it is {limit} now).",
         "minItems": "Use an integer above zero."
+      }
+    }
+  },
+  "Campaigns": {
+    "title": "Campaigns",
+    "adminOnly": "Only the administrator can access campaigns.",
+    "overline": "Campaign",
+    "new": "New campaign",
+    "search": "Search campaigns",
+    "exportFileName": "campaigns",
+    "empty": "No campaigns yet. Create the first one to change the site theme, header and home on a date.",
+    "name": "Name",
+    "status": "Status",
+    "window": "Window",
+    "palette": "Palette",
+    "mode": "Header",
+    "statuses": {
+      "SCHEDULED": "Scheduled",
+      "ACTIVE": "Active",
+      "ENDED": "Ended",
+      "ARCHIVED": "Archived"
+    },
+    "modes": {
+      "TEXT": "Text",
+      "BANNER": "Banner",
+      "HERO": "Hero"
+    },
+    "edit": "Edit",
+    "duplicate": "Duplicate",
+    "archive": "Archive",
+    "cancel": "Cancel",
+    "archiveConfirm": {
+      "title": "Archive the campaign?",
+      "description": "The campaign \"{name}\" leaves the list and stops applying to the site right away. Linked offers stay, they just lose the link to it.",
+      "confirm": "Archive now"
+    },
+    "toast": {
+      "created": "Campaign created.",
+      "updated": "Campaign updated.",
+      "archived": "Campaign archived.",
+      "error": "Could not complete. Try again."
+    },
+    "paletteField": {
+      "label": "Color palette",
+      "loading": "Loading palettes…"
+    },
+    "dropzone": {
+      "prompt": "Drag the image here or click",
+      "uploading": "Uploading…",
+      "replace": "Replace",
+      "focus": "Adjust focus",
+      "remove": "Remove",
+      "recommended": "Recommended: {width} × {height} px (JPEG, PNG or WebP, up to 10 MB).",
+      "lowResolution": "The image is smaller than recommended ({width} × {height} px) and may look blurry. You can still use it.",
+      "uploadError": "Could not upload the image.",
+      "focusHint": "Click the point that must not be cropped. The site crops the image to the screen width.",
+      "focusPreview": "Crop on the site"
+    },
+    "form": {
+      "createTitle": "New campaign",
+      "editTitle": "Edit campaign",
+      "description": "A campaign changes the site theme, header and home during its window. Only one is active at a time.",
+      "create": "Create campaign",
+      "save": "Save",
+      "cancel": "Cancel",
+      "sections": {
+        "basics": "Campaign details",
+        "header": "Site header",
+        "home": "Home block"
+      },
+      "short": {
+        "basics": "Details",
+        "header": "Header",
+        "home": "Home"
+      },
+      "name": "Name",
+      "namePlaceholder": "E.g. Christmas 2026",
+      "startsAt": "Start",
+      "endsAt": "End",
+      "windowHint": "The window cannot overlap another campaign's.",
+      "palette": "Palette",
+      "headerMode": "Header format",
+      "modeHint": {
+        "TEXT": "Palette background with a title and a line.",
+        "BANNER": "Image only, no system text. Needs desktop and mobile versions.",
+        "HERO": "Image and text side by side; on mobile the image goes on top."
+      },
+      "heroSide": "Image side",
+      "sideLeft": "Left",
+      "sideRight": "Right",
+      "title": "Header title",
+      "subtitle": "Supporting line",
+      "buttonLabel": "Button text",
+      "buttonHint": "Optional. Links to the catalog with only the campaign's pieces.",
+      "desktopImage": "Desktop image",
+      "mobileImage": "Mobile image",
+      "homeHint": "Optional. Each empty field keeps the default home text or image. It does not use the header images.",
+      "homeTitle": "Home title",
+      "homeText": "Home text",
+      "homeDesktopImage": "Home image (desktop)",
+      "homeMobileImage": "Home image (mobile)",
+      "errors": {
+        "name": "Enter the name.",
+        "startsAt": "Enter the start.",
+        "endsAt": "Enter the end.",
+        "palette": "Choose the palette.",
+        "endsBeforeStart": "The end must be after the start.",
+        "titleRequired": "Enter the header title.",
+        "bannerImage": "The banner needs both images: desktop and mobile.",
+        "heroSide": "Choose the image side.",
+        "tooLong": "Text too long.",
+        "noHtml": "Do not use < or >."
       }
     }
   },

@@ -134,6 +134,11 @@ export const queryKeys = {
     all: () => ['cart-rules'] as const,
     page: (params: unknown) => ['cart-rules', 'page', params] as const
   },
+  campaigns: {
+    all: () => ['campaigns'] as const,
+    page: (params: unknown) => ['campaigns', 'page', params] as const,
+    palettes: () => ['campaigns', 'palettes'] as const
+  },
   promotions: {
     all: () => ['promotions'] as const,
     page: (params: unknown) => ['promotions', 'page', params] as const

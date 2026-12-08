@@ -5,6 +5,8 @@ export const cartRuleFixture = (
   over: Partial<CartRuleDto> = {}
 ): CartRuleDto => ({
   id: 'r1',
+  campaignId: null,
+  campaignName: null,
   name: 'Natal 10%',
   kind: 'ORDER_DISCOUNT',
   code: 'NATAL10',

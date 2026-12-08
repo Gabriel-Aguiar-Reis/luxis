@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import imageCompression from 'browser-image-compression'
 import { useTranslations } from 'next-intl'
+import { createCampaignImageUploadUrl } from '@/api/campaigns/campaigns'
 import { createProductModelImageUploadUrl } from '@/api/product-models/product-models'
 import type { CreateImageUploadUrlDtoContentType } from '@/api/model/createImageUploadUrlDtoContentType'
 
@@ -61,14 +62,20 @@ async function sendThumb(file: File, thumb?: PostPolicy): Promise<void> {
  * URL pública (CloudFront) do original; a miniatura sobe junto (política `thumb`). Recusa tipo e tamanho fora da política antes
  * de chamar a rede.
  */
-export function useMediaUpload() {
+export type UploadTarget = 'product-model' | 'campaign'
+
+export function useMediaUpload(target: UploadTarget = 'product-model') {
   const t = useTranslations('HookFeedback.media')
   const [uploading, setUploading] = useState(false)
 
   async function uploadOne(file: File): Promise<string> {
     if (!ALLOWED_TYPES.includes(file.type)) throw new Error(t('badType'))
     if (file.size > MAX_UPLOAD_BYTES) throw new Error(t('tooBig'))
-    const response = await createProductModelImageUploadUrl({
+    const createPolicy =
+      target === 'campaign'
+        ? createCampaignImageUploadUrl
+        : createProductModelImageUploadUrl
+    const response = await createPolicy({
       contentType: file.type as CreateImageUploadUrlDtoContentType
     })
     const policy = response.data as {

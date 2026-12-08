@@ -7,6 +7,7 @@ import {
   FileBox,
   GalleryHorizontalEnd,
   Inbox,
+  Megaphone,
   Package,
   PackageOpen,
   PackagePlus,
@@ -71,6 +72,13 @@ export const PAGE_INDEX: Record<PageArea, PageEntry[]> = {
       id: 'promotions',
       href: '/home/promotions',
       icon: Tag,
+      group: 'registers',
+      adminOnly: true
+    },
+    {
+      id: 'campaigns',
+      href: '/home/campaigns',
+      icon: Megaphone,
       group: 'registers',
       adminOnly: true
     },

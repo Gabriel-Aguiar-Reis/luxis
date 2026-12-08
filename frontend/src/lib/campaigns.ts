@@ -1,0 +1,182 @@
+/** Regras de campanhas no front (espelham o módulo `campaign` do backend). */
+import { format } from 'date-fns'
+import type {
+  CampaignDraftDto,
+  CampaignDto,
+  CreateCampaignDto,
+  GetCampaignPageParams,
+  UpdateCampaignDto
+} from '@/api/model'
+
+export type CampaignStatus = 'SCHEDULED' | 'ACTIVE' | 'ENDED'
+export type HeaderMode = 'TEXT' | 'BANNER' | 'HERO'
+export type HeroSide = 'LEFT' | 'RIGHT'
+
+export const CAMPAIGN_STATUSES: readonly CampaignStatus[] = [
+  'SCHEDULED',
+  'ACTIVE',
+  'ENDED'
+]
+/** Filtro da tabela: os estados mais "Arquivadas" (lista à parte no servidor). */
+export const CAMPAIGN_FILTERS = [...CAMPAIGN_STATUSES, 'ARCHIVED'] as const
+export const HEADER_MODES: readonly HeaderMode[] = ['TEXT', 'BANNER', 'HERO']
+
+/** Cores dos chips de estado (mesmos tokens de badge das outras telas). */
+export const campaignStatusClass: Record<CampaignStatus | 'ARCHIVED', string> =
+  {
+    SCHEDULED: 'bg-badge-1 text-badge-text-1',
+    ACTIVE: 'bg-badge-4 text-badge-text-4',
+    ENDED: 'bg-badge-3 text-badge-text-3',
+    ARCHIVED: 'bg-badge-5 text-badge-text-5'
+  }
+
+/** Estado exibido: arquivada tem prioridade sobre a janela. */
+export const displayStatus = (
+  campaign: Pick<CampaignDto, 'status' | 'archived'>
+): CampaignStatus | 'ARCHIVED' =>
+  campaign.archived ? 'ARCHIVED' : (campaign.status as CampaignStatus)
+
+export type CampaignFormValues = {
+  name: string
+  /** `datetime-local` (hora local, "AAAA-MM-DDTHH:mm"). */
+  startsAt: string
+  endsAt: string
+  palette: string
+  headerMode: HeaderMode
+  /** Só vale no modo HERO. */
+  heroSide: HeroSide | ''
+  title: string
+  subtitle: string
+  buttonLabel: string
+  desktopImageUrl: string
+  desktopFocusX: number
+  desktopFocusY: number
+  mobileImageUrl: string
+  mobileFocusX: number
+  mobileFocusY: number
+  homeTitle: string
+  homeText: string
+  homeDesktopImageUrl: string
+  homeMobileImageUrl: string
+}
+
+export const emptyCampaignValues = (): CampaignFormValues => ({
+  name: '',
+  startsAt: '',
+  endsAt: '',
+  palette: 'padrao',
+  headerMode: 'TEXT',
+  heroSide: '',
+  title: '',
+  subtitle: '',
+  buttonLabel: '',
+  desktopImageUrl: '',
+  desktopFocusX: 50,
+  desktopFocusY: 50,
+  mobileImageUrl: '',
+  mobileFocusX: 50,
+  mobileFocusY: 50,
+  homeTitle: '',
+  homeText: '',
+  homeDesktopImageUrl: '',
+  homeMobileImageUrl: ''
+})
+
+const toLocalInput = (iso: string | null) =>
+  iso ? format(new Date(iso), "yyyy-MM-dd'T'HH:mm") : ''
+const toIso = (local: string) => new Date(local).toISOString()
+
+type Source = Omit<CampaignDraftDto, 'startsAt' | 'endsAt'> & {
+  startsAt: string | null
+  endsAt: string | null
+}
+
+function fromSource(c: Source): CampaignFormValues {
+  return {
+    name: c.name,
+    startsAt: toLocalInput(c.startsAt),
+    endsAt: toLocalInput(c.endsAt),
+    palette: c.palette,
+    headerMode: c.headerMode as HeaderMode,
+    heroSide: (c.heroSide ?? '') as HeroSide | '',
+    title: c.title ?? '',
+    subtitle: c.subtitle ?? '',
+    buttonLabel: c.buttonLabel ?? '',
+    desktopImageUrl: c.desktopImageUrl ?? '',
+    desktopFocusX: c.desktopFocusX,
+    desktopFocusY: c.desktopFocusY,
+    mobileImageUrl: c.mobileImageUrl ?? '',
+    mobileFocusX: c.mobileFocusX,
+    mobileFocusY: c.mobileFocusY,
+    homeTitle: c.homeTitle ?? '',
+    homeText: c.homeText ?? '',
+    homeDesktopImageUrl: c.homeDesktopImageUrl ?? '',
+    homeMobileImageUrl: c.homeMobileImageUrl ?? ''
+  }
+}
+
+export const campaignToValues = (c: CampaignDto): CampaignFormValues =>
+  fromSource(c)
+/** Rascunho de "Duplicar" (sem datas): abre preenchido e salva por criação. */
+export const draftToValues = (d: CampaignDraftDto): CampaignFormValues =>
+  fromSource(d)
+
+const orNull = (v: string) => (v.trim() === '' ? null : v.trim())
+
+function body(values: CampaignFormValues) {
+  const hero = values.headerMode === 'HERO'
+  return {
+    name: values.name.trim(),
+    startsAt: toIso(values.startsAt),
+    endsAt: toIso(values.endsAt),
+    palette: values.palette,
+    headerMode: values.headerMode,
+    heroSide: hero && values.heroSide ? values.heroSide : null,
+    title: orNull(values.title),
+    subtitle: orNull(values.subtitle),
+    buttonLabel: orNull(values.buttonLabel),
+    desktopImageUrl: orNull(values.desktopImageUrl),
+    desktopFocusX: values.desktopFocusX,
+    desktopFocusY: values.desktopFocusY,
+    mobileImageUrl: orNull(values.mobileImageUrl),
+    mobileFocusX: values.mobileFocusX,
+    mobileFocusY: values.mobileFocusY,
+    homeTitle: orNull(values.homeTitle),
+    homeText: orNull(values.homeText),
+    homeDesktopImageUrl: orNull(values.homeDesktopImageUrl),
+    homeMobileImageUrl: orNull(values.homeMobileImageUrl)
+  }
+}
+
+export const toCreateDto = (values: CampaignFormValues): CreateCampaignDto =>
+  body(values) as CreateCampaignDto
+/** Edição manda tudo (campo vazio vira `null` e limpa no servidor). */
+export const toUpdateDto = (values: CampaignFormValues): UpdateCampaignDto =>
+  body(values) as UpdateCampaignDto
+
+/** Estado da tabela (servidor) em parâmetros da API: busca, estado/arquivadas e página. */
+export function toCampaignsPageParams(query: {
+  pageIndex: number
+  pageSize: number
+  columnFilters: { id: string; value: unknown }[]
+  globalFilter?: string
+}): GetCampaignPageParams {
+  const params: GetCampaignPageParams = {
+    page: query.pageIndex + 1,
+    limit: query.pageSize
+  }
+  const search = query.globalFilter?.trim()
+  if (search) params.q = search.slice(0, 80)
+  const value = query.columnFilters.find((e) => e.id === 'status')?.value
+  const picked = Array.isArray(value)
+    ? value.map(String).find(Boolean)
+    : undefined
+  if (picked === 'ARCHIVED') params.archived = true
+  else if (
+    picked &&
+    (CAMPAIGN_STATUSES as readonly string[]).includes(picked)
+  ) {
+    params.status = picked as CampaignStatus
+  }
+  return params
+}

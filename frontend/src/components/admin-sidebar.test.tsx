@@ -113,4 +113,17 @@ describe('menu do admin: Clientes', () => {
     renderSidebar()
     expect(screen.queryByRole('link', { name: 'Promotions.title' })).toBeNull()
   })
+
+  it('só a administração vê Campanhas apontando para /home/campaigns', () => {
+    renderSidebar()
+    expect(
+      screen.getByRole('link', { name: 'Campaigns.title' }).getAttribute('href')
+    ).toBe('/home/campaigns')
+  })
+
+  it('assistente não vê Campanhas', () => {
+    role = 'ASSISTANT'
+    renderSidebar()
+    expect(screen.queryByRole('link', { name: 'Campaigns.title' })).toBeNull()
+  })
 })

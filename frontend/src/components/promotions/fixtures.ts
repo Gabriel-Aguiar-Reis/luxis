@@ -5,6 +5,8 @@ export const promotionFixture = (
   over: Partial<PromotionDto> = {}
 ): PromotionDto => ({
   id: 'p1',
+  campaignId: null,
+  campaignName: null,
   name: 'Natal',
   kind: 'FIXED_PRICE',
   status: 'ACTIVE',

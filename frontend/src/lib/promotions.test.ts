@@ -14,6 +14,8 @@ const NOW = new Date('2026-12-06T12:00:00Z')
 
 const promo = (over: Partial<PromotionDto> = {}): PromotionDto => ({
   id: 'p1',
+  campaignId: null,
+  campaignName: null,
   name: 'Natal',
   kind: 'FIXED_PRICE',
   status: 'ACTIVE',

@@ -20,6 +20,8 @@ type FocusPickerDialogProps = {
   image: { url: string; alt?: string; focusX?: number; focusY?: number }
   onSave: (focus: Focus) => void
   onClose: () => void
+  /** Recorte da prévia quando não é o 3:4 das fotos de peça (ex.: banner de campanha). */
+  crop?: { className: string; hint: string; preview: string }
 }
 
 const percent = (offset: number, size: number) =>
@@ -33,7 +35,8 @@ export function FocusPickerDialog({
   open,
   image,
   onSave,
-  onClose
+  onClose,
+  crop
 }: FocusPickerDialogProps) {
   const t = useTranslations('CatalogAdmin.focus')
   const [focus, setFocus] = useState<Focus>({
@@ -59,7 +62,7 @@ export function FocusPickerDialog({
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>{t('title')}</DialogTitle>
-          <DialogDescription>{t('hint')}</DialogDescription>
+          <DialogDescription>{crop?.hint ?? t('hint')}</DialogDescription>
         </DialogHeader>
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
           <div className="flex flex-col items-center gap-1">
@@ -87,7 +90,9 @@ export function FocusPickerDialog({
             </span>
           </div>
           <div className="flex flex-col items-center gap-1">
-            <div className="bg-secondary/50 aspect-[3/4] w-32 overflow-hidden rounded-md border">
+            <div
+              className={`bg-secondary/50 overflow-hidden rounded-md border ${crop?.className ?? 'aspect-[3/4] w-32'}`}
+            >
               <img
                 data-testid="focus-preview"
                 src={image.url}
@@ -97,7 +102,7 @@ export function FocusPickerDialog({
               />
             </div>
             <span className="text-muted-foreground text-xs">
-              {t('preview')}
+              {crop?.preview ?? t('preview')}
             </span>
           </div>
         </div>

@@ -3482,6 +3482,11 @@
         "description": "Publicação, destaque, ordem e fotos dos modelos no site",
         "keywords": "catálogo site publicar publicação agendar agendamento agendada data hora destaque vitrine fotos galeria ordem saúde"
       },
+      "campaigns": {
+        "title": "Campanhas",
+        "description": "Tema, cabeçalho e home do site numa janela de datas, com as ofertas ligadas",
+        "keywords": "campanhas sazonais natal dia das mães páscoa black friday tema paleta banner cabeçalho home janela"
+      },
       "promotions": {
         "title": "Promoções",
         "description": "Preço de/por por modelo, categoria ou catálogo todo, com datas e limite",
@@ -5371,6 +5376,118 @@
         "uses": "Use um inteiro de 1 a 1.000.000.",
         "usesDecrease": "O limite só pode aumentar (hoje é {limit}).",
         "minItems": "Use um inteiro maior que zero."
+      }
+    }
+  },
+  "Campaigns": {
+    "title": "Campanhas",
+    "adminOnly": "Só a administradora acessa as campanhas.",
+    "overline": "Campanha",
+    "new": "Nova campanha",
+    "search": "Buscar campanha",
+    "exportFileName": "campanhas",
+    "empty": "Nenhuma campanha ainda. Crie a primeira para trocar o tema, o cabeçalho e a home do site numa data.",
+    "name": "Nome",
+    "status": "Estado",
+    "window": "Janela",
+    "palette": "Paleta",
+    "mode": "Cabeçalho",
+    "statuses": {
+      "SCHEDULED": "Agendada",
+      "ACTIVE": "Ativa",
+      "ENDED": "Encerrada",
+      "ARCHIVED": "Arquivada"
+    },
+    "modes": {
+      "TEXT": "Texto",
+      "BANNER": "Banner",
+      "HERO": "Hero"
+    },
+    "edit": "Editar",
+    "duplicate": "Duplicar",
+    "archive": "Arquivar",
+    "cancel": "Cancelar",
+    "archiveConfirm": {
+      "title": "Arquivar a campanha?",
+      "description": "A campanha \"{name}\" sai da lista e deixa de valer no site na hora. As ofertas ligadas continuam, só perdem o vínculo visual com ela.",
+      "confirm": "Arquivar agora"
+    },
+    "toast": {
+      "created": "Campanha criada.",
+      "updated": "Campanha atualizada.",
+      "archived": "Campanha arquivada.",
+      "error": "Não foi possível concluir. Tente de novo."
+    },
+    "paletteField": {
+      "label": "Paleta de cores",
+      "loading": "Carregando as paletas…"
+    },
+    "dropzone": {
+      "prompt": "Arraste a imagem aqui ou clique",
+      "uploading": "Enviando…",
+      "replace": "Substituir",
+      "focus": "Ajustar foco",
+      "remove": "Remover",
+      "recommended": "Recomendado: {width} × {height} px (JPEG, PNG ou WebP, até 10 MB).",
+      "lowResolution": "A imagem é menor que o recomendado ({width} × {height} px) e pode ficar borrada. Você pode usá-la assim mesmo.",
+      "uploadError": "Não foi possível enviar a imagem.",
+      "focusHint": "Clique no ponto que não pode ser cortado. O site recorta a imagem conforme a largura da tela.",
+      "focusPreview": "Recorte no site"
+    },
+    "form": {
+      "createTitle": "Nova campanha",
+      "editTitle": "Editar campanha",
+      "description": "Uma campanha troca o tema, o cabeçalho e a home do site durante a janela. Só uma fica ativa por vez.",
+      "create": "Criar campanha",
+      "save": "Salvar",
+      "cancel": "Cancelar",
+      "sections": {
+        "basics": "Dados da campanha",
+        "header": "Cabeçalho do site",
+        "home": "Bloco da home"
+      },
+      "short": {
+        "basics": "Dados",
+        "header": "Cabeçalho",
+        "home": "Home"
+      },
+      "name": "Nome",
+      "namePlaceholder": "Ex.: Natal 2026",
+      "startsAt": "Início",
+      "endsAt": "Fim",
+      "windowHint": "A janela não pode cruzar a de outra campanha.",
+      "palette": "Paleta",
+      "headerMode": "Formato do cabeçalho",
+      "modeHint": {
+        "TEXT": "Fundo da paleta com título e frase.",
+        "BANNER": "Só a imagem, sem texto do sistema. Precisa das versões desktop e celular.",
+        "HERO": "Imagem e texto lado a lado; no celular a imagem fica em cima."
+      },
+      "heroSide": "Lado da imagem",
+      "sideLeft": "Esquerda",
+      "sideRight": "Direita",
+      "title": "Título do cabeçalho",
+      "subtitle": "Frase de apoio",
+      "buttonLabel": "Texto do botão",
+      "buttonHint": "Opcional. Leva ao catálogo só com as peças da campanha.",
+      "desktopImage": "Imagem do desktop",
+      "mobileImage": "Imagem do celular",
+      "homeHint": "Opcional. Cada campo vazio mantém o texto ou a imagem padrão da home. Não usa as imagens do cabeçalho.",
+      "homeTitle": "Título da home",
+      "homeText": "Texto da home",
+      "homeDesktopImage": "Imagem da home (desktop)",
+      "homeMobileImage": "Imagem da home (celular)",
+      "errors": {
+        "name": "Informe o nome.",
+        "startsAt": "Informe o início.",
+        "endsAt": "Informe o fim.",
+        "palette": "Escolha a paleta.",
+        "endsBeforeStart": "O fim precisa ser depois do início.",
+        "titleRequired": "Informe o título do cabeçalho.",
+        "bannerImage": "O banner precisa das duas imagens: desktop e celular.",
+        "heroSide": "Escolha o lado da imagem.",
+        "tooLong": "Texto grande demais.",
+        "noHtml": "Não use < nem >."
       }
     }
   },

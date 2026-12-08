@@ -1,0 +1,434 @@
+'use client'
+
+import { useMemo, useState } from 'react'
+import { useForm, type UseFormReturn } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Home, Image as ImageIcon, Megaphone } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { z } from 'zod'
+import type { CampaignDraftDto, CampaignDto } from '@/api/model'
+import { ImageDropzone } from '@/components/campaigns/image-dropzone'
+import { PalettePicker } from '@/components/campaigns/palette-picker'
+import {
+  FormChoiceGroup,
+  FormField,
+  FormInput,
+  FormRow,
+  FormShell,
+  FormSummary
+} from '@/components/form'
+import { Textarea } from '@/components/ui/textarea'
+import { campaignErrorMessage } from '@/hooks/use-campaigns'
+import {
+  type CampaignFormValues,
+  campaignToValues,
+  draftToValues,
+  emptyCampaignValues,
+  HEADER_MODES,
+  type HeaderMode
+} from '@/lib/campaigns'
+import { useFormatters } from '@/lib/use-formatters'
+
+type Translate = ReturnType<typeof useTranslations<'Campaigns.form'>>
+
+const NO_HTML = /^[^<>]*$/
+
+function buildSchema(t: Translate) {
+  const text = (max: number) =>
+    z
+      .string()
+      .trim()
+      .max(max, t('errors.tooLong'))
+      .regex(NO_HTML, t('errors.noHtml'))
+  return z
+    .object({
+      name: z
+        .string()
+        .trim()
+        .min(1, t('errors.name'))
+        .max(120, t('errors.tooLong'))
+        .regex(NO_HTML, t('errors.noHtml')),
+      startsAt: z.string().min(1, t('errors.startsAt')),
+      endsAt: z.string().min(1, t('errors.endsAt')),
+      palette: z.string().min(1, t('errors.palette')),
+      headerMode: z.enum(['TEXT', 'BANNER', 'HERO']),
+      heroSide: z.enum(['LEFT', 'RIGHT', '']),
+      title: text(120),
+      subtitle: text(200),
+      buttonLabel: text(40),
+      desktopImageUrl: z.string(),
+      desktopFocusX: z.number(),
+      desktopFocusY: z.number(),
+      mobileImageUrl: z.string(),
+      mobileFocusX: z.number(),
+      mobileFocusY: z.number(),
+      homeTitle: text(120),
+      homeText: text(500),
+      homeDesktopImageUrl: z.string(),
+      homeMobileImageUrl: z.string()
+    })
+    .superRefine((v, ctx) => {
+      const add = (path: string, message: string) =>
+        ctx.addIssue({ code: 'custom', path: [path], message })
+      if (
+        v.startsAt &&
+        v.endsAt &&
+        new Date(v.endsAt).getTime() <= new Date(v.startsAt).getTime()
+      ) {
+        add('endsAt', t('errors.endsBeforeStart'))
+      }
+      if (v.headerMode === 'TEXT' && !v.title.trim()) {
+        add('title', t('errors.titleRequired'))
+      }
+      if (v.headerMode === 'BANNER') {
+        if (!v.desktopImageUrl) add('desktopImageUrl', t('errors.bannerImage'))
+        if (!v.mobileImageUrl) add('mobileImageUrl', t('errors.bannerImage'))
+      }
+      if (v.headerMode === 'HERO' && !v.heroSide) {
+        add('heroSide', t('errors.heroSide'))
+      }
+    })
+}
+
+type ImageFieldProps = {
+  form: UseFormReturn<CampaignFormValues>
+  name: 'desktop' | 'mobile'
+  label: string
+  recommendedSize: { width: number; height: number }
+  shape: 'wide' | 'portrait'
+}
+
+/** Imagem do cabeçalho: URL e ponto de foco moram em campos separados do formulário. */
+function HeaderImageField({
+  form,
+  name,
+  label,
+  recommendedSize,
+  shape
+}: ImageFieldProps) {
+  const urlKey = `${name}ImageUrl` as const
+  const xKey = `${name}FocusX` as const
+  const yKey = `${name}FocusY` as const
+  const [url, x, y] = form.watch([urlKey, xKey, yKey])
+  return (
+    <FormField
+      control={form.control}
+      name={urlKey}
+      label={label}
+      render={({ field }) => (
+        <ImageDropzone
+          label={label}
+          shape={shape}
+          recommendedSize={recommendedSize}
+          aria-invalid={undefined}
+          value={url ? { url, focusX: x, focusY: y } : null}
+          onChange={(next) => {
+            field.onChange(next?.url ?? '')
+            form.setValue(xKey, next?.focusX ?? 50)
+            form.setValue(yKey, next?.focusY ?? 50)
+          }}
+        />
+      )}
+    />
+  )
+}
+
+type Props = {
+  open: boolean
+  onClose: () => void
+  /** Edição de uma campanha existente. */
+  campaign?: CampaignDto | null
+  /** Rascunho de "Duplicar" (não salvo): abre preenchido e salva por criação. */
+  draft?: CampaignDraftDto | null
+  /** Salva; se o servidor recusar (400/409), o erro sobe e aparece no formulário. */
+  onSubmit: (values: CampaignFormValues) => Promise<unknown>
+}
+
+/**
+ * Formulário de campanha (painel lateral): janela, paleta, cabeçalho (texto,
+ * banner ou hero) e bloco da home. Monte com `key` diferente a cada abertura.
+ */
+export function CampaignFormDialog({
+  open,
+  onClose,
+  campaign,
+  draft,
+  onSubmit
+}: Props) {
+  const t = useTranslations('Campaigns.form')
+  const tRoot = useTranslations('Campaigns')
+  const f = useFormatters()
+  const [error, setError] = useState<string | null>(null)
+  const schema = useMemo(() => buildSchema(t), [t])
+  const form = useForm<CampaignFormValues>({
+    resolver: zodResolver(schema) as never,
+    mode: 'onBlur',
+    reValidateMode: 'onChange',
+    defaultValues: campaign
+      ? campaignToValues(campaign)
+      : draft
+        ? draftToValues(draft)
+        : emptyCampaignValues()
+  })
+  const mode = form.watch('headerMode')
+
+  const handleClose = () => {
+    setError(null)
+    onClose()
+  }
+  const submit = async (values: CampaignFormValues) => {
+    setError(null)
+    try {
+      await onSubmit(values)
+      onClose()
+    } catch (e) {
+      setError(campaignErrorMessage(e, tRoot('toast.error')))
+    }
+  }
+
+  return (
+    <FormShell
+      variant="sheet"
+      open={open}
+      onClose={handleClose}
+      form={form}
+      onSubmit={submit}
+      title={campaign ? t('editTitle') : t('createTitle')}
+      description={t('description')}
+      submitLabel={campaign ? t('save') : t('create')}
+      cancelLabel={t('cancel')}
+      error={error}
+      isSubmitting={form.formState.isSubmitting}
+      sections={[
+        {
+          id: 'basics',
+          title: t('sections.basics'),
+          stepLabel: t('short.basics'),
+          icon: Megaphone,
+          fields: ['name', 'startsAt', 'endsAt', 'palette'],
+          content: (
+            <>
+              <FormField
+                control={form.control}
+                name="name"
+                label={t('name')}
+                required
+                render={({ field }) => (
+                  <FormInput
+                    {...field}
+                    maxLength={120}
+                    placeholder={t('namePlaceholder')}
+                  />
+                )}
+              />
+              <FormRow>
+                <FormField
+                  control={form.control}
+                  name="startsAt"
+                  label={t('startsAt')}
+                  required
+                  render={({ field }) => (
+                    <FormInput {...field} type="datetime-local" />
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="endsAt"
+                  label={t('endsAt')}
+                  required
+                  hint={t('windowHint')}
+                  render={({ field }) => (
+                    <FormInput {...field} type="datetime-local" />
+                  )}
+                />
+              </FormRow>
+              <FormField
+                control={form.control}
+                name="palette"
+                label={t('palette')}
+                required
+                render={({ field }) => (
+                  <PalettePicker
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
+                )}
+              />
+            </>
+          ),
+          summary: (
+            <FormSummary
+              items={[
+                { label: t('name'), value: form.getValues('name') },
+                {
+                  label: t('startsAt'),
+                  value: f.dateTime(form.getValues('startsAt'))
+                },
+                {
+                  label: t('endsAt'),
+                  value: f.dateTime(form.getValues('endsAt'))
+                }
+              ]}
+            />
+          )
+        },
+        {
+          id: 'header',
+          title: t('sections.header'),
+          stepLabel: t('short.header'),
+          icon: ImageIcon,
+          fields: [
+            'headerMode',
+            'heroSide',
+            'title',
+            'subtitle',
+            'buttonLabel',
+            'desktopImageUrl',
+            'mobileImageUrl'
+          ],
+          content: (
+            <>
+              <FormField
+                control={form.control}
+                name="headerMode"
+                label={t('headerMode')}
+                hint={t(`modeHint.${mode}`)}
+                render={({ field }) => (
+                  <FormChoiceGroup<HeaderMode>
+                    {...field}
+                    options={HEADER_MODES.map((m) => ({
+                      value: m,
+                      label: tRoot(`modes.${m}`)
+                    }))}
+                    className="@sm/form:grid-cols-3 @lg/form:grid-cols-3"
+                  />
+                )}
+              />
+              {mode === 'HERO' && (
+                <FormField
+                  control={form.control}
+                  name="heroSide"
+                  label={t('heroSide')}
+                  required
+                  render={({ field }) => (
+                    <FormChoiceGroup
+                      {...field}
+                      options={[
+                        { value: 'LEFT', label: t('sideLeft') },
+                        { value: 'RIGHT', label: t('sideRight') }
+                      ]}
+                      className="@sm/form:grid-cols-2 @lg/form:grid-cols-2"
+                    />
+                  )}
+                />
+              )}
+              <FormField
+                control={form.control}
+                name="title"
+                label={t('title')}
+                required={mode === 'TEXT'}
+                optional={mode !== 'TEXT'}
+                render={({ field }) => <FormInput {...field} maxLength={120} />}
+              />
+              {mode !== 'BANNER' && (
+                <FormField
+                  control={form.control}
+                  name="subtitle"
+                  label={t('subtitle')}
+                  optional
+                  render={({ field }) => (
+                    <FormInput {...field} maxLength={200} />
+                  )}
+                />
+              )}
+              <FormField
+                control={form.control}
+                name="buttonLabel"
+                label={t('buttonLabel')}
+                optional
+                hint={t('buttonHint')}
+                render={({ field }) => <FormInput {...field} maxLength={40} />}
+              />
+              {mode !== 'TEXT' && (
+                <FormRow>
+                  <HeaderImageField
+                    form={form}
+                    name="desktop"
+                    label={t('desktopImage')}
+                    shape="wide"
+                    recommendedSize={
+                      mode === 'BANNER'
+                        ? { width: 2400, height: 800 }
+                        : { width: 1200, height: 1500 }
+                    }
+                  />
+                  <HeaderImageField
+                    form={form}
+                    name="mobile"
+                    label={t('mobileImage')}
+                    shape="portrait"
+                    recommendedSize={{ width: 1080, height: 1350 }}
+                  />
+                </FormRow>
+              )}
+            </>
+          )
+        },
+        {
+          id: 'home',
+          title: t('sections.home'),
+          stepLabel: t('short.home'),
+          icon: Home,
+          fields: ['homeTitle', 'homeText'],
+          content: (
+            <>
+              <p className="text-muted-foreground text-sm">{t('homeHint')}</p>
+              <FormField
+                control={form.control}
+                name="homeTitle"
+                label={t('homeTitle')}
+                optional
+                render={({ field }) => <FormInput {...field} maxLength={120} />}
+              />
+              <FormField
+                control={form.control}
+                name="homeText"
+                label={t('homeText')}
+                optional
+                render={({ field }) => (
+                  <Textarea {...field} maxLength={500} rows={3} />
+                )}
+              />
+              <FormRow>
+                {(['Desktop', 'Mobile'] as const).map((side) => {
+                  const key = `home${side}ImageUrl` as const
+                  const url = form.watch(key)
+                  const label = t(`home${side}Image`)
+                  return (
+                    <FormField
+                      key={key}
+                      control={form.control}
+                      name={key}
+                      label={label}
+                      optional
+                      render={({ field }) => (
+                        <ImageDropzone
+                          label={label}
+                          shape="square"
+                          focusable={false}
+                          recommendedSize={{ width: 1200, height: 1200 }}
+                          value={url ? { url, focusX: 50, focusY: 50 } : null}
+                          onChange={(next) => field.onChange(next?.url ?? '')}
+                        />
+                      )}
+                    />
+                  )
+                })}
+              </FormRow>
+            </>
+          )
+        }
+      ]}
+    />
+  )
+}
