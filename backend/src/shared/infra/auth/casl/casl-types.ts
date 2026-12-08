@@ -1,4 +1,5 @@
 import { Batch } from '@/modules/batch/domain/entities/batch.entity'
+import { Campaign } from '@/modules/campaign/domain/entities/campaign.entity'
 import { CartRule } from '@/modules/cart-rule/domain/entities/cart-rule.entity'
 import { Category } from '@/modules/category/domain/entities/category.entity'
 import { Customer } from '@/modules/customer/domain/entities/customer.entity'
@@ -21,6 +22,7 @@ import { InferSubjects, Ability } from '@casl/ability'
 
 export type Subjects =
   | InferSubjects<typeof Batch>
+  | InferSubjects<typeof Campaign>
   | InferSubjects<typeof CartRule>
   | InferSubjects<typeof Category>
   | InferSubjects<typeof Customer>

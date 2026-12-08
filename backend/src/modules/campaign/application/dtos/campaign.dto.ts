@@ -1,0 +1,295 @@
+import { ApiProperty, ApiPropertyOptional, PartialType } from '@nestjs/swagger'
+import { Transform, Type } from 'class-transformer'
+import {
+  IsBoolean,
+  IsDate,
+  IsEnum,
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min
+} from 'class-validator'
+import {
+  CampaignStatus,
+  HeaderMode,
+  HeroSide
+} from '@/modules/campaign/domain/campaign.types'
+import { PALETTE_KEYS } from '@/modules/campaign/domain/palettes'
+
+export const CAMPAIGN_NAME_MAX = 120
+export const CAMPAIGN_TEXT_MAX = 160
+export const CAMPAIGN_HOME_TEXT_MAX = 1000
+export const IMAGE_URL_MAX = 2048
+
+const trim = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value
+
+const NO_HTML = /^[^<>]*$/
+const NO_HTML_MSG = 'O texto não pode conter < ou >.'
+
+export class CreateCampaignDto {
+  @ApiProperty({ type: String, maxLength: CAMPAIGN_NAME_MAX })
+  @Transform(trim)
+  @IsString({ message: 'O nome é obrigatório.' })
+  @IsNotEmpty({ message: 'O nome é obrigatório.' })
+  @MaxLength(CAMPAIGN_NAME_MAX, {
+    message: `O nome pode ter no máximo ${CAMPAIGN_NAME_MAX} caracteres.`
+  })
+  @Matches(NO_HTML, { message: NO_HTML_MSG })
+  name: string
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  @Type(() => Date)
+  @IsDate({ message: 'Data de início inválida.' })
+  startsAt: Date
+
+  @ApiProperty({ type: String, format: 'date-time' })
+  @Type(() => Date)
+  @IsDate({ message: 'Data de término inválida.' })
+  endsAt: Date
+
+  @ApiProperty({
+    enum: PALETTE_KEYS,
+    description: 'Chave do catálogo fechado de paletas'
+  })
+  @IsIn(PALETTE_KEYS, { message: 'Paleta inválida.' })
+  palette: string
+
+  @ApiProperty({ enum: HeaderMode })
+  @IsEnum(HeaderMode, { message: 'Modo de cabeçalho inválido.' })
+  headerMode: HeaderMode
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    maxLength: CAMPAIGN_TEXT_MAX
+  })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(CAMPAIGN_TEXT_MAX)
+  @Matches(NO_HTML, { message: NO_HTML_MSG })
+  title?: string | null
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    maxLength: CAMPAIGN_TEXT_MAX
+  })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(CAMPAIGN_TEXT_MAX)
+  @Matches(NO_HTML, { message: NO_HTML_MSG })
+  subtitle?: string | null
+
+  @ApiPropertyOptional({ type: String, nullable: true, maxLength: 40 })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(40)
+  @Matches(NO_HTML, { message: NO_HTML_MSG })
+  buttonLabel?: string | null
+
+  @ApiPropertyOptional({
+    enum: HeroSide,
+    nullable: true,
+    description: 'Só no modo HERO'
+  })
+  @IsOptional()
+  @IsEnum(HeroSide, { message: 'Lado do hero inválido.' })
+  heroSide?: HeroSide | null
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(IMAGE_URL_MAX)
+  desktopImageUrl?: string | null
+
+  @ApiPropertyOptional({ type: Number, minimum: 0, maximum: 100, default: 50 })
+  @IsOptional()
+  @IsInt({ message: 'O foco deve ser um número de 0 a 100.' })
+  @Min(0, { message: 'O foco deve ser de 0 a 100.' })
+  @Max(100, { message: 'O foco deve ser de 0 a 100.' })
+  desktopFocusX?: number
+
+  @ApiPropertyOptional({ type: Number, minimum: 0, maximum: 100, default: 50 })
+  @IsOptional()
+  @IsInt({ message: 'O foco deve ser um número de 0 a 100.' })
+  @Min(0, { message: 'O foco deve ser de 0 a 100.' })
+  @Max(100, { message: 'O foco deve ser de 0 a 100.' })
+  desktopFocusY?: number
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(IMAGE_URL_MAX)
+  mobileImageUrl?: string | null
+
+  @ApiPropertyOptional({ type: Number, minimum: 0, maximum: 100, default: 50 })
+  @IsOptional()
+  @IsInt({ message: 'O foco deve ser um número de 0 a 100.' })
+  @Min(0, { message: 'O foco deve ser de 0 a 100.' })
+  @Max(100, { message: 'O foco deve ser de 0 a 100.' })
+  mobileFocusX?: number
+
+  @ApiPropertyOptional({ type: Number, minimum: 0, maximum: 100, default: 50 })
+  @IsOptional()
+  @IsInt({ message: 'O foco deve ser um número de 0 a 100.' })
+  @Min(0, { message: 'O foco deve ser de 0 a 100.' })
+  @Max(100, { message: 'O foco deve ser de 0 a 100.' })
+  mobileFocusY?: number
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    maxLength: CAMPAIGN_TEXT_MAX
+  })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(CAMPAIGN_TEXT_MAX)
+  @Matches(NO_HTML, { message: NO_HTML_MSG })
+  homeTitle?: string | null
+
+  @ApiPropertyOptional({
+    type: String,
+    nullable: true,
+    maxLength: CAMPAIGN_HOME_TEXT_MAX
+  })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(CAMPAIGN_HOME_TEXT_MAX)
+  @Matches(NO_HTML, { message: NO_HTML_MSG })
+  homeText?: string | null
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(IMAGE_URL_MAX)
+  homeDesktopImageUrl?: string | null
+
+  @ApiPropertyOptional({ type: String, nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(IMAGE_URL_MAX)
+  homeMobileImageUrl?: string | null
+}
+
+/** Edição parcial: o que não vier fica como está; `null` limpa o campo opcional. */
+export class UpdateCampaignDto extends PartialType(CreateCampaignDto) {}
+
+export class CampaignPageQueryDto {
+  @ApiPropertyOptional({ enum: CampaignStatus })
+  @IsOptional()
+  @IsEnum(CampaignStatus, { message: 'Situação inválida.' })
+  status?: CampaignStatus
+
+  @ApiPropertyOptional({ type: Boolean, description: 'true = só arquivadas' })
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean()
+  archived?: boolean
+
+  @ApiPropertyOptional({ description: 'Texto no nome da campanha' })
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(CAMPAIGN_NAME_MAX)
+  q?: string
+
+  @ApiPropertyOptional({ type: Number, default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number
+
+  @ApiPropertyOptional({ type: Number, default: 20, maximum: 100 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number
+}
+
+export class CampaignDto {
+  @ApiProperty({ type: String, format: 'uuid' }) id: string
+  @ApiProperty({ type: String }) slug: string
+  @ApiProperty({ type: String }) name: string
+  @ApiProperty({ type: String, format: 'date-time' }) startsAt: Date
+  @ApiProperty({ type: String, format: 'date-time' }) endsAt: Date
+  @ApiProperty({ enum: CampaignStatus }) status: CampaignStatus
+  @ApiProperty({ type: Boolean }) archived: boolean
+  @ApiProperty({ type: String }) palette: string
+  @ApiProperty({ enum: HeaderMode }) headerMode: HeaderMode
+  @ApiProperty({ type: String, nullable: true }) title: string | null
+  @ApiProperty({ type: String, nullable: true }) subtitle: string | null
+  @ApiProperty({ type: String, nullable: true }) buttonLabel: string | null
+  @ApiProperty({ enum: HeroSide, nullable: true }) heroSide: HeroSide | null
+  @ApiProperty({ type: String, nullable: true }) desktopImageUrl: string | null
+  @ApiProperty({ type: Number }) desktopFocusX: number
+  @ApiProperty({ type: Number }) desktopFocusY: number
+  @ApiProperty({ type: String, nullable: true }) mobileImageUrl: string | null
+  @ApiProperty({ type: Number }) mobileFocusX: number
+  @ApiProperty({ type: Number }) mobileFocusY: number
+  @ApiProperty({ type: String, nullable: true }) homeTitle: string | null
+  @ApiProperty({ type: String, nullable: true }) homeText: string | null
+  @ApiProperty({ type: String, nullable: true }) homeDesktopImageUrl:
+    | string
+    | null
+  @ApiProperty({ type: String, nullable: true }) homeMobileImageUrl:
+    | string
+    | null
+  @ApiProperty({ type: String, format: 'date-time' }) createdAt: Date
+}
+
+export class CampaignPageDto {
+  @ApiProperty({ type: [CampaignDto] }) items: CampaignDto[]
+  @ApiProperty({ type: Number }) total: number
+  @ApiProperty({ type: Number }) page: number
+  @ApiProperty({ type: Number }) limit: number
+}
+
+/** Rascunho de duplicação: nada é gravado; datas vazias para o formulário. */
+export class CampaignDraftDto {
+  @ApiProperty({ type: String }) name: string
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  startsAt: Date | null
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  endsAt: Date | null
+  @ApiProperty({ type: String }) palette: string
+  @ApiProperty({ enum: HeaderMode }) headerMode: HeaderMode
+  @ApiProperty({ type: String, nullable: true }) title: string | null
+  @ApiProperty({ type: String, nullable: true }) subtitle: string | null
+  @ApiProperty({ type: String, nullable: true }) buttonLabel: string | null
+  @ApiProperty({ enum: HeroSide, nullable: true }) heroSide: HeroSide | null
+  @ApiProperty({ type: String, nullable: true }) desktopImageUrl: string | null
+  @ApiProperty({ type: Number }) desktopFocusX: number
+  @ApiProperty({ type: Number }) desktopFocusY: number
+  @ApiProperty({ type: String, nullable: true }) mobileImageUrl: string | null
+  @ApiProperty({ type: Number }) mobileFocusX: number
+  @ApiProperty({ type: Number }) mobileFocusY: number
+  @ApiProperty({ type: String, nullable: true }) homeTitle: string | null
+  @ApiProperty({ type: String, nullable: true }) homeText: string | null
+  @ApiProperty({ type: String, nullable: true }) homeDesktopImageUrl:
+    | string
+    | null
+  @ApiProperty({ type: String, nullable: true }) homeMobileImageUrl:
+    | string
+    | null
+}
+
+export class PaletteDto {
+  @ApiProperty({ type: String }) key: string
+  @ApiProperty({ type: String }) label: string
+  @ApiProperty({ type: 'object', additionalProperties: { type: 'string' } })
+  tokens: Record<string, string>
+}

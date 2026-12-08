@@ -10370,6 +10370,382 @@
         ]
       }
     },
+    "/campaigns/page": {
+      "get": {
+        "operationId": "getCampaignPage",
+        "parameters": [
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SCHEDULED",
+                "ACTIVE",
+                "ENDED"
+              ]
+            }
+          },
+          {
+            "name": "archived",
+            "required": false,
+            "in": "query",
+            "description": "true = só arquivadas",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Texto no nome da campanha",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 20,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid filter"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List campaigns (admin), filter by computed status, archived and name",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/campaigns/palettes": {
+      "get": {
+        "operationId": "listCampaignPalettes",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PaletteDto"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Closed catalog of palettes (key, label, tokens) for swatches and the previewer",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/campaigns/{id}": {
+      "get": {
+        "operationId": "getCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid id"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Campaign not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Campaign detail",
+        "tags": [
+          "Campaigns"
+        ]
+      },
+      "patch": {
+        "description": "Edição parcial: o que não vier fica como está; `null` limpa um campo opcional. Estender/encurtar com ofertas ligadas é descrito em `window-preview`.",
+        "operationId": "updateCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCampaignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid campaign"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Campaign not found"
+          },
+          "409": {
+            "description": "CAMPAIGN_OVERLAP"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Edit a campaign",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/campaigns": {
+      "post": {
+        "description": "Janela única: cruzar a janela de outra campanha não arquivada responde 409 `CAMPAIGN_OVERLAP` com `{ id, name }`. TEXT exige título; BANNER exige as imagens de desktop e celular; HERO exige o lado. Falhas de validação respondem 400 em português.",
+        "operationId": "createCampaign",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCampaignDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid campaign"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "409": {
+            "description": "CAMPAIGN_OVERLAP"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a campaign",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/campaigns/{id}/duplicate": {
+      "post": {
+        "description": "Não grava nada: devolve o rascunho com nome \"… (cópia)\", mesma paleta, cabeçalho e home, e datas vazias, para o formulário preencher e enviar em POST /campaigns.",
+        "operationId": "duplicateCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignDraftDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Campaign not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Draft a copy of a campaign for the form",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
+    "/campaigns/{id}/archive": {
+      "post": {
+        "description": "Só campanha encerrada ou agendada; ativa responde 409 `CAMPAIGN_NOT_ARCHIVABLE`. Os vínculos com promoções e regras permanecem.",
+        "operationId": "archiveCampaign",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CampaignDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          },
+          "404": {
+            "description": "Campaign not found"
+          },
+          "409": {
+            "description": "CAMPAIGN_NOT_ARCHIVABLE"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Archive a campaign (hides from the default list)",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
     "/quality/occurrences": {
       "post": {
         "operationId": "openQualityOccurrence",
@@ -19646,6 +20022,524 @@
           "minItems",
           "params",
           "customerIds"
+        ]
+      },
+      "CampaignDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "SCHEDULED",
+              "ACTIVE",
+              "ENDED"
+            ]
+          },
+          "archived": {
+            "type": "boolean"
+          },
+          "palette": {
+            "type": "string"
+          },
+          "headerMode": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "BANNER",
+              "HERO"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "subtitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "buttonLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "heroSide": {
+            "type": "string",
+            "enum": [
+              "LEFT",
+              "RIGHT"
+            ],
+            "nullable": true
+          },
+          "desktopImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "desktopFocusX": {
+            "type": "number"
+          },
+          "desktopFocusY": {
+            "type": "number"
+          },
+          "mobileImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "mobileFocusX": {
+            "type": "number"
+          },
+          "mobileFocusY": {
+            "type": "number"
+          },
+          "homeTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "homeText": {
+            "type": "string",
+            "nullable": true
+          },
+          "homeDesktopImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "homeMobileImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "startsAt",
+          "endsAt",
+          "status",
+          "archived",
+          "palette",
+          "headerMode",
+          "title",
+          "subtitle",
+          "buttonLabel",
+          "heroSide",
+          "desktopImageUrl",
+          "desktopFocusX",
+          "desktopFocusY",
+          "mobileImageUrl",
+          "mobileFocusX",
+          "mobileFocusY",
+          "homeTitle",
+          "homeText",
+          "homeDesktopImageUrl",
+          "homeMobileImageUrl",
+          "createdAt"
+        ]
+      },
+      "CampaignPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CampaignDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          },
+          "page": {
+            "type": "number"
+          },
+          "limit": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "limit"
+        ]
+      },
+      "PaletteDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "tokens": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "tokens"
+        ]
+      },
+      "CreateCampaignDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "palette": {
+            "type": "string",
+            "enum": [
+              "padrao",
+              "natal",
+              "dia-das-maes",
+              "pascoa",
+              "namorados",
+              "black-friday",
+              "verao",
+              "outono"
+            ],
+            "description": "Chave do catálogo fechado de paletas"
+          },
+          "headerMode": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "BANNER",
+              "HERO"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 160
+          },
+          "subtitle": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 160
+          },
+          "buttonLabel": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40
+          },
+          "heroSide": {
+            "type": "string",
+            "enum": [
+              "LEFT",
+              "RIGHT"
+            ],
+            "nullable": true,
+            "description": "Só no modo HERO"
+          },
+          "desktopImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "desktopFocusX": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 50
+          },
+          "desktopFocusY": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 50
+          },
+          "mobileImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "mobileFocusX": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 50
+          },
+          "mobileFocusY": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 50
+          },
+          "homeTitle": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 160
+          },
+          "homeText": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000
+          },
+          "homeDesktopImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "homeMobileImageUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "startsAt",
+          "endsAt",
+          "palette",
+          "headerMode"
+        ]
+      },
+      "UpdateCampaignDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "palette": {
+            "type": "string",
+            "enum": [
+              "padrao",
+              "natal",
+              "dia-das-maes",
+              "pascoa",
+              "namorados",
+              "black-friday",
+              "verao",
+              "outono"
+            ],
+            "description": "Chave do catálogo fechado de paletas"
+          },
+          "headerMode": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "BANNER",
+              "HERO"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 160
+          },
+          "subtitle": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 160
+          },
+          "buttonLabel": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40
+          },
+          "heroSide": {
+            "type": "string",
+            "enum": [
+              "LEFT",
+              "RIGHT"
+            ],
+            "nullable": true,
+            "description": "Só no modo HERO"
+          },
+          "desktopImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "desktopFocusX": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 50
+          },
+          "desktopFocusY": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 50
+          },
+          "mobileImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "mobileFocusX": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 50
+          },
+          "mobileFocusY": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100,
+            "default": 50
+          },
+          "homeTitle": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 160
+          },
+          "homeText": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000
+          },
+          "homeDesktopImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "homeMobileImageUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "CampaignDraftDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "palette": {
+            "type": "string"
+          },
+          "headerMode": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "BANNER",
+              "HERO"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "subtitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "buttonLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "heroSide": {
+            "type": "string",
+            "enum": [
+              "LEFT",
+              "RIGHT"
+            ],
+            "nullable": true
+          },
+          "desktopImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "desktopFocusX": {
+            "type": "number"
+          },
+          "desktopFocusY": {
+            "type": "number"
+          },
+          "mobileImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "mobileFocusX": {
+            "type": "number"
+          },
+          "mobileFocusY": {
+            "type": "number"
+          },
+          "homeTitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "homeText": {
+            "type": "string",
+            "nullable": true
+          },
+          "homeDesktopImageUrl": {
+            "type": "string",
+            "nullable": true
+          },
+          "homeMobileImageUrl": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "name",
+          "startsAt",
+          "endsAt",
+          "palette",
+          "headerMode",
+          "title",
+          "subtitle",
+          "buttonLabel",
+          "heroSide",
+          "desktopImageUrl",
+          "desktopFocusX",
+          "desktopFocusY",
+          "mobileImageUrl",
+          "mobileFocusX",
+          "mobileFocusY",
+          "homeTitle",
+          "homeText",
+          "homeDesktopImageUrl",
+          "homeMobileImageUrl"
         ]
       },
       "QualityReason": {

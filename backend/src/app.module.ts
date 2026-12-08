@@ -48,12 +48,14 @@ import { InventoryCaslRule } from '@/shared/infra/auth/casl/rules/inventory.rule
 import { PasswordResetRequestCaslRule } from '@/shared/infra/auth/casl/rules/password-reset-request.rules'
 import { SiteSettingsModule } from '@/modules/site-settings/site-settings.module'
 import { CartRuleCaslRule } from '@/shared/infra/auth/casl/rules/cart-rule.rules'
+import { CampaignCaslRule } from '@/shared/infra/auth/casl/rules/campaign.rules'
 import { PromotionCaslRule } from '@/shared/infra/auth/casl/rules/promotion.rules'
 import { SiteSettingsCaslRule } from '@/shared/infra/auth/casl/rules/site-settings.rules'
 import { CustomerAuthModule } from '@/modules/customer-auth/customer-auth.module'
 import { LOG_REDACT } from '@/shared/infra/logging/redact.config'
 import { CatalogModule } from '@/modules/catalog/catalog.module'
 import { CartQuoteModule } from '@/modules/cart-rule/cart-quote.module'
+import { CampaignModule } from '@/modules/campaign/campaign.module'
 import { CartRuleAdminModule } from '@/modules/cart-rule/cart-rule-admin.module'
 import { OrderModule } from '@/modules/order/order.module'
 import { QualityModule } from '@/modules/quality/quality.module'
@@ -130,6 +132,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     forwardRef(() => OrderModule),
     CartQuoteModule,
     CartRuleAdminModule,
+    CampaignModule,
     forwardRef(() => QualityModule),
     forwardRef(() => SpecsModule)
   ],
@@ -157,6 +160,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     OrderCaslRule,
     PromotionCaslRule,
     CartRuleCaslRule,
+    CampaignCaslRule,
     QualityCaslRule,
     {
       provide: 'CASL_RULE_BUILDERS',
@@ -180,6 +184,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         orderRule: OrderCaslRule,
         promotionRule: PromotionCaslRule,
         cartRuleRule: CartRuleCaslRule,
+        campaignRule: CampaignCaslRule,
         qualityRule: QualityCaslRule
       ): CaslRuleBuilder[] => [
         saleRule,
@@ -201,6 +206,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         orderRule,
         promotionRule,
         cartRuleRule,
+        campaignRule,
         qualityRule
       ],
       inject: [
@@ -223,6 +229,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         OrderCaslRule,
         PromotionCaslRule,
         CartRuleCaslRule,
+        CampaignCaslRule,
         QualityCaslRule
       ]
     },

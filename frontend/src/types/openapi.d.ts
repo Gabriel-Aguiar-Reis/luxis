@@ -2844,6 +2844,121 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/campaigns/page": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List campaigns (admin), filter by computed status, archived and name */
+        get: operations["getCampaignPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/palettes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Closed catalog of palettes (key, label, tokens) for swatches and the previewer */
+        get: operations["listCampaignPalettes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Campaign detail */
+        get: operations["getCampaign"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Edit a campaign
+         * @description Edição parcial: o que não vier fica como está; `null` limpa um campo opcional. Estender/encurtar com ofertas ligadas é descrito em `window-preview`.
+         */
+        patch: operations["updateCampaign"];
+        trace?: never;
+    };
+    "/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a campaign
+         * @description Janela única: cruzar a janela de outra campanha não arquivada responde 409 `CAMPAIGN_OVERLAP` com `{ id, name }`. TEXT exige título; BANNER exige as imagens de desktop e celular; HERO exige o lado. Falhas de validação respondem 400 em português.
+         */
+        post: operations["createCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft a copy of a campaign for the form
+         * @description Não grava nada: devolve o rascunho com nome "… (cópia)", mesma paleta, cabeçalho e home, e datas vazias, para o formulário preencher e enviar em POST /campaigns.
+         */
+        post: operations["duplicateCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/campaigns/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive a campaign (hides from the default list)
+         * @description Só campanha encerrada ou agendada; ativa responde 409 `CAMPAIGN_NOT_ARCHIVABLE`. Os vínculos com promoções e regras permanecem.
+         */
+        post: operations["archiveCampaign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/quality/occurrences": {
         parameters: {
             query?: never;
@@ -7175,6 +7290,149 @@ export interface components {
                 [key: string]: unknown;
             };
             customerIds: string[];
+        };
+        CampaignDto: {
+            /** Format: uuid */
+            id: string;
+            slug: string;
+            name: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /** @enum {string} */
+            status: "SCHEDULED" | "ACTIVE" | "ENDED";
+            archived: boolean;
+            palette: string;
+            /** @enum {string} */
+            headerMode: "TEXT" | "BANNER" | "HERO";
+            title: string | null;
+            subtitle: string | null;
+            buttonLabel: string | null;
+            /** @enum {string|null} */
+            heroSide: "LEFT" | "RIGHT" | null;
+            desktopImageUrl: string | null;
+            desktopFocusX: number;
+            desktopFocusY: number;
+            mobileImageUrl: string | null;
+            mobileFocusX: number;
+            mobileFocusY: number;
+            homeTitle: string | null;
+            homeText: string | null;
+            homeDesktopImageUrl: string | null;
+            homeMobileImageUrl: string | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        CampaignPageDto: {
+            items: components["schemas"]["CampaignDto"][];
+            total: number;
+            page: number;
+            limit: number;
+        };
+        PaletteDto: {
+            key: string;
+            label: string;
+            tokens: {
+                [key: string]: string;
+            };
+        };
+        CreateCampaignDto: {
+            name: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: string;
+            /**
+             * @description Chave do catálogo fechado de paletas
+             * @enum {string}
+             */
+            palette: "padrao" | "natal" | "dia-das-maes" | "pascoa" | "namorados" | "black-friday" | "verao" | "outono";
+            /** @enum {string} */
+            headerMode: "TEXT" | "BANNER" | "HERO";
+            title?: string | null;
+            subtitle?: string | null;
+            buttonLabel?: string | null;
+            /**
+             * @description Só no modo HERO
+             * @enum {string|null}
+             */
+            heroSide?: "LEFT" | "RIGHT" | null;
+            desktopImageUrl?: string | null;
+            /** @default 50 */
+            desktopFocusX: number;
+            /** @default 50 */
+            desktopFocusY: number;
+            mobileImageUrl?: string | null;
+            /** @default 50 */
+            mobileFocusX: number;
+            /** @default 50 */
+            mobileFocusY: number;
+            homeTitle?: string | null;
+            homeText?: string | null;
+            homeDesktopImageUrl?: string | null;
+            homeMobileImageUrl?: string | null;
+        };
+        UpdateCampaignDto: {
+            name?: string;
+            /** Format: date-time */
+            startsAt?: string;
+            /** Format: date-time */
+            endsAt?: string;
+            /**
+             * @description Chave do catálogo fechado de paletas
+             * @enum {string}
+             */
+            palette?: "padrao" | "natal" | "dia-das-maes" | "pascoa" | "namorados" | "black-friday" | "verao" | "outono";
+            /** @enum {string} */
+            headerMode?: "TEXT" | "BANNER" | "HERO";
+            title?: string | null;
+            subtitle?: string | null;
+            buttonLabel?: string | null;
+            /**
+             * @description Só no modo HERO
+             * @enum {string|null}
+             */
+            heroSide?: "LEFT" | "RIGHT" | null;
+            desktopImageUrl?: string | null;
+            /** @default 50 */
+            desktopFocusX: number;
+            /** @default 50 */
+            desktopFocusY: number;
+            mobileImageUrl?: string | null;
+            /** @default 50 */
+            mobileFocusX: number;
+            /** @default 50 */
+            mobileFocusY: number;
+            homeTitle?: string | null;
+            homeText?: string | null;
+            homeDesktopImageUrl?: string | null;
+            homeMobileImageUrl?: string | null;
+        };
+        CampaignDraftDto: {
+            name: string;
+            /** Format: date-time */
+            startsAt: string | null;
+            /** Format: date-time */
+            endsAt: string | null;
+            palette: string;
+            /** @enum {string} */
+            headerMode: "TEXT" | "BANNER" | "HERO";
+            title: string | null;
+            subtitle: string | null;
+            buttonLabel: string | null;
+            /** @enum {string|null} */
+            heroSide: "LEFT" | "RIGHT" | null;
+            desktopImageUrl: string | null;
+            desktopFocusX: number;
+            desktopFocusY: number;
+            mobileImageUrl: string | null;
+            mobileFocusX: number;
+            mobileFocusY: number;
+            homeTitle: string | null;
+            homeText: string | null;
+            homeDesktopImageUrl: string | null;
+            homeMobileImageUrl: string | null;
         };
         /** @enum {string} */
         QualityReason: "DAMAGE" | "TARNISH" | "TONE_MISMATCH" | "OUT_OF_SPEC" | "OTHER";
@@ -15187,6 +15445,338 @@ export interface operations {
             };
             /** @description Cart rule not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCampaignPage: {
+        parameters: {
+            query?: {
+                status?: "SCHEDULED" | "ACTIVE" | "ENDED";
+                /** @description true = só arquivadas */
+                archived?: boolean;
+                /** @description Texto no nome da campanha */
+                q?: string;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignPageDto"];
+                };
+            };
+            /** @description Invalid filter */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listCampaignPalettes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaletteDto"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignDto"];
+                };
+            };
+            /** @description Invalid id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Campaign not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCampaignDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignDto"];
+                };
+            };
+            /** @description Invalid campaign */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Campaign not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CAMPAIGN_OVERLAP */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCampaignDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignDto"];
+                };
+            };
+            /** @description Invalid campaign */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CAMPAIGN_OVERLAP */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    duplicateCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignDraftDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Campaign not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    archiveCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CampaignDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Campaign not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description CAMPAIGN_NOT_ARCHIVABLE */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
