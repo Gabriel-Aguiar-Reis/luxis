@@ -107,6 +107,7 @@ d('Migração de especificações e conferência (Postgres real)', () => {
     }
     const weighed = await mk(false)
     const conferred = await mk(true)
+    await ds.undoLastMigration() // paletas de campanha
     await ds.undoLastMigration() // vínculo de campanhas
     await ds.undoLastMigration() // campanhas
     await ds.undoLastMigration() // histórico de slug

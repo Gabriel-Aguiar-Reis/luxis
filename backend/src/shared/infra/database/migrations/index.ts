@@ -35,6 +35,7 @@ import { AddImageFocus1789082300000 } from './1789082300000-AddImageFocus'
 import { CreateFavorites1789082400000 } from './1789082400000-CreateFavorites'
 import { CreateCampaigns1789082600000 } from './1789082600000-CreateCampaigns'
 import { AddCampaignLinks1789082700000 } from './1789082700000-AddCampaignLinks'
+import { RenameCampaignPalettes1789082800000 } from './1789082800000-RenameCampaignPalettes'
 import { CreateProductModelSlugHistory1789082500000 } from './1789082500000-CreateProductModelSlugHistory'
 
 export const migrations = [
@@ -75,5 +76,6 @@ export const migrations = [
   CreateFavorites1789082400000,
   CreateProductModelSlugHistory1789082500000,
   CreateCampaigns1789082600000,
-  AddCampaignLinks1789082700000
+  AddCampaignLinks1789082700000,
+  RenameCampaignPalettes1789082800000
 ]
