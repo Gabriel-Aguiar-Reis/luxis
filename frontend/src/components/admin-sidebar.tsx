@@ -29,9 +29,6 @@ import {
   Sidebar,
   SidebarContent,
   SidebarFooter,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
@@ -46,25 +43,16 @@ import { Link, usePathname, useRouter } from '@/lib/i18n/navigation'
 import { can } from '@/lib/permissions'
 import { useAuthStore } from '@/stores/use-auth-store'
 import { useAttention } from '@/hooks/use-attention'
+import { attentionSignals } from '@/components/dashboard/attention'
 import {
-  type AttentionSignal,
-  attentionSignals
-} from '@/components/dashboard/attention'
-import { SidebarSignals } from '@/components/dashboard/attention-ui'
-
-type NavItem = {
-  title: string
-  url: string
-  icon: React.ComponentType<{ className?: string }>
-  isActive: boolean
-  /** Contadores ao lado do nome (pendências, atrasos, avisos). */
-  signals?: AttentionSignal[]
-}
+  SidebarNavGroup,
+  type SidebarNavItem
+} from '@/components/layout/sidebar-nav-group'
 
 type NavGroup = {
   key: string
   label?: string
-  items: NavItem[]
+  items: SidebarNavItem[]
 }
 
 export function AdminSidebar({
@@ -105,7 +93,7 @@ export function AdminSidebar({
     router.push('/admin-login')
   }
 
-  const ordersItem: NavItem[] = isAdmin
+  const ordersItem: SidebarNavItem[] = isAdmin
     ? [
         {
           title: tOrders('title'),
@@ -117,7 +105,7 @@ export function AdminSidebar({
     : []
 
   // Catálogo do site: só ADMIN (publicação, destaque, ordem e galeria)
-  const catalogItem: NavItem[] = isAdmin
+  const catalogItem: SidebarNavItem[] = isAdmin
     ? [
         {
           title: tCatalog('title'),
@@ -129,7 +117,7 @@ export function AdminSidebar({
     : []
 
   // Promoções: só ADMIN (a revendedora vê o preço promocional no catálogo e nos pedidos)
-  const promotionsItem: NavItem[] = isAdmin
+  const promotionsItem: SidebarNavItem[] = isAdmin
     ? [
         {
           title: tPromotions('title'),
@@ -141,7 +129,7 @@ export function AdminSidebar({
     : []
 
   // Campanhas sazonais: só ADMIN (tema, cabeçalho e home do site)
-  const campaignsItem: NavItem[] = isAdmin
+  const campaignsItem: SidebarNavItem[] = isAdmin
     ? [
         {
           title: tCampaigns('title'),
@@ -153,7 +141,7 @@ export function AdminSidebar({
     : []
 
   // Qualidade: ADMIN e ASSISTANT (a regra de acesso é a mesma da tela e do backend).
-  const qualityItem: NavItem[] = can(role, 'read', 'quality')
+  const qualityItem: SidebarNavItem[] = can(role, 'read', 'quality')
     ? [
         {
           title: tSidebar('quality'),
@@ -177,8 +165,9 @@ export function AdminSidebar({
       ]
     },
     {
-      key: 'registers',
-      label: tSidebar('groupRegisters'),
+      // O que existe fisicamente: quem fornece, o que se vende, lotes e peças.
+      key: 'stock',
+      label: tSidebar('groupStock'),
       items: [
         {
           title: tSuppliers('title'),
@@ -192,9 +181,6 @@ export function AdminSidebar({
           icon: FileBox,
           isActive: pathname.includes('/home/models')
         },
-        ...catalogItem,
-        ...promotionsItem,
-        ...campaignsItem,
         {
           title: tBatches('title'),
           url: '/home/batches',
@@ -212,6 +198,18 @@ export function AdminSidebar({
       ]
     },
     {
+      // A vitrine do site e o que chega por ela (só ADMIN).
+      key: 'online',
+      label: tSidebar('groupOnline'),
+      items: [
+        ...ordersItem,
+        ...catalogItem,
+        ...promotionsItem,
+        ...campaignsItem
+      ]
+    },
+    {
+      // A operação com as revendedoras: remessas, vendas, devoluções e transferências.
       key: 'resellers',
       label: tSidebar('groupResellers'),
       items: [
@@ -242,8 +240,7 @@ export function AdminSidebar({
           icon: ArrowLeftRight,
           isActive: pathname.includes('/home/transfers'),
           signals: signals.transfers
-        },
-        ...ordersItem
+        }
       ]
     },
     {
@@ -265,7 +262,7 @@ export function AdminSidebar({
         }
       ]
     }
-  ]
+  ].filter((group) => group.items.length > 0)
 
   const closeMobileMenu = () => setOpenMobile(false)
 
@@ -294,36 +291,13 @@ export function AdminSidebar({
       <SidebarSeparator />
       <SidebarContent className="mt-2">
         {groups.map((group) => (
-          <SidebarGroup key={group.key} className="py-1">
-            {group.label && (
-              <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
-            )}
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {group.items.map((item) => (
-                  <SidebarMenuItem key={item.url}>
-                    <SidebarMenuButton
-                      asChild
-                      isActive={item.isActive}
-                      className="min-h-11 md:min-h-8"
-                    >
-                      <Link
-                        href={item.url as '/home'}
-                        className="flex justify-between"
-                        onClick={closeMobileMenu}
-                      >
-                        <div className="flex min-w-0 items-center gap-2">
-                          <item.icon className="size-4 shrink-0" />
-                          <span className="truncate">{item.title}</span>
-                        </div>
-                        <SidebarSignals signals={item.signals} />
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
+          <SidebarNavGroup
+            key={group.key}
+            id={`admin:${group.key}`}
+            label={group.label}
+            items={group.items}
+            onNavigate={closeMobileMenu}
+          />
         ))}
       </SidebarContent>
       <SidebarSeparator />

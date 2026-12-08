@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useSidebar } from '@/components/ui/sidebar'
+import { useSidebarGroups } from '@/stores/use-sidebar-groups'
 import {
   isRectVisible,
   type Rect,
@@ -123,6 +124,13 @@ export function useTourTarget(
   const needsSidebar = Boolean(
     active && step?.kind === 'spot' && step.inSidebar
   )
+
+  // Grupos recolhidos do menu escondem os itens: o tour os mantém abertos
+  // enquanto aponta para o menu (a escolha da usuária não é alterada).
+  useEffect(() => {
+    useSidebarGroups.getState().setForceOpen(needsSidebar)
+    return () => useSidebarGroups.getState().setForceOpen(false)
+  }, [needsSidebar])
 
   // Abre/fecha o menu conforme o passo e devolve como estava ao terminar.
   useEffect(() => {

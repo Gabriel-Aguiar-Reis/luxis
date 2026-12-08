@@ -126,21 +126,21 @@ const STEPS: Record<TourRole, TourStep[]> = {
     kpis,
     menuStep('suppliers', Store, '/home/suppliers'),
     menuStep('batches', PackageOpen, '/home/batches'),
-    // Qualidade (ADMIN e ASSISTANT): fica no menu depois de Produtos, junto dos cadastros.
+    // Qualidade (ADMIN e ASSISTANT): fica no menu, no grupo Estoque, depois de Peças.
     menuStep('quality', ShieldAlert, '/home/quality'),
     // Combinado e conferência (2b): vive no detalhe do lote, no menu Lotes.
     menuStep('conference', ClipboardCheck, '/home/batches'),
     menuStep('shipments', Truck, '/home/shipments'),
     menuStep('sales', ShoppingBag, '/home/sales'),
     menuStep('returns', ArrowLeftRight, '/home/returns', '/home/transfers'),
-    // Pedidos (só ADMIN): vem logo depois das movimentações, como na sidebar.
+    // Pedidos (só ADMIN): no menu fica no grupo Loja online; aqui vem depois das movimentações.
     menuStep('orders', Inbox, '/home/orders'),
     // Catálogo do site (só ADMIN): dois passos apontando para o mesmo item do menu.
     menuStep('catalog', GalleryHorizontalEnd, '/home/catalog'),
     menuStep('catalogOrder', GalleryHorizontalEnd, '/home/catalog'),
-    // Promoções (só ADMIN): vem logo depois do Catálogo, como na sidebar.
+    // Promoções (só ADMIN): grupo Loja online, logo depois do Catálogo.
     menuStep('promotions', Tag, '/home/promotions'),
-    // Campanhas (só ADMIN): logo depois de Promoções, como na sidebar.
+    // Campanhas (só ADMIN): grupo Loja online, logo depois de Promoções.
     menuStep('campaigns', Megaphone, '/home/campaigns'),
     menuStep('customers', UserRound, '/home/customers'),
     menuStep('siteSettings', Globe, '/home/site-settings'),
