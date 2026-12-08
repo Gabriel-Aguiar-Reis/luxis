@@ -2999,6 +2999,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/public/v1/campaign/active": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Active campaign (theme, header and home block) or null
+         * @description Devolve a campanha ativa agora, com `theme` (variáveis `--color-*` resolvidas pelo backend a partir do catálogo fechado de paletas), ou `null`. Nunca traz id, autoria nem datas de criação.
+         */
+        get: operations["getActiveCampaign"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/quality/occurrences": {
         parameters: {
             query?: never;
@@ -7525,6 +7545,43 @@ export interface components {
             homeText: string | null;
             homeDesktopImageUrl: string | null;
             homeMobileImageUrl: string | null;
+        };
+        PublicCampaignImageDto: {
+            url: string;
+            /** @description Ponto de foco horizontal, 0-100 */
+            focusX: number;
+            /** @description Ponto de foco vertical, 0-100 */
+            focusY: number;
+        };
+        PublicCampaignHomeDto: {
+            /** @description Vazio = a home mantém o título padrão */
+            title: string | null;
+            /** @description Vazio = a home mantém o texto padrão */
+            text: string | null;
+            /** @description Imagem própria da home (desktop); nunca a do cabeçalho */
+            desktopImage: string | null;
+            /** @description Imagem própria da home (celular); nunca a do cabeçalho */
+            mobileImage: string | null;
+        };
+        PublicCampaignDto: {
+            slug: string;
+            name: string;
+            /** @enum {string} */
+            headerMode: "TEXT" | "BANNER" | "HERO";
+            /** @enum {string|null} */
+            heroSide: "LEFT" | "RIGHT" | null;
+            title: string | null;
+            subtitle: string | null;
+            buttonLabel: string | null;
+            desktopImage: components["schemas"]["PublicCampaignImageDto"] | null;
+            mobileImage: components["schemas"]["PublicCampaignImageDto"] | null;
+            home: components["schemas"]["PublicCampaignHomeDto"];
+            /** @description Variáveis de cor (`--color-*` => `#rrggbb`) resolvidas pelo backend a partir do catálogo fechado de paletas */
+            theme: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            endsAt: string;
         };
         /** @enum {string} */
         QualityReason: "DAMAGE" | "TARNISH" | "TONE_MISMATCH" | "OUT_OF_SPEC" | "OTHER";
@@ -14124,6 +14181,8 @@ export interface operations {
             query?: {
                 /** @description Id da categoria (as categorias não têm slug) */
                 category?: string;
+                /** @description Slug de uma campanha ativa: só peças com promoção vigente ligada a ela (alvo por peça, categoria ou catálogo todo). Slug desconhecido ou campanha fora da janela = lista vazia */
+                campaign?: string;
                 /** @description Busca por nome ou descrição (máx. 80 caracteres) */
                 q?: string;
                 page?: number;
@@ -15985,6 +16044,25 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getActiveCampaign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCampaignDto"];
+                };
             };
         };
     };

@@ -8665,6 +8665,16 @@
             }
           },
           {
+            "name": "campaign",
+            "required": false,
+            "in": "query",
+            "description": "Slug de uma campanha ativa: só peças com promoção vigente ligada a ela (alvo por peça, categoria ou catálogo todo). Slug desconhecido ou campanha fora da janela = lista vazia",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
             "name": "q",
             "required": false,
             "in": "query",
@@ -10859,6 +10869,29 @@
         "summary": "Archive a campaign (hides from the default list)",
         "tags": [
           "Campaigns"
+        ]
+      }
+    },
+    "/public/v1/campaign/active": {
+      "get": {
+        "description": "Devolve a campanha ativa agora, com `theme` (variáveis `--color-*` resolvidas pelo backend a partir do catálogo fechado de paletas), ou `null`. Nunca traz id, autoria nem datas de criação.",
+        "operationId": "getActiveCampaign",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCampaignDto"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Active campaign (theme, header and home block) or null",
+        "tags": [
+          "public"
         ]
       }
     },
@@ -20829,6 +20862,143 @@
           "homeText",
           "homeDesktopImageUrl",
           "homeMobileImageUrl"
+        ]
+      },
+      "PublicCampaignImageDto": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "focusX": {
+            "type": "number",
+            "description": "Ponto de foco horizontal, 0-100"
+          },
+          "focusY": {
+            "type": "number",
+            "description": "Ponto de foco vertical, 0-100"
+          }
+        },
+        "required": [
+          "url",
+          "focusX",
+          "focusY"
+        ]
+      },
+      "PublicCampaignHomeDto": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "nullable": true,
+            "description": "Vazio = a home mantém o título padrão"
+          },
+          "text": {
+            "type": "string",
+            "nullable": true,
+            "description": "Vazio = a home mantém o texto padrão"
+          },
+          "desktopImage": {
+            "type": "string",
+            "nullable": true,
+            "description": "Imagem própria da home (desktop); nunca a do cabeçalho"
+          },
+          "mobileImage": {
+            "type": "string",
+            "nullable": true,
+            "description": "Imagem própria da home (celular); nunca a do cabeçalho"
+          }
+        },
+        "required": [
+          "title",
+          "text",
+          "desktopImage",
+          "mobileImage"
+        ]
+      },
+      "PublicCampaignDto": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "headerMode": {
+            "type": "string",
+            "enum": [
+              "TEXT",
+              "BANNER",
+              "HERO"
+            ]
+          },
+          "heroSide": {
+            "type": "string",
+            "enum": [
+              "LEFT",
+              "RIGHT"
+            ],
+            "nullable": true
+          },
+          "title": {
+            "type": "string",
+            "nullable": true
+          },
+          "subtitle": {
+            "type": "string",
+            "nullable": true
+          },
+          "buttonLabel": {
+            "type": "string",
+            "nullable": true
+          },
+          "desktopImage": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicCampaignImageDto"
+              }
+            ]
+          },
+          "mobileImage": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PublicCampaignImageDto"
+              }
+            ]
+          },
+          "home": {
+            "$ref": "#/components/schemas/PublicCampaignHomeDto"
+          },
+          "theme": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Variáveis de cor (`--color-*` => `#rrggbb`) resolvidas pelo backend a partir do catálogo fechado de paletas"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "slug",
+          "name",
+          "headerMode",
+          "heroSide",
+          "title",
+          "subtitle",
+          "buttonLabel",
+          "desktopImage",
+          "mobileImage",
+          "home",
+          "theme",
+          "endsAt"
         ]
       },
       "QualityReason": {

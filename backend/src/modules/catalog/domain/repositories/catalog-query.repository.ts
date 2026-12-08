@@ -33,6 +33,9 @@ export interface CatalogCategoryRow {
 export interface CatalogListFilter {
   categoryId?: string
   q?: string
+  /** Slug da campanha: só peças com promoção vigente ligada a ela (vazio se não estiver ativa em `campaignNow`). */
+  campaignSlug?: string
+  campaignNow?: Date
   page: number
   limit: number
 }

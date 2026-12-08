@@ -46,6 +46,7 @@ import type {
   MeProfileDto,
   MeUpdateDto,
   MergeFavoritesDto,
+  PublicCampaignDto,
   PublicCatalogBySlugsDto,
   PublicCatalogCategoryDto,
   PublicCatalogItemDto,
@@ -3158,3 +3159,128 @@ export const useQuotePublicCart = <TError = ErrorType<void>,
       > => {
       return useMutation(getQuotePublicCartMutationOptions(options), queryClient);
     }
+    export type getActiveCampaignResponse200 = {
+  data: PublicCampaignDto
+  status: 200
+}
+
+export type getActiveCampaignResponseSuccess = (getActiveCampaignResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getActiveCampaignResponse = (getActiveCampaignResponseSuccess)
+
+export const getGetActiveCampaignUrl = () => {
+
+
+
+
+  return `/public/v1/campaign/active`
+}
+
+/**
+ * Devolve a campanha ativa agora, com `theme` (variáveis `--color-*` resolvidas pelo backend a partir do catálogo fechado de paletas), ou `null`. Nunca traz id, autoria nem datas de criação.
+ * @summary Active campaign (theme, header and home block) or null
+ */
+export const getActiveCampaign = async ( options?: Parameters<typeof customInstance>[1]): Promise<getActiveCampaignResponse> => {
+
+  return customInstance<getActiveCampaignResponse>(getGetActiveCampaignUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetActiveCampaignQueryKey = () => {
+    return [
+    `/public/v1/campaign/active`
+    ] as const;
+    }
+
+
+export const getGetActiveCampaignQueryOptions = <TData = Awaited<ReturnType<typeof getActiveCampaign>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveCampaign>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetActiveCampaignQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getActiveCampaign>>> = ({ signal }) => getActiveCampaign({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getActiveCampaign>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetActiveCampaignQueryResult = NonNullable<Awaited<ReturnType<typeof getActiveCampaign>>>
+export type GetActiveCampaignQueryError = ErrorType<unknown>
+
+
+/**
+ * Devolve a campanha ativa agora, com `theme` (variáveis `--color-*` resolvidas pelo backend a partir do catálogo fechado de paletas), ou `null`. Nunca traz id, autoria nem datas de criação.
+ * @summary Active campaign (theme, header and home block) or null
+ */
+export function useGetActiveCampaign<TData = Awaited<ReturnType<typeof getActiveCampaign>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveCampaign>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getActiveCampaign>>,
+          TError,
+          Awaited<ReturnType<typeof getActiveCampaign>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Devolve a campanha ativa agora, com `theme` (variáveis `--color-*` resolvidas pelo backend a partir do catálogo fechado de paletas), ou `null`. Nunca traz id, autoria nem datas de criação.
+ * @summary Active campaign (theme, header and home block) or null
+ */
+export function useGetActiveCampaign<TData = Awaited<ReturnType<typeof getActiveCampaign>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveCampaign>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getActiveCampaign>>,
+          TError,
+          Awaited<ReturnType<typeof getActiveCampaign>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Devolve a campanha ativa agora, com `theme` (variáveis `--color-*` resolvidas pelo backend a partir do catálogo fechado de paletas), ou `null`. Nunca traz id, autoria nem datas de criação.
+ * @summary Active campaign (theme, header and home block) or null
+ */
+export function useGetActiveCampaign<TData = Awaited<ReturnType<typeof getActiveCampaign>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveCampaign>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Devolve a campanha ativa agora, com `theme` (variáveis `--color-*` resolvidas pelo backend a partir do catálogo fechado de paletas), ou `null`. Nunca traz id, autoria nem datas de criação.
+ * @summary Active campaign (theme, header and home block) or null
+ */
+export function useGetActiveCampaign<TData = Awaited<ReturnType<typeof getActiveCampaign>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getActiveCampaign>>, TError, TData>>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetActiveCampaignQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+

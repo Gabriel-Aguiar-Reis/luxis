@@ -50,6 +50,8 @@ export interface CampaignRepository {
   ): Promise<{ id: UUID; name: string } | null>
   /** Alguma campanha (arquivada ou não) ainda usa esta URL em algum campo de imagem. */
   isImageUrlReferenced(url: string): Promise<boolean>
+  /** A campanha não arquivada com `starts_at <= now < ends_at` (a janela única garante no máximo uma). */
+  findActive(now: Date): Promise<Campaign | null>
   findById(id: UUID): Promise<Campaign | null>
   findPage(
     filter: CampaignPageFilter,

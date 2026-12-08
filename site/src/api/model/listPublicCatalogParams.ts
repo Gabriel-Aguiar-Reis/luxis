@@ -10,6 +10,11 @@ export type ListPublicCatalogParams = {
   /** Id da categoria (as categorias não têm slug) */
   category?: string;
   /**
+   * Slug de uma campanha ativa: só peças com promoção vigente ligada a ela (alvo por peça, categoria ou catálogo todo). Slug desconhecido ou campanha fora da janela = lista vazia
+   * @maxLength 80
+   */
+  campaign?: string;
+  /**
    * Busca por nome ou descrição (máx. 80 caracteres)
    * @maxLength 80
    */

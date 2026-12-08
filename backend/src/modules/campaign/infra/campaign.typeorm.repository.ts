@@ -311,6 +311,16 @@ export class CampaignTypeOrmRepository implements CampaignRepository {
     return rows.length > 0
   }
 
+  async findActive(now: Date): Promise<Campaign | null> {
+    const rows: RawCampaign[] = await this.dataSource.query(
+      `SELECT * FROM campaigns
+        WHERE archived_at IS NULL AND starts_at <= $1 AND ends_at > $1
+        ORDER BY starts_at DESC LIMIT 1`,
+      [now]
+    )
+    return rows[0] ? toDomain(rows[0]) : null
+  }
+
   async findById(id: UUID): Promise<Campaign | null> {
     const rows: RawCampaign[] = await this.dataSource.query(
       `SELECT * FROM campaigns WHERE id = $1`,

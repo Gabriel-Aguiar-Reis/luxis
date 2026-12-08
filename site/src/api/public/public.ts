@@ -27,6 +27,7 @@ import type {
   MeProfileDto,
   MeUpdateDto,
   MergeFavoritesDto,
+  PublicCampaignDto,
   PublicCatalogBySlugsDto,
   PublicCatalogCategoryDto,
   PublicCatalogItemDto,
@@ -1551,6 +1552,49 @@ export const quotePublicCart = async (cartQuoteRequestDto: CartQuoteRequestDto, 
 
   const data: quotePublicCartResponse['data'] = body ? JSON.parse(body) : {}
   return { data, status: res.status, headers: res.headers } as quotePublicCartResponse
+}
+
+
+export type getActiveCampaignResponse200 = {
+  data: PublicCampaignDto
+  status: 200
+}
+
+export type getActiveCampaignResponseSuccess = (getActiveCampaignResponse200) & {
+  headers: Headers;
+};
+;
+
+export type getActiveCampaignResponse = (getActiveCampaignResponseSuccess)
+
+export const getGetActiveCampaignUrl = () => {
+
+
+
+
+  return `${process.env.BACKEND_URL ?? 'http://localhost:3000'}/public/v1/campaign/active`
+}
+
+/**
+ * Devolve a campanha ativa agora, com `theme` (variáveis `--color-*` resolvidas pelo backend a partir do catálogo fechado de paletas), ou `null`. Nunca traz id, autoria nem datas de criação.
+ * @summary Active campaign (theme, header and home block) or null
+ */
+export const getActiveCampaign = async ( options?: RequestInit): Promise<getActiveCampaignResponse> => {
+
+  const res = await fetch(getGetActiveCampaignUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: getActiveCampaignResponse['data'] = body ? JSON.parse(body) : {}
+  return { data, status: res.status, headers: res.headers } as getActiveCampaignResponse
 }
 
 

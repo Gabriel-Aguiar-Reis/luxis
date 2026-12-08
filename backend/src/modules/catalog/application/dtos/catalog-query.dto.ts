@@ -26,6 +26,17 @@ export class CatalogQueryDto {
   category?: string
 
   @ApiPropertyOptional({
+    description:
+      'Slug de uma campanha ativa: só peças com promoção vigente ligada a ela (alvo por peça, categoria ou catálogo todo). Slug desconhecido ou campanha fora da janela = lista vazia',
+    maxLength: CATALOG_MAX_QUERY_LENGTH,
+    type: String
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(CATALOG_MAX_QUERY_LENGTH)
+  campaign?: string
+
+  @ApiPropertyOptional({
     description: 'Busca por nome ou descrição (máx. 80 caracteres)',
     maxLength: CATALOG_MAX_QUERY_LENGTH,
     type: String

@@ -21,11 +21,13 @@ export class ListCatalogUseCase {
 
   async execute(
     query: Pick<CatalogQueryDto, 'page' | 'limit'> &
-      Partial<Pick<CatalogQueryDto, 'category' | 'q'>>
+      Partial<Pick<CatalogQueryDto, 'category' | 'q' | 'campaign'>>
   ): Promise<PublicCatalogPageDto> {
     const { items, total } = await this.repository.list({
       categoryId: query.category,
       q: query.q?.trim() || undefined,
+      campaignSlug: query.campaign?.trim() || undefined,
+      campaignNow: new Date(),
       page: query.page,
       limit: query.limit
     })

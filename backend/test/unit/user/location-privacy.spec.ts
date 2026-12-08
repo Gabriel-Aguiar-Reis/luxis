@@ -1,3 +1,7 @@
+import { GetActiveCampaignUseCase } from '@/modules/campaign/application/use-cases/get-active-campaign.use-case'
+import { HeaderMode } from '@/modules/campaign/domain/campaign.types'
+import { Campaign } from '@/modules/campaign/domain/entities/campaign.entity'
+import { PublicCampaignController } from '@/modules/campaign/presentation/public-campaign.controller'
 import 'reflect-metadata'
 import { randomUUID } from 'crypto'
 import { readdirSync, readFileSync, statSync } from 'fs'
@@ -237,6 +241,42 @@ describe('privacidade da localização da revendedora', () => {
       return controller.regionStock('brinco-um', { sub: 'sub-1' } as never)
     }
 
+    const campaignResponse = async () => {
+      const day = new Date('2026-12-07T12:00:00Z')
+      const campaign = new Campaign(
+        randomUUID() as never,
+        'natal',
+        'Natal',
+        new Date(day.getTime() - 86_400_000),
+        new Date(day.getTime() + 86_400_000),
+        'natal',
+        HeaderMode.TEXT,
+        'Natal',
+        'Ofertas',
+        null,
+        null,
+        null,
+        50,
+        50,
+        null,
+        50,
+        50,
+        null,
+        null,
+        null,
+        null,
+        null,
+        randomUUID() as never,
+        day
+      )
+      const controller = new PublicCampaignController(
+        new GetActiveCampaignUseCase({
+          findActive: async () => campaign
+        } as never)
+      )
+      return controller.active()
+    }
+
     const responses = async () => ({
       lista: await catalog.list({ page: 1, limit: 12 }),
       destaques: await catalog.featured({ limit: 8 }),
@@ -245,7 +285,8 @@ describe('privacidade da localização da revendedora', () => {
       configuracoes: await siteSettings(),
       order: await orderResponse(),
       cotacao: await quoteResponse(),
-      estoqueRegiao: await regionResponse()
+      estoqueRegiao: await regionResponse(),
+      campanha: await campaignResponse()
     })
 
     it('nenhuma chave de endereço/localização aparece, em nenhum nível', async () => {
@@ -283,6 +324,7 @@ describe('privacidade da localização da revendedora', () => {
         'customer-auth.controller.ts',
         'customer-profile.controller.ts',
         'me-favorites.controller.ts',
+        'public-campaign.controller.ts',
         'public-cart-quote.controller.ts',
         'public-catalog-region.controller.ts',
         'public-catalog.controller.ts',

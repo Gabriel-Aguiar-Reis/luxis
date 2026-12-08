@@ -377,3 +377,62 @@ export class CampaignWindowPreviewDto {
   @ApiProperty({ type: CampaignConflictDto, nullable: true })
   conflict: CampaignConflictDto | null
 }
+
+export class PublicCampaignImageDto {
+  @ApiProperty({ type: String }) url: string
+  @ApiProperty({ type: Number, description: 'Ponto de foco horizontal, 0-100' })
+  focusX: number
+  @ApiProperty({ type: Number, description: 'Ponto de foco vertical, 0-100' })
+  focusY: number
+}
+
+export class PublicCampaignHomeDto {
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Vazio = a home mantém o título padrão'
+  })
+  title: string | null
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Vazio = a home mantém o texto padrão'
+  })
+  text: string | null
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Imagem própria da home (desktop); nunca a do cabeçalho'
+  })
+  desktopImage: string | null
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Imagem própria da home (celular); nunca a do cabeçalho'
+  })
+  mobileImage: string | null
+}
+
+/** Campanha ativa como o site a vê: só dados públicos, tema já resolvido. */
+export class PublicCampaignDto {
+  @ApiProperty({ type: String }) slug: string
+  @ApiProperty({ type: String }) name: string
+  @ApiProperty({ enum: HeaderMode }) headerMode: HeaderMode
+  @ApiProperty({ enum: HeroSide, nullable: true }) heroSide: HeroSide | null
+  @ApiProperty({ type: String, nullable: true }) title: string | null
+  @ApiProperty({ type: String, nullable: true }) subtitle: string | null
+  @ApiProperty({ type: String, nullable: true }) buttonLabel: string | null
+  @ApiProperty({ type: PublicCampaignImageDto, nullable: true })
+  desktopImage: PublicCampaignImageDto | null
+  @ApiProperty({ type: PublicCampaignImageDto, nullable: true })
+  mobileImage: PublicCampaignImageDto | null
+  @ApiProperty({ type: PublicCampaignHomeDto }) home: PublicCampaignHomeDto
+  @ApiProperty({
+    type: 'object',
+    additionalProperties: { type: 'string' },
+    description:
+      'Variáveis de cor (`--color-*` => `#rrggbb`) resolvidas pelo backend a partir do catálogo fechado de paletas'
+  })
+  theme: Record<string, string>
+  @ApiProperty({ type: String, format: 'date-time' }) endsAt: Date
+}

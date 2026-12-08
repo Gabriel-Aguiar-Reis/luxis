@@ -182,6 +182,28 @@ export class CatalogTypeOrmQueryRepository implements CatalogQueryRepository {
         q: `%${escapeLike(filter.q)}%`
       })
     }
+    if (filter.campaignSlug) {
+      // Campanha ativa agora e promoção vigente ligada a ela cujo alvo cobre a
+      // peça: por modelo, por categoria ou catálogo todo (mesmos alvos do preço).
+      qb.andWhere(
+        `EXISTS (
+          SELECT 1 FROM campaigns cp
+            JOIN promotions pr ON pr.campaign_id = cp.id
+            JOIN promotion_targets t ON t.promotion_id = pr.id
+           WHERE cp.slug = :campaignSlug
+             AND cp.archived_at IS NULL
+             AND cp.starts_at <= :campaignNow AND cp.ends_at > :campaignNow
+             AND pr.ended_at IS NULL
+             AND pr.starts_at <= :campaignNow AND pr.ends_at > :campaignNow
+             AND (t.product_model_id = pm.id
+                  OR t.category_id = pm.category_id
+                  OR (t.product_model_id IS NULL AND t.category_id IS NULL)))`,
+        {
+          campaignSlug: filter.campaignSlug,
+          campaignNow: filter.campaignNow ?? new Date()
+        }
+      )
+    }
     const total = await qb.clone().select('COUNT(*)', 'n').getRawOne<{
       n: string
     }>()
