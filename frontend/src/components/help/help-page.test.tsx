@@ -172,7 +172,7 @@ describe('Ajuda da Fase 2: pedidos, clientes e configurações do site', () => {
     expect(openHowTo('Ver as clientes cadastradas')).toMatch(/só para consulta/)
   })
 
-  it('Revendedora: opt-in, localização aproximada pelo CEP e Meus contatos', async () => {
+  it('Revendedora: opt-in, localização aproximada pelo CEP e Meus pedidos', async () => {
     role = 'RESELLER'
     await renderHelp('reseller')
     expect(screen.queryByRole('link', { name: 'Catálogo do site' })).toBeNull()
@@ -181,7 +181,7 @@ describe('Ajuda da Fase 2: pedidos, clientes e configurações do site', () => {
     expect(optIn).toMatch(/localização aproximada.*CEP/)
     expect(optIn).toMatch(/endereço nunca é mostrado/)
     const handle = openHowTo('Atender um pedido do site')
-    expect(handle).toMatch(/Meus contatos/)
+    expect(handle).toMatch(/Meus pedidos/)
     expect(handle).toMatch(/carteira/)
     expect(
       screen.getByRole('button', {

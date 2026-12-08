@@ -1918,7 +1918,7 @@
         {
           "title": "Atender um pedido do site",
           "steps": [
-            "No menu, abra Meus contatos e toque no pedido. O código é o mesmo que a cliente mandou no WhatsApp: a mensagem leva só o código, nunca valores.",
+            "No menu, abra Meus pedidos e toque no pedido. O código é o mesmo que a cliente mandou no WhatsApp: a mensagem leva só o código, nunca valores.",
             "Em Itens, confira cada peça e marque Tenho ou Não tenho. Quando falta uma peça, Quem tem perto mostra quem tem aquele modelo, e dá para combinar um romaneio curto ou uma transferência.",
             "Em cada pedido, toque em WhatsApp ou Ligar para falar com a cliente.",
             "Marque o andamento: Contatado e, para vender, Confirmar pedido (veja Confirmar um pedido). Pedido Novo sem andamento por 14 dias passa a Expirado.",
@@ -3671,7 +3671,7 @@
         "keywords": "comprovante pdf recibo prévia"
       },
       "orders": {
-        "title": "Meus contatos",
+        "title": "Meus pedidos",
         "description": "Clientes do site que pediram uma peça e foram encaminhados a você",
         "keywords": "contatos clientes site pedido carrinho itens tenho não tenho confirmar venda whatsapp ligar confirmei perdi"
       }
@@ -5049,7 +5049,7 @@
     }
   },
   "MyOrders": {
-    "title": "Meus contatos",
+    "title": "Meus pedidos",
     "whatsapp": "WhatsApp",
     "call": "Ligar",
     "noPhone": "Sem telefone",

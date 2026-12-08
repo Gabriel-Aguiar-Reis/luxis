@@ -1918,7 +1918,7 @@
         {
           "title": "Handle a website order",
           "steps": [
-            "In the menu, open My contacts and tap the order. The code is the same one the customer sent on WhatsApp: the message carries only the code, never amounts.",
+            "In the menu, open My orders and tap the order. The code is the same one the customer sent on WhatsApp: the message carries only the code, never amounts.",
             "Under Items, check each piece and mark I have it or I don't have it. When a piece is missing, Who has it nearby shows who holds that model, and you can arrange a short packing list or a transfer.",
             "On each order, tap WhatsApp or Call to talk to the customer.",
             "Mark the progress: Contacted and, to sell, Confirm order (see Confirm an order). A New order with no progress for 14 days becomes Expired.",
@@ -3666,7 +3666,7 @@
         "keywords": "receipt pdf preview"
       },
       "orders": {
-        "title": "My contacts",
+        "title": "My orders",
         "description": "Website customers who asked for a piece and were sent to you",
         "keywords": "contacts orders customers website cart items have don't have confirm sale whatsapp call request confirmed lost"
       }
@@ -5045,7 +5045,7 @@
     }
   },
   "MyOrders": {
-    "title": "My contacts",
+    "title": "My orders",
     "whatsapp": "WhatsApp",
     "call": "Call",
     "noPhone": "No phone",

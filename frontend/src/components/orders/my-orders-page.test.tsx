@@ -55,7 +55,7 @@ function view(over: Partial<React.ComponentProps<typeof MyOrdersView>> = {}) {
   return { props, ...render(<MyOrdersView {...props} />) }
 }
 
-describe('Meus contatos', () => {
+describe('Meus pedidos', () => {
   it('mostra peça, cliente, telefone formatado e status', () => {
     view()
     expect(screen.getByText('1x Brinco Ouro Pérola')).toBeTruthy()

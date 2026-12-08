@@ -48,7 +48,7 @@ vi.mock('next-intl', () => ({
       Returns: { title: 'Devoluções' },
       Transfers: { title: 'Trocas' },
       Shipments: { title: 'Romaneios' },
-      MyOrders: { title: 'Meus contatos' }
+      MyOrders: { title: 'Meus pedidos' }
     }
 
     return messages[namespace]?.[key] ?? key
@@ -113,9 +113,9 @@ describe('ResellerSidebar', () => {
     expect(link).toHaveTextContent('2')
   })
 
-  it('tem a entrada "Meus contatos" apontando para a página de orders', () => {
+  it('tem a entrada "Meus pedidos" apontando para a página de orders', () => {
     renderSidebar()
-    const link = screen.getByRole('link', { name: 'Meus contatos' })
+    const link = screen.getByRole('link', { name: 'Meus pedidos' })
     expect(link.getAttribute('href')).toBe('/my-space/orders')
   })
 

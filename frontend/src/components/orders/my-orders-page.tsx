@@ -276,7 +276,7 @@ export function MyOrdersView({
   )
 }
 
-/** "Meus contatos": orders de clientes do site atribuídos à revendedora. */
+/** "Meus pedidos": orders de clientes do site atribuídos à revendedora. */
 export function MyOrdersPage() {
   const t = useTranslations('MyOrders')
   const queryClient = useQueryClient()
