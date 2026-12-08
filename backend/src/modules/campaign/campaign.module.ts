@@ -11,11 +11,12 @@ import { UpdateCampaignUseCase } from '@/modules/campaign/application/use-cases/
 import { CAMPAIGN_REPOSITORY } from '@/modules/campaign/domain/repositories/campaign.repository'
 import { CampaignTypeOrmRepository } from '@/modules/campaign/infra/campaign.typeorm.repository'
 import { CampaignController } from '@/modules/campaign/presentation/campaign.controller'
+import { MediaModule } from '@/shared/infra/media/media.module'
 import { CaslAbilityFactory } from '@/shared/infra/auth/casl/casl-ability.factory'
 
 /** Campanhas sazonais: API da administração (a pública entra na Task 5). */
 @Module({
-  imports: [forwardRef(() => AppModule)],
+  imports: [forwardRef(() => AppModule), MediaModule],
   controllers: [CampaignController],
   providers: [
     CreateCampaignUseCase,

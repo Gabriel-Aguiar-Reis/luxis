@@ -1,7 +1,7 @@
 import { ProductModel } from '@/modules/product-model/domain/entities/product-model.entity'
 import { ProductModelRepository } from '@/modules/product-model/domain/repositories/product-model.repository'
 import { Inject, Injectable, NotFoundException } from '@nestjs/common'
-import { deleteUnreferencedImages } from '@/modules/product-model/application/services/delete-unreferenced-images'
+import { deleteUnreferencedImages } from '@/shared/infra/media/delete-unreferenced-images'
 import { UUID } from 'crypto'
 import { UpdateProductModelDto } from '@/modules/product-model/application/dtos/update-product-model.dto'
 import { MediaService } from '@/shared/infra/media/media.service'

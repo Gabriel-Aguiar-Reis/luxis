@@ -1,5 +1,6 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common'
 import type { UUID } from 'crypto'
+import type { CampaignWrite } from '@/modules/campaign/domain/campaign.types'
 import type {
   CampaignDto,
   UpdateCampaignDto
@@ -10,7 +11,13 @@ import {
   applyShorten,
   planWindowChange
 } from '@/modules/campaign/application/services/campaign-window'
+import {
+  assertCampaignImages,
+  replacedImageUrls
+} from '@/modules/campaign/application/services/campaign-images'
 import { normalizeCampaign } from '@/modules/campaign/application/services/normalize-campaign'
+import { deleteUnreferencedImages } from '@/shared/infra/media/delete-unreferenced-images'
+import { MediaService } from '@/shared/infra/media/media.service'
 import {
   CAMPAIGN_REPOSITORY,
   type CampaignRepository,
@@ -22,7 +29,8 @@ const key = (o: { kind: string; id: string }) => `${o.kind}:${o.id}`
 @Injectable()
 export class UpdateCampaignUseCase {
   constructor(
-    @Inject(CAMPAIGN_REPOSITORY) private readonly campaigns: CampaignRepository
+    @Inject(CAMPAIGN_REPOSITORY) private readonly campaigns: CampaignRepository,
+    private readonly media: MediaService
   ) {}
 
   /**
@@ -39,19 +47,34 @@ export class UpdateCampaignUseCase {
     const current = await this.campaigns.findById(id)
     if (!current) throw new NotFoundException('Campanha não encontrada.')
     const data = normalizeCampaign(dto, current)
+    assertCampaignImages(this.media, data, current)
     const windowChanged =
       data.startsAt.getTime() !== current.startsAt.getTime() ||
       data.endsAt.getTime() !== current.endsAt.getTime()
     const unlink = new Set((dto.unlinkOffers ?? []).map(key))
     const extend = new Set((dto.extendOffers ?? []).map(key))
 
-    if (!windowChanged && unlink.size === 0) {
-      const updated = await this.campaigns.update(id, data)
-      if (!updated) throw new NotFoundException('Campanha não encontrada.')
-      return toCampaignDto(updated, now)
-    }
+    const updated =
+      !windowChanged && unlink.size === 0
+        ? await this.campaigns.update(id, data)
+        : await this.saveWithOffers(id, data, unlink, extend)
+    if (!updated) throw new NotFoundException('Campanha não encontrada.')
+    // imagem trocada ou removida: apaga do S3 se nenhuma campanha a usa mais
+    await deleteUnreferencedImages(
+      this.campaigns,
+      this.media,
+      replacedImageUrls(current, data)
+    )
+    return toCampaignDto(updated, now)
+  }
 
-    const updated = await this.campaigns.updateWithOffers(
+  private saveWithOffers(
+    id: UUID,
+    data: CampaignWrite,
+    unlink: Set<string>,
+    extend: Set<string>
+  ) {
+    return this.campaigns.updateWithOffers(
       id,
       data,
       (offers, old): OfferWrites => {
@@ -70,7 +93,5 @@ export class UpdateCampaignUseCase {
         return { rewrite, unlink: toUnlink }
       }
     )
-    if (!updated) throw new NotFoundException('Campanha não encontrada.')
-    return toCampaignDto(updated, now)
   }
 }

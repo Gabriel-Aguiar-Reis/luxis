@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common'
 import {
   ApiBearerAuth,
+  ApiBody,
   ApiOperation,
   ApiResponse,
   ApiTags
@@ -28,6 +29,10 @@ import {
   UpdateCampaignDto,
   WindowPreviewDto
 } from '@/modules/campaign/application/dtos/campaign.dto'
+import {
+  CreateImageUploadUrlDto,
+  ImageUploadUrlResponseDto
+} from '@/modules/product-model/application/dtos/catalog-publishing.dto'
 import { ArchiveCampaignUseCase } from '@/modules/campaign/application/use-cases/archive-campaign.use-case'
 import { CreateCampaignUseCase } from '@/modules/campaign/application/use-cases/create-campaign.use-case'
 import { DuplicateCampaignUseCase } from '@/modules/campaign/application/use-cases/duplicate-campaign.use-case'
@@ -41,6 +46,7 @@ import { CurrentUser } from '@/shared/infra/auth/decorators/current-user.decorat
 import { JwtAuthGuard } from '@/shared/infra/auth/guards/jwt-auth.guard'
 import { PoliciesGuard } from '@/shared/infra/auth/guards/policies.guard'
 import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
+import { MediaService } from '@/shared/infra/media/media.service'
 import { ManageCampaignPolicy } from '@/shared/infra/auth/policies/campaign/manage-campaign.policy'
 
 /**
@@ -61,7 +67,8 @@ export class CampaignController {
     private readonly pageUseCase: GetCampaignPageUseCase,
     private readonly getUseCase: GetCampaignUseCase,
     private readonly palettesUseCase: ListCampaignPalettesUseCase,
-    private readonly previewWindowUseCase: PreviewCampaignWindowUseCase
+    private readonly previewWindowUseCase: PreviewCampaignWindowUseCase,
+    private readonly mediaService: MediaService
   ) {}
 
   @ApiOperation({
@@ -93,6 +100,30 @@ export class CampaignController {
   @Get('palettes')
   palettes(): PaletteDto[] {
     return this.palettesUseCase.execute()
+  }
+
+  @ApiOperation({
+    summary:
+      'Pre-signed POST to upload a campaign image straight to the media bucket',
+    description:
+      'Mesma política das fotos de peça (JPEG/PNG/WebP, até 10 MB, válida por 300 s), mas na pasta `campaigns/` (`campaigns/<uuid>.<ext>` + miniatura `-thumb.webp`). Envie a URL pública devolvida em `desktopImageUrl`, `mobileImageUrl`, `homeDesktopImageUrl` ou `homeMobileImageUrl`.',
+    operationId: 'createCampaignImageUploadUrl'
+  })
+  @ApiBody({ type: CreateImageUploadUrlDto })
+  @ApiResponse({ status: 200, type: ImageUploadUrlResponseDto })
+  @ApiResponse({ status: 400, description: 'Invalid content type' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 403, description: 'Access denied' })
+  @CheckPolicies(new ManageCampaignPolicy())
+  @HttpCode(200)
+  @Post('images/upload-url')
+  async createImageUploadUrl(
+    @Body() dto: CreateImageUploadUrlDto
+  ): Promise<ImageUploadUrlResponseDto> {
+    return await this.mediaService.createUploadPolicy(
+      dto.contentType,
+      'campaigns'
+    )
   }
 
   @ApiOperation({ summary: 'Campaign detail', operationId: 'getCampaign' })

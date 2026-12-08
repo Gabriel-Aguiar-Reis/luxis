@@ -301,6 +301,16 @@ export class CampaignTypeOrmRepository implements CampaignRepository {
     })
   }
 
+  async isImageUrlReferenced(url: string): Promise<boolean> {
+    const rows: unknown[] = await this.dataSource.query(
+      `SELECT 1 FROM campaigns
+        WHERE $1 IN (desktop_image_url, mobile_image_url, home_desktop_image_url, home_mobile_image_url)
+        LIMIT 1`,
+      [url]
+    )
+    return rows.length > 0
+  }
+
   async findById(id: UUID): Promise<Campaign | null> {
     const rows: RawCampaign[] = await this.dataSource.query(
       `SELECT * FROM campaigns WHERE id = $1`,

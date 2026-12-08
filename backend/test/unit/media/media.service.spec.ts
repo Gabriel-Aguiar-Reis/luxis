@@ -290,3 +290,66 @@ describe('MediaService: endpoints em dev (Docker)', () => {
     expect(await endpointOf(service.getServerClient())).toBe('localhost')
   })
 })
+
+describe('MediaService: pasta de campanhas', () => {
+  it('createUploadPolicy(tipo, "campaigns") gera campaigns/<uuid>.<ext> e a miniatura na mesma pasta', async () => {
+    const { service } = build()
+    const out = await service.createUploadPolicy('image/webp', 'campaigns')
+    expect(out.key).toMatch(/^campaigns\/[0-9a-f-]{36}\.webp$/)
+    expect(out.publicUrl).toBe(`${BASE}/${out.key}`)
+    expect(out.thumb.key).toBe(out.key.replace(/\.webp$/, '-thumb.webp'))
+    expect(out.thumb.key.startsWith('campaigns/')).toBe(true)
+    expect(out.fields.key).toBe(out.key)
+  })
+
+  it('a política de campanha mantém limites (10 MB, 300 s)', async () => {
+    const { service } = build()
+    const out = await service.createUploadPolicy('image/png', 'campaigns')
+    expect(decodePolicy(out.fields).conditions).toEqual(
+      expect.arrayContaining([['content-length-range', 1, 10 * 1024 * 1024]])
+    )
+  })
+
+  it('o padrão continua product-models', async () => {
+    const { service } = build()
+    expect((await service.createUploadPolicy('image/png')).key).toMatch(
+      /^product-models\//
+    )
+  })
+
+  it('assertOwnUrl(url, "campaigns") aceita campaigns/ e recusa product-models/', () => {
+    const { service } = build()
+    expect(() =>
+      service.assertOwnUrl(`${BASE}/campaigns/${UUID}.jpg`, 'campaigns')
+    ).not.toThrow()
+    expect(() =>
+      service.assertOwnUrl(`${BASE}/product-models/${UUID}.jpg`, 'campaigns')
+    ).toThrow(BadRequestException)
+    expect(() =>
+      service.assertOwnUrl(`${BASE}/campaigns/${UUID}-thumb.webp`, 'campaigns')
+    ).toThrow(BadRequestException)
+  })
+
+  it('foto de peça (padrão) recusa campaigns/', () => {
+    const { service } = build()
+    expect(() => service.assertOwnUrl(`${BASE}/campaigns/${UUID}.jpg`)).toThrow(
+      BadRequestException
+    )
+  })
+
+  it('deleteByPublicUrl apaga o original e a miniatura de campaigns/', async () => {
+    const { service, send } = build()
+    await service.deleteByPublicUrl(`${BASE}/campaigns/${UUID}.png`)
+    const keys = send.mock.calls.map((c) => c[0].input.Key)
+    expect(keys).toEqual([
+      `campaigns/${UUID}.png`,
+      `campaigns/${UUID}-thumb.webp`
+    ])
+  })
+
+  it('thumbUrlFor converte também campaigns/<uuid>.<ext>', () => {
+    expect(thumbUrlFor(`${BASE}/campaigns/${UUID}.jpg`)).toBe(
+      `${BASE}/campaigns/${UUID}-thumb.webp`
+    )
+  })
+})

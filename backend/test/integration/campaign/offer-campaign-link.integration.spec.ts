@@ -102,7 +102,9 @@ d('Oferta ligada a campanha (Postgres real)', () => {
     promos = new PromotionAdminTypeOrmRepository(ds)
     rules = new CartRuleAdminTypeOrmRepository(ds)
     const campaigns = new CampaignTypeOrmRepository(ds)
-    const c = await new CreateCampaignUseCase(campaigns).execute(
+    const c = await new CreateCampaignUseCase(campaigns, {
+      assertOwnUrl: () => undefined
+    } as never).execute(
       { id: userId } as never,
       {
         name: 'Natal',

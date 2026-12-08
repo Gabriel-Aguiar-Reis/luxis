@@ -2878,6 +2878,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/campaigns/images/upload-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pre-signed POST to upload a campaign image straight to the media bucket
+         * @description Mesma política das fotos de peça (JPEG/PNG/WebP, até 10 MB, válida por 300 s), mas na pasta `campaigns/` (`campaigns/<uuid>.<ext>` + miniatura `-thumb.webp`). Envie a URL pública devolvida em `desktopImageUrl`, `mobileImageUrl`, `homeDesktopImageUrl` ou `homeMobileImageUrl`.
+         */
+        post: operations["createCampaignImageUploadUrl"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/campaigns/{id}": {
         parameters: {
             query?: never;
@@ -15603,6 +15623,50 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PaletteDto"][];
                 };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createCampaignImageUploadUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateImageUploadUrlDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageUploadUrlResponseDto"];
+                };
+            };
+            /** @description Invalid content type */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {

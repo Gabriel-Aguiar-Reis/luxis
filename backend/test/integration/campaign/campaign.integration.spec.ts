@@ -64,8 +64,12 @@ d('Campanha (Postgres real)', () => {
       [userId, `${userId}@teste.local`]
     )
     const repo = new CampaignTypeOrmRepository(ds)
-    create = new CreateCampaignUseCase(repo)
-    update = new UpdateCampaignUseCase(repo)
+    const media = {
+      assertOwnUrl: () => undefined,
+      deleteByPublicUrl: async () => undefined
+    } as never
+    create = new CreateCampaignUseCase(repo, media)
+    update = new UpdateCampaignUseCase(repo, media)
     get = new GetCampaignUseCase(repo)
     page = new GetCampaignPageUseCase(repo)
     duplicate = new DuplicateCampaignUseCase(repo)

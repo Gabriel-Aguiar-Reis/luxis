@@ -6,7 +6,7 @@ import {
   Injectable,
   NotFoundException
 } from '@nestjs/common'
-import { deleteUnreferencedImages } from '@/modules/product-model/application/services/delete-unreferenced-images'
+import { deleteUnreferencedImages } from '@/shared/infra/media/delete-unreferenced-images'
 import { UUID } from 'crypto'
 import {
   isForeignKeyViolation,

@@ -17,14 +17,20 @@ export const MEDIA_CONTENT_TYPES = {
 
 export type MediaContentType = keyof typeof MEDIA_CONTENT_TYPES
 
-export const MEDIA_KEY_PREFIX = 'product-models/'
-export const MEDIA_KEY_PATTERN =
-  /^product-models\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|png|webp)$/i
+/** Pastas do bucket: fotos de peça e imagens de campanha nunca se misturam. */
+export const MEDIA_FOLDERS = ['product-models', 'campaigns'] as const
+export type MediaFolder = (typeof MEDIA_FOLDERS)[number]
+
+const UUID_RE = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+const keyPattern = (folder: MediaFolder) =>
+  new RegExp(`^${folder}/${UUID_RE}\\.(jpg|png|webp)$`, 'i')
 export const MEDIA_MAX_BYTES = 10 * 1024 * 1024
 export const MEDIA_THUMB_MAX_BYTES = 512 * 1024
 export const MEDIA_THUMB_CONTENT_TYPE = 'image/webp'
-const ORIGINAL_KEY_ONLY =
-  /^(product-models\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(jpg|png|webp)$/i
+const ORIGINAL_KEY_ONLY = new RegExp(
+  `^((?:${MEDIA_FOLDERS.join('|')})/${UUID_RE})\\.(jpg|png|webp)$`,
+  'i'
+)
 
 /**
  * Convenção da miniatura (só exibição no admin, nunca gravada no banco nem
@@ -33,7 +39,10 @@ const ORIGINAL_KEY_ONLY =
  */
 export function thumbUrlFor(publicUrl: string): string {
   return publicUrl.replace(
-    /(\/product-models\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(jpg|png|webp)$/i,
+    new RegExp(
+      `(\\/(?:${MEDIA_FOLDERS.join('|')})\\/${UUID_RE})\\.(jpg|png|webp)$`,
+      'i'
+    ),
     '$1-thumb.webp'
   )
 }
@@ -78,7 +87,8 @@ export class MediaService {
   }
 
   async createUploadPolicy(
-    contentType: MediaContentType
+    contentType: MediaContentType,
+    folder: MediaFolder = 'product-models'
   ): Promise<MediaUploadPolicy> {
     const ext = Object.hasOwn(MEDIA_CONTENT_TYPES, contentType)
       ? MEDIA_CONTENT_TYPES[contentType]
@@ -91,8 +101,8 @@ export class MediaService {
     const bucket = this.requireBucket()
     const baseUrl = this.requireBaseUrl()
     const id = randomUUID()
-    const key = `${MEDIA_KEY_PREFIX}${id}.${ext}`
-    const thumbKey = `${MEDIA_KEY_PREFIX}${id}-thumb.webp`
+    const key = `${folder}/${id}.${ext}`
+    const thumbKey = `${folder}/${id}-thumb.webp`
     const expiresAt = Math.floor(Date.now() / 1000) + MEDIA_UPLOAD_TTL_SECONDS
 
     const { url, fields } = await createPresignedPost(this.getClient(), {
@@ -132,11 +142,13 @@ export class MediaService {
 
   /**
    * Lança 400 se a URL não é um objeto nosso: precisa estar no
-   * `MEDIA_PUBLIC_BASE_URL` com chave `product-models/<uuid>.(jpg|png|webp)`.
+   * `MEDIA_PUBLIC_BASE_URL` com chave `<pasta>/<uuid>.(jpg|png|webp)`. A pasta
+   * é a do uso (foto de peça = `product-models`, imagem de campanha =
+   * `campaigns`): uma não vale no lugar da outra.
    */
-  assertOwnUrl(url: string): void {
-    const key = this.keyFromUrl(url, true)
-    if (!key || !MEDIA_KEY_PATTERN.test(key)) {
+  assertOwnUrl(url: string, folder: MediaFolder = 'product-models'): void {
+    const key = this.keyFromUrl(url)
+    if (!key || !keyPattern(folder).test(key)) {
       throw new BadRequestException(
         'A imagem precisa ter sido enviada pelo Luxis (URL fora do armazenamento de mídia)'
       )
@@ -149,7 +161,7 @@ export class MediaService {
    * a operação se o S3 falhar.
    */
   async deleteByPublicUrl(url: string): Promise<void> {
-    const key = this.keyFromUrl(url, true)
+    const key = this.keyFromUrl(url)
     const bucket = this.config.getMediaBucket()
     if (!key || !bucket) return
     // A miniatura é derivada por convenção; falha em um não impede o outro.
@@ -167,7 +179,8 @@ export class MediaService {
     }
   }
 
-  private keyFromUrl(url: string, requirePrefix: boolean): string | undefined {
+  /** Chave do objeto atrás da URL; só pastas conhecidas (nunca apaga/valida fora delas). */
+  private keyFromUrl(url: string): string | undefined {
     const base = this.config.getMediaPublicBaseUrl()?.replace(/\/+$/, '')
     if (!base || typeof url !== 'string' || !url.startsWith(`${base}/`)) {
       return undefined
@@ -191,7 +204,7 @@ export class MediaService {
       key = key.slice(basePath.length + 1)
     }
     if (!key || key.split('/').includes('..')) return undefined
-    if (requirePrefix && !key.startsWith(MEDIA_KEY_PREFIX)) return undefined
+    if (!MEDIA_FOLDERS.some((f) => key.startsWith(`${f}/`))) return undefined
     return key
   }
 

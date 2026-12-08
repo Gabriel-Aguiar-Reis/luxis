@@ -30,7 +30,9 @@ import type {
   CampaignPageDto,
   CampaignWindowPreviewDto,
   CreateCampaignDto,
+  CreateImageUploadUrlDto,
   GetCampaignPageParams,
+  ImageUploadUrlResponseDto,
   PaletteDto,
   UpdateCampaignDto,
   WindowPreviewDto
@@ -339,7 +341,111 @@ export function useListCampaignPalettes<TData = Awaited<ReturnType<typeof listCa
 
 
 
-export type getCampaignResponse200 = {
+export type createCampaignImageUploadUrlResponse200 = {
+  data: ImageUploadUrlResponseDto
+  status: 200
+}
+
+export type createCampaignImageUploadUrlResponse400 = {
+  data: void
+  status: 400
+}
+
+export type createCampaignImageUploadUrlResponse401 = {
+  data: void
+  status: 401
+}
+
+export type createCampaignImageUploadUrlResponse403 = {
+  data: void
+  status: 403
+}
+
+export type createCampaignImageUploadUrlResponseSuccess = (createCampaignImageUploadUrlResponse200) & {
+  headers: Headers;
+};
+export type createCampaignImageUploadUrlResponseError = (createCampaignImageUploadUrlResponse400 | createCampaignImageUploadUrlResponse401 | createCampaignImageUploadUrlResponse403) & {
+  headers: Headers;
+};
+
+export type createCampaignImageUploadUrlResponse = (createCampaignImageUploadUrlResponseSuccess | createCampaignImageUploadUrlResponseError)
+
+export const getCreateCampaignImageUploadUrlUrl = () => {
+
+
+
+
+  return `/campaigns/images/upload-url`
+}
+
+/**
+ * Mesma política das fotos de peça (JPEG/PNG/WebP, até 10 MB, válida por 300 s), mas na pasta `campaigns/` (`campaigns/<uuid>.<ext>` + miniatura `-thumb.webp`). Envie a URL pública devolvida em `desktopImageUrl`, `mobileImageUrl`, `homeDesktopImageUrl` ou `homeMobileImageUrl`.
+ * @summary Pre-signed POST to upload a campaign image straight to the media bucket
+ */
+export const createCampaignImageUploadUrl = async (createImageUploadUrlDto: CreateImageUploadUrlDto, options?: Parameters<typeof customInstance>[1]): Promise<createCampaignImageUploadUrlResponse> => {
+
+  return customInstance<createCampaignImageUploadUrlResponse>(getCreateCampaignImageUploadUrlUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(createImageUploadUrlDto)
+  }
+);}
+
+
+
+
+
+export const getCreateCampaignImageUploadUrlMutationKey = () => ['createCampaignImageUploadUrl'] as const;
+
+export const getCreateCampaignImageUploadUrlMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCampaignImageUploadUrl>>, TError,CreateCampaignImageUploadUrlMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCampaignImageUploadUrl>>, TError,CreateCampaignImageUploadUrlMutationVariables, TContext> => {
+
+const mutationKey = getCreateCampaignImageUploadUrlMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCampaignImageUploadUrl>>, CreateCampaignImageUploadUrlMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createCampaignImageUploadUrl(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCampaignImageUploadUrlMutationResult = NonNullable<Awaited<ReturnType<typeof createCampaignImageUploadUrl>>>
+    export type CreateCampaignImageUploadUrlMutationBody = CreateImageUploadUrlDto
+    export type CreateCampaignImageUploadUrlMutationError = ErrorType<void>
+    export type CreateCampaignImageUploadUrlMutationVariables = {data: CreateImageUploadUrlDto}
+
+    /**
+ * Mesma política das fotos de peça (JPEG/PNG/WebP, até 10 MB, válida por 300 s), mas na pasta `campaigns/` (`campaigns/<uuid>.<ext>` + miniatura `-thumb.webp`). Envie a URL pública devolvida em `desktopImageUrl`, `mobileImageUrl`, `homeDesktopImageUrl` ou `homeMobileImageUrl`.
+ * @summary Pre-signed POST to upload a campaign image straight to the media bucket
+ */
+export const useCreateCampaignImageUploadUrl = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCampaignImageUploadUrl>>, TError,CreateCampaignImageUploadUrlMutationVariables, TContext>, request?: SecondParameter<typeof customInstance>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createCampaignImageUploadUrl>>,
+        TError,
+        CreateCampaignImageUploadUrlMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateCampaignImageUploadUrlMutationOptions(options), queryClient);
+    }
+    export type getCampaignResponse200 = {
   data: CampaignDto
   status: 200
 }

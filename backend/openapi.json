@@ -10503,6 +10503,53 @@
         ]
       }
     },
+    "/campaigns/images/upload-url": {
+      "post": {
+        "description": "Mesma política das fotos de peça (JPEG/PNG/WebP, até 10 MB, válida por 300 s), mas na pasta `campaigns/` (`campaigns/<uuid>.<ext>` + miniatura `-thumb.webp`). Envie a URL pública devolvida em `desktopImageUrl`, `mobileImageUrl`, `homeDesktopImageUrl` ou `homeMobileImageUrl`.",
+        "operationId": "createCampaignImageUploadUrl",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateImageUploadUrlDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageUploadUrlResponseDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid content type"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Pre-signed POST to upload a campaign image straight to the media bucket",
+        "tags": [
+          "Campaigns"
+        ]
+      }
+    },
     "/campaigns/{id}": {
       "get": {
         "operationId": "getCampaign",
