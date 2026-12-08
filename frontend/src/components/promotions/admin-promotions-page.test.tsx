@@ -16,6 +16,11 @@ const h = vi.hoisted(() => ({
   }
 }))
 
+const campaignsH = vi.hoisted(() => ({ items: [] as unknown[] }))
+vi.mock('@/hooks/use-campaigns', () => ({
+  useCampaignsPage: () => ({ data: { items: campaignsH.items } })
+}))
+
 vi.mock('@/stores/use-auth-store', () => ({
   useAuthStore: (selector: (s: unknown) => unknown) =>
     selector({ user: { role: h.role } })

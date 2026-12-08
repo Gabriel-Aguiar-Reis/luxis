@@ -159,4 +159,34 @@ describe('edição por estado', () => {
     expect(dto.kind).toBe('ORDER_DISCOUNT')
     expect(dto.params).toEqual({ discountKind: 'PERCENT', value: '10.00' })
   })
+
+  it('campanha: no create só se escolhida; no update só quando mudou (null desliga)', () => {
+    expect('campaignId' in toCreateDto(cartRuleToValues(scheduled))).toBe(false)
+    expect(
+      toCreateDto({ ...cartRuleToValues(scheduled), campaignId: 'c1' })
+        .campaignId
+    ).toBe('c1')
+    expect(
+      'campaignId' in toUpdateDto(cartRuleToValues(scheduled), scheduled)
+    ).toBe(false)
+    expect(
+      toUpdateDto(
+        { ...cartRuleToValues(scheduled), campaignId: 'c1' },
+        scheduled
+      ).campaignId
+    ).toBe('c1')
+    const linked = cartRuleFixture({
+      startsAt: '2099-01-01T00:00:00.000Z',
+      campaignId: 'c1'
+    })
+    expect(
+      toUpdateDto({ ...cartRuleToValues(linked), campaignId: '' }, linked)
+        .campaignId
+    ).toBeNull()
+    // iniciada: leva a campanha junto de nome/fim
+    expect(
+      toUpdateDto({ ...cartRuleToValues(started), campaignId: 'c2' }, started)
+        .campaignId
+    ).toBe('c2')
+  })
 })

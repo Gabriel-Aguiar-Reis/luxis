@@ -145,6 +145,26 @@ export function CartRulesTable({ onEdit, onEnd, onDuplicate }: Props) {
           },
           cell: ({ getValue }) => <CartRuleStatusChip status={getValue()} />
         }),
+        helper.accessor('campaignName', {
+          enableSorting: false,
+          header: t('campaign'),
+          size: 170,
+          meta: {
+            label: t('campaign'),
+            format: (v) => (v ? String(v) : '—')
+          },
+          cell: ({ getValue }) =>
+            getValue() ? (
+              <span
+                data-testid="campaign-chip"
+                className="bg-secondary text-secondary-foreground truncate rounded-full px-2 py-0.5 text-xs font-medium"
+              >
+                {getValue()}
+              </span>
+            ) : (
+              <span className="text-muted-foreground">—</span>
+            )
+        }),
         helper.accessor('window', {
           enableSorting: false,
           header: t('window'),
@@ -206,7 +226,9 @@ export function CartRulesTable({ onEdit, onEnd, onDuplicate }: Props) {
               {[tKinds(row.kind), row.code ?? t('automatic')].join(' · ')}
             </div>
             <div className="text-muted-foreground truncate text-xs tabular">
-              {row.window} · {row.usage}
+              {[row.window, row.usage, row.campaignName]
+                .filter(Boolean)
+                .join(' · ')}
             </div>
           </div>
           <CartRuleStatusChip status={row.status} />

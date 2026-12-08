@@ -5373,7 +5373,8 @@
         "usesDecrease": "The limit can only increase (it is {limit} now).",
         "minItems": "Use an integer above zero."
       }
-    }
+    },
+    "campaign": "Campaign"
   },
   "Campaigns": {
     "title": "Campaigns",
@@ -5552,6 +5553,12 @@
         "noHtml": "Do not use < or >."
       },
       "window": "Window"
+    },
+    "select": {
+      "none": "No campaign",
+      "current": "Current campaign",
+      "label": "Campaign",
+      "hint": "Optional. The offer must fit the campaign window; picking one adjusts the dates to it."
     }
   },
   "Promotions": {
@@ -5684,7 +5691,8 @@
         "fixedOnlyModel": "Fixed price applies to models only.",
         "limitDecrease": "The limit can only go up (now {limit})."
       }
-    }
+    },
+    "campaign": "Campaign"
   },
   "AdminOrders": {
     "title": "Orders",

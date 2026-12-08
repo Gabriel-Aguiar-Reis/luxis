@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { campaignFixture } from '@/components/campaigns/fixtures'
 import {
+  campaignPatch,
   campaignToValues,
   displayStatus,
   emptyCampaignValues,
+  fitToWindow,
+  isLinkable,
   toCampaignsPageParams,
   toCreateDto,
   toUpdateDto
@@ -91,5 +94,42 @@ describe('valores do formulário', () => {
     expect('startsAt' in without).toBe(false)
     expect('endsAt' in without).toBe(false)
     expect(toUpdateDto(values).startsAt).toBeDefined()
+  })
+})
+
+describe('fitToWindow / isLinkable / campaignPatch', () => {
+  const win = {
+    startsAt: '2026-12-01T10:00:00.000Z',
+    endsAt: '2026-12-26T10:00:00.000Z'
+  }
+  it('datas vazias ou fora da janela viram a janela; dentro, ficam', () => {
+    expect(fitToWindow({ startsAt: '', endsAt: '' }, win)).toMatchObject({
+      startsAt: expect.stringMatching(/^2026-12-01T/),
+      endsAt: expect.stringMatching(/^2026-12-26T/)
+    })
+    expect(
+      fitToWindow(
+        { startsAt: '2026-11-01T10:00', endsAt: '2026-12-10T10:00' },
+        win
+      )
+    ).not.toBeNull()
+    expect(
+      fitToWindow(
+        { startsAt: '2026-12-05T10:00', endsAt: '2026-12-10T10:00' },
+        win
+      )
+    ).toBeNull()
+  })
+  it('só agendada ou ativa e não arquivada recebe ofertas', () => {
+    expect(isLinkable({ status: 'ACTIVE', archived: false })).toBe(true)
+    expect(isLinkable({ status: 'SCHEDULED', archived: false })).toBe(true)
+    expect(isLinkable({ status: 'ENDED', archived: false })).toBe(false)
+    expect(isLinkable({ status: 'ACTIVE', archived: true })).toBe(false)
+  })
+  it('campaignPatch só leva o que mudou; vazio desliga com null', () => {
+    expect(campaignPatch('', null)).toEqual({})
+    expect(campaignPatch('c1', 'c1')).toEqual({})
+    expect(campaignPatch('c2', 'c1')).toEqual({ campaignId: 'c2' })
+    expect(campaignPatch('', 'c1')).toEqual({ campaignId: null })
   })
 })

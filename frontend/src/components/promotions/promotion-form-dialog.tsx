@@ -17,6 +17,10 @@ import {
   FormShell,
   FormSummary
 } from '@/components/form'
+import {
+  applyCampaignWindow,
+  CampaignSelect
+} from '@/components/campaigns/campaign-select'
 import { Button } from '@/components/ui/button'
 import { useGetCategories } from '@/hooks/use-categories'
 import { promotionErrorMessage } from '@/hooks/use-promotions'
@@ -52,6 +56,7 @@ function buildSchema(t: Translate, original: PromotionDto | null | undefined) {
   return z
     .object({
       name: z.string().trim().min(1, t('errors.name')).max(120),
+      campaignId: z.string(),
       kind: z.enum(['FIXED_PRICE', 'PERCENT_OFF']),
       startsAt: z.string().min(1, t('errors.startsAt')),
       endsAt: z.string().min(1, t('errors.endsAt')),
@@ -353,6 +358,7 @@ export function PromotionFormDialog({
 }: Props) {
   const t = useTranslations('Promotions.form')
   const tRoot = useTranslations('Promotions')
+  const tCampaigns = useTranslations('Campaigns.select')
   const f = useFormatters()
   const [error, setError] = useState<string | null>(null)
   const { data: models, isLoading: loadingModels } = useGetModels()
@@ -447,7 +453,7 @@ export function PromotionFormDialog({
           title: t('sections.basics'),
           stepLabel: t('short.basics'),
           icon: Tag,
-          fields: ['name', 'kind', 'startsAt', 'endsAt'],
+          fields: ['name', 'campaignId', 'kind', 'startsAt', 'endsAt'],
           content: (
             <>
               {lockNotice && (
@@ -468,6 +474,23 @@ export function PromotionFormDialog({
                     {...field}
                     maxLength={120}
                     placeholder={t('namePlaceholder')}
+                  />
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="campaignId"
+                label={tRoot('campaign')}
+                optional
+                hint={tCampaigns('hint')}
+                render={({ field }) => (
+                  <CampaignSelect
+                    {...field}
+                    currentName={promotion?.campaignName}
+                    disabled={locks.all}
+                    onPick={(picked) => {
+                      if (!locks.structure) applyCampaignWindow(form, picked)
+                    }}
                   />
                 )}
               />

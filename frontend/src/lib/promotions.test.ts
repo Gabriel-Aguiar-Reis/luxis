@@ -120,6 +120,7 @@ describe('conversões do formulário', () => {
       kind: 'FIXED_PRICE',
       startsAt: '2026-12-10T09:00',
       endsAt: '2026-12-20T09:00',
+      campaignId: '',
       targets: [
         {
           scope: 'MODEL',
@@ -153,6 +154,7 @@ describe('conversões do formulário', () => {
       kind: 'PERCENT_OFF',
       startsAt: '2026-12-10T09:00',
       endsAt: '2026-12-20T09:00',
+      campaignId: '',
       targets: [
         {
           scope: 'CATEGORY',
@@ -226,5 +228,41 @@ describe('toPromotionsPageParams', () => {
         columnFilters: [{ id: 'status', value: ['X'] }]
       })
     ).toEqual({ page: 1, limit: 50 })
+  })
+
+  it('campanha: só vai no create se escolhida; no update só quando mudou (null desliga)', () => {
+    const p = promo({
+      status: 'SCHEDULED',
+      startsAt: '2026-12-10T00:00:00.000Z'
+    })
+    const values = promotionToValues(p)
+    expect('campaignId' in toCreateDto(values)).toBe(false)
+    expect(toCreateDto({ ...values, campaignId: 'c1' }).campaignId).toBe('c1')
+    expect('campaignId' in toUpdateDto(values, p, NOW)).toBe(false)
+    expect(
+      toUpdateDto({ ...values, campaignId: 'c1' }, p, NOW).campaignId
+    ).toBe('c1')
+    const linked = promo({
+      status: 'SCHEDULED',
+      startsAt: '2026-12-10T00:00:00.000Z',
+      campaignId: 'c1'
+    })
+    expect(
+      toUpdateDto({ ...promotionToValues(linked), campaignId: '' }, linked, NOW)
+        .campaignId
+    ).toBeNull()
+    // iniciada: também leva a campanha; encerrada à mão, nunca
+    const started = promo({ campaignId: 'c1' })
+    expect(
+      toUpdateDto(
+        { ...promotionToValues(started), campaignId: 'c2' },
+        started,
+        NOW
+      ).campaignId
+    ).toBe('c2')
+    const ended = promo({ status: 'ENDED', endedAt: '2026-12-05T00:00:00Z' })
+    expect(
+      toUpdateDto({ ...promotionToValues(ended), campaignId: 'c9' }, ended, NOW)
+    ).toEqual({ name: ended.name })
   })
 })

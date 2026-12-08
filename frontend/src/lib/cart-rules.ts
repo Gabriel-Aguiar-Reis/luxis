@@ -8,6 +8,7 @@ import type {
   GetCartRulesPageParams,
   UpdateCartRuleDto
 } from '@/api/model'
+import { campaignPatch } from '@/lib/campaigns'
 import { normalizeDecimal, toHundredths } from '@/lib/promotions'
 
 export type CartRuleKind = 'ORDER_DISCOUNT' | 'BUY_X_GET_Y' | 'BUNDLE'
@@ -49,6 +50,8 @@ export type CartRuleFormValues = {
   /** `datetime-local` (hora local, "AAAA-MM-DDTHH:mm"). */
   startsAt: string
   endsAt: string
+  /** Campanha ligada; vazio = nenhuma. */
+  campaignId: string
   scopeMode: 'ALL' | 'SELECT'
   models: string[]
   categories: string[]
@@ -88,6 +91,7 @@ export const emptyCartRuleValues = (): CartRuleFormValues => ({
   kind: 'ORDER_DISCOUNT',
   startsAt: '',
   endsAt: '',
+  campaignId: '',
   scopeMode: 'ALL',
   models: [],
   categories: [],
@@ -182,6 +186,7 @@ function sourceToValues(source: CommonSource): CartRuleFormValues {
     kind: source.kind,
     startsAt: toLocalInput(source.startsAt),
     endsAt: toLocalInput(source.endsAt),
+    campaignId: (source as { campaignId?: string | null }).campaignId ?? '',
     ...scopeToValues(source.scope),
     excludePromoted: source.excludePromoted,
     stackable: source.stackable,
@@ -267,6 +272,7 @@ export function toCreateDto(values: CartRuleFormValues): CreateCartRuleDto {
     code: values.code.trim() ? values.code.trim().toUpperCase() : null,
     startsAt: toIso(values.startsAt),
     endsAt: toIso(values.endsAt),
+    ...(values.campaignId ? { campaignId: values.campaignId } : {}),
     scope: buildScope(values),
     excludePromoted: values.excludePromoted,
     stackable: values.stackable,
@@ -295,8 +301,17 @@ export function toUpdateDto(
   const locks = editLocks(rule, now)
   const name = values.name.trim()
   if (locks.all) return { name }
-  if (!locks.structure) return toCreateDto(values)
-  const dto: UpdateCartRuleDto = { name, endsAt: toIso(values.endsAt) }
+  if (!locks.structure) {
+    return {
+      ...toCreateDto(values),
+      ...campaignPatch(values.campaignId, rule.campaignId)
+    }
+  }
+  const dto: UpdateCartRuleDto = {
+    name,
+    endsAt: toIso(values.endsAt),
+    ...campaignPatch(values.campaignId, rule.campaignId)
+  }
   const maxUses = orNull(values.maxUses)
   if (maxUses !== rule.maxUses) dto.maxUses = maxUses
   const perCustomer = orNull(values.perCustomerUses)

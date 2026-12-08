@@ -189,3 +189,38 @@ export function toCampaignsPageParams(query: {
   }
   return params
 }
+
+/** Campanha que pode receber ofertas novas: agendada ou ativa e não arquivada. */
+export const isLinkable = (c: Pick<CampaignDto, 'status' | 'archived'>) =>
+  !c.archived && (c.status === 'ACTIVE' || c.status === 'SCHEDULED')
+
+/** Janela da campanha em `datetime-local` (para preencher as datas de uma oferta). */
+export const windowToLocal = (c: Pick<CampaignDto, 'startsAt' | 'endsAt'>) => ({
+  startsAt: toLocalInput(c.startsAt),
+  endsAt: toLocalInput(c.endsAt)
+})
+
+/**
+ * Datas de uma oferta ao escolher a campanha: vazias ou fora da janela viram a
+ * própria janela; dentro dela, ficam como a pessoa pôs. `null` = não mexe.
+ */
+export function fitToWindow(
+  current: { startsAt: string; endsAt: string },
+  campaign: Pick<CampaignDto, 'startsAt' | 'endsAt'>
+): { startsAt: string; endsAt: string } | null {
+  const w = windowToLocal(campaign)
+  const ms = (v: string) => new Date(v).getTime()
+  const inside =
+    current.startsAt &&
+    current.endsAt &&
+    ms(current.startsAt) >= ms(w.startsAt) &&
+    ms(current.endsAt) <= ms(w.endsAt)
+  return inside ? null : w
+}
+
+/** Só manda `campaignId` na edição quando mudou (`null` desliga). */
+export const campaignPatch = (
+  next: string,
+  original: string | null | undefined
+): { campaignId?: string | null } =>
+  next === (original ?? '') ? {} : { campaignId: next || null }

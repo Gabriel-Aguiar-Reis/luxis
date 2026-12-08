@@ -1,5 +1,6 @@
 /** Regras de promoções no front (espelham o módulo `promotion` do backend). */
 import { format } from 'date-fns'
+import { campaignPatch } from '@/lib/campaigns'
 import type {
   CreatePromotionDto,
   GetPromotionsPageParams,
@@ -95,6 +96,8 @@ export type PromotionFormValues = {
   /** `datetime-local` (hora local, "AAAA-MM-DDTHH:mm"). */
   startsAt: string
   endsAt: string
+  /** Campanha ligada; vazio = nenhuma. */
+  campaignId: string
   targets: TargetValues[]
 }
 
@@ -113,6 +116,7 @@ export const emptyPromotionValues = (): PromotionFormValues => ({
   kind: 'FIXED_PRICE',
   startsAt: '',
   endsAt: '',
+  campaignId: '',
   targets: [emptyTarget()]
 })
 
@@ -136,6 +140,7 @@ export function promotionToValues(
     kind: promotion.kind,
     startsAt: toLocalInput(promotion.startsAt),
     endsAt: toLocalInput(promotion.endsAt),
+    campaignId: promotion.campaignId ?? '',
     targets: promotion.targets.map((target) => ({
       id: target.id,
       scope: scopeOf(target),
@@ -154,6 +159,7 @@ export function draftToValues(draft: PromotionDraftDto): PromotionFormValues {
     kind: draft.kind,
     startsAt: toLocalInput(draft.startsAt),
     endsAt: toLocalInput(draft.endsAt),
+    campaignId: '',
     targets: draft.targets.length
       ? draft.targets.map((target) => ({
           scope: scopeOf(target),
@@ -187,6 +193,7 @@ export function toCreateDto(values: PromotionFormValues): CreatePromotionDto {
     kind: values.kind,
     startsAt: toIso(values.startsAt),
     endsAt: toIso(values.endsAt),
+    ...(values.campaignId ? { campaignId: values.campaignId } : {}),
     targets: values.targets.map(targetInput)
   }
 }
@@ -219,13 +226,19 @@ export function toUpdateDto(
         unitLimit: limit ? Number(limit) : null
       }
     })
-    return { name, endsAt, targets }
+    return {
+      name,
+      endsAt,
+      ...campaignPatch(values.campaignId, promotion.campaignId),
+      targets
+    }
   }
   return {
     name,
     kind: values.kind,
     startsAt: toIso(values.startsAt),
     endsAt,
+    ...campaignPatch(values.campaignId, promotion.campaignId),
     targets: values.targets.map((target) => ({
       ...targetInput(target),
       ...(target.id ? { id: target.id } : {})

@@ -107,6 +107,25 @@ describe('PromotionsTable', () => {
     expect(cell('window')?.textContent).toMatch(/01\/12\/2026.*31\/12\/2026/)
   })
 
+  it('mostra a campanha em chip e traço quando não há', () => {
+    h.items = [
+      promotionFixture({ campaignId: 'c1', campaignName: 'Natal Preciosas' }),
+      promotionFixture({ id: 'p2', campaignId: null, campaignName: null })
+    ]
+    const { container } = renderTable()
+    expect(screen.getByTestId('head')).toHaveTextContent('Campanha')
+    const rows = container.querySelectorAll('[data-testid="row"]')
+    expect(
+      rows[0].querySelector(
+        '[data-col="campaignName"] [data-testid="campaign-chip"]'
+      )
+    ).toHaveTextContent('Natal Preciosas')
+    expect(rows[1].querySelector('[data-testid="campaign-chip"]')).toBeNull()
+    expect(
+      rows[1].querySelector('[data-col="campaignName"]')
+    ).toHaveTextContent('—')
+  })
+
   it('alvo por categoria e catálogo todo têm rótulo; sem limite o consumo é traço', () => {
     h.items = [
       promotionFixture({

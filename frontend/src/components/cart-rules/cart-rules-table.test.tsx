@@ -106,6 +106,22 @@ describe('CartRulesTable', () => {
     expect(cell('usage')).toHaveTextContent('4 / 1 / 50')
   })
 
+  it('mostra a campanha em chip e traço quando não há', () => {
+    h.items = [
+      cartRuleFixture({ campaignId: 'c1', campaignName: 'Natal Preciosas' }),
+      cartRuleFixture({ id: 'r2', campaignId: null, campaignName: null })
+    ]
+    const { container } = renderTable()
+    expect(screen.getByTestId('head')).toHaveTextContent('Campanha')
+    const rows = container.querySelectorAll('[data-testid="row"]')
+    expect(
+      rows[0].querySelector(
+        '[data-col="campaignName"] [data-testid="campaign-chip"]'
+      )
+    ).toHaveTextContent('Natal Preciosas')
+    expect(rows[1].querySelector('[data-testid="campaign-chip"]')).toBeNull()
+  })
+
   it('sem código a regra é automática; sem limite o limite é traço', () => {
     h.items = [
       cartRuleFixture({

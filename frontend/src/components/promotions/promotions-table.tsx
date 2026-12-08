@@ -129,6 +129,26 @@ export function PromotionsTable({
           },
           cell: ({ getValue }) => <PromotionStatusChip status={getValue()} />
         }),
+        helper.accessor('campaignName', {
+          enableSorting: false,
+          header: t('campaign'),
+          size: 170,
+          meta: {
+            label: t('campaign'),
+            format: (v) => (v ? String(v) : '—')
+          },
+          cell: ({ getValue }) =>
+            getValue() ? (
+              <span
+                data-testid="campaign-chip"
+                className="bg-secondary text-secondary-foreground truncate rounded-full px-2 py-0.5 text-xs font-medium"
+              >
+                {getValue()}
+              </span>
+            ) : (
+              <span className="text-muted-foreground">—</span>
+            )
+        }),
         helper.accessor('window', {
           enableSorting: false,
           header: t('window'),
@@ -221,7 +241,11 @@ export function PromotionsTable({
               {row.window}
             </div>
             <div className="text-muted-foreground truncate text-xs">
-              {[targetNames(row).join(', '), row.usage !== '—' && row.usage]
+              {[
+                targetNames(row).join(', '),
+                row.usage !== '—' && row.usage,
+                row.campaignName
+              ]
                 .filter(Boolean)
                 .join(' · ')}
             </div>

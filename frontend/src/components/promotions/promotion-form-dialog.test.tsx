@@ -6,11 +6,16 @@ import {
   within
 } from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@/lib/api-client'
 import { loadMessages } from '@/lib/i18n/load-messages'
 import { promotionFixture } from './fixtures'
 import { PromotionFormDialog } from './promotion-form-dialog'
+
+const campaignsH = vi.hoisted(() => ({ items: [] as unknown[] }))
+vi.mock('@/hooks/use-campaigns', () => ({
+  useCampaignsPage: () => ({ data: { items: campaignsH.items } })
+}))
 
 vi.mock('@/hooks/use-product-models', () => ({
   useGetModels: () => ({
@@ -200,5 +205,129 @@ describe('PromotionFormDialog', () => {
     expect(onSubmit).not.toHaveBeenCalled()
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByLabelText(/^Início/)).toBeInTheDocument()
+  })
+  const CAMPAIGNS = [
+    {
+      id: 'c-ativa',
+      name: 'Natal Preciosas',
+      status: 'ACTIVE',
+      archived: false,
+      startsAt: '2099-12-01T10:00:00.000Z',
+      endsAt: '2099-12-26T10:00:00.000Z'
+    },
+    {
+      id: 'c-agendada',
+      name: 'Páscoa',
+      status: 'SCHEDULED',
+      archived: false,
+      startsAt: '2100-03-20T10:00:00.000Z',
+      endsAt: '2100-04-05T10:00:00.000Z'
+    },
+    {
+      id: 'c-velha',
+      name: 'Black Friday antiga',
+      status: 'ENDED',
+      archived: false,
+      startsAt: '2020-11-20T10:00:00.000Z',
+      endsAt: '2020-11-30T10:00:00.000Z'
+    },
+    {
+      id: 'c-arquivada',
+      name: 'Arquivada X',
+      status: 'SCHEDULED',
+      archived: true,
+      startsAt: '2100-05-01T10:00:00.000Z',
+      endsAt: '2100-05-10T10:00:00.000Z'
+    }
+  ]
+
+  describe('campanha', () => {
+    beforeEach(() => {
+      campaignsH.items = CAMPAIGNS
+    })
+    afterEach(() => {
+      campaignsH.items = []
+    })
+
+    it('lista só campanhas agendadas/ativas (não as encerradas nem arquivadas)', () => {
+      setup({ promotion: scheduled() })
+      const select = screen.getByLabelText(/^Campanha/) as HTMLSelectElement
+      const names = [...select.options].map((o) => o.textContent ?? '')
+      expect(names[0]).toBe('Sem campanha')
+      expect(names.some((n) => n.includes('Natal Preciosas'))).toBe(true)
+      expect(names.some((n) => n.includes('Páscoa'))).toBe(true)
+      expect(names.some((n) => n.includes('Black Friday antiga'))).toBe(false)
+      expect(names.some((n) => n.includes('Arquivada X'))).toBe(false)
+    })
+
+    it('escolher a campanha ajusta as datas fora da janela e envia o campaignId', async () => {
+      const { onSubmit } = setup({ promotion: scheduled() })
+      fireEvent.change(screen.getByLabelText(/^Campanha/), {
+        target: { value: 'c-ativa' }
+      })
+      expect(
+        (screen.getByLabelText(/^Início/) as HTMLInputElement).value
+      ).toMatch(/^2099-12-01T/)
+      expect((screen.getByLabelText(/^Fim/) as HTMLInputElement).value).toMatch(
+        /^2099-12-26T/
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+      await waitFor(() => expect(onSubmit).toHaveBeenCalled())
+      expect(onSubmit.mock.calls[0][0].campaignId).toBe('c-ativa')
+    })
+
+    it('datas já dentro da janela ficam como estão', () => {
+      setup({
+        promotion: promotionFixture({
+          status: 'SCHEDULED',
+          startsAt: '2099-12-05T10:00:00.000Z',
+          endsAt: '2099-12-10T10:00:00.000Z'
+        })
+      })
+      const before = (screen.getByLabelText(/^Início/) as HTMLInputElement)
+        .value
+      fireEvent.change(screen.getByLabelText(/^Campanha/), {
+        target: { value: 'c-ativa' }
+      })
+      expect((screen.getByLabelText(/^Início/) as HTMLInputElement).value).toBe(
+        before
+      )
+    })
+
+    it('sem campanha envia campaignId vazio (tudo como hoje)', async () => {
+      const { onSubmit } = setup({ promotion: scheduled() })
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+      await waitFor(() => expect(onSubmit).toHaveBeenCalled())
+      expect(onSubmit.mock.calls[0][0].campaignId).toBe('')
+    })
+
+    it('mostra o erro de janela do servidor (OFFER_OUTSIDE_CAMPAIGN_WINDOW)', async () => {
+      const { onSubmit } = setup({ promotion: scheduled() })
+      onSubmit.mockRejectedValueOnce(
+        new ApiError('Conflict', 409, {
+          code: 'OFFER_OUTSIDE_CAMPAIGN_WINDOW',
+          message:
+            'A oferta precisa caber na janela da campanha "Natal Preciosas".'
+        })
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+      expect(
+        await screen.findByText(/caber na janela da campanha "Natal Preciosas"/)
+      ).toBeInTheDocument()
+    })
+
+    it('a campanha já ligada aparece mesmo se já encerrou; encerrada à mão trava o campo', () => {
+      setup({
+        promotion: promotionFixture({
+          status: 'ENDED',
+          endedAt: '2026-12-05T00:00:00Z',
+          campaignId: 'c-velha',
+          campaignName: 'Black Friday antiga'
+        })
+      })
+      const select = screen.getByLabelText(/^Campanha/) as HTMLSelectElement
+      expect(select.value).toBe('c-velha')
+      expect(select).toBeDisabled()
+    })
   })
 })

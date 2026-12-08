@@ -5377,7 +5377,8 @@
         "usesDecrease": "O limite só pode aumentar (hoje é {limit}).",
         "minItems": "Use um inteiro maior que zero."
       }
-    }
+    },
+    "campaign": "Campanha"
   },
   "Campaigns": {
     "title": "Campanhas",
@@ -5556,6 +5557,12 @@
         "noHtml": "Não use < nem >."
       },
       "window": "Janela"
+    },
+    "select": {
+      "none": "Sem campanha",
+      "current": "Campanha atual",
+      "label": "Campanha",
+      "hint": "Opcional. A oferta precisa caber na janela da campanha; ao escolher, as datas se ajustam a ela."
     }
   },
   "Promotions": {
@@ -5689,7 +5696,8 @@
         "fixedOnlyModel": "Preço fixo só vale para modelos.",
         "limitDecrease": "O limite só pode aumentar (hoje é {limit})."
       }
-    }
+    },
+    "campaign": "Campanha"
   },
   "AdminOrders": {
     "title": "Pedidos",

@@ -18,6 +18,10 @@ import {
   FormShell,
   FormSummary
 } from '@/components/form'
+import {
+  applyCampaignWindow,
+  CampaignSelect
+} from '@/components/campaigns/campaign-select'
 import { Button } from '@/components/ui/button'
 import { cartRuleErrorMessage } from '@/hooks/use-cart-rules'
 import { useGetCategories } from '@/hooks/use-categories'
@@ -51,6 +55,7 @@ function buildSchema(t: Translate, original: CartRuleDto | null | undefined) {
   return z
     .object({
       name: z.string().trim().min(1, t('errors.name')).max(120),
+      campaignId: z.string(),
       code: text,
       kind: z.enum(['ORDER_DISCOUNT', 'BUY_X_GET_Y', 'BUNDLE']),
       startsAt: z.string().min(1, t('errors.startsAt')),
@@ -376,6 +381,7 @@ export function CartRuleFormDialog({
 }: Props) {
   const t = useTranslations('CartRules.form')
   const tRoot = useTranslations('CartRules')
+  const tCampaigns = useTranslations('Campaigns.select')
   const f = useFormatters()
   const [error, setError] = useState<string | null>(null)
   const { data: models } = useGetModels()
@@ -469,7 +475,7 @@ export function CartRuleFormDialog({
           title: t('sections.basics'),
           stepLabel: t('short.basics'),
           icon: Tag,
-          fields: ['name', 'code', 'kind', 'startsAt', 'endsAt'],
+          fields: ['name', 'code', 'campaignId', 'kind', 'startsAt', 'endsAt'],
           content: (
             <>
               {lockNotice && (
@@ -519,6 +525,23 @@ export function CartRuleFormDialog({
                     disabled={fixed}
                     placeholder="NATAL10"
                     className="uppercase"
+                  />
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="campaignId"
+                label={tRoot('campaign')}
+                optional
+                hint={tCampaigns('hint')}
+                render={({ field }) => (
+                  <CampaignSelect
+                    {...field}
+                    currentName={rule?.campaignName}
+                    disabled={locks.all}
+                    onPick={(picked) => {
+                      if (!locks.structure) applyCampaignWindow(form, picked)
+                    }}
                   />
                 )}
               />
