@@ -2,7 +2,7 @@
 
 import { type ReactNode, useState } from 'react'
 import { ImagePlus, Loader2 } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import {
   DeviceFrame,
   type Device
@@ -19,9 +19,13 @@ export type PreviewImageField =
   | 'homeDesktopImageUrl'
   | 'homeMobileImageUrl'
 
+export type PreviewPage = 'home' | 'catalog'
+
 type Props = {
   draft: CampaignFormValues
   device: Device
+  /** Qual página do site mostrar: o bloco da home ou o Catálogo (cabeçalho + vitrine). */
+  page?: PreviewPage
   /** Soltar um arquivo sobre uma imagem do previewer: envia e devolve a URL do campo. */
   onImageDrop?: (field: PreviewImageField, url: string) => void
 }
@@ -116,13 +120,98 @@ function Photo({
   )
 }
 
+const SAMPLE_PRICES = [89.9, 129.9, 64.9, 159.9, 99.9, 74.9, 189.9, 54.9]
+
+/**
+ * Vitrine do Catálogo (busca, categorias e cartões) só para ver as cores da
+ * paleta; reproduz a estrutura de site/src/components/catalog/CatalogView.
+ */
+function CatalogSample({ mobile }: { mobile: boolean }) {
+  const t = useTranslations('Campaigns.preview')
+  const locale = useLocale()
+  const money = new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR', {
+    style: 'currency',
+    currency: 'BRL'
+  })
+  const cats = [
+    t('all'),
+    t('catRings'),
+    t('catEarrings'),
+    t('catNecklaces'),
+    t('catBracelets')
+  ]
+  return (
+    <div
+      data-testid="catalog-sample"
+      className={cn('flex flex-col gap-4 px-4 py-6', !mobile && 'px-8')}
+    >
+      <div className="flex gap-2">
+        <input
+          readOnly
+          aria-label={t('search')}
+          placeholder={t('searchPlaceholder')}
+          className="border-site-border-strong bg-site-surface text-site-text placeholder:text-site-muted min-h-11 min-w-0 flex-1 rounded-md border px-4 text-base"
+        />
+        <span className="bg-site-primary inline-flex min-h-11 items-center rounded-md px-5 text-sm font-medium text-white">
+          {t('search')}
+        </span>
+      </div>
+      <ul className="flex flex-wrap gap-2">
+        {cats.map((c, i) => (
+          <li
+            key={c}
+            className={cn(
+              'inline-flex min-h-9 items-center rounded-full border px-4 text-sm',
+              i === 0
+                ? 'bg-site-primary border-site-primary text-white'
+                : 'border-site-border-strong text-site-text'
+            )}
+          >
+            {c}
+          </li>
+        ))}
+      </ul>
+      <div
+        data-testid="sample-grid"
+        className={cn('grid gap-4', mobile ? 'grid-cols-2' : 'grid-cols-4')}
+      >
+        {SAMPLE_PRICES.map((price, i) => (
+          <div
+            key={price}
+            data-testid="sample-card"
+            className="flex flex-col gap-2"
+          >
+            <div className="bg-site-secondary relative aspect-[3/4] overflow-hidden rounded-lg">
+              <span className="bg-site-surface text-site-primary absolute top-2 right-2 inline-flex size-8 items-center justify-center rounded-full">
+                ♡
+              </span>
+            </div>
+            <p className="text-site-text text-sm font-medium">
+              {t('sampleName', { n: i + 1 })}
+            </p>
+            <p className="text-site-primary font-semibold tabular-nums">
+              {money.format(price)}
+            </p>
+          </div>
+        ))}
+      </div>
+      <p className="text-site-muted text-xs">{t('sampleHint')}</p>
+    </div>
+  )
+}
+
 /**
  * Previewer da campanha: aplica a paleta do rascunho por variáveis, mostra o
  * bloco da home e o cabeçalho do Catálogo como o site os desenha
  * (CampaignHeader/HomeView, com as classes escolhidas pelo aparelho e não pela
  * janela) e deixa soltar uma imagem sobre a própria imagem do previewer.
  */
-export function CampaignPreview({ draft, device, onImageDrop }: Props) {
+export function CampaignPreview({
+  draft,
+  device,
+  page = 'catalog',
+  onImageDrop
+}: Props) {
   const t = useTranslations('Campaigns.preview')
   const { data: palettes } = useCampaignPalettes()
   const mobile = device === 'mobile'
@@ -180,77 +269,90 @@ export function CampaignPreview({ draft, device, onImageDrop }: Props) {
       className="flex min-h-0 flex-1 flex-col"
     >
       <DeviceFrame device={device} label={t('frameLabel')}>
-        {/* Bloco da home */}
-        <section
-          aria-label={t('homeLabel')}
-          className={cn('px-4 py-8', !mobile && 'px-8 py-12')}
-        >
-          <div
-            className={cn('grid items-center gap-8', !mobile && 'grid-cols-2')}
-          >
-            <div className="flex flex-col gap-5">
-              <h2 className="text-site-primary text-4xl font-semibold">
-                {draft.homeTitle.trim() || t('homeTitleDefault')}
-              </h2>
-              <p className="max-w-prose text-lg">
-                {draft.homeText.trim() || t('homeTextDefault')}
-              </p>
-            </div>
-            <DropArea
-              field={homeField}
-              onImageDrop={onImageDrop}
-              className="bg-site-secondary/50 aspect-square w-full overflow-hidden rounded-lg"
+        {page === 'home' ? (
+          <>
+            {/* Bloco da home */}
+            <section
+              aria-label={t('homeLabel')}
+              className={cn('px-4 py-8', !mobile && 'px-8 py-12')}
             >
-              {homeUrl ? (
-                <Photo url={homeUrl} focus={{ focusX: 50, focusY: 50 }} />
-              ) : (
-                <span className="text-site-muted absolute inset-0 flex items-center justify-center text-xs">
-                  {t('homeImageDefault')}
-                </span>
-              )}
-            </DropArea>
-          </div>
-        </section>
-
-        {/* Cabeçalho do Catálogo */}
-        <section aria-label={t('headerLabel')} className="bg-site-secondary/40">
-          {mode === 'BANNER' ? (
-            <DropArea
-              field={headerField}
-              onImageDrop={onImageDrop}
-              className={cn(
-                'mx-auto w-full overflow-hidden',
-                mobile ? 'aspect-[4/5]' : 'aspect-[3/1]'
-              )}
-            >
-              <Photo url={headerUrl} focus={headerFocus} />
-            </DropArea>
-          ) : mode === 'HERO' ? (
-            <div
-              className={cn(
-                'grid items-center gap-8 px-4 py-8',
-                !mobile && 'grid-cols-2 px-8 py-16'
-              )}
-            >
-              <DropArea
-                field={headerField}
-                onImageDrop={onImageDrop}
+              <div
                 className={cn(
-                  'w-full overflow-hidden rounded-lg',
-                  mobile ? 'aspect-[4/3]' : 'aspect-[4/5]',
-                  !mobile && draft.heroSide === 'RIGHT' && 'order-last'
+                  'grid items-center gap-8',
+                  !mobile && 'grid-cols-2'
                 )}
               >
-                <Photo url={headerUrl} focus={headerFocus} />
-              </DropArea>
-              {textBlock}
-            </div>
-          ) : (
-            <div className={cn('px-4 py-12', !mobile && 'px-8 py-24')}>
-              {textBlock}
-            </div>
-          )}
-        </section>
+                <div className="flex flex-col gap-5">
+                  <h2 className="text-site-primary text-4xl font-semibold">
+                    {draft.homeTitle.trim() || t('homeTitleDefault')}
+                  </h2>
+                  <p className="max-w-prose text-lg">
+                    {draft.homeText.trim() || t('homeTextDefault')}
+                  </p>
+                </div>
+                <DropArea
+                  field={homeField}
+                  onImageDrop={onImageDrop}
+                  className="bg-site-secondary/50 aspect-square w-full overflow-hidden rounded-lg"
+                >
+                  {homeUrl ? (
+                    <Photo url={homeUrl} focus={{ focusX: 50, focusY: 50 }} />
+                  ) : (
+                    <span className="text-site-muted absolute inset-0 flex items-center justify-center text-xs">
+                      {t('homeImageDefault')}
+                    </span>
+                  )}
+                </DropArea>
+              </div>
+            </section>
+          </>
+        ) : (
+          <>
+            {/* Cabeçalho do Catálogo */}
+            <section
+              aria-label={t('headerLabel')}
+              className="bg-site-secondary/40"
+            >
+              {mode === 'BANNER' ? (
+                <DropArea
+                  field={headerField}
+                  onImageDrop={onImageDrop}
+                  className={cn(
+                    'mx-auto w-full overflow-hidden',
+                    mobile ? 'aspect-[4/5]' : 'aspect-[3/1]'
+                  )}
+                >
+                  <Photo url={headerUrl} focus={headerFocus} />
+                </DropArea>
+              ) : mode === 'HERO' ? (
+                <div
+                  className={cn(
+                    'grid items-center gap-8 px-4 py-8',
+                    !mobile && 'grid-cols-2 px-8 py-16'
+                  )}
+                >
+                  <DropArea
+                    field={headerField}
+                    onImageDrop={onImageDrop}
+                    className={cn(
+                      'w-full overflow-hidden rounded-lg',
+                      mobile ? 'aspect-[4/3]' : 'aspect-[4/5]',
+                      !mobile && draft.heroSide === 'RIGHT' && 'order-last'
+                    )}
+                  >
+                    <Photo url={headerUrl} focus={headerFocus} />
+                  </DropArea>
+                  {textBlock}
+                </div>
+              ) : (
+                <div className={cn('px-4 py-12', !mobile && 'px-8 py-24')}>
+                  {textBlock}
+                </div>
+              )}
+            </section>
+            <CatalogSample mobile={mobile} />
+          </>
+        )}
       </DeviceFrame>
     </div>
   )

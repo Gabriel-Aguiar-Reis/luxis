@@ -10,6 +10,7 @@ import type { CampaignDraftDto, CampaignDto } from '@/api/model'
 import { CampaignOffersPanel } from '@/components/campaigns/campaign-offers-panel'
 import {
   CampaignPreview,
+  type PreviewPage,
   type PreviewImageField
 } from '@/components/campaigns/campaign-preview'
 import { useIsFormWide } from '@/components/form/use-form-layout'
@@ -199,30 +200,52 @@ export function CampaignFormDialog({
   }
 
   const wide = useIsFormWide()
+  const [page, setPage] = useState<PreviewPage>('catalog')
   const previewPanel = (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div
-        role="group"
-        aria-label={tRoot('preview.deviceLabel')}
-        className="flex gap-2"
-      >
-        {(['desktop', 'mobile'] as const).map((d) => (
-          <Button
-            key={d}
-            type="button"
-            size="sm"
-            variant={device === d ? 'default' : 'outline'}
-            aria-pressed={device === d}
-            onClick={() => setDevice(d)}
-          >
-            {tRoot(`preview.${d}`)}
-          </Button>
-        ))}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div
+          role="group"
+          aria-label={tRoot('preview.pageLabel')}
+          className="flex gap-2"
+        >
+          {(['catalog', 'home'] as const).map((pg) => (
+            <Button
+              key={pg}
+              type="button"
+              size="sm"
+              variant={page === pg ? 'default' : 'outline'}
+              aria-pressed={page === pg}
+              onClick={() => setPage(pg)}
+            >
+              {tRoot(`preview.${pg}`)}
+            </Button>
+          ))}
+        </div>
+        <div
+          role="group"
+          aria-label={tRoot('preview.deviceLabel')}
+          className="flex gap-2"
+        >
+          {(['desktop', 'mobile'] as const).map((d) => (
+            <Button
+              key={d}
+              type="button"
+              size="sm"
+              variant={device === d ? 'default' : 'outline'}
+              aria-pressed={device === d}
+              onClick={() => setDevice(d)}
+            >
+              {tRoot(`preview.${d}`)}
+            </Button>
+          ))}
+        </div>
       </div>
       <p className="text-muted-foreground text-xs">{tRoot('preview.hint')}</p>
       <CampaignPreview
         draft={form.watch()}
         device={device}
+        page={page}
         onImageDrop={dropOnPreview}
       />
     </div>

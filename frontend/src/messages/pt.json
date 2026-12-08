@@ -5474,6 +5474,18 @@
       "deviceLabel": "Aparelho",
       "desktop": "Computador",
       "mobile": "Celular",
+      "pageLabel": "Página",
+      "home": "Início",
+      "catalog": "Catálogo",
+      "search": "Buscar",
+      "searchPlaceholder": "Buscar por nome ou descrição",
+      "all": "Todas",
+      "catRings": "Anéis",
+      "catEarrings": "Brincos",
+      "catNecklaces": "Colares",
+      "catBracelets": "Pulseiras",
+      "sampleName": "Peça de exemplo {n}",
+      "sampleHint": "Vitrine de exemplo, só para ver as cores.",
       "hint": "Arraste uma imagem sobre a do previewer para trocá-la."
     },
     "windowDialog": {

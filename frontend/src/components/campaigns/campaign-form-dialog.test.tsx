@@ -246,6 +246,24 @@ describe('CampaignFormDialog', () => {
     ).toBe('mobile')
   })
 
+  it('o previewer alterna entre a página Catálogo (padrão) e a Início', () => {
+    setup()
+    fill(/^Título do cabeçalho/, 'Natal brilhante')
+    expect(screen.getByTestId('catalog-sample')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Catálogo' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Início' }))
+    expect(screen.queryByTestId('catalog-sample')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Início' })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Catálogo' }))
+    expect(screen.getByTestId('catalog-sample')).toBeInTheDocument()
+  })
+
   describe('desktop largo (preview ao lado)', () => {
     afterEach(() => vi.unstubAllGlobals())
     const wide = () =>

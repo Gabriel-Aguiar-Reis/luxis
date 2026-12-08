@@ -1,6 +1,13 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within
+} from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadMessages } from '@/lib/i18n/load-messages'
@@ -82,7 +89,6 @@ describe('CampaignPreview', () => {
       screen.getByRole('heading', { level: 1, name: 'Natal brilhante' })
     ).toBeInTheDocument()
     expect(screen.getByText('Presentes')).toBeInTheDocument()
-    expect(screen.getByText('Home de Natal')).toBeInTheDocument()
     const root = screen.getByTestId('campaign-preview')
     expect(root.style.getPropertyValue('--color-site-primary')).toBe('#aa1122')
     expect(root.style.getPropertyValue('--color-site-primary-hover')).toBe(
@@ -90,8 +96,47 @@ describe('CampaignPreview', () => {
     )
   })
 
-  it('campos vazios da home mostram o padrão', () => {
+  it('página Início mostra só o bloco da home; Catálogo, o cabeçalho e a vitrine', () => {
+    const home = setup({ homeTitle: 'Home de Natal' }, { page: 'home' })
+    expect(screen.getByText('Home de Natal')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull()
+    expect(screen.queryByTestId('catalog-sample')).toBeNull()
+    home.unmount()
+    setup({ homeTitle: 'Home de Natal' }, { page: 'catalog' })
+    expect(screen.queryByText('Home de Natal')).toBeNull()
+    expect(screen.getByTestId('catalog-sample')).toBeInTheDocument()
+  })
+
+  it('a página Catálogo é a padrão e mostra busca, categorias e cartões', () => {
     setup()
+    const sample = screen.getByTestId('catalog-sample')
+    expect(
+      within(sample).getByRole('textbox', { name: 'Buscar' })
+    ).toBeInTheDocument()
+    expect(within(sample).getAllByRole('listitem').length).toBeGreaterThan(2)
+    expect(within(sample).getAllByTestId('sample-card')).toHaveLength(8)
+  })
+
+  it('a vitrine usa 4 colunas no computador e 2 no celular', () => {
+    const d = setup()
+    expect(
+      d.container.querySelector('[data-testid="sample-grid"]')
+    ).toHaveClass('grid-cols-4')
+    d.unmount()
+    const m = setup({}, { device: 'mobile' })
+    expect(
+      m.container.querySelector('[data-testid="sample-grid"]')
+    ).toHaveClass('grid-cols-2')
+  })
+
+  it('a vitrine usa as cores da paleta (variáveis do tema)', () => {
+    setup()
+    const card = screen.getAllByTestId('sample-card')[0]
+    expect(card.innerHTML).toMatch(/site-primary/)
+  })
+
+  it('campos vazios da home mostram o padrão', () => {
+    setup({}, { page: 'home' })
     expect(
       screen.getByText('Semijoias para o seu brilho de todo dia')
     ).toBeInTheDocument()
@@ -134,7 +179,7 @@ describe('CampaignPreview', () => {
 
   it('soltar sobre a imagem da home atualiza o campo da home do aparelho', async () => {
     const onImageDrop = vi.fn()
-    setup({}, { onImageDrop, device: 'mobile' })
+    setup({}, { onImageDrop, device: 'mobile', page: 'home' })
     await act(async () => {
       fireEvent.drop(screen.getByTestId('drop-homeMobileImageUrl'), {
         dataTransfer: {

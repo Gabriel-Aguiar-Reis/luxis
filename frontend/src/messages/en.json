@@ -5470,6 +5470,18 @@
       "deviceLabel": "Device",
       "desktop": "Desktop",
       "mobile": "Mobile",
+      "pageLabel": "Page",
+      "home": "Home",
+      "catalog": "Catalog",
+      "search": "Search",
+      "searchPlaceholder": "Search by name or description",
+      "all": "All",
+      "catRings": "Rings",
+      "catEarrings": "Earrings",
+      "catNecklaces": "Necklaces",
+      "catBracelets": "Bracelets",
+      "sampleName": "Sample piece {n}",
+      "sampleHint": "Sample showcase, just to preview the colors.",
       "hint": "Drag an image onto the preview's image to replace it."
     },
     "windowDialog": {
