@@ -10,7 +10,7 @@ export const campaignFixture = (over: Partial<CampaignDto> = {}): CampaignDto =>
     endsAt: '2026-12-26T10:00:00.000Z',
     status: 'ACTIVE',
     archived: false,
-    palette: 'natal',
+    palette: 'vinho',
     headerMode: 'TEXT',
     title: 'Natal brilhante',
     subtitle: 'Presentes que ficam',

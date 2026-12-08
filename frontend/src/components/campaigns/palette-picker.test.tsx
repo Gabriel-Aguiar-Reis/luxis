@@ -22,8 +22,8 @@ vi.mock('@/hooks/use-campaigns', () => ({
             }
           },
           {
-            key: 'natal',
-            label: 'Natal',
+            key: 'vinho',
+            label: 'Vinho',
             tokens: {
               primary: '#aa1122',
               secondary: '#bbccdd',
@@ -48,8 +48,8 @@ const setup = (value = 'padrao') => {
 
 describe('PalettePicker', () => {
   it('mostra as paletas do servidor com amostras e marca a escolhida', () => {
-    setup('natal')
-    expect(screen.getByRole('radio', { name: 'Natal' })).toHaveAttribute(
+    setup('vinho')
+    expect(screen.getByRole('radio', { name: 'Vinho' })).toHaveAttribute(
       'aria-checked',
       'true'
     )
@@ -58,15 +58,15 @@ describe('PalettePicker', () => {
       'false'
     )
     const primary = screen
-      .getByRole('radio', { name: 'Natal' })
+      .getByRole('radio', { name: 'Vinho' })
       .querySelector('[data-swatch="primary"]') as HTMLElement
     expect(primary.style.backgroundColor).toBe('rgb(170, 17, 34)')
   })
 
   it('clicar escolhe a paleta', () => {
     const { onChange } = setup()
-    fireEvent.click(screen.getByRole('radio', { name: 'Natal' }))
-    expect(onChange).toHaveBeenCalledWith('natal')
+    fireEvent.click(screen.getByRole('radio', { name: 'Vinho' }))
+    expect(onChange).toHaveBeenCalledWith('vinho')
   })
 
   it('enquanto carrega mostra o aviso', () => {

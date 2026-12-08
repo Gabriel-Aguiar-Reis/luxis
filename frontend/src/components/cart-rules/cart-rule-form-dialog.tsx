@@ -13,6 +13,7 @@ import {
   FormChoiceGroup,
   FormCombobox,
   FormField,
+  FormDateTimePicker,
   FormInput,
   FormRow,
   FormShell,
@@ -573,11 +574,7 @@ export function CartRuleFormDialog({
                   label={t('startsAt')}
                   required
                   render={({ field }) => (
-                    <FormInput
-                      {...field}
-                      type="datetime-local"
-                      disabled={fixed}
-                    />
+                    <FormDateTimePicker {...field} disabled={fixed} />
                   )}
                 />
                 <FormField
@@ -586,11 +583,7 @@ export function CartRuleFormDialog({
                   label={t('endsAt')}
                   required
                   render={({ field }) => (
-                    <FormInput
-                      {...field}
-                      type="datetime-local"
-                      disabled={locks.all}
-                    />
+                    <FormDateTimePicker {...field} disabled={locks.all} />
                   )}
                 />
               </FormRow>

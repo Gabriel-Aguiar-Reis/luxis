@@ -7420,7 +7420,7 @@ export interface components {
              * @description Chave do catálogo fechado de paletas
              * @enum {string}
              */
-            palette: "padrao" | "natal" | "dia-das-maes" | "pascoa" | "namorados" | "black-friday" | "verao" | "outono";
+            palette: "padrao" | "vinho" | "rosa" | "lavanda" | "carmim" | "grafite" | "oceano" | "terracota" | "esmeralda" | "safira" | "ameixa" | "coral" | "salvia" | "dourado";
             /** @enum {string} */
             headerMode: "TEXT" | "BANNER" | "HERO";
             title?: string | null;
@@ -7462,7 +7462,7 @@ export interface components {
              * @description Chave do catálogo fechado de paletas
              * @enum {string}
              */
-            palette?: "padrao" | "natal" | "dia-das-maes" | "pascoa" | "namorados" | "black-friday" | "verao" | "outono";
+            palette?: "padrao" | "vinho" | "rosa" | "lavanda" | "carmim" | "grafite" | "oceano" | "terracota" | "esmeralda" | "safira" | "ameixa" | "coral" | "salvia" | "dourado";
             /** @enum {string} */
             headerMode?: "TEXT" | "BANNER" | "HERO";
             title?: string | null;

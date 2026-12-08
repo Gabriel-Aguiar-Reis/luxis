@@ -31,19 +31,33 @@ describe('contrastRatio', () => {
 })
 
 describe('PALETTES', () => {
-  it('tem as 8 paletas do catálogo fechado', () => {
-    expect(keys.sort()).toEqual(
+  it('tem as 14 paletas do catálogo fechado, todas com nome de cor', () => {
+    expect([...keys].sort()).toEqual(
       [
         'padrao',
-        'natal',
-        'dia-das-maes',
-        'pascoa',
-        'namorados',
-        'black-friday',
-        'verao',
-        'outono'
+        'vinho',
+        'rosa',
+        'lavanda',
+        'carmim',
+        'grafite',
+        'oceano',
+        'terracota',
+        'esmeralda',
+        'safira',
+        'ameixa',
+        'coral',
+        'salvia',
+        'dourado'
       ].sort()
     )
+  })
+
+  it('nenhuma chave ou rótulo cita data comemorativa', () => {
+    const festive = /natal|m[aã]es|p[aá]scoa|namorados|black|friday|ver[aã]o|outono/i
+    for (const key of keys) {
+      expect(key).not.toMatch(festive)
+      expect(PALETTES[key].label).not.toMatch(festive)
+    }
   })
 
   it('padrao espelha o @theme do globals.css do site', () => {

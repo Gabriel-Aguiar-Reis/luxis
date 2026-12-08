@@ -41,7 +41,7 @@ d('Campanha ativa pública (Postgres real)', () => {
         name,
         startsAt: day(s),
         endsAt: day(e),
-        palette: 'natal',
+        palette: 'vinho',
         headerMode: HeaderMode.TEXT,
         title: 'T',
         ...over
@@ -133,7 +133,7 @@ d('Campanha ativa pública (Postgres real)', () => {
         desktopImage: 'https://cdn.example.test/campaigns/h.jpg',
         mobileImage: null
       },
-      theme: paletteTokensToCssVars('natal'),
+      theme: paletteTokensToCssVars('vinho'),
       endsAt: day(5)
     })
   })

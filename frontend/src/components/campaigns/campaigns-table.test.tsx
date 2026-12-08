@@ -25,7 +25,7 @@ vi.mock('@/hooks/use-campaigns', () => ({
     }
   },
   useCampaignPalettes: () => ({
-    data: [{ key: 'natal', label: 'Natal', tokens: {} }]
+    data: [{ key: 'vinho', label: 'Vinho', tokens: {} }]
   })
 }))
 vi.mock('@/components/layout/command-menu', () => ({

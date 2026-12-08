@@ -20404,13 +20404,19 @@
             "type": "string",
             "enum": [
               "padrao",
-              "natal",
-              "dia-das-maes",
-              "pascoa",
-              "namorados",
-              "black-friday",
-              "verao",
-              "outono"
+              "vinho",
+              "rosa",
+              "lavanda",
+              "carmim",
+              "grafite",
+              "oceano",
+              "terracota",
+              "esmeralda",
+              "safira",
+              "ameixa",
+              "coral",
+              "salvia",
+              "dourado"
             ],
             "description": "Chave do catálogo fechado de paletas"
           },
@@ -20544,13 +20550,19 @@
             "type": "string",
             "enum": [
               "padrao",
-              "natal",
-              "dia-das-maes",
-              "pascoa",
-              "namorados",
-              "black-friday",
-              "verao",
-              "outono"
+              "vinho",
+              "rosa",
+              "lavanda",
+              "carmim",
+              "grafite",
+              "oceano",
+              "terracota",
+              "esmeralda",
+              "safira",
+              "ameixa",
+              "coral",
+              "salvia",
+              "dourado"
             ],
             "description": "Chave do catálogo fechado de paletas"
           },

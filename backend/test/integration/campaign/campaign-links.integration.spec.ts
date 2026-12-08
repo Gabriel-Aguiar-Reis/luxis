@@ -34,7 +34,7 @@ d('Campanha: ofertas ligadas e janela (Postgres real)', () => {
         name,
         startsAt: day(s),
         endsAt: day(e),
-        palette: 'natal',
+        palette: 'vinho',
         headerMode: HeaderMode.TEXT,
         title: 'T'
       } as never,

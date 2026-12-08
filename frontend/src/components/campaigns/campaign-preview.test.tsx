@@ -24,8 +24,8 @@ vi.mock('@/hooks/use-campaigns', () => ({
         tokens: { primary: '#3c7170', secondary: '#cfe8e7' }
       },
       {
-        key: 'natal',
-        label: 'Natal',
+        key: 'vinho',
+        label: 'Vinho',
         tokens: {
           primary: '#aa1122',
           secondary: '#bbccdd',
@@ -77,7 +77,7 @@ function setup(
 
 describe('CampaignPreview', () => {
   it('reflete textos do rascunho e a paleta por variáveis do contêiner', () => {
-    setup({ palette: 'natal', homeTitle: 'Home de Natal' })
+    setup({ palette: 'vinho', homeTitle: 'Home de Natal' })
     expect(
       screen.getByRole('heading', { level: 1, name: 'Natal brilhante' })
     ).toBeInTheDocument()

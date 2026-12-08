@@ -41,7 +41,7 @@ d('Seed da campanha de exemplo (Postgres real)', () => {
     const admin = (await ds.query(`SELECT id FROM users LIMIT 1`))[0].id
     await ds.query(
       `INSERT INTO campaigns (id,name,slug,starts_at,ends_at,palette,header_mode,title,created_by)
-       VALUES ($1,'Outra','outra','2028-11-01','2029-01-10','natal','TEXT','x',$2)`,
+       VALUES ($1,'Outra','outra','2028-11-01','2029-01-10','vinho','TEXT','x',$2)`,
       [randomUUID(), admin]
     )
     const out = await seedCampaign(ds, NOW)

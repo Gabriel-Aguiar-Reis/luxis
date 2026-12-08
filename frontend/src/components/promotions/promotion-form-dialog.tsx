@@ -12,6 +12,7 @@ import {
   FormChoiceGroup,
   FormCombobox,
   FormField,
+  FormDateTimePicker,
   FormInput,
   FormRow,
   FormShell,
@@ -519,11 +520,7 @@ export function PromotionFormDialog({
                   label={t('startsAt')}
                   required
                   render={({ field }) => (
-                    <FormInput
-                      {...field}
-                      type="datetime-local"
-                      disabled={locks.structure}
-                    />
+                    <FormDateTimePicker {...field} disabled={locks.structure} />
                   )}
                 />
                 <FormField
@@ -532,11 +529,7 @@ export function PromotionFormDialog({
                   label={t('endsAt')}
                   required
                   render={({ field }) => (
-                    <FormInput
-                      {...field}
-                      type="datetime-local"
-                      disabled={locks.all}
-                    />
+                    <FormDateTimePicker {...field} disabled={locks.all} />
                   )}
                 />
               </FormRow>

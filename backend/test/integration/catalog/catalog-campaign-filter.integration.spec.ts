@@ -62,7 +62,7 @@ d('Catálogo ?campaign= (Postgres real)', () => {
     const id = randomUUID()
     await ds.query(
       `INSERT INTO campaigns (id,name,slug,starts_at,ends_at,palette,header_mode,title,created_by,archived_at)
-       VALUES ($1,$2,$2,$3,$4,'natal','TEXT','T',$5,$6)`,
+       VALUES ($1,$2,$2,$3,$4,'vinho','TEXT','T',$5,$6)`,
       [id, slug, day(s), day(e), userId, archived ? new Date() : null]
     )
     return id

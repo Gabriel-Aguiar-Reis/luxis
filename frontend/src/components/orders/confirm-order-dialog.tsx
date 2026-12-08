@@ -27,6 +27,7 @@ import {
   FormDatePicker,
   FormField,
   FormInput,
+  FormTextarea,
   FormRow,
   FormShell,
   type FormShellSection,
@@ -635,9 +636,10 @@ export function ConfirmOrderDialog({
             label={t('keepPriceReason')}
             required
             render={({ field }) => (
-              <FormInput
+              <FormTextarea
                 {...field}
                 maxLength={500}
+                rows={2}
                 placeholder={t('keepPriceReasonPlaceholder')}
               />
             )}

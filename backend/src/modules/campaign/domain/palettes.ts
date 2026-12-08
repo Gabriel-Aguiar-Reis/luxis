@@ -1,6 +1,6 @@
 /**
  * Catálogo fechado de paletas de campanha: a administradora escolhe uma chave,
- * nunca uma cor livre. Só tema claro. `padrao` espelha o `@theme` de
+ * nunca uma cor livre. Só tema claro. Nomes genéricos (cor), nunca de data comemorativa: a mesma paleta serve a qualquer campanha. `padrao` espelha o `@theme` de
  * site/src/app/globals.css; o teste de contraste (palettes.spec.ts) garante
  * WCAG AA em todos os pares de TEXT_PAIRS para toda paleta.
  */
@@ -24,13 +24,19 @@ export type ThemeToken = (typeof THEME_TOKENS)[number]
 
 export const PALETTE_KEYS = [
   'padrao',
-  'natal',
-  'dia-das-maes',
-  'pascoa',
-  'namorados',
-  'black-friday',
-  'verao',
-  'outono'
+  'vinho',
+  'rosa',
+  'lavanda',
+  'carmim',
+  'grafite',
+  'oceano',
+  'terracota',
+  'esmeralda',
+  'safira',
+  'ameixa',
+  'coral',
+  'salvia',
+  'dourado'
 ] as const
 
 export type PaletteKey = (typeof PALETTE_KEYS)[number]
@@ -59,8 +65,8 @@ export const PALETTES: Record<PaletteKey, Palette> = {
       borderStrong: '#8c7f70'
     }
   },
-  natal: {
-    label: 'Natal',
+  vinho: {
+    label: 'Vinho',
     tokens: {
       primary: '#8a1c2b',
       primaryHover: '#6e1522',
@@ -77,8 +83,8 @@ export const PALETTES: Record<PaletteKey, Palette> = {
       borderStrong: '#8a7468'
     }
   },
-  'dia-das-maes': {
-    label: 'Dia das Mães',
+  rosa: {
+    label: 'Rosa',
     tokens: {
       primary: '#a03a5c',
       primaryHover: '#842c4a',
@@ -95,8 +101,8 @@ export const PALETTES: Record<PaletteKey, Palette> = {
       borderStrong: '#8c6f78'
     }
   },
-  pascoa: {
-    label: 'Páscoa',
+  lavanda: {
+    label: 'Lavanda',
     tokens: {
       primary: '#5f4a9e',
       primaryHover: '#4b3a82',
@@ -113,8 +119,8 @@ export const PALETTES: Record<PaletteKey, Palette> = {
       borderStrong: '#7d7494'
     }
   },
-  namorados: {
-    label: 'Namorados',
+  carmim: {
+    label: 'Carmim',
     tokens: {
       primary: '#b3202f',
       primaryHover: '#921a27',
@@ -131,8 +137,8 @@ export const PALETTES: Record<PaletteKey, Palette> = {
       borderStrong: '#8f6f6c'
     }
   },
-  'black-friday': {
-    label: 'Black Friday',
+  grafite: {
+    label: 'Grafite',
     tokens: {
       primary: '#26262b',
       primaryHover: '#111114',
@@ -149,8 +155,8 @@ export const PALETTES: Record<PaletteKey, Palette> = {
       borderStrong: '#7a7870'
     }
   },
-  verao: {
-    label: 'Verão',
+  oceano: {
+    label: 'Oceano',
     tokens: {
       primary: '#0f6f78',
       primaryHover: '#0b5760',
@@ -167,8 +173,8 @@ export const PALETTES: Record<PaletteKey, Palette> = {
       borderStrong: '#6f8386'
     }
   },
-  outono: {
-    label: 'Outono',
+  terracota: {
+    label: 'Terracota',
     tokens: {
       primary: '#9a4a24',
       primaryHover: '#7c3a1b',
@@ -183,6 +189,114 @@ export const PALETTES: Record<PaletteKey, Palette> = {
       muted: '#5d4a3a',
       border: '#e1d0bb',
       borderStrong: '#8a7358'
+    }
+  },
+  esmeralda: {
+    label: 'Esmeralda',
+    tokens: {
+      primary: '#1e8052',
+      primaryHover: '#176340',
+      secondary: '#ddf4e9',
+      secondaryHover: '#c9eddc',
+      accent: '#c8a441',
+      accentHover: '#cfaf59',
+      accentStrong: '#7a621f',
+      background: '#f4fbf8',
+      surface: '#ffffff',
+      text: '#14241d',
+      muted: '#41584d',
+      border: '#c9ded4',
+      borderStrong: '#5e786c'
+    }
+  },
+  safira: {
+    label: 'Safira',
+    tokens: {
+      primary: '#1f53ad',
+      primaryHover: '#19448f',
+      secondary: '#dde5f4',
+      secondaryHover: '#c9d7ed',
+      accent: '#c89b41',
+      accentHover: '#cfa859',
+      accentStrong: '#7a5c1f',
+      background: '#f4f6fb',
+      surface: '#ffffff',
+      text: '#141a24',
+      muted: '#414958',
+      border: '#c9d1de',
+      borderStrong: '#5e6878'
+    }
+  },
+  ameixa: {
+    label: 'Ameixa',
+    tokens: {
+      primary: '#913b91',
+      primaryHover: '#773177',
+      secondary: '#f2def2',
+      secondaryHover: '#ebcceb',
+      accent: '#c89741',
+      accentHover: '#cfa459',
+      accentStrong: '#7a591f',
+      background: '#fbf4fb',
+      surface: '#ffffff',
+      text: '#241424',
+      muted: '#584158',
+      border: '#dec9de',
+      borderStrong: '#785e78'
+    }
+  },
+  coral: {
+    label: 'Coral',
+    tokens: {
+      primary: '#d1371f',
+      primaryHover: '#b12f1b',
+      secondary: '#f4e0dd',
+      secondaryHover: '#edcec9',
+      accent: '#c89241',
+      accentHover: '#cfa059',
+      accentStrong: '#7a561f',
+      background: '#fbf5f4',
+      surface: '#ffffff',
+      text: '#241614',
+      muted: '#584441',
+      border: '#deccc9',
+      borderStrong: '#78625e'
+    }
+  },
+  salvia: {
+    label: 'Sálvia',
+    tokens: {
+      primary: '#5c794e',
+      primaryHover: '#4c6440',
+      secondary: '#e6eee2',
+      secondaryHover: '#d8e4d2',
+      accent: '#c89241',
+      accentHover: '#cfa059',
+      accentStrong: '#7a561f',
+      background: '#f7f9f5',
+      surface: '#ffffff',
+      text: '#192414',
+      muted: '#495841',
+      border: '#d0ddca',
+      borderStrong: '#67785e'
+    }
+  },
+  dourado: {
+    label: 'Dourado',
+    tokens: {
+      primary: '#916c18',
+      primaryHover: '#725513',
+      secondary: '#f4eddd',
+      secondaryHover: '#ede2c9',
+      accent: '#419bc8',
+      accentHover: '#59a8cf',
+      accentStrong: '#1f5c7a',
+      background: '#fbf9f4',
+      surface: '#ffffff',
+      text: '#241f14',
+      muted: '#585141',
+      border: '#ded8c9',
+      borderStrong: '#78705e'
     }
   }
 }

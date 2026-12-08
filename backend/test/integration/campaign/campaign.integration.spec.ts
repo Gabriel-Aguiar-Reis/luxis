@@ -50,7 +50,7 @@ d('Campanha (Postgres real)', () => {
       name: 'Natal 2026',
       startsAt: day(1),
       endsAt: day(10),
-      palette: 'natal',
+      palette: 'vinho',
       headerMode: HeaderMode.TEXT,
       title: 'Natal Luxis',
       ...over
@@ -89,7 +89,7 @@ d('Campanha (Postgres real)', () => {
       name: 'Natal 2026',
       slug: 'natal-2026',
       status: CampaignStatus.SCHEDULED,
-      palette: 'natal',
+      palette: 'vinho',
       headerMode: HeaderMode.TEXT,
       desktopFocusX: 50,
       desktopFocusY: 50,
@@ -284,11 +284,11 @@ d('Campanha (Postgres real)', () => {
     const c = await create.execute(user, dto(), NOW)
     const u = await update.execute(
       c.id as UUID,
-      { palette: 'verao', subtitle: 'Frase' },
+      { palette: 'oceano', subtitle: 'Frase' },
       NOW
     )
     expect(u).toMatchObject({
-      palette: 'verao',
+      palette: 'oceano',
       subtitle: 'Frase',
       title: 'Natal Luxis',
       name: 'Natal 2026'
@@ -381,7 +381,7 @@ d('Campanha (Postgres real)', () => {
       name: 'Natal 2026 (cópia)',
       startsAt: null,
       endsAt: null,
-      palette: 'natal',
+      palette: 'vinho',
       headerMode: HeaderMode.HERO,
       heroSide: HeroSide.RIGHT,
       homeTitle: 'Oi'
@@ -391,7 +391,7 @@ d('Campanha (Postgres real)', () => {
 
   it('lista as paletas com chave, rótulo e tokens', () => {
     const list = palettes.execute()
-    expect(list).toHaveLength(8)
+    expect(list).toHaveLength(14)
     expect(list[0]).toMatchObject({ key: 'padrao', label: 'Padrão' })
     expect(list[0].tokens.primary).toBe('#3c7170')
   })

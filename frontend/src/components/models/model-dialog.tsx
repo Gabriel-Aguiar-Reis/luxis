@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react'
 import imageCompression from 'browser-image-compression'
-import { FileText, Tag } from 'lucide-react'
+import { Tag } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import {
   PriceOutOfRangeWarning,
@@ -14,6 +14,7 @@ import {
   FormField,
   FormFieldLayout,
   FormInput,
+  FormTextarea,
   FormShell
 } from '@/components/form'
 import { Thumb } from '@/components/ui/thumb'
@@ -225,7 +226,7 @@ export function ModelDialog({
                 name="description"
                 label={t('descriptionField')}
                 optional
-                render={({ field }) => <FormInput {...field} icon={FileText} />}
+                render={({ field }) => <FormTextarea {...field} />}
               />
               <FormField
                 control={form.control}

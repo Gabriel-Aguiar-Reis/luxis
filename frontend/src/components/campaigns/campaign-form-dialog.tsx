@@ -21,13 +21,13 @@ import {
   FormField,
   FormDateTimePicker,
   FormInput,
+  FormTextarea,
   FormRow,
   FormShell,
   FormSummary
 } from '@/components/form'
 import type { Device } from '@/components/catalog/preview/site-chrome'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
 import { campaignErrorMessage } from '@/hooks/use-campaigns'
 import {
   type CampaignFormValues,
@@ -415,7 +415,7 @@ export function CampaignFormDialog({
                     label={t('subtitle')}
                     optional
                     render={({ field }) => (
-                      <FormInput {...field} maxLength={200} />
+                      <FormTextarea {...field} maxLength={200} rows={2} />
                     )}
                   />
                 )}
@@ -478,7 +478,7 @@ export function CampaignFormDialog({
                   label={t('homeText')}
                   optional
                   render={({ field }) => (
-                    <Textarea {...field} maxLength={500} rows={3} />
+                    <FormTextarea {...field} maxLength={500} />
                   )}
                 />
                 <FormRow>

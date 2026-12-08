@@ -13,7 +13,7 @@ describe('campanha de exemplo do seed', () => {
     expect(s.endsAt.getTime()).toBeGreaterThan(s.startsAt.getTime())
     expect(s.headerMode).toBe('TEXT')
     expect(s.title).toBeTruthy()
-    expect(s.palette).toBe('natal')
+    expect(s.palette).toBe('vinho')
   })
 
   it('sem administradora não grava nada', async () => {

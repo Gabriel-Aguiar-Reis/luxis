@@ -17,6 +17,11 @@ const h = vi.hoisted(() => ({
 }))
 
 const campaignsH = vi.hoisted(() => ({ items: [] as unknown[] }))
+vi.mock(
+  '@/components/form/form-date-time-picker',
+  () => import('@/components/form/date-time-picker-test-double')
+)
+
 vi.mock('@/hooks/use-campaigns', () => ({
   useCampaignsPage: () => ({ data: { items: campaignsH.items } })
 }))

@@ -40,7 +40,7 @@ d('Campanha: mídia (Postgres real)', () => {
       name: 'Natal',
       startsAt: day(1),
       endsAt: day(10),
-      palette: 'natal',
+      palette: 'vinho',
       headerMode: HeaderMode.BANNER,
       desktopImageUrl: img(),
       mobileImageUrl: img(),

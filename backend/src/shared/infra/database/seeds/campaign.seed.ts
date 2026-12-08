@@ -18,7 +18,7 @@ export function buildCampaignSample(now: Date = new Date()) {
     slug: 'natal-de-exemplo',
     startsAt: new Date(Date.UTC(year, 11, 1, 3, 0, 0)),
     endsAt: new Date(Date.UTC(year, 11, 26, 3, 0, 0)),
-    palette: 'natal',
+    palette: 'vinho',
     headerMode: 'TEXT' as const,
     title: 'Natal brilhante',
     subtitle: 'Peças para presentear quem você ama'
