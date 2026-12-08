@@ -272,6 +272,15 @@ Fotos do catalogo ficam no bucket S3 privado atras do CloudFront (modulo `media`
 
 **Miniatura (so exibicao no admin).** A politica de envio devolve tambem `thumb` (`url`, `fields`, `key`, `publicUrl`): segunda politica pre-assinada com o MESMO uuid, chave `product-models/<uuid>-thumb.webp`, `image/webp` fixo, 1 B a 512 KB, 300 s. O navegador gera um webp de ~480 px no lado maior e envia pela politica `thumb`; se a geracao ou o envio falhar, o cadastro segue so com o original (o admin cai no original no `onError`). Convencao: `thumbUrlFor` (backend, `media.service.ts`) e `thumbUrl` (frontend, `lib/photo.ts`) trocam `<uuid>.(jpg|png|webp)` por `<uuid>-thumb.webp`; URL legada (fora de `product-models/<uuid>.<ext>`) volta intacta. A miniatura NUNCA e gravada no banco nem aceita como URL de entrada (`assertOwnUrl`/`MEDIA_KEY_PATTERN` so aceitam o original) e o servidor nao confia nela. Apagar o original (modelo, troca ou remocao de foto, respeitando "URL ainda referenciada") apaga tambem a miniatura derivada; falha do S3 so vai para o log. Fotos antigas nao tem miniatura (continuam no original); nao ha backfill. O mock de dev ja aceita a chave `-thumb.webp`.
 
+
+### Imagens de campanha (`campaigns/`)
+
+As campanhas sazonais guardam as imagens no **mesmo bucket** das fotos de peça, na pasta `campaigns/<uuid>.(jpg|png|webp)`, com a mesma politica de envio (POST pre-assinado, ate 10 MB, 300 s) e a miniatura derivada `campaigns/<uuid>-thumb.webp`. O backend so aceita, num campo de imagem de campanha, uma URL dessa pasta (e recusa `product-models/` ali e `campaigns/` em foto de peca). Trocar uma imagem apaga a antiga e a miniatura se nenhuma outra campanha a usa; erro do S3 so vai para o log. **IAM e cache:** o modulo `media` do Terraform precisa permitir `s3:PutObject`/`s3:DeleteObject` tambem em `campaigns/*` e dar o cache longo a esse prefixo; isso ja esta no codigo (`infra/modules/media`), mas **nada foi aplicado**: ate o `terraform apply` o envio de imagem de campanha falha com 403 em producao.
+
+**Atraso de ate 60 s.** O site busca a campanha ativa com cache de 60 s (ISR) e o endpoint publico responde com `max-age=15`; uma campanha que comeca, termina ou muda leva ate cerca de 1 minuto para aparecer no site. Backend fora do ar: o site renderiza o tema padrao, sem erro.
+
+**Seed de exemplo.** `npm run seed` (dev) cria uma campanha de exemplo **agendada para depois do fim do ano seguinte** (nao afeta o site) e nao repete se ja existir; remova-a no painel (Campanhas > Arquivar) quando nao precisar dela.
+
 ## Retencao de dados da cliente (LGPD)
 
 Contexto e prazos: `docs/LGPD.md` (rascunho, pendente de revisao juridica H4).

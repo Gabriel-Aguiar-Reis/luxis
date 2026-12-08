@@ -380,9 +380,11 @@ run "media_standard" {
       length(jsondecode(module.media.task_policy_json).Statement) == 1 &&
       jsondecode(module.media.task_policy_json).Statement[0].Effect == "Allow" &&
       toset(jsondecode(module.media.task_policy_json).Statement[0].Action) == toset(["s3:PutObject", "s3:DeleteObject"]) &&
-      endswith(jsondecode(module.media.task_policy_json).Statement[0].Resource, "/product-models/*")
+      length(jsondecode(module.media.task_policy_json).Statement[0].Resource) == 2 &&
+      endswith(jsondecode(module.media.task_policy_json).Statement[0].Resource[0], "/product-models/*") &&
+      endswith(jsondecode(module.media.task_policy_json).Statement[0].Resource[1], "/campaigns/*")
     )
-    error_message = "a política IAM só permite s3:PutObject e s3:DeleteObject em product-models/*"
+    error_message = "a política IAM só permite s3:PutObject e s3:DeleteObject em product-models/* e campaigns/*"
   }
 
   assert {

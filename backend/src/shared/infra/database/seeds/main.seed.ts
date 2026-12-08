@@ -63,6 +63,7 @@ import { ResolveDispatchItemUseCase } from '@/modules/quality/application/use-ca
 import { CloseSupplierDispatchUseCase } from '@/modules/quality/application/use-cases/close-supplier-dispatch.use-case'
 import { seedCatalog } from '@/shared/infra/database/seeds/catalog.seed'
 import { seedCartRules } from '@/shared/infra/database/seeds/cart-rule.seed'
+import { seedCampaign } from '@/shared/infra/database/seeds/campaign.seed'
 import { seedPromotions } from '@/shared/infra/database/seeds/promotion.seed'
 import { seedAccounts } from '@/shared/infra/database/seeds/accounts.seed'
 import { CpfHasher } from '@/shared/infra/crypto/cpf-hasher'
@@ -862,6 +863,14 @@ async function run(app: AppContext) {
     cartRules.skipped
       ? `  ${cartRules.skipped}`
       : `  regras de carrinho: ${cartRules.rules} (cupons NATAL10 e BEMVINDA15, faixas, compre 2 leve 1, combo, uma encerrada, uma agendada)`
+  )
+
+  // ---- 13. Campanha de exemplo (agendada para depois do fim do ano seguinte) ----
+  const campaign = await seedCampaign(ds)
+  console.log(
+    campaign.skipped
+      ? `  ${campaign.skipped}`
+      : '  campanha de exemplo: 1 (agendada, não afeta o site)'
   )
 
   await printSummary(ds)

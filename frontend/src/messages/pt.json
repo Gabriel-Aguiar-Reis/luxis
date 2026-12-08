@@ -1241,6 +1241,10 @@
         "promotions": {
           "title": "Promoções: preço de/por com data e limite",
           "description": "Aqui você cria promoções para o site: escolha o modelo, a categoria ou o catálogo todo, o preço fixo ou o percentual, as datas e, por modelo, quantas peças valem. A promoção só é gasta quando o pedido é confirmado. Na aba Regras e cupons ficam os descontos do carrinho: cupom com limite de usos, desconto por quantidade ou valor, compre X leve Y e combo."
+        },
+        "campaigns": {
+          "title": "Campanhas: tema, cabeçalho e home do site",
+          "description": "Crie uma campanha para trocar, numa janela de datas, as cores, o cabeçalho do Catálogo e o bloco da home. Escolha a paleta, o formato (texto, banner ou hero) e arraste as imagens. Promoções e regras de carrinho podem ser ligadas à campanha e acompanham a janela."
         }
       }
     },
@@ -1703,6 +1707,20 @@
             "Encerrar para a regra na hora, no site e nos pedidos novos. Não dá para desfazer.",
             "Duplicar abre um formulário com os dados da regra, sem datas nem código. Nada é salvo até você confirmar.",
             "Editar: antes de começar, tudo pode mudar. Depois de iniciada, só o nome, o fim e o aumento dos limites de uso (o limite nunca diminui). Encerrada, só o nome."
+          ]
+        },
+        {
+          "title": "Montar uma campanha sazonal (Natal, Dia das Mães…)",
+          "steps": [
+            "No menu, abra Campanhas e toque em Nova campanha. Dê um nome e escolha a janela (início e fim): só uma campanha fica ativa por vez, e a janela não pode cruzar a de outra.",
+            "Escolha a paleta de cores. As paletas são um catálogo fechado e já passam no teste de contraste, então o texto continua legível no site.",
+            "Escolha o cabeçalho do Catálogo: Texto (título e frase sobre o fundo da paleta), Banner (só a imagem, uma para o celular e outra para o computador) ou Hero (imagem e texto lado a lado; você escolhe o lado).",
+            "Arraste a imagem para a área ou clique para escolher (JPEG, PNG ou WebP, até 10 MB). Use Ajustar foco para marcar o ponto que não pode ser cortado. Abaixo do tamanho recomendado o sistema só avisa.",
+            "Se quiser, preencha o bloco da home (título, texto e imagens próprias). O que ficar vazio mantém o padrão da home, e as imagens do cabeçalho nunca entram aqui.",
+            "Na seção Pré-visualização, alterne entre Computador e Celular e solte uma imagem sobre a do previewer para trocá-la. Salve quando estiver bom.",
+            "Para ligar promoções e regras de carrinho, use o campo Campanha no formulário delas (ou a seção Ofertas ligadas da campanha). A oferta precisa caber na janela; ao escolher a campanha, as datas se ajustam a ela.",
+            "Para mudar as datas, use Alterar janela: o sistema mostra o que acontece com as ofertas ligadas (as que passam do novo fim são encurtadas, as que acabavam junto podem ser estendidas, as que ficam fora são desligadas) e só grava depois da sua confirmação. Encerrar antes usa o mesmo caminho, com o fim em agora.",
+            "O site pode levar até 60 segundos para refletir a mudança."
           ]
         }
       ],
@@ -2241,6 +2259,10 @@
         {
           "q": "O que é primeira compra e por que o cupom da cliente não entrou?",
           "a": "Primeira compra é a cliente sem nenhuma venda com status diferente de Pendente e Cancelada e sem pedido já Confirmado. A regra de primeira compra só é consumida uma vez por cliente: dois pedidos abertos cotam como primeira compra, mas só o primeiro a ser confirmado leva o desconto. Cliente sem login não é reconhecida como primeira compra e vê o aviso no carrinho. Outros motivos comuns: cupom esgotado (limite total ou da própria cliente), fora da janela, escopo que não cobre as peças ou pedido abaixo do mínimo. Os usos reservados são os dos pedidos abertos e não expiram sozinhos."
+        },
+        {
+          "q": "Criei a campanha mas o site não mudou",
+          "a": "Confira se a janela já começou e se a campanha não está arquivada. O site renova a campanha ativa a cada 60 segundos, então pode levar até 1 minuto. Só uma campanha fica ativa por vez; se a janela cruzar a de outra, o sistema recusa ao salvar e diz o nome da outra."
         }
       ],
       "assistant": [

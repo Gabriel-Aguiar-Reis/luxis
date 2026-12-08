@@ -102,6 +102,13 @@ Luxis is a **complete business solution** designed specifically for resellers an
 - The price is computed on the server and stored in the order; the promotion is only used up when the order is confirmed
 - Storefront shows the promotional price, badge, timer and how many pieces are left
 
+### 📣 Seasonal campaigns
+
+- Admin page "Campaigns": a date window that swaps the site theme (closed, contrast-tested palettes), the Catalog header (text, banner or hero) and a home block
+- Drag-and-drop images (desktop and mobile) with a focus point, plus a live preview of the home and the Catalog header on desktop and mobile
+- Only one campaign is active at a time; promotions and cart rules can be linked and follow the campaign window (shorten, extend or unlink with a preview before saving)
+- The site shows the active campaign within about 60 seconds and falls back to the default look if the backend is down
+
 ### 🎟️ Coupons and cart rules
 
 - Coupon codes (with total and per-customer usage limits) and automatic rules: order discount (percentage or amount, cap and tiers by pieces or total), buy X get Y and bundles

@@ -179,7 +179,7 @@ describe('tour de primeiro acesso', () => {
       timeout: 2500
     })
     // 18 passos do ADMIN (2 do Catálogo, Promoções, Qualidade, Combinado e conferência, Pedidos, Clientes e Configurações do site), menos o sino (opcional e ausente na tela)
-    expect(screen.getByText('2 de 17')).toBeInTheDocument()
+    expect(screen.getByText('2 de 18')).toBeInTheDocument()
   })
 
   it('usa uma chave de conclusão por perfil', async () => {

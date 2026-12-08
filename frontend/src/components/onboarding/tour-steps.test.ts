@@ -189,8 +189,29 @@ describe('passos do tour', () => {
     }
   })
 
+  it('ADMIN apresenta Campanhas pelo item do menu, logo depois de Promoções; os outros perfis não', () => {
+    const admin = getTourSteps('ADMIN')
+    const ids = admin.map((s) => s.id)
+    const step = admin.find((s) => s.id === 'campaigns')
+    expect(step?.kind).toBe('spot')
+    expect(step?.inSidebar).toBe(true)
+    expect(step?.target?.at(-1)).toBe(
+      '[data-sidebar="menu-button"][href$="/home/campaigns"]'
+    )
+    expect(ids.indexOf('campaigns')).toBe(ids.indexOf('promotions') + 1)
+    for (const role of ['ASSISTANT', 'RESELLER'] as const) {
+      expect(getTourSteps(role).map((s) => s.id)).not.toContain('campaigns')
+    }
+    for (const lang of [pt, en]) {
+      const text = (
+        lang.Onboarding.admin.steps as Record<string, { description: string }>
+      ).campaigns.description
+      expect(text).toBeTruthy()
+    }
+  })
+
   it('número de passos por perfil (muda de propósito quando o tour muda)', () => {
-    expect(getTourSteps('ADMIN')).toHaveLength(18)
+    expect(getTourSteps('ADMIN')).toHaveLength(19)
     expect(getTourSteps('ASSISTANT')).toHaveLength(10)
     expect(getTourSteps('RESELLER')).toHaveLength(10)
   })

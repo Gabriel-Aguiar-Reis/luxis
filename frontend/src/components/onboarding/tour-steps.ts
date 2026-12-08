@@ -11,6 +11,7 @@ import {
   Globe,
   HandCoins,
   Inbox,
+  Megaphone,
   PackageOpen,
   PartyPopper,
   Search,
@@ -139,6 +140,8 @@ const STEPS: Record<TourRole, TourStep[]> = {
     menuStep('catalogOrder', GalleryHorizontalEnd, '/home/catalog'),
     // Promoções (só ADMIN): vem logo depois do Catálogo, como na sidebar.
     menuStep('promotions', Tag, '/home/promotions'),
+    // Campanhas (só ADMIN): logo depois de Promoções, como na sidebar.
+    menuStep('campaigns', Megaphone, '/home/campaigns'),
     menuStep('customers', UserRound, '/home/customers'),
     menuStep('siteSettings', Globe, '/home/site-settings'),
     search,

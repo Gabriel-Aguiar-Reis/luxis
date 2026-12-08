@@ -1241,6 +1241,10 @@
         "promotions": {
           "title": "Promotions: from/to price with dates and limit",
           "description": "Here you create website promotions: pick the model, the category or the whole catalog, the fixed price or the percentage, the dates and, per model, how many pieces apply. The promotion is only used up when the order is confirmed. The Rules and coupons tab holds the cart discounts: a coupon with a usage limit, discount by quantity or amount, buy X get Y and bundles."
+        },
+        "campaigns": {
+          "title": "Campaigns: site theme, header and home",
+          "description": "Create a campaign to change, within a date window, the colors, the Catalog header and the home block. Pick the palette, the format (text, banner or hero) and drag the images. Promotions and cart rules can be linked to the campaign and follow its window."
         }
       }
     },
@@ -1703,6 +1707,20 @@
             "End stops the rule right away, on the website and for new orders. It cannot be undone.",
             "Duplicate opens a form with the rule's data, without dates or code. Nothing is saved until you confirm.",
             "Edit: before it starts, everything can change. Once started, only the name, the end and increasing the usage limits (a limit never decreases). Ended, only the name."
+          ]
+        },
+        {
+          "title": "Set up a seasonal campaign (Christmas, Mother's Day…)",
+          "steps": [
+            "In the menu, open Campaigns and tap New campaign. Give it a name and pick the window (start and end): only one campaign is active at a time, and the window cannot overlap another's.",
+            "Pick the color palette. Palettes are a closed catalog and already pass the contrast test, so text stays readable on the site.",
+            "Pick the Catalog header: Text (title and line over the palette background), Banner (image only, one for mobile and one for desktop) or Hero (image and text side by side; you choose the side).",
+            "Drag the image onto the area or click to choose (JPEG, PNG or WebP, up to 10 MB). Use Adjust focus to mark the point that must not be cropped. Below the recommended size the system only warns.",
+            "If you want, fill in the home block (its own title, text and images). Anything left empty keeps the default home, and the header images are never used here.",
+            "In the Preview section, switch between Desktop and Mobile and drop an image onto the preview's image to replace it. Save when it looks right.",
+            "To link promotions and cart rules, use the Campaign field in their forms (or the campaign's Linked offers section). The offer must fit the window; picking the campaign adjusts the dates to it.",
+            "To change the dates, use Change window: the system shows what happens to linked offers (those past the new end are shortened, those that ended with the campaign can be extended, those left outside are unlinked) and only saves after you confirm. End early uses the same path, with the end set to now.",
+            "The site may take up to 60 seconds to reflect the change."
           ]
         }
       ],
@@ -2241,6 +2259,10 @@
         {
           "q": "What is a first purchase and why did the customer's coupon not apply?",
           "a": "First purchase means a customer with no sale in a status other than Pending and Cancelled and no order already Confirmed. A first-purchase rule is only consumed once per customer: two open orders both quote as first purchase, but only the first one confirmed gets the discount. A customer who is not logged in is not recognized as a first purchase and sees the notice in the cart. Other common reasons: exhausted coupon (total limit or the customer's own), outside the window, a scope that does not cover the pieces or an order below the minimum. Reserved uses come from open orders and do not expire by themselves."
+        },
+        {
+          "q": "I created the campaign but the site did not change",
+          "a": "Check that the window has started and that the campaign is not archived. The site refreshes the active campaign every 60 seconds, so it can take up to a minute. Only one campaign is active at a time; if the window overlaps another, the system refuses on save and names the other one."
         }
       ],
       "assistant": [

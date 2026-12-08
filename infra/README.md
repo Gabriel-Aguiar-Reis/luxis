@@ -29,8 +29,8 @@ Teste dos perfis (sem AWS): `terraform -chdir=infra/envs/prod init -backend=fals
 ### Mídia do catálogo (módulo `media`)
 
 Imagens originais em S3 privado (bloqueio total de acesso público, SSE-S3, CORS só das origens do painel) servidas apenas pelo
-CloudFront (OAC sigv4, `PriceClass_100`, cache de 1 ano em `product-models/*`, chaves UUID imutáveis). O backend só pode
-`s3:PutObject` e `s3:DeleteObject` em `product-models/*` (política `luxis-media-write`); o envio do painel é por POST pré-assinado.
+CloudFront (OAC sigv4, `PriceClass_100`, cache de 1 ano em `product-models/*` e `campaigns/*`, chaves UUID imutáveis). O backend só pode
+`s3:PutObject` e `s3:DeleteObject` em `product-models/*` e `campaigns/*` (política `luxis-media-write`; `campaigns/*` guarda as imagens das campanhas sazonais); o envio do painel é por POST pré-assinado.
 Variáveis injetadas no backend: `MEDIA_BUCKET`, `MEDIA_REGION`, `MEDIA_PUBLIC_BASE_URL`. Custo ≈ zero para uma loja pequena
 (free tier de S3 e CloudFront). O `free-guard` permite os três tipos `aws_cloudfront_*` usados aqui.
 **Escrito e validado por `terraform test`, mas NÃO aplicado** (nenhum `terraform apply` foi executado).

@@ -65,7 +65,7 @@ module "database" {
 }
 
 # Mídia do catálogo (S3 privado + CloudFront), nos dois perfis (custo ≈ zero). No free não há backend:
-# sem papel da tarefa, o módulo não cria política IAM. No standard o papel recebe PutObject/DeleteObject em product-models/*.
+# sem papel da tarefa, o módulo não cria política IAM. No standard o papel recebe PutObject/DeleteObject em product-models/* e campaigns/*.
 module "media" {
   source = "../../modules/media"
 

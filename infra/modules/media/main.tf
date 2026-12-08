@@ -6,7 +6,8 @@ data "aws_caller_identity" "current" {}
 
 locals {
   bucket_name = "${var.name_prefix}-media-${data.aws_caller_identity.current.account_id}"
-  prefix      = "product-models"
+  # Fotos de peça e imagens de campanha: mesmo bucket, mesma política de envio e cache.
+  prefixes = ["product-models", "campaigns"]
   attach      = var.task_role_name != ""
 }
 
@@ -63,7 +64,7 @@ resource "aws_cloudfront_origin_access_control" "media" {
 # Chaves são UUIDs imutáveis (nunca sobrescritas): cache longo é seguro.
 resource "aws_cloudfront_cache_policy" "media_long" {
   name        = "${var.name_prefix}-media-long"
-  comment     = "Cache longo para product-models/*"
+  comment     = "Cache longo para product-models/* e campaigns/*"
   min_ttl     = 86400
   default_ttl = 31536000
   max_ttl     = 31536000
@@ -111,14 +112,18 @@ resource "aws_cloudfront_distribution" "media" {
     cache_policy_id        = data.aws_cloudfront_cache_policy.optimized.id
   }
 
-  ordered_cache_behavior {
-    path_pattern           = "${local.prefix}/*"
-    target_origin_id       = "media-s3"
-    viewer_protocol_policy = "redirect-to-https"
-    allowed_methods        = ["GET", "HEAD", "OPTIONS"]
-    cached_methods         = ["GET", "HEAD"]
-    compress               = true
-    cache_policy_id        = aws_cloudfront_cache_policy.media_long.id
+  dynamic "ordered_cache_behavior" {
+    for_each = local.prefixes
+
+    content {
+      path_pattern           = "${ordered_cache_behavior.value}/*"
+      target_origin_id       = "media-s3"
+      viewer_protocol_policy = "redirect-to-https"
+      allowed_methods        = ["GET", "HEAD", "OPTIONS"]
+      cached_methods         = ["GET", "HEAD"]
+      compress               = true
+      cache_policy_id        = aws_cloudfront_cache_policy.media_long.id
+    }
   }
 
   restrictions {
@@ -153,19 +158,19 @@ resource "aws_s3_bucket_policy" "media" {
   depends_on = [aws_s3_bucket_public_access_block.media]
 }
 
-# Backend: só grava e apaga em product-models/* (nunca lê, lista nem muda política).
+# Backend: só grava e apaga em product-models/* e campaigns/* (nunca lê, lista nem muda política).
 resource "aws_iam_policy" "task" {
   count = local.attach ? 1 : 0
 
   name        = "${var.name_prefix}-media-write"
-  description = "PutObject/DeleteObject em ${local.prefix}/* do bucket de mídia"
+  description = "PutObject/DeleteObject em product-models/* e campaigns/* do bucket de mídia"
 
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
       Effect   = "Allow"
       Action   = ["s3:PutObject", "s3:DeleteObject"]
-      Resource = "arn:aws:s3:::${local.bucket_name}/${local.prefix}/*"
+      Resource = [for p in local.prefixes : "arn:aws:s3:::${local.bucket_name}/${p}/*"]
     }]
   })
 }

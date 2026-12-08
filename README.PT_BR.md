@@ -102,6 +102,13 @@ Luxis é uma **solução empresarial completa** projetada especificamente para r
 - O preço é calculado no servidor e gravado no pedido; a promoção só é gasta quando o pedido é confirmado
 - A vitrine mostra o preço promocional, o selo, o timer e quantas peças restam
 
+### 📣 Campanhas sazonais
+
+- Página "Campanhas" na administração: uma janela de datas que troca o tema do site (paletas fechadas e testadas de contraste), o cabeçalho do Catálogo (texto, banner ou hero) e um bloco da home
+- Imagens (desktop e celular) por arrastar e soltar, com ponto de foco, e uma pré-visualização da home e do cabeçalho do Catálogo no celular e no computador
+- Só uma campanha fica ativa por vez; promoções e regras de carrinho podem ser ligadas e acompanham a janela (encurtar, estender ou desligar, com prévia antes de salvar)
+- O site mostra a campanha ativa em cerca de 60 segundos e volta ao visual padrão se o backend cair
+
 ### 🎟️ Cupons e regras de carrinho
 
 - Cupons (com limite total e por cliente) e regras automáticas: desconto no pedido (percentual ou valor, teto e faixas por peças ou total), compre X leve Y e combos
