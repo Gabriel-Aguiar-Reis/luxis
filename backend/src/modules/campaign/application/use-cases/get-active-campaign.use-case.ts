@@ -32,8 +32,18 @@ export const toPublicCampaign = (c: Campaign): PublicCampaignDto => ({
   title: c.title,
   subtitle: c.subtitle,
   buttonLabel: c.buttonLabel,
-  desktopImage: image(c.desktopImageUrl, c.desktopFocusX, c.desktopFocusY, c.desktopHeight),
-  mobileImage: image(c.mobileImageUrl, c.mobileFocusX, c.mobileFocusY, c.mobileHeight),
+  desktopImage: image(
+    c.desktopImageUrl,
+    c.desktopFocusX,
+    c.desktopFocusY,
+    c.desktopHeight
+  ),
+  mobileImage: image(
+    c.mobileImageUrl,
+    c.mobileFocusX,
+    c.mobileFocusY,
+    c.mobileHeight
+  ),
   home: {
     title: c.homeTitle,
     text: c.homeText,

@@ -278,6 +278,6 @@
      último grupo "***" fica fora da linha dos demais; sem calt os nove alinham. */
   .cpf-mask {
     font-variant-numeric: tabular-nums;
-    font-feature-settings: 'calt' 0;
+    font-feature-settings: "calt" 0;
   }
 }

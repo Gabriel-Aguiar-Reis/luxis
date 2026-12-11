@@ -5,7 +5,9 @@ import { MigrationInterface, QueryRunner } from 'typeorm'
  * A imagem passa a aparecer inteira, sem recorte, dentro dessa altura; a
  * administradora escolhe o valor (120 a 900 px).
  */
-export class AddCampaignImageHeights1789082900000 implements MigrationInterface {
+export class AddCampaignImageHeights1789082900000
+  implements MigrationInterface
+{
   name = 'AddCampaignImageHeights1789082900000'
 
   public async up(queryRunner: QueryRunner): Promise<void> {

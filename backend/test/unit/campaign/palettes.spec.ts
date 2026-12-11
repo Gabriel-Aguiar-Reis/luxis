@@ -53,7 +53,8 @@ describe('PALETTES', () => {
   })
 
   it('nenhuma chave ou rótulo cita data comemorativa', () => {
-    const festive = /natal|m[aã]es|p[aá]scoa|namorados|black|friday|ver[aã]o|outono/i
+    const festive =
+      /natal|m[aã]es|p[aá]scoa|namorados|black|friday|ver[aã]o|outono/i
     for (const key of keys) {
       expect(key).not.toMatch(festive)
       expect(PALETTES[key].label).not.toMatch(festive)
