@@ -8,7 +8,7 @@ locals {
   bucket_name = "${var.name_prefix}-media-${data.aws_caller_identity.current.account_id}"
   # Fotos de peça e imagens de campanha: mesmo bucket, mesma política de envio e cache.
   prefixes = ["product-models", "campaigns"]
-  attach      = var.task_role_name != ""
+  attach   = var.task_role_name != ""
 }
 
 resource "aws_s3_bucket" "media" {
