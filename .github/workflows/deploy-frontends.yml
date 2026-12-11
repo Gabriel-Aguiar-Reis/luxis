@@ -1,0 +1,141 @@
+# Deploy dos front-ends (painel admin e site) no ECS Fargate (ARM64): OIDC -> ECR -> servico.
+# So vale para o perfil standard com frontend_hosting = "ecs" (modulo infra/modules/frontends).
+# O workflow NASCE DESATIVADO: todo o job exige a variavel de repositorio DEPLOY_FRONTENDS_ENABLED = true.
+#
+# Variaveis de repositorio (Settings > Secrets and variables > Actions > Variables):
+#   DEPLOY_FRONTENDS_ENABLED obrigatoria: "true" liga o deploy (so depois do apply do perfil standard)
+#   AWS_DEPLOY_ROLE_ARN      obrigatoria: ARN do papel OIDC (a mesma do deploy-backend)
+#   AWS_REGION               obrigatoria: regiao (ex.: us-east-2)
+#   NEXT_PUBLIC_API_URL      obrigatoria: URL publica da API, ex.: https://api.<dominio> (vira build-arg do painel)
+#   NEXT_PUBLIC_SITE_URL     obrigatoria: URL publica do site, ex.: https://<dominio> (build-arg do painel e do site)
+#   MEDIA_PUBLIC_BASE_URL    opcional: https://<dominio-cloudfront> (saida media_public_base_url do Terraform; build-arg do site, libera o host no next/image)
+#   DEPLOY_SITE_ENABLED      opcional, padrao true: "false" publica so o painel (site_enabled = false no Terraform)
+#   ECS_CLUSTER              opcional, padrao luxis-cluster (o mesmo do backend)
+#   ECR_REPOSITORY_ADMIN     opcional, padrao luxis-admin   (${name_prefix}-admin, modulo frontends)
+#   ECR_REPOSITORY_SITE      opcional, padrao luxis-site    (${name_prefix}-site)
+#   ECS_SERVICE_ADMIN        opcional, padrao luxis-admin   (servico e familia da tarefa tem o mesmo nome)
+#   ECS_SERVICE_SITE         opcional, padrao luxis-site
+# Segredos: nenhum. As NEXT_PUBLIC_* sao publicas por definicao (vao para o bundle do navegador).
+# Sem chave de longa duracao: a AWS e acessada por token OIDC de curta duracao.
+name: Deploy frontends
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+      - "site/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".npmrc"
+      - ".github/workflows/deploy-frontends.yml"
+
+# Dois deploys nunca andam juntos; o segundo espera o primeiro.
+concurrency:
+  group: deploy-frontends
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write # necessario para o OIDC
+
+env:
+  ECS_CLUSTER: ${{ vars.ECS_CLUSTER || 'luxis-cluster' }}
+
+jobs:
+  deploy:
+    name: Build e atualizar ${{ matrix.app }}
+    if: vars.DEPLOY_FRONTENDS_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(vars.DEPLOY_SITE_ENABLED == 'false' && '["admin"]' || '["admin","site"]') }}
+    env:
+      APP: ${{ matrix.app }}
+      DOCKERFILE: ${{ matrix.app == 'admin' && 'frontend/Dockerfile' || 'site/Dockerfile' }}
+      ECR_REPOSITORY: ${{ matrix.app == 'admin' && (vars.ECR_REPOSITORY_ADMIN || 'luxis-admin') || (vars.ECR_REPOSITORY_SITE || 'luxis-site') }}
+      ECS_SERVICE: ${{ matrix.app == 'admin' && (vars.ECS_SERVICE_ADMIN || 'luxis-admin') || (vars.ECS_SERVICE_SITE || 'luxis-site') }}
+      NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+    steps:
+      # As NEXT_PUBLIC_* ficam embutidas no bundle: vazias, o painel/site sobe apontando para o lugar errado.
+      - name: Conferir as variaveis do build
+        run: |
+          set -euo pipefail
+          if [ -z "$NEXT_PUBLIC_SITE_URL" ]; then
+            echo "::error::Defina a variavel de repositorio NEXT_PUBLIC_SITE_URL."; exit 1
+          fi
+          if [ "$APP" = "admin" ] && [ -z "$NEXT_PUBLIC_API_URL" ]; then
+            echo "::error::Defina a variavel de repositorio NEXT_PUBLIC_API_URL."; exit 1
+          fi
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2
+
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      # As tags sao IMMUTABLE: reexecutar o mesmo commit nao pode tentar sobrescrever a tag do SHA.
+      - name: Ver se a imagem do SHA ja existe
+        id: existe
+        run: |
+          set -euo pipefail
+          if aws ecr describe-images --repository-name "$ECR_REPOSITORY" \
+            --image-ids imageTag="$GITHUB_SHA" > /dev/null 2>&1; then
+            echo "existe=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "existe=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Contexto = raiz do monorepo (o Dockerfile le o package-lock.json da raiz). Tag = SHA do commit.
+      - name: Build e push da imagem (linux/arm64)
+        if: steps.existe.outputs.existe != 'true'
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: .
+          file: ${{ env.DOCKERFILE }}
+          platforms: linux/arm64
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}
+          # O site nao declara NEXT_PUBLIC_API_URL (so o painel): evita aviso de build-arg nao consumido.
+          build-args: |
+            NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL }}
+            ${{ matrix.app == 'site' && format('MEDIA_PUBLIC_BASE_URL={0}', vars.MEDIA_PUBLIC_BASE_URL) || '' }}
+            ${{ matrix.app == 'admin' && format('NEXT_PUBLIC_API_URL={0}', vars.NEXT_PUBLIC_API_URL) || '' }}
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+
+      - name: Definir a imagem
+        run: echo "IMAGE=${{ steps.ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}:${{ github.sha }}" >> "$GITHUB_ENV"
+
+      # Revisao nova da familia (mesmo nome do servico) trocando so a imagem do primeiro contêiner.
+      - name: Registrar a revisao da tarefa com a nova imagem
+        run: |
+          set -euo pipefail
+          aws ecs describe-task-definition --task-definition "$ECS_SERVICE" --query taskDefinition \
+            | jq --arg img "$IMAGE" '
+                .containerDefinitions[0].image = $img
+                | del(.taskDefinitionArn, .revision, .status, .requiresAttributes, .compatibilities,
+                      .registeredAt, .registeredBy)' > "$RUNNER_TEMP/$ECS_SERVICE.json"
+          echo "TD=$(aws ecs register-task-definition --cli-input-json "file://$RUNNER_TEMP/$ECS_SERVICE.json" \
+            --query taskDefinition.taskDefinitionArn --output text)" >> "$GITHUB_ENV"
+
+      - name: Atualizar o servico
+        run: |
+          set -euo pipefail
+          aws ecs update-service --cluster "$ECS_CLUSTER" --service "$ECS_SERVICE" \
+            --task-definition "$TD" > /dev/null
+          aws ecs wait services-stable --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE"
+          echo "Deploy concluido ($APP): $IMAGE" >> "$GITHUB_STEP_SUMMARY"
