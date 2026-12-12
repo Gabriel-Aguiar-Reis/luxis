@@ -5,7 +5,7 @@
 #
 #   npm run hml:up      sobe em segundo plano e devolve o terminal (alias: npm run hml)
 #   npm run hml:logs    acompanha os logs
-#   npm run hml:down    encerra o painel e a loja (não mexe no Docker do dev)
+#   npm run hml:down    encerra o painel e a loja e também derruba o dev (dev:down)
 #   npm run hml:up -- --port 3200   outra porta (painel 3200, loja 3201)
 #   bash dev/hml.sh run             em primeiro plano (Ctrl+C encerra)
 #
@@ -28,6 +28,7 @@ case "$CMD" in
       done
     done
     echo "hml: painel e loja encerrados"
+    npm run dev:down
     exit 0 ;;
   logs)
     [ -f "$LOG" ] || { echo "hml: ainda não há log (rode npm run hml:up)." >&2; exit 1; }
