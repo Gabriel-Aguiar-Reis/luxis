@@ -1,12 +1,24 @@
 #!/usr/bin/env bash
 # `npm run hml`: o Luxis com a marca da Preciosas Semijoias, contra o MESMO backend e banco de
-# desenvolvimento. O painel sobe em :3101 e a loja em :3102, de uma cópia rebrandada em
+# desenvolvimento (`npm run hml:down` ou Ctrl+C encerra). O painel sobe em :3101 e a loja em :3102, de uma cópia rebrandada em
 # ~/.cache/psj-preview; este checkout não é alterado.
 #
 # As ferramentas de rebrand vivem no repositório do PSJ (remoto `semijoias`, pasta psj/). Para
 # usar uma cópia local delas (ex.: antes de mergear uma PR): PSJ_DIR=/caminho/do/psj npm run hml
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+
+# `npm run hml:down`: para o painel e a loja do hml (não mexe no ambiente de dev do Docker).
+if [ "${1:-}" = "down" ]; then
+  pkill -f 'psj-preview(-tools)?/' 2>/dev/null || true
+  for port in 3101 3102 3201 3202; do
+    for pid in $(lsof -ti "tcp:$port" -sTCP:LISTEN 2>/dev/null); do
+      lsof -p "$pid" -a -d cwd -Fn 2>/dev/null | grep -q 'psj-preview' && kill "$pid" 2>/dev/null || true
+    done
+  done
+  echo "hml: painel e loja encerrados"
+  exit 0
+fi
 
 TOOLS="${PSJ_DIR:-}"
 if [ -z "$TOOLS" ]; then
