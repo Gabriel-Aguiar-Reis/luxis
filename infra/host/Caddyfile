@@ -1,0 +1,22 @@
+{
+	admin off
+	servers {
+		# Sem HTTP/3: a porta 443/udp não está aberta no security group.
+		protocols h1 h2
+	}
+}
+
+{$LUXIS_ESQUEMA}api.{$LUXIS_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy backend:3000
+}
+
+{$LUXIS_ESQUEMA}app.{$LUXIS_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy admin:3000
+}
+
+{$LUXIS_ESQUEMA}{$LUXIS_DOMAIN}, {$LUXIS_ESQUEMA}www.{$LUXIS_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy site:3000
+}

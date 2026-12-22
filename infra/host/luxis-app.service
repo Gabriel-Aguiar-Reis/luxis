@@ -1,0 +1,19 @@
+[Unit]
+Description=Pilha do Luxis (Caddy, backend, painel e site)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+# Antes do primeiro deploy não há o que subir.
+ConditionPathExists=/opt/luxis/current-tag
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/opt/luxis/deploy.sh --boot
+# Tenta de novo se o SSM ou a rede ainda não responderem.
+Restart=on-failure
+RestartSec=30
+TimeoutStartSec=900
+
+[Install]
+WantedBy=multi-user.target
