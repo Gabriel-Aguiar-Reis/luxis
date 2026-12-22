@@ -99,6 +99,16 @@ run "standard_sem_dominio" {
   }
 
   assert {
+    condition     = module.database[0].manages_master_password == false
+    error_message = "a senha do banco não pode ser gerenciada pelo RDS (a rotação derruba as conexões novas)"
+  }
+
+  assert {
+    condition     = can(regex("db-password", module.database[0].password_parameter_name))
+    error_message = "a senha do banco fica no SSM, no parâmetro db-password"
+  }
+
+  assert {
     condition     = length(module.frontends) == 1 && length(module.monitoring) == 1
     error_message = "standard planeja frontends e monitoring"
   }

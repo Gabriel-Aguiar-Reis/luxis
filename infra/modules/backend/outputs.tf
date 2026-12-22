@@ -74,7 +74,7 @@ output "cpf_kms_alias" {
 }
 
 output "environment_variables" {
-  description = "Variáveis NÃO sensíveis injetadas no backend (nome => valor); os segredos vão por SSM/Secrets Manager e não aparecem aqui."
+  description = "Variáveis NÃO sensíveis injetadas no backend (nome => valor); os segredos vão por SSM e não aparecem aqui."
   value       = { for e in local.environment : e.name => e.value }
 }
 

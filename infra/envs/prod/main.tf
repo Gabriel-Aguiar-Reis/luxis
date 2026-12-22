@@ -101,11 +101,11 @@ module "backend" {
   media_bucket           = module.media.bucket_name
   media_public_base_url  = module.media.public_base_url
 
-  db_host       = module.database[0].endpoint
-  db_port       = module.database[0].port
-  db_name       = module.database[0].db_name
-  db_username   = module.database[0].master_username
-  db_secret_arn = module.database[0].master_secret_arn
+  db_host                   = module.database[0].endpoint
+  db_port                   = module.database[0].port
+  db_name                   = module.database[0].db_name
+  db_username               = module.database[0].master_username
+  db_password_parameter_arn = module.database[0].password_parameter_arn
 
   cpf_hash_key_parameter_arn                  = module.base.cpf_hash_key_parameter_arn
   cpf_vault_key_parameter_arn                 = module.base.cpf_vault_key_parameter_arn

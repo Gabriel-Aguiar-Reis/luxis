@@ -16,7 +16,7 @@ Região padrão: `us-east-2`. Repositório público: nada de segredo, ID de cont
 | `base`, `auth`, `email` | sim | sim |
 | `media` | sim (S3 privado + CloudFront; sem política IAM, pois não há backend) | sim (+ política IAM `luxis-media-write` no papel da tarefa) |
 | `network` | não | VPC `10.20.0.0/16`, 2 subnets públicas + 2 privadas, IGW, **sem NAT**, SGs `alb`/`app`/`db`, flow logs opcionais (`enable_flow_logs`) |
-| `database` | não | RDS Postgres 16 `db.t4g.micro`, 20 GB gp3, privado, SSL obrigatório, backup 7 dias, senha no Secrets Manager |
+| `database` | não | RDS Postgres 16 `db.t4g.micro`, 20 GB gp3, privado, SSL obrigatório, backup 7 dias, senha gerada pelo Terraform em SSM (sem rotação automática) |
 | `backend` | não | ECS Fargate ARM64 (512/1024), ALB, autoscaling 1-2, tarefa avulsa `luxis-migrate`, KMS `alias/luxis-cpf` (política exige `EncryptionContext`), parâmetros `/luxis/prod/jwt-secret` e `/luxis/prod/site-proxy-secret` |
 | `location` | não | índice `luxis-places` do Amazon Location (sem taxa fixa; cobra por busca) |
 | `frontends` | não | `frontend_hosting = "ecs"` (padrão: ECR + serviço Fargate + regra por host no ALB para `luxis-admin` e `luxis-site`) ou `"amplify"` |
@@ -72,7 +72,7 @@ Variáveis injetadas no backend: `MEDIA_BUCKET`, `MEDIA_REGION`, `MEDIA_PUBLIC_B
 - **Sem HTTPS sem domínio:** sem `domain_name` não há certificado ACM; o ALB só tem o listener HTTP 80 (provisório).
 - **Migração:** tarefa avulsa `luxis-migrate` (`aws ecs run-task`), nunca no boot do contêiner.
 - **Banco no backend:** em produção o backend lê `DATABASE_URL`. A task definition passa `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` e
-  o segredo `DB_PASSWORD` (`<arn>:password::`); o backend precisa aceitar isso (ajuste da tarefa 0.11).
+  o segredo `DB_PASSWORD` (parâmetro SSM `/luxis/prod/db-password`); o backend precisa aceitar isso (ajuste da tarefa 0.11).
 - Os nomes de variáveis de ambiente de Cognito (`COGNITO_*`) e CPF (`CPF_KMS_KEY_ID`, `CPF_HASH_KEY`, `CPF_VAULT_KEY`) são os adotados
   pela infra; o backend deve ler esses nomes (ou o Terraform é ajustado).
 - **Alarmes e SNS:** o tópico usa `alias/aws/sns`, como pedido. O CloudWatch pode não conseguir publicar em tópico cifrado só com a chave
@@ -148,7 +148,7 @@ terraform -chdir=infra/envs/prod test
 checkov -d infra --quiet --compact
 ```
 
-**Versão do checkov fixada: `3.4.15`**, a mesma do CI (`.github/workflows/ci.yml`): 296 checks passam, 0 falham, 63 pulados com justificativa `#checkov:skip`.
+**Versão do checkov fixada: `3.4.15`**, a mesma do CI (`.github/workflows/ci.yml`): 298 checks passam, 0 falham, 66 pulados com justificativa `#checkov:skip`.
 Instale com `pipx install checkov==3.4.15`. O do `brew` pode ser de outra versão e apontar menos problemas que o CI.
 Ao subir a versão, rode o comando acima, corrija o que aparecer e mude aqui e no `ci.yml`.
 

@@ -41,9 +41,9 @@ locals {
     { name = "MEDIA_PUBLIC_BASE_URL", value = var.media_public_base_url },
   ], var.place_index_name != "" ? [{ name = "LOCATION_PLACE_INDEX", value = var.place_index_name }] : [])
 
-  # Segredos injetados pelo ECS (papel de execução lê SSM e Secrets Manager).
+  # Segredos injetados pelo ECS (papel de execução lê o SSM).
   secrets = [
-    { name = "DB_PASSWORD", valueFrom = "${var.db_secret_arn}:password::" },
+    { name = "DB_PASSWORD", valueFrom = var.db_password_parameter_arn },
     { name = "JWT_SECRET", valueFrom = aws_ssm_parameter.jwt_secret.arn },
     { name = "CPF_HASH_KEY", valueFrom = var.cpf_hash_key_parameter_arn },
     { name = "CPF_VAULT_KEY", valueFrom = var.cpf_vault_key_parameter_arn },
@@ -55,6 +55,7 @@ locals {
   ssm_parameter_arns = [
     aws_ssm_parameter.jwt_secret.arn,
     aws_ssm_parameter.site_proxy_secret.arn,
+    var.db_password_parameter_arn,
     var.cpf_hash_key_parameter_arn,
     var.cpf_vault_key_parameter_arn,
     var.cognito_backend_client_secret_parameter_arn,
@@ -208,12 +209,6 @@ data "aws_iam_policy_document" "execution" {
     sid       = "LerParametrosSSM"
     actions   = ["ssm:GetParameters", "ssm:GetParameter"]
     resources = local.ssm_parameter_arns
-  }
-
-  statement {
-    sid       = "LerSenhaDoRDS"
-    actions   = ["secretsmanager:GetSecretValue"]
-    resources = [var.db_secret_arn]
   }
 }
 

@@ -18,9 +18,19 @@ output "master_username" {
   value       = aws_db_instance.main.username
 }
 
-output "master_secret_arn" {
-  description = "ARN do segredo (Secrets Manager) com a senha gerenciada pelo RDS."
-  value       = aws_db_instance.main.master_user_secret[0].secret_arn
+output "password_parameter_arn" {
+  description = "ARN do parâmetro SSM (SecureString) com a senha do banco."
+  value       = aws_ssm_parameter.db_password.arn
+}
+
+output "password_parameter_name" {
+  description = "Nome do parâmetro SSM com a senha do banco."
+  value       = aws_ssm_parameter.db_password.name
+}
+
+output "manages_master_password" {
+  description = "Se o RDS gerencia (e rotaciona) a senha. Deve ser sempre false."
+  value       = coalesce(aws_db_instance.main.manage_master_user_password, false)
 }
 
 output "instance_identifier" {

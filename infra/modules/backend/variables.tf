@@ -136,8 +136,8 @@ variable "db_username" {
   type        = string
 }
 
-variable "db_secret_arn" {
-  description = "ARN do segredo gerenciado pelo RDS (JSON com username/password)."
+variable "db_password_parameter_arn" {
+  description = "ARN do parâmetro SSM (SecureString) com a senha do banco."
   type        = string
 }
 
