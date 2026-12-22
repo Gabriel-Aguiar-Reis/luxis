@@ -39,13 +39,14 @@ data "aws_region" "current" {}
 resource "aws_cloudwatch_metric_alarm" "instance_status" {
   count = local.alarms ? 1 : 0
 
-  alarm_name          = "${var.name_prefix}-instancia-status"
-  alarm_description   = "Falha na verificacao de status do sistema; a AWS recupera a instancia"
-  namespace           = "AWS/EC2"
-  metric_name         = "StatusCheckFailed_System"
-  statistic           = "Maximum"
-  period              = 60
-  evaluation_periods  = 3
+  alarm_name        = "${var.name_prefix}-instancia-status"
+  alarm_description = "Falha na verificacao de status do sistema; a AWS recupera a instancia"
+  namespace         = "AWS/EC2"
+  metric_name       = "StatusCheckFailed_System"
+  statistic         = "Maximum"
+  period            = 60
+  # 2 aqui e 3 no de reinício: a AWS recomenda períodos diferentes para recuperar e reiniciar não disputarem.
+  evaluation_periods  = 2
   threshold           = 0
   comparison_operator = "GreaterThanThreshold"
   dimensions          = { InstanceId = var.instance_id }
