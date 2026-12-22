@@ -22,7 +22,7 @@ O backend usa Pino:
 - producao: logs estruturados para o provedor;
 - nivel configuravel por `LOG_LEVEL`.
 
-Use `GET /health` para disponibilidade basica. Os logs de producao ficam no CloudWatch por 30 dias, um grupo por conteiner (nomes no [runbook](#aws-runbook)).
+Use `GET /health` para disponibilidade basica: ele nao consulta o banco. A verificacao externa (`uptime.yml`, a cada 15 minutos) chama `/health`, o site, o painel e `GET /public/v1/site-settings`, que le o banco e falha quando ele esta fora. Os logs de producao ficam no CloudWatch por 30 dias, um grupo por conteiner (nomes no [runbook](#aws-runbook)).
 
 ## Operacoes locais
 
@@ -175,11 +175,16 @@ docker compose run --rm --no-deps migracao npm run prod:migration:revert     # d
 
 O RDS guarda backup de 7 dias, com volta a qualquer instante. A restauração cria sempre uma instância **nova**; depois ela assume o nome `luxis-db`, e com ele o mesmo endereço. **Nunca ensaiado.** `[CUSTO]` Enquanto as duas existirem, paga-se por ambas.
 
+**Tudo o que foi gravado depois do instante escolhido sai da produção** (pedidos, vendas, cadastros, estoque). Fica só no banco antigo (`luxis-db-antigo`, passo 3), e não há rotina para trazer de volta. Escolha o instante com isso em vista.
+
 **1. Parar as escritas** (na instância, em `/opt/luxis`, como root). O sistema fica fora do ar até o passo 6:
 
 ```bash
+systemctl disable luxis-app.service
 docker compose stop backend
 ```
+
+Só o `stop` não sobrevive a um reinício (a atualização de domingo às 04:00, um alarme ou a própria AWS): o `luxis-app.service` religaria o backend no meio da restauração. O deploy do passo 6 não o reabilita.
 
 **2. Restaurar ao lado** (no seu computador). O instante é em UTC (Brasília + 3 h) e não pode passar do `LatestRestorableTime`:
 
@@ -201,7 +206,7 @@ aws rds wait db-instance-available --db-instance-identifier luxis-db-restaurado
 
 A partir de um snapshot (`aws rds describe-db-snapshots --db-instance-identifier luxis-db`), o comando é `restore-db-instance-from-db-snapshot`, com `--db-instance-identifier luxis-db-restaurado --db-snapshot-identifier <snapshot>` no lugar das três primeiras opções; as demais são iguais.
 
-**3. Trocar os nomes:**
+**3. Trocar os nomes** `[INTERROMPE]` (a partir daqui `luxis-db` passa a ser o banco restaurado; confira o passo 2 antes):
 
 ```bash
 esperar_banco() { until aws rds describe-db-instances --db-instance-identifier "$1" \
@@ -215,7 +220,7 @@ aws rds modify-db-instance --db-instance-identifier luxis-db-restaurado \
 esperar_banco luxis-db
 ```
 
-**4. Fazer o Terraform adotar a instância nova.** Ele segue a antiga pelo ID interno; sem isto, o próximo `apply` tentaria mexer nela. Não rode nenhum `apply` entre os dois comandos:
+**4. Fazer o Terraform adotar a instância nova** `[ALTERA O ESTADO]`. O `state rm` só tira o banco do estado do Terraform, sem apagar nada na AWS; um `apply` antes do `import` criaria outro banco. Ele segue a antiga pelo ID interno; sem isto, o próximo `apply` tentaria mexer nela. Não rode nenhum `apply` entre os dois comandos:
 
 ```bash
 cd infra/envs/prod
@@ -233,7 +238,7 @@ terraform apply restauracao.tfplan && rm restauracao.tfplan
 
 O plano deve só **alterar** `aws_db_instance.main` (incluindo `password`). Se quiser criar ou substituir o banco, pare. **Não ligue a senha gerenciada pelo RDS** (*Manage master credentials in Secrets Manager*), nem que o console ofereça: ela gira sozinha a cada 7 dias, o backend só a lê ao subir, e o sistema cairia.
 
-**6. Subir de novo:** republique a mesma versão (seção Deploy). O deploy aplica as migrações que faltarem no banco restaurado e religa o backend.
+**6. Subir de novo:** republique a mesma versão (seção Deploy). O deploy aplica as migrações que faltarem no banco restaurado e religa o backend. Depois, na instância, `systemctl enable luxis-app.service`.
 
 **7. Conferir** `https://api.<dominio>/health`, o login e os dados. Contas de cliente apagadas depois do instante restaurado **reaparecem**: refaça as exclusões (`docs/LGPD.md`).
 
@@ -247,7 +252,7 @@ aws rds delete-db-instance --db-instance-identifier luxis-db-antigo \
 
 ### Recriar a instância do zero
 
-Para máquina corrompida ou mudança no `user_data`. Banco, fotos e segredos não ficam nela. Perdem-se os certificados (o Caddy pede outros; o Let's Encrypt limita emissões repetidas para os mesmos nomes, então não faça isto várias vezes na semana) e os logs locais. O sistema fica **fora do ar até o deploy**.
+`[INTERROMPE]` `[IRREVERSÍVEL]` O `apply` abaixo apaga a instância atual e o disco dela. Para máquina corrompida ou mudança no `user_data`. Banco, fotos e segredos não ficam nela. Perdem-se os certificados (o Caddy pede outros; o Let's Encrypt limita emissões repetidas para os mesmos nomes, então não faça isto várias vezes na semana) e os logs locais. O sistema fica **fora do ar até o deploy**.
 
 Anote a versão no ar (`cat /opt/luxis/current-tag`, ou a última do ECR). Depois:
 
@@ -265,6 +270,8 @@ O plano deve **substituir só** `aws_instance.app` e alterar os alarmes, que pas
 3. Refaça a prova dos metadados ([roteiro, 10.1](AWS-ATIVACAO.md#101-só-o-backend-alcança-as-credenciais-da-máquina)).
 
 Os alarmes de memória e disco disparam até o agente voltar a publicar.
+
+Arquivo apagado de `infra/host/` some do bucket de configuração no `apply`, mas **continua na instância** (o deploy copia por cima, sem apagar). Para removê-lo, apague à mão em `/opt/luxis` ou recrie a instância.
 
 ### Rotacionar segredos
 
@@ -336,6 +343,8 @@ Os alarmes chegam por e-mail (`alert_email`) pelo SNS `luxis-alerts`, se a assin
 Memória e disco em alarme **ao mesmo tempo** quase sempre é o agente: `systemctl status amazon-cloudwatch-agent` e, para refazer a configuração, `/opt/luxis/setup.sh`. Logo após criar a instância é esperado. Para testar o envio, use `luxis-cpu-alta` (comando no [roteiro, 6.4](AWS-ATIVACAO.md#64-alarmes-sem-custo)); `set-alarm-state` nos dois `luxis-instancia-*` mexe na máquina de verdade.
 
 Sem alarme, mas o site não abre: a pilha pode estar de pé e doente, o que o boot não conserta sozinho. Veja `docker compose ps` e os logs; o conserto é um deploy. A verificação externa (`uptime.yml`) é quem avisa nesse caso.
+
+Banco fora do ar não aparece em `/health` nem no site (200 com o catálogo vazio). Quem acusa é a verificação externa, pela falha em `https://api.<dominio>/public/v1/site-settings`: confira o estado do RDS e `aws logs tail /luxis/backend --since 30m`.
 
 ## Promocoes
 

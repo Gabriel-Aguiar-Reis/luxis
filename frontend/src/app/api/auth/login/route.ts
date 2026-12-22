@@ -6,9 +6,9 @@ import { backendUrl, clientIpHeaders } from '@/lib/backend-server'
 export const maxDuration = 60
 
 // Calls the backend login server-to-server and re-issues the session token
-// as a cookie scoped to this app's own domain. A Set-Cookie for onrender.com
-// can never be stored by the browser on a response coming from vercel.app,
-// so the token must be extracted and re-set explicitly here.
+// as a cookie scoped to this app's own domain. The browser only talks to the
+// panel (app.<domain>), so a Set-Cookie from the backend would not reach it:
+// the token is extracted and re-set explicitly here.
 export async function POST(request: NextRequest) {
   const body = await request.text()
 

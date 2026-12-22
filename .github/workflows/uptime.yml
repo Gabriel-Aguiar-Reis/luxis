@@ -1,4 +1,6 @@
 # Verificação externa: a cada 15 minutos chama a API, o site e o painel. Falha do job é o aviso.
+# /health não toca no banco. /public/v1/site-settings lê o banco a cada chamada, sem cache: é ela que
+# acusa o banco fora do ar (o site continua respondendo 200, com o catálogo vazio).
 # Nasce desativada. Variáveis do repositório: UPTIME_ENABLED ("true" liga) e PUBLIC_DOMAIN.
 # O GitHub desliga agendamentos de repositório público após 60 dias sem atividade.
 name: Uptime
@@ -26,7 +28,7 @@ jobs:
             exit 1
           fi
           falhas=0
-          for url in "https://api.$DOMINIO/health" "https://$DOMINIO/" "https://app.$DOMINIO/"; do
+          for url in "https://api.$DOMINIO/health" "https://api.$DOMINIO/public/v1/site-settings" "https://$DOMINIO/" "https://app.$DOMINIO/"; do
             if curl -fsS --retry 3 --retry-all-errors --max-time 20 -o /dev/null "$url"; then
               echo "ok: $url"
             else

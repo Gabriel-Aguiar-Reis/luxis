@@ -253,7 +253,11 @@ terraform show standard.tfplan | less
 
 A `free-guard` não se aplica aqui: ela reprovaria de propósito.
 
-**Esperado:** criação de `module.network[0]`, `module.database[0]`, `module.app_host[0]`, `module.location[0]`, os registros A de `module.dns[0]` (`api`, `app`, domínio e `www`) e, em `module.monitoring[0]`, o tópico SNS e 7 alarmes. Alteração do Cognito (passa a enviar pelo SES) e etiquetas. **Nenhum `destroy` nem `replace`**; se houver, pare.
+**Esperado:**
+
+- **Criação:** tudo em `module.network[0]`, `module.database[0]`, `module.app_host[0]` (instância, IP, papel, chave KMS, segredos, grupos de log, bucket de configuração e seus arquivos) e `module.location[0]` (não existe com `enable_place_index = false`); em `module.dns[0]`, os 4 registros A (`api`, `app`, domínio e `www`); em `module.monitoring[0]`, o tópico SNS, a assinatura por e-mail e 7 alarmes; em `module.media`, a política `luxis-media-write` e seu anexo ao papel da instância.
+- **Alteração:** o Cognito (passa a enviar pelo SES), o CORS do bucket de mídia (passa às origens do domínio, se os orçamentos foram aplicados sem `domain_name`), o parâmetro SSM do perfil em `module.base` e a etiqueta `Profile` do que já existia.
+- **Nenhum `destroy` nem `replace`**; se houver, pare.
 
 ```sh
 terraform apply standard.tfplan
@@ -373,6 +377,16 @@ Leia e faça o merge. Os workflows nascem desativados.
 
 ## 8. Primeiro deploy
 
+Antes, na instância (6.3), confira que o Docker da máquina sabe rodar com `--init`, que o `compose.yml` usa:
+
+```sh
+sudo docker run --rm --init public.ecr.aws/docker/library/busybox:stable true && echo ok
+```
+
+**Esperado:** `ok`. Se falhar, não publique: veja a mensagem (o provável é faltar o `docker-init`).
+
+No seu computador:
+
 ```sh
 gh variable set DEPLOY_ENABLED --body true -R Preciosas-Semijoias/luxis
 gh workflow run deploy.yml -R Preciosas-Semijoias/luxis --ref main
@@ -434,7 +448,12 @@ done
 docker compose exec -T caddy wget -q -T 4 -O /dev/null http://169.254.169.254/ && echo 'caddy: ALCANÇA' || echo 'caddy: ver a mensagem acima'
 ```
 
-**Esperado:** `site: bloqueado`, `admin: bloqueado`, `backend: ALCANÇA 200`; no Caddy, `download timed out` (uma resposta `401` significaria que ele **alcança**). Se site, painel ou Caddy alcançarem, **pare os contêineres** (`docker compose stop`): eles poderiam usar a chave do CPF. Confira `iptables -S DOCKER-USER` e rode `/opt/luxis/setup.sh`.
+**Esperado:** `site: bloqueado`, `admin: bloqueado`, `backend: ALCANÇA 200`; no Caddy, `download timed out` (uma resposta `401` significaria que ele **alcança**). Se site, painel ou Caddy alcançarem, **pare os contêineres** (`docker compose stop`): eles poderiam usar a chave do CPF. Confira `iptables -S DOCKER-USER` e rode `/opt/luxis/setup.sh`. Depois religue a pilha e **repita a conferência acima**:
+
+```sh
+systemctl restart luxis-app.service      # "start" não faz nada: a unidade continua ativa
+docker compose ps
+```
 
 ### 10.2 O painel alcança a API de dentro da instância
 
