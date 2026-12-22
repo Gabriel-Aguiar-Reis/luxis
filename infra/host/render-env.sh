@@ -39,7 +39,10 @@ jq -r --slurpfile v "$tmp/valores" \
   "(.environment + {DB_SSL_CA_PATH: \"/etc/luxis/rds-ca.pem\"} + (.secret_parameters | map_values(\$v[0][.]))) | $linhas" \
   "$CONF" > "$tmp/backend.env"
 
-jq -r "{BACKEND_URL: \"http://backend:3000\", NEXT_PUBLIC_API_URL: \"https://api.\(.domain_name)\"} | $linhas" \
+# Painel e site são proxies do backend: com o segredo, informam o IP real de cada cliente (limites de taxa).
+jq -er --slurpfile v "$tmp/valores" \
+  "{BACKEND_URL: \"http://backend:3000\", SITE_PROXY_SECRET: \$v[0][.secret_parameters.SITE_PROXY_SECRET],
+    TRUST_PROXY_HOPS: \"1\", NEXT_PUBLIC_API_URL: \"https://api.\(.domain_name)\"} | $linhas" \
   "$CONF" > "$tmp/admin.env"
 
 jq -er --slurpfile v "$tmp/valores" \

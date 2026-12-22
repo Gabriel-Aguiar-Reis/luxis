@@ -2,10 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { applyDevLatency } from '@/lib/dev-latency'
 import { cookies } from 'next/headers'
 import { AUTH_TOKEN_COOKIE } from '@/lib/auth-cookie'
-
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000'
-).replace(/\/+$/, '')
+import { backendUrl, clientIpHeaders } from '@/lib/backend-server'
 
 // Vercel Hobby permite no máximo 60 s; o backend (Render free) pode dormir.
 export const maxDuration = 60
@@ -27,7 +24,7 @@ async function proxy(request: NextRequest, { params }: RouteParams) {
   const body = ['GET', 'HEAD'].includes(request.method)
     ? undefined
     : await request.text()
-  const headers: Record<string, string> = {}
+  const headers: Record<string, string> = clientIpHeaders(request)
   const contentType = request.headers.get('content-type')
 
   if (body && contentType) {
@@ -42,7 +39,7 @@ async function proxy(request: NextRequest, { params }: RouteParams) {
   try {
     await applyDevLatency()
     backendResponse = await fetch(
-      `${API_URL}${targetPath}${request.nextUrl.search}`,
+      `${backendUrl()}${targetPath}${request.nextUrl.search}`,
       {
         method: request.method,
         headers,

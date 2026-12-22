@@ -1,10 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { applyDevLatency } from '@/lib/dev-latency'
 import { AUTH_TOKEN_COOKIE } from '@/lib/auth-cookie'
-
-const API_URL = (
-  process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000'
-).replace(/\/+$/, '')
+import { backendUrl, clientIpHeaders } from '@/lib/backend-server'
 
 export const maxDuration = 60
 
@@ -18,9 +15,12 @@ export async function POST(request: NextRequest) {
   let backendResponse: Response
   try {
     await applyDevLatency()
-    backendResponse = await fetch(`${API_URL}/auth/login`, {
+    backendResponse = await fetch(`${backendUrl()}/auth/login`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...clientIpHeaders(request)
+      },
       body,
       cache: 'no-store',
       signal: AbortSignal.timeout(55000)

@@ -51,7 +51,7 @@ Variáveis injetadas no backend: `MEDIA_BUCKET`, `MEDIA_REGION`, `MEDIA_PUBLIC_B
   conferir o snapshot final (`luxis-db-final`). O ALB também tem `enable_deletion_protection`.
 - **`SITE_PROXY_SECRET`.** Parâmetro SSM `/luxis/prod/site-proxy-secret` (SecureString, Standard, `random_password` de 48 caracteres,
   `ignore_changes = [value]`) criado no módulo `backend` (só standard; o `free` não ganha recurso nenhum) e injetado como segredo do ECS no
-  backend e no **site** (o painel não recebe). O valor nunca vai a arquivo, só ao estado remoto cifrado. `TRUST_PROXY_HOPS`: backend
+  backend, no **site** e no **painel**. O valor nunca vai a arquivo, só ao estado remoto cifrado. `TRUST_PROXY_HOPS`: backend
   `backend_trust_proxy_hops` (padrão 1, o ALB) e site `site_trust_proxy_hops` (padrão 1); **com CDN na frente do site use 2** (cada CDN soma um salto).
 - **`CORS_ORIGINS`:** `https://app.<dominio>` + (com `site_enabled`) `https://<dominio>` e `https://www.<dominio>` + `extra_cors_origins`;
   sem domínio, `https://sem-dominio.invalid` (o backend recusa produção com a lista vazia ou `*`).

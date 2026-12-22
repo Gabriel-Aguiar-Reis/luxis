@@ -207,7 +207,11 @@ conferir "segredo com caracteres especiais fica literal" \
 conferir "backend valida o certificado do banco" grep -q '^DB_SSL_CA_PATH=/' "$LUXIS_RUN/backend.env"
 conferir "site recebe o segredo do proxy" grep -q '^SITE_PROXY_SECRET=.' "$LUXIS_RUN/site.env"
 conferir "site não recebe a senha do banco" bash -c '! grep -q DB_ "$LUXIS_RUN/site.env"'
-conferir "painel não recebe segredo" bash -c '! grep -q luxis/prod "$LUXIS_RUN/admin.env"'
+conferir "painel recebe o segredo do proxy" grep -q '^SITE_PROXY_SECRET=.' "$LUXIS_RUN/admin.env"
+conferir "painel confia em um salto (o Caddy)" grep -qx 'TRUST_PROXY_HOPS=1' "$LUXIS_RUN/admin.env"
+conferir "painel não recebe outro segredo" \
+  bash -c '! grep luxis/prod "$LUXIS_RUN/admin.env" | grep -vq "^SITE_PROXY_SECRET="'
+conferir "Caddy não confia em X-Forwarded-For do cliente" bash -c '! grep -q trusted_proxies "$LUXIS_DIR/Caddyfile"'
 
 preparar parametro_ausente "$ANTIGO" "$VELHO"
 PARAMETRO_AUSENTE=/luxis/prod/db-password rodar "$LUXIS_DIR/deploy.sh" "$NOVO"

@@ -71,7 +71,7 @@ locals {
     CPF_HASH_KEY                  = var.cpf_hash_key_parameter_name
     CPF_VAULT_KEY                 = var.cpf_vault_key_parameter_name
     COGNITO_BACKEND_CLIENT_SECRET = var.cognito_backend_client_secret_parameter_name
-    # Segredo compartilhado com o servidor do site (o backend só confia no x-luxis-client-ip com ele).
+    # Segredo compartilhado com os servidores do site e do painel (o backend só confia no x-luxis-client-ip com ele).
     SITE_PROXY_SECRET = aws_ssm_parameter.site_proxy_secret.name
   }
 }
@@ -151,7 +151,7 @@ resource "aws_ssm_parameter" "jwt_secret" {
 }
 
 # ------------------------------------------------------------ SITE_PROXY_SECRET
-# Gerado uma vez pelo Terraform (fica só no estado remoto, cifrado) e injetado no backend e no site.
+# Gerado uma vez pelo Terraform (fica só no estado remoto, cifrado) e injetado no backend, no site e no painel.
 # Rotação: troque o valor no SSM (ignore_changes mantém o Terraform fora) e rode um deploy.
 resource "random_password" "site_proxy_secret" {
   length  = 48
