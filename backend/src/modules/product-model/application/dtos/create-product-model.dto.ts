@@ -17,7 +17,7 @@ export class CreateProductModelDto {
     required: true
   })
   @IsString({ message: 'Nome do modelo deve ser texto.' })
-  @IsNotEmpty({ message: 'Nome do modelo e obrigatorio.' })
+  @IsNotEmpty({ message: 'Nome do modelo é obrigatório.' })
   name: string
 
   @ApiProperty({
@@ -38,9 +38,9 @@ export class CreateProductModelDto {
   })
   @IsCurrency(
     { allow_negatives: false, require_decimal: true },
-    { message: 'Preco sugerido deve usar decimal com ponto, como 149.90.' }
+    { message: 'Preço sugerido deve usar decimal com ponto, como 149.90.' }
   )
-  @IsNotEmpty({ message: 'Preco sugerido e obrigatorio.' })
+  @IsNotEmpty({ message: 'Preço sugerido é obrigatório.' })
   suggestedPrice: string
 
   @ApiProperty({

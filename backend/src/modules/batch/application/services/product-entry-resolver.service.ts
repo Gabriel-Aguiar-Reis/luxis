@@ -40,7 +40,7 @@ export class ProductEntryResolver {
         !entry.unitCost)
     ) {
       throw new BadRequestException(
-        'Model name, categoryId, unitCost and salePrice are required'
+        'Informe nome do modelo, categoria, custo e preço de venda.'
       )
     }
 

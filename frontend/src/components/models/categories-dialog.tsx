@@ -15,6 +15,8 @@ import {
 } from '@/lib/favorites-indicator'
 import { useUpdateCategory } from '@/api/categories/categories'
 import { useCreateCategory } from '@/hooks/use-categories'
+import { ApiError } from '@/lib/api-client'
+import { isCategoryName, toCategoryName } from '@/lib/name-rules'
 import { queryKeys } from '@/lib/query-keys'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -52,6 +54,7 @@ export function CategoriesDialog({
   const [newName, setNewName] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editingName, setEditingName] = useState('')
+  const [invalidField, setInvalidField] = useState<'new' | 'edit' | null>(null)
 
   const { mutateAsync: createCategory, isPending: isCreating } =
     useCreateCategory(queryClient)
@@ -78,27 +81,34 @@ export function CategoriesDialog({
     [categories, models, sortByFavorites]
   )
 
+  /** Nome pronto para o servidor, ou `null` (mostrando a regra) se não couber. */
+  const checkedName = (typed: string, field: 'new' | 'edit') => {
+    const name = toCategoryName(typed)
+    const valid = isCategoryName(name)
+    setInvalidField(valid ? null : field)
+    return valid ? name : null
+  }
+
+  const showError = (title: string, error: unknown) =>
+    toast.error(title, {
+      description: error instanceof ApiError ? error.message : undefined
+    })
+
   const handleCreate = async (event: React.FormEvent) => {
     event.preventDefault()
-    const name = newName.trim()
-    if (name.length < 2) {
-      toast.error(t('nameTooShort'))
-      return
-    }
+    const name = checkedName(newName, 'new')
+    if (!name) return
     try {
       await createCategory({ name })
       setNewName('')
-    } catch {
-      toast.error(t('createError'))
+    } catch (error) {
+      showError(t('createError'), error)
     }
   }
 
   const handleRename = async (id: string) => {
-    const name = editingName.trim()
-    if (name.length < 2) {
-      toast.error(t('nameTooShort'))
-      return
-    }
+    const name = checkedName(editingName, 'edit')
+    if (!name) return
     try {
       await updateCategory({ id, data: { name } })
       await queryClient.invalidateQueries({
@@ -106,10 +116,19 @@ export function CategoriesDialog({
       })
       toast.success(t('updateSuccess'))
       setEditingId(null)
-    } catch {
-      toast.error(t('updateError'))
+    } catch (error) {
+      showError(t('updateError'), error)
     }
   }
+
+  const nameRule = (field: 'new' | 'edit') =>
+    invalidField === field ? (
+      <p role="alert" className="text-text-destructive text-xs">
+        {t('nameInvalid')}
+      </p>
+    ) : (
+      <p className="text-muted-foreground text-xs">{t('nameHint')}</p>
+    )
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -120,18 +139,25 @@ export function CategoriesDialog({
         </DialogHeader>
 
         {canCreate && (
-          <form onSubmit={handleCreate} className="flex gap-2">
-            <Input
-              value={newName}
-              onChange={(event) => setNewName(event.target.value)}
-              placeholder={t('newPlaceholder')}
-              aria-label={t('newPlaceholder')}
-              disabled={isCreating}
-            />
-            <Button type="submit" loading={isCreating}>
-              <Plus />
-              {t('create')}
-            </Button>
+          <form onSubmit={handleCreate} className="flex flex-col gap-1.5">
+            <div className="flex gap-2">
+              <Input
+                value={newName}
+                onChange={(event) => {
+                  setNewName(event.target.value)
+                  setInvalidField(null)
+                }}
+                aria-invalid={invalidField === 'new'}
+                placeholder={t('newPlaceholder')}
+                aria-label={t('newPlaceholder')}
+                disabled={isCreating}
+              />
+              <Button type="submit" loading={isCreating}>
+                <Plus />
+                {t('create')}
+              </Button>
+            </div>
+            {nameRule('new')}
           </form>
         )}
 
@@ -164,38 +190,45 @@ export function CategoriesDialog({
                 >
                   {editingId === category.id ? (
                     <form
-                      className="flex flex-1 items-center gap-1"
+                      className="flex flex-1 flex-col gap-1"
                       onSubmit={(event) => {
                         event.preventDefault()
                         handleRename(category.id)
                       }}
                     >
-                      <Input
-                        value={editingName}
-                        onChange={(event) => setEditingName(event.target.value)}
-                        aria-label={t('rename')}
-                        autoFocus
-                        disabled={isUpdating}
-                        className="h-8"
-                      />
-                      <Button
-                        type="submit"
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={t('save')}
-                        disabled={isUpdating}
-                      >
-                        <Check />
-                      </Button>
-                      <Button
-                        type="button"
-                        size="icon-sm"
-                        variant="ghost"
-                        aria-label={t('cancel')}
-                        onClick={() => setEditingId(null)}
-                      >
-                        <X />
-                      </Button>
+                      <div className="flex items-center gap-1">
+                        <Input
+                          value={editingName}
+                          onChange={(event) => {
+                            setEditingName(event.target.value)
+                            setInvalidField(null)
+                          }}
+                          aria-invalid={invalidField === 'edit'}
+                          aria-label={t('rename')}
+                          autoFocus
+                          disabled={isUpdating}
+                          className="h-8"
+                        />
+                        <Button
+                          type="submit"
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label={t('save')}
+                          disabled={isUpdating}
+                        >
+                          <Check />
+                        </Button>
+                        <Button
+                          type="button"
+                          size="icon-sm"
+                          variant="ghost"
+                          aria-label={t('cancel')}
+                          onClick={() => setEditingId(null)}
+                        >
+                          <X />
+                        </Button>
+                      </div>
+                      {nameRule('edit')}
                     </form>
                   ) : (
                     <>
@@ -236,6 +269,7 @@ export function CategoriesDialog({
                           aria-label={t('rename')}
                           onClick={() => {
                             setEditingId(category.id)
+                            setInvalidField(null)
                             setEditingName(category.name.value)
                           }}
                         >

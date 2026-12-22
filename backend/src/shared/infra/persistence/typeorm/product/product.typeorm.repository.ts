@@ -325,7 +325,9 @@ export class ProductTypeOrmRepository implements ProductRepository {
     await this.repository.update({ id: In(ids) }, { status })
     const updatedEntities = await this.repository.findBy({ id: In(ids) })
     if (updatedEntities.length !== ids.length) {
-      throw new NotFoundException('Some products not found')
+      throw new NotFoundException(
+        'Algumas peças não foram encontradas. Atualize a página e escolha de novo.'
+      )
     }
   }
 

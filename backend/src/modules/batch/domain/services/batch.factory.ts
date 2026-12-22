@@ -3,6 +3,7 @@ import { Batch } from '@/modules/batch/domain/entities/batch.entity'
 import { Product } from '@/modules/product/domain/entities/product.entity'
 import { ProductStatus } from '@/modules/product/domain/enums/product-status.enum'
 import { SerialNumber } from '@/modules/product/domain/value-objects/serial-number.vo'
+import { BadRequestException } from '@nestjs/common'
 import { UUID } from 'crypto'
 
 export class BatchFactory {
@@ -18,7 +19,9 @@ export class BatchFactory {
 
     for (const entry of entries) {
       if (entry.quantity.getValue() <= 0) {
-        throw new Error(`Invalid quantity for entry: ${entry.modelId}`)
+        throw new BadRequestException(
+          'A quantidade de cada modelo do lote deve ser maior que zero.'
+        )
       }
 
       for (let i = 0; i < entry.quantity.getValue(); i++) {

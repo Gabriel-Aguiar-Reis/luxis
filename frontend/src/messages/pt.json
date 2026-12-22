@@ -577,7 +577,10 @@
       "USED": "Usado",
       "ARCHIVED": "Arquivado"
     },
-    "priceOutOfRange": "Fora da faixa atual das peças ({range}). Você pode salvar mesmo assim."
+    "priceOutOfRange": "Fora da faixa atual das peças ({range}). Você pode salvar mesmo assim.",
+    "nameHint": "Letras, números e hífen, como \"Anel Meia-Lua 18k\".",
+    "nameInvalid": "Use só letras, números e hífen (sem vírgula, aspas ou parênteses).",
+    "priceRequired": "Informe o preço de tabela."
   },
   "ShipmentCreateDialog": {
     "title": "Novo romaneio",
@@ -4181,14 +4184,15 @@
     "cancel": "Cancelar",
     "empty": "Nenhuma categoria cadastrada.",
     "modelCount": "{count, plural, =0 {Nenhum modelo} one {# modelo} other {# modelos}}",
-    "nameTooShort": "O nome precisa de pelo menos 2 caracteres.",
     "createError": "Não foi possível criar a categoria.",
     "updateSuccess": "Categoria renomeada.",
     "updateError": "Não foi possível renomear a categoria.",
     "statuses": {
       "ACTIVE": "Ativa",
       "INACTIVE": "Inativa"
-    }
+    },
+    "nameHint": "Só letras. Ajustamos as maiúsculas para você: \"colares longos\" vira \"Colares Longos\".",
+    "nameInvalid": "Use só letras, sem números nem símbolos, com pelo menos 2 em cada palavra."
   },
   "BatchesTable": {
     "records": "Lotes",
@@ -4706,7 +4710,7 @@
     "noCategoriesFound": "Nenhuma categoria encontrada.",
     "createCategory": "Criar nova categoria",
     "newCategoryName": "Nome da nova categoria",
-    "newCategoryHint": "Será criada quando você adicionar o modelo.",
+    "newCategoryHint": "Só letras; ajustamos as maiúsculas. Será criada quando você adicionar o modelo.",
     "chooseExistingCategory": "Escolher uma existente",
     "photo": "Foto",
     "photoAlt": "Prévia da foto",
@@ -4723,13 +4727,14 @@
     "duplicated": "{name} já está no lote. Edite o item na lista.",
     "saveError": "Não foi possível adicionar o modelo.",
     "validation": {
-      "modelName": "Nome do modelo obrigatório",
+      "modelName": "Use só letras, números e hífen (sem vírgula, aspas ou parênteses).",
       "category": "Categoria obrigatória",
       "newCategory": "Use só letras, com pelo menos 2 em cada palavra",
       "quantity": "Informe um número inteiro de 1 a 1000",
       "unitCost": "Custo unitário obrigatório",
       "salePrice": "Preço de venda obrigatório"
-    }
+    },
+    "modelNameHint": "Letras, números e hífen, como \"Anel Meia-Lua 18k\"."
   },
   "ResellerSidebar": {
     "groupStock": "Estoque",

@@ -55,7 +55,7 @@ export function AddCustomerDialog({
                 control={newCustomerForm.control}
                 name="name"
                 label={t('name')}
-                hint={fieldHints.name}
+                hint={fieldHints.personName}
                 required
                 render={({ field }) => (
                   <FormInput

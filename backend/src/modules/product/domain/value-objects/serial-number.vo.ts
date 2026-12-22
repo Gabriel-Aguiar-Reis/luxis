@@ -11,7 +11,7 @@ export class SerialNumber {
   private value: string
   constructor(value: string) {
     if (!SerialNumber.isValid(value)) {
-      throw new BadRequestException(`Invalid serial number format: ${value}`)
+      throw new BadRequestException(`Número de série inválido: ${value}.`)
     }
     this.value = value
   }

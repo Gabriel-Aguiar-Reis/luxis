@@ -577,7 +577,10 @@
       "USED": "Used",
       "ARCHIVED": "Archived"
     },
-    "priceOutOfRange": "Outside the current range of the pieces ({range}). You can still save."
+    "priceOutOfRange": "Outside the current range of the pieces ({range}). You can still save.",
+    "nameHint": "Letters, numbers and hyphens, like \"Half-Moon Ring 18k\".",
+    "nameInvalid": "Use only letters, numbers and hyphens (no commas, quotes or parentheses).",
+    "priceRequired": "Enter the list price."
   },
   "ShipmentCreateDialog": {
     "title": "New shipment",
@@ -4177,14 +4180,15 @@
     "cancel": "Cancel",
     "empty": "No categories yet.",
     "modelCount": "{count, plural, =0 {No models} one {# model} other {# models}}",
-    "nameTooShort": "The name needs at least 2 characters.",
     "createError": "Could not create the category.",
     "updateSuccess": "Category renamed.",
     "updateError": "Could not rename the category.",
     "statuses": {
       "ACTIVE": "Active",
       "INACTIVE": "Inactive"
-    }
+    },
+    "nameHint": "Letters only. We fix the capitals for you: \"long necklaces\" becomes \"Long Necklaces\".",
+    "nameInvalid": "Use letters only, no numbers or symbols, with at least 2 in each word."
   },
   "BatchesTable": {
     "records": "Batches",
@@ -4702,7 +4706,7 @@
     "noCategoriesFound": "No categories found.",
     "createCategory": "Create new category",
     "newCategoryName": "New category name",
-    "newCategoryHint": "It will be created when you add the model.",
+    "newCategoryHint": "Letters only; we fix the capitals. Created when you add the model.",
     "chooseExistingCategory": "Choose an existing one",
     "photo": "Photo",
     "photoAlt": "Photo preview",
@@ -4719,13 +4723,14 @@
     "duplicated": "{name} is already in the batch. Edit it in the list.",
     "saveError": "Could not add the model.",
     "validation": {
-      "modelName": "Model name is required",
+      "modelName": "Use only letters, numbers and hyphens (no commas, quotes or parentheses).",
       "category": "Category is required",
       "newCategory": "Use letters only, at least 2 in each word",
       "quantity": "Enter a whole number from 1 to 1000",
       "unitCost": "Unit cost is required",
       "salePrice": "Sale price is required"
-    }
+    },
+    "modelNameHint": "Letters, numbers and hyphens, like \"Half-Moon Ring 18k\"."
   },
   "ResellerSidebar": {
     "groupStock": "Stock",

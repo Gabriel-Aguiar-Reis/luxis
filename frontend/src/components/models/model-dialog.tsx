@@ -28,6 +28,7 @@ import type {
   ProductModelStatus
 } from '@/lib/api-types'
 import { sanitizeDecimalInput, toCurrencyString } from '@/lib/form-guidance'
+import { isModelName, toModelName } from '@/lib/name-rules'
 
 type ModelDialogProps = {
   model?: ProductModel
@@ -113,7 +114,8 @@ export function ModelDialog({
       ? category.name
       : (category?.name?.value ?? '')
   const preview = fileUrl || photoUrl || photoOf(model)
-  const required = (value: string) => (value.trim() ? true : t('name'))
+  const validName = (value: string) =>
+    isModelName(toModelName(value)) || t('nameInvalid')
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
@@ -145,7 +147,7 @@ export function ModelDialog({
     }
     setPhotoError(null)
     const dto: UpdateModelDto = {
-      name: values.name,
+      name: toModelName(values.name),
       categoryId: model!.categoryId,
       suggestedPrice: toCurrencyString(values.suggestedPrice),
       description: values.description,
@@ -187,9 +189,10 @@ export function ModelDialog({
               <FormField
                 control={form.control}
                 name="name"
-                label={t('name')}
+                label={clean(t('name'))}
+                hint={t('nameHint')}
                 required
-                rules={{ validate: required }}
+                rules={{ validate: validName }}
                 render={({ field }) => (
                   <FormInput {...field} icon={Tag} maxLength={80} />
                 )}
@@ -199,7 +202,7 @@ export function ModelDialog({
                 name="suggestedPrice"
                 label={clean(t('suggestedPrice'))}
                 required
-                rules={{ validate: (v) => (v ? true : t('suggestedPrice')) }}
+                rules={{ validate: (v) => !!v || t('priceRequired') }}
                 render={({ field }) => (
                   <FormInput
                     {...field}

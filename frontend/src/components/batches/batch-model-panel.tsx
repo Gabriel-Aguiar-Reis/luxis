@@ -29,7 +29,12 @@ import {
   toCurrencyString
 } from '@/lib/form-guidance'
 import { modelIdentityKey } from '@/lib/model-identity'
-import { isCategoryName, toCategoryName } from '@/lib/name-rules'
+import {
+  isCategoryName,
+  isModelName,
+  toCategoryName,
+  toModelName
+} from '@/lib/name-rules'
 import { queryKeys } from '@/lib/query-keys'
 import {
   type BatchEntry,
@@ -153,7 +158,7 @@ export function BatchModelPanel({
             .refine((v) => toCurrencyString(v), t('validation.salePrice'))
         })
         // `when`: mostra estes erros junto com os dos campos acima.
-        .refine((v) => !isNewModel || v.modelName.trim(), {
+        .refine((v) => !isNewModel || isModelName(toModelName(v.modelName)), {
           path: ['modelName'],
           message: t('validation.modelName'),
           when: () => true
@@ -288,7 +293,7 @@ export function BatchModelPanel({
       : {
           ...base,
           modelId: previous?.modelId ?? uuidv4(),
-          modelName: values.modelName.trim(),
+          modelName: toModelName(values.modelName),
           categoryId: resolvedCategoryId,
           photoUrl: values.photoUrl || DEFAULT_PHOTO
         }
@@ -319,6 +324,7 @@ export function BatchModelPanel({
           control={form.control}
           name="modelName"
           label={t('modelName')}
+          hint={t('modelNameHint')}
           required
           render={({ field }) => (
             <FormInput {...field} icon={Tag} maxLength={80} />
