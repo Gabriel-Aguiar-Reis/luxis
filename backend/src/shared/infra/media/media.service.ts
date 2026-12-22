@@ -150,7 +150,7 @@ export class MediaService {
     const key = this.keyFromUrl(url)
     if (!key || !keyPattern(folder).test(key)) {
       throw new BadRequestException(
-        'A imagem precisa ter sido enviada pelo Luxis (URL fora do armazenamento de mídia)'
+        'A imagem precisa ter sido enviada pelo sistema (URL fora do armazenamento de mídia)'
       )
     }
   }

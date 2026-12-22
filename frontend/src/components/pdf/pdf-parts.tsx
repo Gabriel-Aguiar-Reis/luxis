@@ -2,6 +2,7 @@ import { Text, View } from '@react-pdf/renderer'
 import { format } from 'date-fns'
 import type { Locale } from 'date-fns'
 import styles from '@/components/pdf/styles'
+import { BRAND_NAME } from '@/lib/brand'
 import { groupByModel, uniformPrice } from '@/lib/group-by-model'
 import { tagOf } from '@/lib/serial'
 
@@ -9,7 +10,7 @@ import { tagOf } from '@/lib/serial'
 export function PdfBand({ title, meta }: { title: string; meta: string[] }) {
   return (
     <View style={styles.band} fixed>
-      <Text style={styles.brand}>Luxis</Text>
+      <Text style={styles.brand}>{BRAND_NAME}</Text>
       <View style={styles.bandRight}>
         <Text style={styles.bandTitle}>{title}</Text>
         {meta.map((line) => (
@@ -40,7 +41,7 @@ export function PdfFooter({
         {generatedAt} {format(now, 'P', { locale })} {at}{' '}
         {format(now, 'HH:mm', { locale })}
       </Text>
-      <Text style={styles.footerText}>Luxis · ID {id}</Text>
+      <Text style={styles.footerText}>{`${BRAND_NAME} · ID ${id}`}</Text>
     </View>
   )
 }

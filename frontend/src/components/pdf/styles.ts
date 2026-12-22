@@ -1,7 +1,8 @@
 import { StyleSheet } from '@react-pdf/renderer'
+import { BRAND } from '@/lib/brand'
 
 // Paleta do comprovante (impresso: tons sóbrios, um único destaque).
-const ACCENT = '#8a0a96'
+const ACCENT = BRAND.accent
 const INK = '#1e293b'
 const MUTED = '#64748b'
 const LINE = '#e2e8f0'
@@ -31,7 +32,7 @@ const styles = StyleSheet.create({
   },
   bandRight: { alignItems: 'flex-end' },
   bandTitle: { fontSize: 13, fontWeight: 'bold', color: '#ffffff' },
-  bandMeta: { fontSize: 9, color: '#f3d9f6', marginTop: 3 },
+  bandMeta: { fontSize: 9, color: BRAND.onAccentSoft, marginTop: 3 },
   body: { paddingHorizontal: 40, paddingTop: 22 },
   infoGrid: {
     flexDirection: 'row',
