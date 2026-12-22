@@ -57,6 +57,8 @@ it('traz revendedora, status, tags por modelo e o total', () => {
     />
   )
   const all = document.body.textContent?.replace(/\s/g, ' ') ?? ''
+  // "Luxis" e não "LUXIS": é o texto que o rebrand do hml sabe trocar.
+  expect(screen.getByText('Luxis')).toBeInTheDocument()
   expect(screen.getByText('Nº B06D45BA')).toBeInTheDocument()
   expect(screen.getByText('21 de novembro de 2026')).toBeInTheDocument()
   expect(screen.getByText('Marina Couto')).toBeInTheDocument()

@@ -23,10 +23,11 @@ const styles = StyleSheet.create({
     alignItems: 'center'
   },
   brand: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: 'bold',
     color: '#ffffff',
-    letterSpacing: 4
+    letterSpacing: 3,
+    textTransform: 'uppercase'
   },
   bandRight: { alignItems: 'flex-end' },
   bandTitle: { fontSize: 13, fontWeight: 'bold', color: '#ffffff' },

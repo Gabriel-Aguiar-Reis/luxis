@@ -9,7 +9,7 @@ import { tagOf } from '@/lib/serial'
 export function PdfBand({ title, meta }: { title: string; meta: string[] }) {
   return (
     <View style={styles.band} fixed>
-      <Text style={styles.brand}>LUXIS</Text>
+      <Text style={styles.brand}>Luxis</Text>
       <View style={styles.bandRight}>
         <Text style={styles.bandTitle}>{title}</Text>
         {meta.map((line) => (
