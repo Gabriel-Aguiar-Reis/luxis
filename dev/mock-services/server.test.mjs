@@ -59,3 +59,15 @@ test('aceita a miniatura <uuid>-thumb.jpg, serve como image/jpeg e apaga', async
   assert.equal(await got.text(), 'x')
   assert.equal((await fetch(`${BASE}/media/bucket/${key}`, { method: 'DELETE' })).status, 204)
 })
+
+test('variante ausente devolve 404; as outras chaves ausentes, placeholder', async () => {
+  const id = 'product-models/223e4567-e89b-42d3-a456-426614174000'
+  for (const suffix of ['-medium.jpg', '-thumb.jpg']) {
+    assert.equal((await fetch(`${BASE}/media/files/${id}${suffix}`)).status, 404)
+  }
+  for (const key of [`${id}.jpg`, 'seed/anel']) {
+    const got = await fetch(`${BASE}/media/files/${key}`)
+    assert.equal(got.status, 200)
+    assert.equal(got.headers.get('content-type'), 'image/svg+xml')
+  }
+})

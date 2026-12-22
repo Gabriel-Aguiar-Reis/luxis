@@ -1113,7 +1113,8 @@
       "uploadError": "Error uploading the image",
       "tooBig": "The image is over 50 MB",
       "reducedTooBig": "The image is still over 10 MB after resizing",
-      "badType": "Use a JPEG, PNG or WebP image"
+      "badType": "Use a JPEG, PNG or WebP image",
+      "batchError": "Photos not uploaded: {failures}"
     }
   },
   "ReceiptPreview": {

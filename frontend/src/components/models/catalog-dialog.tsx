@@ -22,6 +22,7 @@ import {
   type GalleryImage
 } from '@/components/models/catalog-gallery'
 import { useMediaUpload } from '@/hooks/use-media-upload'
+import { BatchUploadError } from '@/lib/upload-error'
 import {
   catalogErrorMessage,
   useSaveProductModelCatalog
@@ -208,7 +209,8 @@ export function CatalogDialog({ model, isOpen, onClose }: CatalogDialogProps) {
       setError(
         err instanceof Error && err.message ? err.message : t('uploadError')
       )
-      return []
+      // Lote parcial: o que subiu entra na galeria mesmo assim.
+      return err instanceof BatchUploadError ? err.urls : []
     }
   }
 

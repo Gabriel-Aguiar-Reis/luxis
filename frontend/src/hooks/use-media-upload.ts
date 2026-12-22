@@ -4,6 +4,7 @@ import { createCampaignImageUploadUrl } from '@/api/campaigns/campaigns'
 import { createProductModelImageUploadUrl } from '@/api/product-models/product-models'
 import type { ImageVariantUploadDto } from '@/api/model/imageVariantUploadDto'
 import { resizeToJpeg } from '@/lib/resize-image'
+import { BatchUploadError } from '@/lib/upload-error'
 
 /** Arquivo escolhido: a foto do celular é grande, mas sobe reduzida. */
 export const MAX_INPUT_BYTES = 50 * 1024 * 1024
@@ -33,6 +34,7 @@ async function postToS3(policy: PostPolicy, file: Blob): Promise<boolean> {
  * os campos de cada POST e o arquivo (sempre por último). Só devolve a URL
  * pública (CloudFront) do original se os três subirem: o site depende das
  * variantes. Recusa tipo e tamanho fora da política antes de chamar a rede.
+ * Num lote, a falha de uma foto não descarta as outras: ver BatchUploadError.
  */
 export type UploadTarget = keyof typeof ORIGINAL_MAX_SIDE
 
@@ -85,7 +87,26 @@ export function useMediaUpload(target: UploadTarget = 'product-model') {
     setUploading(true)
     try {
       const urls: string[] = []
-      for (const file of files) urls.push(await uploadOne(file))
+      const failures: string[] = []
+      for (const file of files) {
+        try {
+          urls.push(await uploadOne(file))
+        } catch (cause) {
+          // Foto única: o motivo sobe como está.
+          if (files.length === 1) throw cause
+          const reason =
+            cause instanceof Error && cause.message
+              ? cause.message
+              : t('uploadError')
+          failures.push(`${file.name} (${reason})`)
+        }
+      }
+      if (failures.length > 0) {
+        throw new BatchUploadError(
+          t('batchError', { failures: failures.join('; ') }),
+          urls
+        )
+      }
       return urls
     } finally {
       setUploading(false)

@@ -8,6 +8,7 @@ import {
   MAX_UPLOAD_BYTES,
   type UploadTarget
 } from './use-media-upload'
+import { BatchUploadError } from '@/lib/upload-error'
 
 const resize = vi.fn()
 vi.mock('@/lib/resize-image', () => ({
@@ -40,11 +41,11 @@ const policy = {
   status: 200
 }
 
-async function setup(target?: UploadTarget) {
-  const messages = await loadMessages('pt')
+async function setup(target?: UploadTarget, locale = 'pt') {
+  const messages = await loadMessages(locale)
   return renderHook(() => useMediaUpload(target), {
     wrapper: ({ children }) => (
-      <NextIntlClientProvider locale="pt" messages={messages as never}>
+      <NextIntlClientProvider locale={locale} messages={messages as never}>
         {children}
       </NextIntlClientProvider>
     )
@@ -178,4 +179,44 @@ describe('useMediaUpload', () => {
     expect(createUrl).not.toHaveBeenCalled()
     expect(fetchMock).not.toHaveBeenCalled()
   })
+
+  it.each([
+    [
+      'pt',
+      'Fotos não enviadas: b.gif (Use uma imagem JPEG, PNG ou WebP); c.png (Erro ao enviar a imagem)'
+    ],
+    [
+      'en',
+      'Photos not uploaded: b.gif (Use a JPEG, PNG or WebP image); c.png (Error uploading the image)'
+    ]
+  ])(
+    'lote com falha no meio devolve as que subiram e nomeia as outras (%s)',
+    async (locale, message) => {
+      // a sobe (3 POSTs), b é recusada antes da rede, c falha na média, d sobe
+      for (const response of [ok, ok, ok, ok, refused, ok, ok, ok]) {
+        fetchMock.mockResolvedValueOnce(response)
+      }
+      const png = (name: string) =>
+        new File(['abc'], name, { type: 'image/png' })
+      const files = [
+        png('a.png'),
+        new File(['x'], 'b.gif', { type: 'image/gif' }),
+        png('c.png'),
+        png('d.png')
+      ]
+      const { result } = await setup(undefined, locale)
+      let failure: unknown
+      await act(async () => {
+        failure = await result.current.upload(files).catch((e) => e)
+      })
+      expect(failure).toBeInstanceOf(BatchUploadError)
+      expect((failure as BatchUploadError).message).toBe(message)
+      expect((failure as BatchUploadError).urls).toEqual([
+        'https://cdn.example/product-models/a.jpg',
+        'https://cdn.example/product-models/a.jpg'
+      ])
+      expect(fetchMock).toHaveBeenCalledTimes(8)
+      expect(result.current.uploading).toBe(false)
+    }
+  )
 })

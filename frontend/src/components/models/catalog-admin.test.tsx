@@ -3,6 +3,7 @@ import { NextIntlClientProvider } from 'next-intl'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadMessages } from '@/lib/i18n/load-messages'
 import { ApiError } from '@/lib/api-client'
+import { BatchUploadError } from '@/lib/upload-error'
 import {
   CatalogDialog,
   type CatalogFormValues,
@@ -172,6 +173,31 @@ describe('erro de envio no diálogo do catálogo', () => {
     expect(
       await screen.findByText('A imagem passa de 50 MB')
     ).toBeInTheDocument()
+  })
+})
+
+describe('envio parcial no diálogo do catálogo', () => {
+  it('adiciona as fotos que subiram e mostra as que falharam', async () => {
+    upload.mockRejectedValue(
+      new BatchUploadError('Fotos não enviadas: b.jpg (motivo)', [
+        'https://x/a.jpg'
+      ])
+    )
+    await withIntl(<CatalogDialog model={model()} isOpen onClose={vi.fn()} />)
+    fireEvent.change(screen.getByTestId('gallery-file-input'), {
+      target: {
+        files: ['a.jpg', 'b.jpg'].map(
+          (name) => new File(['a'], name, { type: 'image/jpeg' })
+        )
+      }
+    })
+    expect(
+      await screen.findByText('Fotos não enviadas: b.jpg (motivo)')
+    ).toBeInTheDocument()
+    expect(await screen.findByAltText(/1/)).toHaveAttribute(
+      'src',
+      expect.stringContaining('https://x/a')
+    )
   })
 })
 
