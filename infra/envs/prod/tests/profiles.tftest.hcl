@@ -91,6 +91,11 @@ run "free_com_budgets_so_orcamento" {
     condition     = length(module.monitoring[0].alerts_topic_arn) == 0
     error_message = "free não cria tópico SNS nem alarmes"
   }
+
+  assert {
+    condition     = length(module.monitoring[0].alarm_names) == 0
+    error_message = "free não planeja alarme nenhum"
+  }
 }
 
 # ------------------------------------------------------------ standard exige domínio
@@ -231,6 +236,11 @@ run "standard_instancia_unica" {
   assert {
     condition     = length(module.monitoring[0].budget_names) == 2
     error_message = "budgets ligados no standard"
+  }
+
+  assert {
+    condition     = toset(module.monitoring[0].alarm_names) == toset(["luxis-instancia-status", "luxis-cpu-alta", "luxis-memoria-alta", "luxis-disco-alto", "luxis-rds-disco-baixo", "luxis-rds-conexoes-altas"])
+    error_message = "o standard tem os alarmes da instância (status, CPU, memória, disco) e os do RDS"
   }
 
   # KMS do CPF: nega Encrypt/Decrypt/GenerateDataKey sem a chave de contexto "purpose" (valor livre).

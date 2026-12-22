@@ -126,5 +126,6 @@ module "monitoring" {
   enable_alarms  = local.is_standard
   enable_budgets = var.enable_budgets
 
+  instance_id            = local.is_standard ? module.app_host[0].instance_id : ""
   db_instance_identifier = local.is_standard ? module.database[0].instance_identifier : ""
 }

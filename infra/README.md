@@ -21,7 +21,7 @@ Região padrão: `us-east-2`. Repositório público: nada de segredo, ID de cont
 | `location` | não | índice `luxis-places` do Amazon Location (sem taxa fixa; cobra por busca) |
 | `frontends` | não | `frontend_hosting = "ecs"` (padrão: ECR + serviço Fargate + regra por host no ALB para `luxis-admin` e `luxis-site`) ou `"amplify"` |
 | `dns` | não | só com `domain_name`: zona, ACM, alias `api`, DKIM do SES (+ `app`/apex/`www` no modo ecs) |
-| `monitoring` | só os Budgets (se `enable_budgets`) | SNS `luxis-alerts` + 5 alarmes + Budgets (se `enable_budgets`) |
+| `monitoring` | só os Budgets (se `enable_budgets`) | SNS `luxis-alerts` + 6 alarmes (instância e RDS) + Budgets (se `enable_budgets`) |
 
 Teste dos perfis (sem AWS): `terraform -chdir=infra/envs/prod init -backend=false && terraform -chdir=infra/envs/prod test`
 (`envs/prod/tests/profiles.tftest.hcl`, `command = plan` com `mock_provider`).

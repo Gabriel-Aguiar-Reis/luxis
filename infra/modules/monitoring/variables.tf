@@ -29,6 +29,12 @@ variable "budget_limits_usd" {
 }
 
 # Dimensões dos alarmes (vazias quando enable_alarms = false).
+variable "instance_id" {
+  description = "ID da instância EC2 da aplicação."
+  type        = string
+  default     = ""
+}
+
 variable "db_instance_identifier" {
   description = "Identificador da instância RDS."
   type        = string

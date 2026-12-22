@@ -30,7 +30,87 @@ resource "aws_sns_topic_subscription" "email" {
   endpoint  = var.alert_email
 }
 
-# ------------------------------------------------------------ alarmes
+# ------------------------------------------------------------ alarmes da instância
+data "aws_region" "current" {}
+
+# A ação de recuperação do EC2 só é aceita em StatusCheckFailed_System (falha do hardware/host da AWS).
+resource "aws_cloudwatch_metric_alarm" "instance_status" {
+  count = local.alarms ? 1 : 0
+
+  alarm_name          = "${var.name_prefix}-instancia-status"
+  alarm_description   = "Falha na verificacao de status do sistema; a AWS recupera a instancia"
+  namespace           = "AWS/EC2"
+  metric_name         = "StatusCheckFailed_System"
+  statistic           = "Maximum"
+  period              = 60
+  evaluation_periods  = 3
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  dimensions          = { InstanceId = var.instance_id }
+  alarm_actions = [
+    "arn:aws:automate:${data.aws_region.current.region}:ec2:recover",
+    aws_sns_topic.alerts[0].arn,
+  ]
+  ok_actions = [aws_sns_topic.alerts[0].arn]
+}
+
+resource "aws_cloudwatch_metric_alarm" "instance_cpu" {
+  count = local.alarms ? 1 : 0
+
+  alarm_name          = "${var.name_prefix}-cpu-alta"
+  alarm_description   = "CPU da instancia acima de 80%"
+  namespace           = "AWS/EC2"
+  metric_name         = "CPUUtilization"
+  statistic           = "Average"
+  period              = 300
+  evaluation_periods  = 2
+  threshold           = 80
+  comparison_operator = "GreaterThanThreshold"
+  dimensions          = { InstanceId = var.instance_id }
+  alarm_actions       = [aws_sns_topic.alerts[0].arn]
+  ok_actions          = [aws_sns_topic.alerts[0].arn]
+}
+
+# Memória e disco vêm do agente do CloudWatch (infra/host/cloudwatch-agent.json), que precisa publicar
+# estas métricas só com a dimensão InstanceId. Sem dado conta como alarme: cobre instância travada,
+# agente parado e configuração do agente que não bate com as dimensões daqui.
+resource "aws_cloudwatch_metric_alarm" "instance_memory" {
+  count = local.alarms ? 1 : 0
+
+  alarm_name          = "${var.name_prefix}-memoria-alta"
+  alarm_description   = "Memoria da instancia acima de 85% ou agente do CloudWatch sem enviar dados"
+  namespace           = "CWAgent"
+  metric_name         = "mem_used_percent"
+  statistic           = "Average"
+  period              = 300
+  evaluation_periods  = 2
+  threshold           = 85
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "breaching"
+  dimensions          = { InstanceId = var.instance_id }
+  alarm_actions       = [aws_sns_topic.alerts[0].arn]
+  ok_actions          = [aws_sns_topic.alerts[0].arn]
+}
+
+resource "aws_cloudwatch_metric_alarm" "instance_disk" {
+  count = local.alarms ? 1 : 0
+
+  alarm_name          = "${var.name_prefix}-disco-alto"
+  alarm_description   = "Disco raiz da instancia acima de 80% ou agente do CloudWatch sem enviar dados"
+  namespace           = "CWAgent"
+  metric_name         = "disk_used_percent"
+  statistic           = "Average"
+  period              = 300
+  evaluation_periods  = 2
+  threshold           = 80
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "breaching"
+  dimensions          = { InstanceId = var.instance_id }
+  alarm_actions       = [aws_sns_topic.alerts[0].arn]
+  ok_actions          = [aws_sns_topic.alerts[0].arn]
+}
+
+# ------------------------------------------------------------ alarmes do banco
 resource "aws_cloudwatch_metric_alarm" "rds_free_storage" {
   count = local.alarms ? 1 : 0
 
