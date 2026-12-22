@@ -25,6 +25,9 @@ locals {
       CORS_ORIGINS = var.cors_origins
       AWS_REGION   = local.region
 
+      # Duração da sessão do painel. Sem ela o backend não consegue assinar o token e todo login dá 500.
+      JWT_EXPIRATION_TIME = "1d"
+
       DB_HOST = var.db_host
       DB_PORT = tostring(var.db_port)
       DB_NAME = var.db_name

@@ -199,6 +199,11 @@ run "standard_instancia_unica" {
   }
 
   assert {
+    condition     = module.app_host[0].environment_variables["JWT_EXPIRATION_TIME"] == "1d"
+    error_message = "Sem JWT_EXPIRATION_TIME o backend responde 500 em todo login do painel"
+  }
+
+  assert {
     condition     = module.app_host[0].environment_variables["EMAIL_RESET_PASSWORD_URL"] == "https://app.exemplo.test/reset-password"
     error_message = "o e-mail de redefinição de senha aponta para o painel"
   }
