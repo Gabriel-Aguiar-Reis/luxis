@@ -147,3 +147,15 @@ limpeza            -> remove só tags fora de {novo, antigo}
 - [ ] **Step 1:** Reescrever o roteiro na ordem: orçamentos; MFA; domínio e zona; SES (DKIM e pedido de saída do modo de teste); upgrade do plano; `bootstrap` e `apply`; variáveis no repositório da marca e PR dos workflows; primeiro deploy; primeiro administrador (`docker compose run --rm -e SUPERUSER_... backend node dist/src/shared/infra/database/seeds/superuser.bootstrap.js` por sessão do Systems Manager, sem gravar a senha); conferências pós-`apply` da spec, incluindo provar que `docker compose exec site` **não** alcança `169.254.169.254`; restaurar o banco; recriar a instância. Marcar `[CUSTO]` e `[IRREVERSÍVEL]` como hoje.
 - [ ] **Step 2:** `grep -rniE 'fargate|amplify|\bALB\b|render\.com' docs/*.md infra/README.md README*.md` → só menções históricas intencionais.
 - [ ] **Step 3:** Commit `docs(infra): roteiro da instância única`.
+
+### Task 7: Limite de login por cliente no painel
+
+Pedido do usuário durante a execução. Roda antes da tarefa 5.
+
+**Files:** Modify `frontend/src/app/api/{auth/login,auth/reset-password,backend/[...path]}/route.ts`, `infra/host/{render-env.sh,compose.yml}`; Create um helper só de servidor em `frontend/src/lib/`.
+
+**Interfaces:** Consumes o mecanismo que o site já usa (`x-luxis-client-ip` + `x-luxis-proxy-secret`, `SITE_PROXY_SECRET`, `ClientIpThrottlerGuard`).
+
+- [ ] Testes: as três rotas enviam o IP certo; cabeçalhos forjados pelo navegador e prefixo falso no `X-Forwarded-For` não valem; sem segredo não vai cabeçalho; IPs diferentes têm cotas de login separadas e o mesmo IP é barrado depois de 5.
+- [ ] O painel recebe `SITE_PROXY_SECRET`, `TRUST_PROXY_HOPS=1` e chama o backend por `BACKEND_URL`.
+- [ ] Conferir a rota `api/auth/reset-password` (chama `/api/auth/reset-password`, que o backend não tem).
