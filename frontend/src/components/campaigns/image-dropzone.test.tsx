@@ -12,10 +12,8 @@ vi.mock('@/api/campaigns/campaigns', () => ({
 vi.mock('@/api/product-models/product-models', () => ({
   createProductModelImageUploadUrl: (...a: unknown[]) => createModelUrl(...a)
 }))
-vi.mock('browser-image-compression', () => ({
-  default: vi
-    .fn()
-    .mockResolvedValue(new File(['t'], 't.webp', { type: 'image/webp' }))
+vi.mock('@/lib/resize-image', () => ({
+  resizeToJpeg: async () => new File(['j'], 'photo.jpg', { type: 'image/jpeg' })
 }))
 const readSize = vi.fn()
 vi.mock('@/lib/photo', async (orig) => ({
@@ -36,7 +34,9 @@ beforeEach(() => {
       fields: { key: 'campaigns/a.webp' },
       key: 'campaigns/a.webp',
       publicUrl: PUBLIC,
-      expiresAt: 1
+      expiresAt: 1,
+      medium: { url: 'https://bucket.s3.amazonaws.com', fields: {} },
+      thumb: { url: 'https://bucket.s3.amazonaws.com', fields: {} }
     }
   })
   createModelUrl.mockReset()
@@ -82,7 +82,7 @@ describe('ImageDropzone', () => {
       })
     )
     expect(createCampaignUrl).toHaveBeenCalledWith({
-      contentType: 'image/webp'
+      contentType: 'image/jpeg'
     })
     expect(createModelUrl).not.toHaveBeenCalled()
     expect(fetchMock).toHaveBeenCalled()

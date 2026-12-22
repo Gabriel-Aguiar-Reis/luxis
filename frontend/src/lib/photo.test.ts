@@ -4,10 +4,10 @@ import { thumbUrl } from './photo'
 const UUID = '123e4567-e89b-42d3-a456-426614174000'
 const CDN = 'https://cdn.example.test'
 
-describe('thumbUrl (convenção <uuid>.<ext> -> <uuid>-thumb.webp)', () => {
+describe('thumbUrl (convenção <uuid>.<ext> -> <uuid>-thumb.jpg)', () => {
   it.each(['jpg', 'png', 'webp'])('deriva a miniatura de .%s', (ext) => {
     expect(thumbUrl(`${CDN}/product-models/${UUID}.${ext}`)).toBe(
-      `${CDN}/product-models/${UUID}-thumb.webp`
+      `${CDN}/product-models/${UUID}-thumb.jpg`
     )
   })
 
@@ -16,7 +16,7 @@ describe('thumbUrl (convenção <uuid>.<ext> -> <uuid>-thumb.webp)', () => {
     `${CDN}/product-models/abc.jpg`,
     `${CDN}/outra/${UUID}.jpg`,
     `${CDN}/product-models/${UUID}.gif`,
-    `${CDN}/product-models/${UUID}-thumb.webp`,
+    `${CDN}/product-models/${UUID}-thumb.jpg`,
     `${CDN}/product-models/${UUID}.jpg?x=1`,
     ''
   ])('URL fora da convenção (legada) volta intacta: %p', (url) => {

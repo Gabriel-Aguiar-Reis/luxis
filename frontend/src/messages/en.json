@@ -567,7 +567,6 @@
     "imageUrlPlaceholder": "https://...",
     "imageFile": "Image (file)",
     "imagePreviewAlt": "Image preview",
-    "compressImageError": "Error compressing image",
     "uploadInProgress": "Image upload in progress. Please wait.",
     "selectSingleImageSource": "Choose only one option: upload a file or provide the image URL.",
     "uploadImageError": "Error uploading image",
