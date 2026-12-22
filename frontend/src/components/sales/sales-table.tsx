@@ -1,5 +1,6 @@
 'use client'
 
+import { chargedPrice } from '@/lib/group-by-model'
 import { useCallback, useMemo, useState } from 'react'
 import {
   CheckLine,
@@ -37,8 +38,6 @@ import {
   DetailDivider,
   DetailFooter,
   DetailHeader,
-  DetailList,
-  DetailListItem,
   DetailPanel,
   DetailRow,
   DetailSection,
@@ -47,6 +46,7 @@ import {
   DetailTotal,
   IconAction
 } from '@/components/data-table/detail-panel'
+import { ModelPiecesList } from '@/components/data-table/model-pieces-list'
 import { useRegisterCommandRecords } from '@/components/layout/command-menu'
 import { generateSaleReceiptPdf } from '@/components/sales/generate-sale-receipt-pdf'
 
@@ -693,21 +693,15 @@ export function SalesTable({
                     {t('noProducts')}
                   </p>
                 ) : (
-                  <DetailList>
-                    {row.products.map((product) => (
-                      <DetailListItem
-                        key={product.id}
-                        title={product.modelName}
-                        subtitle={
-                          <span className="font-mono">
-                            {product.serialNumber}
-                          </span>
-                        }
-                        quantity={1}
-                        value={f.currency(product.salePrice)}
-                      />
-                    ))}
-                  </DetailList>
+                  <ModelPiecesList
+                    pieces={row.products.map((product) => ({
+                      id: product.id,
+                      modelId: product.modelId,
+                      modelName: product.modelName,
+                      serial: product.serialNumber,
+                      price: chargedPrice(product)
+                    }))}
+                  />
                 )}
               </DetailSection>
             </DetailBody>

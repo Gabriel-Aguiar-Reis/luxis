@@ -5821,5 +5821,8 @@
     "sortByFavorites": "Sort by favorites",
     "topTitle": "Most favorited",
     "topHint": "The 5 pieces most customers favorited (logged-in and anonymous devices combined)."
+  },
+  "ModelPieces": {
+    "each": "{price} each"
   }
 }
