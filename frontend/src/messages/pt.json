@@ -292,7 +292,7 @@
     "create": "Criar cliente",
     "sectionTitle": "Dados do cliente",
     "validation": {
-      "name": "Nome deve ter pelo menos 2 caracteres",
+      "name": "Use só letras, com pelo menos 2 em cada palavra",
       "phone": "Telefone inválido. Use DDD + número."
     }
   },
@@ -4725,7 +4725,7 @@
     "validation": {
       "modelName": "Nome do modelo obrigatório",
       "category": "Categoria obrigatória",
-      "newCategory": "Use pelo menos 2 caracteres",
+      "newCategory": "Use só letras, com pelo menos 2 em cada palavra",
       "quantity": "Informe um número inteiro de 1 a 1000",
       "unitCost": "Custo unitário obrigatório",
       "salePrice": "Preço de venda obrigatório"

@@ -9,17 +9,21 @@ import { NextIntlClientProvider } from 'next-intl'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Category, ProductModel } from '@/lib/api-types'
 import { loadMessages } from '@/lib/i18n/load-messages'
+import { queryKeys } from '@/lib/query-keys'
 import type { BatchEntry, BatchModelTarget } from './batch-entry'
 import { BatchModelPanel } from './batch-model-panel'
 
 const createCategory = vi.hoisted(() => vi.fn())
+const invalidateQueries = vi.hoisted(() => vi.fn())
 vi.mock('@/hooks/use-categories', () => ({
   useCreateCategory: () => ({ mutateAsync: createCategory })
 }))
 vi.mock('@/hooks/use-media-upload', () => ({
   useMediaUpload: () => ({ upload: vi.fn(), uploading: false })
 }))
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({}) }))
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ invalidateQueries })
+}))
 
 const messages = await loadMessages('pt')
 
@@ -93,6 +97,7 @@ function fillBatchFields() {
 describe('BatchModelPanel', () => {
   beforeEach(() => {
     createCategory.mockReset()
+    invalidateQueries.mockReset().mockResolvedValue(undefined)
     createCategory.mockImplementation(async ({ name }: { name: string }) => ({
       data: { id: 'c-nova', name: { value: name }, status: 'ACTIVE' }
     }))
@@ -315,5 +320,42 @@ describe('BatchModelPanel', () => {
     click('Salvar')
     await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
     expect(onSave.mock.calls[0][0].photoUrl).toBe(entry.photoUrl)
+  })
+
+  it('busca em minúsculas vira um nome de categoria aceito pelo servidor', async () => {
+    setup()
+    type(/Nome do modelo/, 'Gota')
+    openNewCategory('colares')
+    expect(field(/Nome da nova categoria/)).toHaveValue('Colares')
+    type(/Nome da nova categoria/, 'colares longos')
+    fillBatchFields()
+    click('Adicionar')
+    await waitFor(() =>
+      expect(createCategory).toHaveBeenCalledWith({ name: 'Colares Longos' })
+    )
+  })
+
+  it('nome de categoria que o servidor recusa é explicado no campo', async () => {
+    const { onSave } = setup()
+    type(/Nome do modelo/, 'Gota')
+    openNewCategory('Brincos 2')
+    fillBatchFields()
+    click('Adicionar')
+    expect(await screen.findByText(/Use só letras/)).toBeInTheDocument()
+    expect(createCategory).not.toHaveBeenCalled()
+    expect(onSave).not.toHaveBeenCalled()
+  })
+
+  it('erro ao gravar a categoria recarrega a lista, para não duplicar', async () => {
+    createCategory.mockRejectedValue(new Error('sem resposta'))
+    setup()
+    type(/Nome do modelo/, 'Gota')
+    openNewCategory('Colares')
+    fillBatchFields()
+    click('Adicionar')
+    await screen.findByText(/sem resposta/)
+    expect(invalidateQueries).toHaveBeenCalledWith({
+      queryKey: queryKeys.categories.all()
+    })
   })
 })

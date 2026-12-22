@@ -29,6 +29,8 @@ import {
   toCurrencyString
 } from '@/lib/form-guidance'
 import { modelIdentityKey } from '@/lib/model-identity'
+import { isCategoryName, toCategoryName } from '@/lib/name-rules'
+import { queryKeys } from '@/lib/query-keys'
 import {
   type BatchEntry,
   type BatchModelTarget,
@@ -168,7 +170,7 @@ export function BatchModelPanel({
           (v) =>
             !isNewModel ||
             v.categoryMode === 'existing' ||
-            v.newCategoryName.trim().length >= 2,
+            isCategoryName(toCategoryName(v.newCategoryName)),
           {
             path: ['newCategoryName'],
             message: t('validation.newCategory'),
@@ -244,10 +246,17 @@ export function BatchModelPanel({
   /** Categoria do modelo novo; grava a nova só aqui, uma única vez. */
   async function resolveCategoryId(values: PanelValues): Promise<string> {
     if (values.categoryMode === 'existing') return values.categoryId
-    const name = values.newCategoryName.trim()
+    const name = toCategoryName(values.newCategoryName)
     let category = findCategory(name)
     if (!category) {
-      const response = await createCategory({ name })
+      const response = await createCategory({ name }).catch(async (cause) => {
+        // Pode ter gravado e só a resposta se perdido: com a lista atualizada,
+        // o próximo envio encontra a categoria em vez de gravar outra.
+        await queryClient.invalidateQueries({
+          queryKey: queryKeys.categories.all()
+        })
+        throw cause
+      })
       category = (response as unknown as { data: Category }).data
       const created = category
       setCreatedCategories((prev) => [...prev, created])
@@ -354,7 +363,7 @@ export function BatchModelPanel({
                 createAction={{
                   label: t('createCategory'),
                   onSelect: (search) => {
-                    form.setValue('newCategoryName', search)
+                    form.setValue('newCategoryName', toCategoryName(search))
                     form.setValue('categoryMode', 'new')
                     form.clearErrors('categoryId')
                     focusField('newCategoryName')

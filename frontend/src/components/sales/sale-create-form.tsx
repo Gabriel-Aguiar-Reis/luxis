@@ -1,5 +1,10 @@
 'use client'
 
+import {
+  customerFromSearch,
+  isPersonName,
+  toPersonName
+} from '@/lib/name-rules'
 import { useEffect, useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { z } from 'zod'
@@ -118,7 +123,10 @@ export function SaleCreateForm() {
     })
 
   const customerSchema = z.object({
-    name: z.string().trim().min(2, tCustomer('validation.name')),
+    name: z
+      .string()
+      .transform(toPersonName)
+      .refine(isPersonName, tCustomer('validation.name')),
     phone: z.string().regex(phonePattern, tCustomer('validation.phone'))
   })
 
@@ -196,8 +204,8 @@ export function SaleCreateForm() {
     defaultValues: { name: '', phone: '' }
   })
 
-  const openNewCustomer = (name = '') => {
-    newCustomerForm.reset({ name, phone: '' })
+  const openNewCustomer = (search = '') => {
+    newCustomerForm.reset(customerFromSearch(search))
     setShowNewCustomerDialog(true)
   }
 

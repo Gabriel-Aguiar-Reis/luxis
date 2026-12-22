@@ -292,7 +292,7 @@
     "create": "Create customer",
     "sectionTitle": "Customer details",
     "validation": {
-      "name": "Name must have at least 2 characters",
+      "name": "Use letters only, at least 2 in each word",
       "phone": "Invalid phone. Use area code + number."
     }
   },
@@ -4721,7 +4721,7 @@
     "validation": {
       "modelName": "Model name is required",
       "category": "Category is required",
-      "newCategory": "Use at least 2 characters",
+      "newCategory": "Use letters only, at least 2 in each word",
       "quantity": "Enter a whole number from 1 to 1000",
       "unitCost": "Unit cost is required",
       "salePrice": "Sale price is required"
