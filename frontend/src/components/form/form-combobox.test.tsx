@@ -38,4 +38,25 @@ describe('FormCombobox', () => {
     fireEvent.click(screen.getByText('Criar'))
     expect(onSelect).toHaveBeenCalledWith('Argola')
   })
+
+  it('criar novo limpa a busca no servidor', () => {
+    const onSearchChange = vi.fn()
+    render(
+      <FormCombobox
+        value=""
+        onChange={vi.fn()}
+        options={[]}
+        placeholder="Selecionar"
+        searchPlaceholder="Buscar"
+        onSearchChange={onSearchChange}
+        createAction={{ label: 'Criar', onSelect: vi.fn() }}
+      />
+    )
+    fireEvent.click(screen.getByRole('combobox'))
+    fireEvent.change(screen.getByPlaceholderText('Buscar'), {
+      target: { value: 'Maria' }
+    })
+    fireEvent.click(screen.getByText('Criar'))
+    expect(onSearchChange).toHaveBeenLastCalledWith('')
+  })
 })

@@ -227,6 +227,7 @@ export function FormCombobox({
                 onSelect={() => {
                   setOpen(false)
                   setSearch('')
+                  onSearchChange?.('')
                   createAction.onSelect(search.trim())
                 }}
                 className="text-primary data-[selected=true]:bg-primary/10 mt-1 flex min-h-11 cursor-pointer items-center gap-2 rounded-md border-t px-2.5 py-1.5 text-sm font-medium outline-none md:min-h-9"

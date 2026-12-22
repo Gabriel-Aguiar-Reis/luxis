@@ -157,4 +157,25 @@ describe('BatchCreateForm', () => {
     })
     await waitFor(() => expect(h.push).toHaveBeenCalledWith('/home/batches'))
   })
+
+  it('fornecedor criado volta selecionado', async () => {
+    h.createSupplier.mockResolvedValue({
+      data: { id: 's2', name: { value: 'Prata Norte' } }
+    })
+    setup()
+    openCombobox(/Fornecedor/)
+    fireEvent.change(screen.getByPlaceholderText('Buscar fornecedor...'), {
+      target: { value: 'Prata Norte' }
+    })
+    fireEvent.click(screen.getByText('Criar novo fornecedor'))
+    expect(await screen.findByLabelText(/^Nome/)).toHaveValue('Prata Norte')
+    type(/Telefone/, '11987654321')
+    click('Criar fornecedor')
+    await waitFor(() =>
+      expect(
+        screen.getByRole('combobox', { name: /Fornecedor/ })
+      ).toHaveTextContent('Prata Norte')
+    )
+    expect(h.createSupplier).toHaveBeenCalledTimes(1)
+  })
 })

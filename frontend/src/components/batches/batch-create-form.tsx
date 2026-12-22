@@ -10,7 +10,12 @@ import { useTranslations } from 'next-intl'
 import { SupplierCreateDialog } from '@/components/suppliers/supplier-create-dialog'
 import { Thumb } from '@/components/ui/thumb'
 import { Button } from '@/components/ui/button'
-import { useCreateSupplier, useGetSuppliers } from '@/hooks/use-suppliers'
+import {
+  type CreateSupplierDto,
+  useCreateSupplier,
+  useGetSuppliers
+} from '@/hooks/use-suppliers'
+import type { Supplier } from '@/lib/api-types'
 import { useGetModels } from '@/hooks/use-product-models'
 import { useGetCategories } from '@/hooks/use-categories'
 import { CreateBatchDto, useCreateBatch } from '@/hooks/use-batches'
@@ -72,7 +77,10 @@ export function BatchCreateForm() {
 
   const queryClient = useQueryClient()
   const { data: suppliers, isLoading: isLoadingSuppliers } = useGetSuppliers()
-  const [showNewSupplierDialog, setShowNewSupplierDialog] = useState(false)
+  // Nome buscado ao pedir "criar novo" (null = painel fechado).
+  const [newSupplierName, setNewSupplierName] = useState<string | null>(null)
+  // Recém-criado: entra nas opções até a lista recarregar.
+  const [createdSupplier, setCreatedSupplier] = useState<Supplier | null>(null)
   const { mutateAsync: createSupplier } = useCreateSupplier(queryClient)
   const { mutateAsync: createBatch } = useCreateBatch(queryClient)
 
@@ -108,8 +116,14 @@ export function BatchCreateForm() {
     }
   }
 
-  function handleCreateSupplier(dto: { name: string; phone: string }) {
-    createSupplier(dto)
+  async function handleCreateSupplier(dto: CreateSupplierDto) {
+    const response = await createSupplier(dto)
+    const created = (response as unknown as { data: Supplier }).data
+    setCreatedSupplier(created)
+    form.setValue('supplier', created.id, {
+      shouldDirty: true,
+      shouldValidate: true
+    })
   }
 
   function setEntries(next: BatchEntry[]) {
@@ -146,11 +160,17 @@ export function BatchCreateForm() {
 
   const supplierOptions = useMemo(
     () =>
-      (suppliers ?? []).map((s) => ({
+      [
+        ...(suppliers ?? []),
+        ...(createdSupplier &&
+        !suppliers?.some((s) => s.id === createdSupplier.id)
+          ? [createdSupplier]
+          : [])
+      ].map((s) => ({
         value: s.id,
         label: readValue(s.name) || s.id
       })),
-    [suppliers]
+    [suppliers, createdSupplier]
   )
   const usedModelIds = new Set(entries.map((e) => e.modelId))
   const modelOptions = useMemo(
@@ -286,7 +306,7 @@ export function BatchCreateForm() {
                 emptyText={t('noSupplierFound')}
                 createAction={{
                   label: t('createSupplier'),
-                  onSelect: () => setShowNewSupplierDialog(true)
+                  onSelect: setNewSupplierName
                 }}
               />
             )}
@@ -408,8 +428,9 @@ export function BatchCreateForm() {
       />
       {/* Painéis fora do <form> principal */}
       <SupplierCreateDialog
-        isOpen={showNewSupplierDialog}
-        onClose={() => setShowNewSupplierDialog(false)}
+        isOpen={newSupplierName !== null}
+        initialName={newSupplierName ?? ''}
+        onClose={() => setNewSupplierName(null)}
         onCreate={handleCreateSupplier}
       />
       {categories && models && (

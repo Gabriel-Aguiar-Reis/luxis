@@ -129,7 +129,7 @@ vi.mock('@/hooks/use-customers', () => ({
     data: customersMock.find((c) => c.id === id)
   }),
   useCreateCustomer: () => ({
-    mutate: vi.fn()
+    mutateAsync: vi.fn()
   })
 }))
 
