@@ -37,3 +37,8 @@ output "instance_identifier" {
   description = "Identificador da instância (dimensão dos alarmes)."
   value       = aws_db_instance.main.identifier
 }
+
+output "engine_lifecycle_support" {
+  description = "Adesão ao suporte estendido (pago) do RDS. Deve ser a desligada."
+  value       = aws_db_instance.main.engine_lifecycle_support
+}

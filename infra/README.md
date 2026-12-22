@@ -7,7 +7,7 @@ Região padrão: `us-east-2`. Repositório público: nada de segredo, ID de cont
 | Perfil | O que cria | Custo |
 |---|---|---|
 | `free` (padrão) | ECR (três repositórios), mídia (S3 + CloudFront), grupos de log, parâmetros SSM Standard, Cognito (tier LITE), SES (identidades + configuration set + política `luxis-ses-send`) | Zero (dentro do free tier) |
-| `standard` | tudo do `free` + network, database, app_host, location, dns, monitoring. Exige `domain_name` e `alert_email` | Pago (≈ US$ 34/mês, mais CPU excedente). **Só com ordem explícita do Gabriel.** |
+| `standard` | tudo do `free` + network, database, app_host, location, dns, monitoring. Exige `domain_name` e `alert_email` | Pago (≈ US$ 34/mês, mais CPU excedente do banco). **Só com ordem explícita do Gabriel.** |
 
 ### free × standard, módulo a módulo
 
@@ -22,7 +22,7 @@ Região padrão: `us-east-2`. Repositório público: nada de segredo, ID de cont
 | `app_host` | não | EC2 `t4g.small` com Elastic IP, papel IAM, KMS `alias/luxis-cpf`, segredos `/luxis/prod/jwt-secret` e `/luxis/prod/site-proxy-secret`, bucket com os arquivos de `infra/host/`, logs dos contêineres |
 | `location` | não | índice `luxis-places` do Amazon Location (sem taxa fixa; cobra por busca) |
 | `dns` | não | zona, registros A (`api`, `app`, domínio, `www`) e DKIM do SES |
-| `monitoring` | só os Budgets (se `enable_budgets`) | SNS `luxis-alerts` + 7 alarmes (instância e RDS) + Budgets (se `enable_budgets`) |
+| `monitoring` | só os Budgets (se `enable_budgets`) | SNS `luxis-alerts` + 9 alarmes (instância e RDS) + Budgets (se `enable_budgets`) |
 
 Teste dos perfis (sem AWS): `terraform -chdir=infra/envs/prod init -backend=false && terraform -chdir=infra/envs/prod test`
 (`envs/prod/tests/profiles.tftest.hcl`, `command = plan` com `mock_provider`).
@@ -45,7 +45,11 @@ Validado por `terraform test`; não confirmado na AWS.
 - **Arquivos da máquina** em `infra/host/`: vão para o bucket no `apply` e para a instância em cada deploy. Mudar o `user_data` só para e religa a máquina; o
   script não roda de novo.
 - **Metadados da instância:** IMDSv2, limite de 2 saltos, e `imds-block.sh` bloqueia todos os contêineres menos o backend (IP fixo `172.28.0.10`).
-- **CPU `unlimited`:** a máquina não trava sem créditos, mas o uso contínuo acima da base é cobrado à parte (até ≈ US$ 47/mês no pior caso).
+- **CPU `standard` na instância:** sem créditos ela cai para a base (20%) e fica lenta, mas nunca há cobrança à parte. Em `unlimited` o pior caso somaria
+  ≈ US$ 47/mês e passaria do teto de US$ 45. A instância nova começa sem créditos: ver `docs/AWS-ATIVACAO.md`, passo 8.
+- **CPU do RDS:** a classe T4g é sempre `unlimited`, sem como desligar (até ≈ US$ 99/mês a mais no pior caso). O alarme `luxis-rds-cpu-excedente` avisa antes da cobrança.
+- **Sem suporte estendido do RDS** (`engine_lifecycle_support`): por padrão ele seria cobrado sozinho a partir de 2029-03-01 (≈ US$ 146/mês). Desligado, a AWS
+  atualiza a versão maior do Postgres quando o suporte padrão do 16 acabar (2029-02-28); atualize antes, com ensaio.
 - **KMS do CPF** mora no módulo `app_host` (rotação automática e `prevent_destroy`, alias `alias/luxis-cpf`), só no standard.
 - **`prevent_destroy`** no RDS e na chave KMS: voltar de `standard` para `free` **falha de propósito**. Ver `docs/AWS-ATIVACAO.md`, passo 12.
 - **`SITE_PROXY_SECRET`:** parâmetro `/luxis/prod/site-proxy-secret` (SecureString, 48 caracteres, `ignore_changes = [value]`), lido por backend, **site** e
@@ -69,7 +73,8 @@ Validado por `terraform test`; não confirmado na AWS.
   pela infra; o backend deve ler esses nomes (ou o Terraform é ajustado).
 - **Alarmes e SNS:** o tópico `luxis-alerts` **não é cifrado**: o CloudWatch não publica em tópico cifrado com a chave gerenciada
   `alias/aws/sns`, e uma chave própria custaria ~US$ 1/mês. O envio por e-mail ainda precisa ser validado no primeiro apply.
-- **Budgets:** US$ 20 e US$ 90 mensais, avisos em 50/80/100% real e 100% previsto, só por e-mail (sem `budget actions`).
+- **Budgets:** US$ 20, 45 e 90 mensais, só por e-mail (sem `budget actions`). O de 45 é o teto do projeto e só avisa em 100% real ou previsto; os outros, em
+  50/80/100% real e 100% previsto. Medem o gasto sem descontar o crédito promocional, que esconderia tudo até acabar.
 - **Custo:** sem NAT, Container Insights, Performance Insights, Multi-AZ, WAF, Shield, GuardDuty; flow logs desligados por padrão.
 
 ## Estrutura
@@ -139,7 +144,7 @@ terraform -chdir=infra/envs/prod test
 checkov -d infra --quiet --compact
 ```
 
-**Versão do checkov fixada: `3.4.15`**, a mesma do CI (`.github/workflows/ci.yml`): 244 checks passam, 0 falham, 69 pulados com justificativa `#checkov:skip`.
+**Versão do checkov fixada: `3.4.15`**, a mesma do CI (`.github/workflows/ci.yml`): 236 checks passam, 0 falham, 69 pulados com justificativa `#checkov:skip`.
 Instale com `pipx install checkov==3.4.15`. O do `brew` pode ser de outra versão e apontar menos problemas que o CI.
 Ao subir a versão, rode o comando acima, corrija o que aparecer e mude aqui e no `ci.yml`.
 

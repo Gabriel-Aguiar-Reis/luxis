@@ -434,9 +434,10 @@ resource "aws_instance" "app" {
     http_put_response_hop_limit = 2
   }
 
-  # "unlimited": sem créditos a máquina não fica presa na base; o uso sustentado acima dela é cobrado à parte.
+  # "standard": sem créditos a CPU fica presa na base (20%), mas nunca há cobrança à parte. Em "unlimited"
+  # o excedente custaria até US$ 47/mês e passaria do teto do projeto. A instância nova começa sem créditos.
   credit_specification {
-    cpu_credits = "unlimited"
+    cpu_credits = "standard"
   }
 
   root_block_device {

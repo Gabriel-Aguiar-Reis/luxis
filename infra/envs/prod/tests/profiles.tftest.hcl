@@ -83,8 +83,18 @@ run "free_com_budgets_so_orcamento" {
   }
 
   assert {
-    condition     = length(module.monitoring[0].budget_names) == 2
-    error_message = "esperados 2 orçamentos (US$ 20 e US$ 90)"
+    condition     = toset(module.monitoring[0].budget_names) == toset(["luxis-mensal-20usd", "luxis-mensal-45usd", "luxis-mensal-90usd"])
+    error_message = "esperados 3 orçamentos: US$ 20, US$ 45 (o teto do projeto) e US$ 90"
+  }
+
+  assert {
+    condition     = toset(module.monitoring[0].budget_alerts["luxis-mensal-45usd"]) == toset(["ACTUAL 100%", "FORECASTED 100%"])
+    error_message = "o orçamento do teto só avisa quando ele é (ou vai ser) ultrapassado, não no gasto normal"
+  }
+
+  assert {
+    condition     = module.monitoring[0].budgets_include_credit == false
+    error_message = "o crédito promocional zeraria o gasto visto pelo orçamento e nenhum aviso chegaria"
   }
 
   assert {
@@ -252,13 +262,40 @@ run "standard_instancia_unica" {
   }
 
   assert {
-    condition     = length(module.monitoring[0].budget_names) == 2
+    condition     = length(module.monitoring[0].budget_names) == 3
     error_message = "budgets ligados no standard"
   }
 
   assert {
-    condition     = toset(module.monitoring[0].alarm_names) == toset(["luxis-instancia-status", "luxis-instancia-reinicio", "luxis-cpu-alta", "luxis-memoria-alta", "luxis-disco-alto", "luxis-rds-disco-baixo", "luxis-rds-conexoes-altas"])
-    error_message = "o standard tem os alarmes da instância (status, CPU, memória, disco) e os do RDS"
+    condition     = toset(module.monitoring[0].alarm_names) == toset(["luxis-instancia-status", "luxis-instancia-reinicio", "luxis-cpu-alta", "luxis-creditos-cpu-baixos", "luxis-memoria-alta", "luxis-disco-alto", "luxis-rds-disco-baixo", "luxis-rds-conexoes-altas", "luxis-rds-cpu-excedente"])
+    error_message = "o standard tem os alarmes da instância (status, CPU, créditos, memória, disco) e os do RDS"
+  }
+
+  assert {
+    condition     = length(module.monitoring[0].alarm_names) <= 10
+    error_message = "o CloudWatch só dá 10 alarmes gratuitos"
+  }
+
+  # Sem créditos a CPU da t4g.small não passa de 20%: quem acusa a lentidão é o saldo de créditos.
+  assert {
+    condition     = module.monitoring[0].alarm_metric_names["luxis-creditos-cpu-baixos"] == "CPUCreditBalance" && module.monitoring[0].alarm_thresholds["luxis-creditos-cpu-baixos"] == 48
+    error_message = "o alarme de créditos dispara abaixo de 48 (2 h de acúmulo, 30 min de CPU no máximo)"
+  }
+
+  assert {
+    condition     = module.monitoring[0].alarm_thresholds["luxis-cpu-alta"] == 40
+    error_message = "CPU alta é o dobro da base de 20%: gasta crédito de forma sustentada"
+  }
+
+  # O RDS T4g é sempre unlimited: o alarme vem antes dos 288 créditos em que a cobrança começa.
+  assert {
+    condition     = module.monitoring[0].alarm_metric_names["luxis-rds-cpu-excedente"] == "CPUSurplusCreditBalance" && module.monitoring[0].alarm_thresholds["luxis-rds-cpu-excedente"] == 144
+    error_message = "a CPU excedente do banco precisa avisar antes de ser cobrada"
+  }
+
+  assert {
+    condition     = module.database[0].engine_lifecycle_support == "open-source-rds-extended-support-disabled"
+    error_message = "sem isto o RDS passa a cobrar suporte estendido sozinho quando o Postgres 16 sair do suporte padrão"
   }
 
   assert {
@@ -272,8 +309,8 @@ run "standard_instancia_unica" {
   }
 
   assert {
-    condition     = module.app_host[0].cpu_credits == "unlimited"
-    error_message = "créditos de CPU ilimitados: a máquina não pode ficar presa na base"
+    condition     = module.app_host[0].cpu_credits == "standard"
+    error_message = "créditos standard: no modo unlimited o excedente é cobrado e pode passar do teto de US$ 45/mês"
   }
 
   # Permissões do backend: só o que o SDK chama com assinatura IAM (SES e S3 vêm das políticas dos módulos).

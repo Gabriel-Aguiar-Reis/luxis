@@ -82,7 +82,7 @@ terraform show -json orcamentos.tfplan > plan.json
 ../../scripts/free-guard.sh plan.json
 ```
 
-**A guarda vai falhar, e só pode falhar por `aws_budgets_budget`** (o tipo não está na lista dela). Se apontar qualquer outro tipo, pare. **No plano:** os itens do passo 1.1 mais `module.monitoring[0].aws_budgets_budget.monthly["20"]` e `["90"]`.
+**A guarda vai falhar, e só pode falhar por `aws_budgets_budget`** (o tipo não está na lista dela). Se apontar qualquer outro tipo, pare. **No plano:** os itens do passo 1.1 mais `module.monitoring[0].aws_budgets_budget.monthly["20"]`, `["45"]` e `["90"]`.
 
 ```sh
 terraform apply orcamentos.tfplan
@@ -92,7 +92,11 @@ aws budgets describe-budgets --account-id "$(aws sts get-caller-identity --query
 cd ../../..
 ```
 
-**Verificar:** `luxis-mensal-20usd` e `luxis-mensal-90usd`. Como ler os avisos (50%, 80%, 100% do gasto e 100% do previsto): o custo esperado é ≈ US$ 34, então o orçamento de 20 avisa **todo mês**; o aviso de **50% do de 90 é US$ 45, o teto do projeto**.
+**Verificar:** `luxis-mensal-20usd`, `luxis-mensal-45usd` e `luxis-mensal-90usd`. Como ler os avisos:
+
+- **`luxis-mensal-45usd` é o que importa:** 45 é o teto do projeto, e ele só avisa quando o gasto passa disso ou vai passar (previsto). Todo aviso dele merece ação.
+- Os de 20 e de 90 avisam em 50%, 80% e 100% do gasto e 100% do previsto. Com o `standard` no ar (≈ US$ 34), o de 20 avisa **todo mês**; é esperado.
+- Os três medem o gasto **antes do crédito promocional**: avisam mesmo enquanto o crédito paga a conta. A previsão da AWS precisa de algumas semanas de histórico; até lá só valem os avisos do gasto real.
 
 **Desfazer:** `enable_budgets = false` e `apply`.
 
@@ -237,7 +241,11 @@ Preços de tabela em `us-east-2`, 730 h/mês (os da `t4g.small`, do disco e da z
 
 À parte, por uso: buscas de CEP no Amazon Location (US$ 4,00 por mil), logs e tráfego acima da franquia.
 
-**CPU:** a instância usa créditos no modo `unlimited`. Ela não trava quando os créditos acabam, mas o **uso contínuo acima da base é cobrado à parte: até ≈ US$ 47/mês a mais** com a CPU no teto o mês inteiro, mais que o custo normal todo. O alarme `luxis-cpu-alta` e o aviso de US$ 45 do orçamento são os sinais.
+**CPU da instância:** créditos no modo `standard`, **sem cobrança à parte**. Em troca, quando os créditos acabam a máquina cai para a base (20% de CPU) e o site fica lento até juntar mais. O alarme `luxis-creditos-cpu-baixos` avisa antes.
+
+**CPU do banco (risco que não dá para desligar):** o RDS `t4g` roda sempre no modo `unlimited`. Uso contínuo acima da base de 10% custa US$ 0,075 por vCPU-hora: **até ≈ US$ 99/mês a mais** no pior caso, com a CPU no teto o mês inteiro. O alarme `luxis-rds-cpu-excedente` avisa antes de a cobrança começar.
+
+A chave KMS sobe US$ 1/mês depois da primeira rotação anual e mais US$ 1 depois da segunda, e para aí. As imagens no ECR (até 10 de cada) custam centavos.
 
 **Teto do projeto: US$ 45/mês.**
 
@@ -255,7 +263,7 @@ A `free-guard` não se aplica aqui: ela reprovaria de propósito.
 
 **Esperado:**
 
-- **Criação:** tudo em `module.network[0]`, `module.database[0]`, `module.app_host[0]` (instância, IP, papel, chave KMS, segredos, grupos de log, bucket de configuração e seus arquivos) e `module.location[0]` (não existe com `enable_place_index = false`); em `module.dns[0]`, os 4 registros A (`api`, `app`, domínio e `www`); em `module.monitoring[0]`, o tópico SNS, a assinatura por e-mail e 7 alarmes; em `module.media`, a política `luxis-media-write` e seu anexo ao papel da instância.
+- **Criação:** tudo em `module.network[0]`, `module.database[0]`, `module.app_host[0]` (instância, IP, papel, chave KMS, segredos, grupos de log, bucket de configuração e seus arquivos) e `module.location[0]` (não existe com `enable_place_index = false`); em `module.dns[0]`, os 4 registros A (`api`, `app`, domínio e `www`); em `module.monitoring[0]`, o tópico SNS, a assinatura por e-mail e 9 alarmes; em `module.media`, a política `luxis-media-write` e seu anexo ao papel da instância.
 - **Alteração:** o Cognito (passa a enviar pelo SES), o CORS do bucket de mídia (passa às origens do domínio, se os orçamentos foram aplicados sem `domain_name`), o parâmetro SSM do perfil em `module.base` e a etiqueta `Profile` do que já existia.
 - **Nenhum `destroy` nem `replace`**; se houver, pare.
 
@@ -322,9 +330,11 @@ Chega um e-mail, e outro quando o alarme volta sozinho a OK. **Não teste com `l
 
 `luxis-memoria-alta` e `luxis-disco-alto` tratam falta de dados como alarme: **disparam logo após o `apply`** e voltam a OK quando o agente publica, alguns minutos depois do 6.3. Se não voltarem, o agente não está enviando. O tópico SNS não é cifrado: as mensagens levam só nome e estado do alarme.
 
+`luxis-creditos-cpu-baixos` também **dispara logo após o `apply`, e é esperado**: a instância nova começa sem créditos de CPU e junta até 24 por hora. Ele volta a OK acima de 48, umas 2 a 3 horas depois. **Esse e-mail de OK é o sinal verde para o primeiro deploy.**
+
 ```sh
 aws cloudwatch describe-alarms --alarm-name-prefix luxis- \
-  --query 'MetricAlarms[].[AlarmName,StateValue]' --output table        # 7 alarmes em OK
+  --query 'MetricAlarms[].[AlarmName,StateValue]' --output table        # 9 alarmes em OK
 ```
 
 ## 7. Repositório da marca
@@ -376,6 +386,17 @@ cd "$LUXIS"
 Leia e faça o merge. Os workflows nascem desativados.
 
 ## 8. Primeiro deploy
+
+**Espere algumas horas depois do 6.2.** A instância nova começa **sem créditos de CPU** e trabalha a 20% da capacidade até juntar alguns. O sinal é o e-mail de OK do `luxis-creditos-cpu-baixos` (umas 2 a 3 horas), ou o saldo acima de 48:
+
+```sh
+aws cloudwatch get-metric-statistics --namespace AWS/EC2 --metric-name CPUCreditBalance \
+  --dimensions Name=InstanceId,Value="$ID" --period 300 --statistics Minimum \
+  --start-time "$(date -u -v-15M +%Y-%m-%dT%H:%M:%SZ)" --end-time "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  --query 'sort_by(Datapoints,&Timestamp)[-1].Minimum' --output text
+```
+
+Sem esperar, o deploy ainda deve caber nos prazos (180 s para responder, 30 min no total), só que devagar. No ensaio local, com a CPU limitada a 0,4 (a base), levou 1 min; limitada a 0,1, 9 min e meio, dos quais 1 min esperando as respostas. **O tempo na AWS não foi medido.** Se estourar o prazo, espere e **dispare o deploy de novo**: as imagens já enviadas são reaproveitadas.
 
 Antes, na instância (6.3), confira que o Docker da máquina sabe rodar com `--init`, que o `compose.yml` usa:
 
@@ -545,11 +566,11 @@ aws rds wait db-snapshot-available --db-snapshot-identifier "$S"
 | # | Passo | Como saber que deu certo | Custo / irreversível | Como desfazer |
 |---|---|---|---|---|
 | 1 | Conferências, MFA, plano | `plan` sem destruição; MFA ativo | sem custo | n/a |
-| 2 | Orçamentos | dois na lista | sem custo | `enable_budgets = false` |
+| 2 | Orçamentos | três na lista | sem custo | `enable_budgets = false` |
 | 3 | Domínio, zona, SES | `dig` certo; `SUCCESS True`; saída do modo de teste pedida | **domínio irreversível**; zona ≈ US$ 0,50/mês | deixar de renovar |
 | 4 | Upgrade | plano pago | **sem teto automático; irreversível** | não há volta |
 | 5 | `main` protegida e `bootstrap` | regras listadas; só 2 alterações | sem custo | reverter e reaplicar |
-| 6 | `standard` | RDS `available`; instância pronta; alarme de teste recebido | **≈ US$ 34/mês, mais CPU excedente** | passo 12 |
+| 6 | `standard` | RDS `available`; instância pronta; alarme de teste recebido | **≈ US$ 34/mês, mais CPU excedente do banco** | passo 12 |
 | 7 | Repositório da marca | sincronizado; PR com os workflows no ar | sem custo | reverter a PR |
 | 8 | Primeiro deploy | job verde; `/health` responde | incluído | [Voltar de versão](OPERATIONS.md#voltar-de-versão) |
 | 9 | Primeiro administrador | login no painel | sem custo | desativar no painel |

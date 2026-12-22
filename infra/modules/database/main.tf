@@ -63,6 +63,10 @@ resource "aws_db_instance" "main" {
   identifier     = "${var.name_prefix}-db"
   engine         = "postgres"
   engine_version = "16"
+  # O padrão da AWS inscreve o banco no suporte estendido, que passa a ser cobrado sozinho (US$ 146/mês ou
+  # mais nesta classe) em 2029-03-01, fim do suporte padrão do 16. Desligado, a AWS atualiza a versão maior.
+  engine_lifecycle_support = "open-source-rds-extended-support-disabled"
+
   instance_class = var.instance_class
 
   allocated_storage = var.allocated_storage

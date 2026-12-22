@@ -133,6 +133,7 @@ O workflow constrói as três imagens ARM64, envia ao ECR com a tag do commit e 
 A migração não é desfeita na volta: **toda migração precisa funcionar também com a versão anterior do backend** (expandir primeiro, contrair num deploy seguinte). Faça um snapshot antes de migração destrutiva.
 
 - O log do GitHub só traz os passos, porque é público. O detalhe fica em `/run/luxis/deploy.log` na instância (root; some no reinício) e em `aws logs tail /luxis/migrations --since 1h`.
+- Com `luxis-creditos-cpu-baixos` em alarme, adie: a máquina está perto de ficar lenta, e um deploy que não responde no prazo volta sozinho à versão anterior. Se isso acontecer, espere o OK e dispare de novo.
 - Cancelar o job **não** para o deploy na instância.
 - Mudar `PUBLIC_DOMAIN` exige um **commit novo**: o domínio fica embutido nas imagens, e a tag de um commit já enviado não é refeita.
 
@@ -200,7 +201,8 @@ aws rds restore-db-instance-to-point-in-time \
   --db-subnet-group-name luxis-db \
   --db-parameter-group-name luxis-postgres16 \
   --vpc-security-group-ids <sg-da-consulta-acima> \
-  --no-publicly-accessible --no-multi-az --deletion-protection --copy-tags-to-snapshot
+  --no-publicly-accessible --no-multi-az --deletion-protection --copy-tags-to-snapshot \
+  --engine-lifecycle-support open-source-rds-extended-support-disabled
 aws rds wait db-instance-available --db-instance-identifier luxis-db-restaurado
 ```
 
@@ -266,10 +268,10 @@ terraform apply instancia.tfplan && rm instancia.tfplan
 O plano deve **substituir só** `aws_instance.app` e alterar os alarmes, que passam a apontar para o ID novo. O IP é o mesmo, então o DNS não muda; a imagem do sistema passa a ser a mais recente. Então:
 
 1. Espere a preparação terminar ([roteiro, 6.3](AWS-ATIVACAO.md#63-a-instância-terminou-de-se-preparar)).
-2. Na instância: `/opt/luxis/deploy.sh <sha anotado>` (ou dispare o workflow, que publica a `main`).
+2. Na instância: `/opt/luxis/deploy.sh <sha anotado>` (ou dispare o workflow, que publica a `main`). A máquina nova começa sem créditos de CPU e o deploy é mais lento; com o sistema fora do ar, não vale esperar juntar. Se estourar o prazo, rode de novo.
 3. Refaça a prova dos metadados ([roteiro, 10.1](AWS-ATIVACAO.md#101-só-o-backend-alcança-as-credenciais-da-máquina)).
 
-Os alarmes de memória e disco disparam até o agente voltar a publicar.
+Os alarmes de memória e disco disparam até o agente voltar a publicar, e o de créditos de CPU, nas primeiras 2 a 3 horas.
 
 Arquivo apagado de `infra/host/` some do bucket de configuração no `apply`, mas **continua na instância** (o deploy copia por cima, sem apagar). Para removê-lo, apague à mão em `/opt/luxis` ou recrie a instância.
 
@@ -315,8 +317,8 @@ Todo domingo às 04:00 (Brasília) a máquina instala as correções de seguran�
 ### Custo
 
 - `free`: zero (o `infra/scripts/free-guard.sh` barra planos com recurso pago). `standard`: **≈ US$ 34/mês** de tabela, teto do projeto US$ 45 (parcelas no [roteiro, 6.1](AWS-ATIVACAO.md#61-quanto-custa)). Só com ordem explícita do Gabriel.
-- **CPU excedente:** a instância usa créditos `unlimited`; uso contínuo acima da base é cobrado à parte, até ≈ US$ 47/mês a mais no pior caso. Quanto já foi cobrado: métrica `CPUSurplusCreditsCharged` (AWS/EC2).
-- Orçamentos `luxis-mensal-20usd` e `luxis-mensal-90usd`: avisam por e-mail em 50%, 80% e 100% do gasto e 100% do previsto, e **não desligam nada**. O de 20 avisa todo mês; **50% do de 90 são os US$ 45 do teto**.
+- **CPU excedente:** só o banco pode gerar. O RDS `t4g` é sempre `unlimited`: até ≈ US$ 99/mês a mais no pior caso. Quanto já foi cobrado: métrica `CPUSurplusCreditsCharged` (AWS/RDS). A instância usa créditos `standard`: fica lenta, mas não cobra a mais. Não mude para `unlimited`, nem pelo console: somaria até ≈ US$ 47/mês.
+- Orçamentos: **`luxis-mensal-45usd` é o teto** e só avisa quando o gasto passa dele ou vai passar. `luxis-mensal-20usd` e `luxis-mensal-90usd` avisam em 50%, 80% e 100% do gasto e 100% do previsto; o de 20 avisa todo mês. Todos contam o gasto antes do crédito promocional, chegam por e-mail e **não desligam nada**.
 - Gasto por serviço (`End` é exclusivo):
 
 ```bash
@@ -324,7 +326,7 @@ aws ce get-cost-and-usage --time-period Start=AAAA-MM-01,End=AAAA-MM-DD --granul
   --metrics UnblendedCost --group-by Type=DIMENSION,Key=SERVICE
 ```
 
-- Se o aviso chegar, os suspeitos são: CPU excedente, snapshots ou banco antigo esquecidos, logs, buscas no Amazon Location e tráfego de saída.
+- Se o aviso chegar, os suspeitos são: CPU excedente do banco, snapshots ou banco antigo esquecidos, logs, buscas no Amazon Location e tráfego de saída.
 
 ### Se um alarme disparar
 
@@ -334,10 +336,12 @@ Os alarmes chegam por e-mail (`alert_email`) pelo SNS `luxis-alerts`, se a assin
 | --- | --- | --- |
 | `luxis-instancia-status` | falha do lado da AWS por 2 min | a AWS recupera a máquina sozinha; confira que a pilha voltou |
 | `luxis-instancia-reinicio` | o sistema da máquina não responde por 3 min | a AWS reinicia sozinha; se repetir, veja memória e disco ou recrie a instância |
-| `luxis-cpu-alta` | CPU média acima de 80% por 10 min | achar o contêiner (`docker stats`); se coincide com deploy recente, voltar de versão. Sustentada, gera cobrança extra |
+| `luxis-cpu-alta` | CPU média acima de 40% por 30 min (o dobro da base) | achar o contêiner (`docker stats`); se coincide com deploy recente, voltar de versão. O OK pode ser só a CPU presa em 20%: confira o alarme de créditos |
+| `luxis-creditos-cpu-baixos` | menos de 48 créditos de CPU | **normal nas primeiras 2 a 3 h de uma instância nova.** Fora disso, o site vai ficar lento: achar o contêiner como acima e não fazer deploy até o OK |
 | `luxis-memoria-alta` | memória acima de 85% por 10 min, **ou o agente parou** | `docker stats`; reiniciar o contêiner que cresceu; se recorrente, instância maior |
 | `luxis-disco-alto` | disco acima de 80% por 10 min, **ou o agente parou** | `df -h /`, `docker system df`; o deploy já apaga imagens antigas |
 | `luxis-rds-disco-baixo` | menos de 2 GB livres | aumentar `allocated_storage` no módulo `database` e aplicar (só aumenta); ver o que cresceu |
+| `luxis-rds-cpu-excedente` | CPU do banco acima da base por horas (mais de 144 créditos excedentes) | passando de 288, a AWS **cobra a mais**. Ver se há consulta pesada em laço (`/luxis/backend`, listagens grandes do painel); se coincide com deploy recente, voltar de versão |
 | `luxis-rds-conexoes-altas` | acima de 60 conexões por 10 min | ver se o backend reinicia em laço; `docker compose restart backend` |
 
 Memória e disco em alarme **ao mesmo tempo** quase sempre é o agente: `systemctl status amazon-cloudwatch-agent` e, para refazer a configuração, `/opt/luxis/setup.sh`. Logo após criar a instância é esperado. Para testar o envio, use `luxis-cpu-alta` (comando no [roteiro, 6.4](AWS-ATIVACAO.md#64-alarmes-sem-custo)); `set-alarm-state` nos dois `luxis-instancia-*` mexe na máquina de verdade.

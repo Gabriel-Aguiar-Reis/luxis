@@ -17,7 +17,7 @@ variable "enable_alarms" {
 }
 
 variable "enable_budgets" {
-  description = "Cria os AWS Budgets (US$ 20 e US$ 90 por mês). Nunca cria budget actions."
+  description = "Cria os AWS Budgets (limites em budget_limits_usd). Nunca cria budget actions."
   type        = bool
   default     = false
 }
@@ -25,7 +25,13 @@ variable "enable_budgets" {
 variable "budget_limits_usd" {
   description = "Limites mensais dos orçamentos, em US$."
   type        = list(number)
-  default     = [20, 90]
+  default     = [20, 45, 90]
+}
+
+variable "cost_ceiling_usd" {
+  description = "Teto mensal do projeto, em US$. O orçamento com este limite só avisa em 100% (real e previsto)."
+  type        = number
+  default     = 45
 }
 
 # Dimensões dos alarmes (vazias quando enable_alarms = false).
