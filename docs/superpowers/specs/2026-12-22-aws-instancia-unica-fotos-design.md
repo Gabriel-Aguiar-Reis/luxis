@@ -155,8 +155,8 @@ Hoje o site redimensiona cada foto na própria máquina (`/_next/image`): o proc
 - Um workflow substitui os dois atuais: constrói as três imagens ARM64, envia ao ECR com a tag do commit,
   pede à instância (Systems Manager Run Command) para baixar, rodar a migração, subir e conferir
   `/health`; se falhar, volta à tag anterior. Nasce desativado, como os atuais.
-- **Gatilho do deploy: disparo manual** (*a confirmar*). O push da sincronização diária não dispara
-  workflows, e cada deploy roda migração em produção; com disparo manual, há alguém olhando.
+- **Gatilho do deploy: só disparo manual** (`workflow_dispatch`), nunca por push nem pela sincronização
+  diária. Cada deploy roda migração em produção, e assim há alguém olhando.
 - Workflows não são sincronizados automaticamente para o repositório da marca; entram lá por PR.
 - A queda de alguns segundos a cada deploy é aceita.
 
