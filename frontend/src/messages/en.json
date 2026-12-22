@@ -579,25 +579,6 @@
     },
     "priceOutOfRange": "Outside the current range of the pieces ({range}). You can still save."
   },
-  "NewModelDialog": {
-    "title": "New model",
-    "modelName": "Model name *",
-    "category": "Category *",
-    "selectCategory": "Select category",
-    "searchCategory": "Search category...",
-    "noCategoriesFound": "No categories found.",
-    "createNewCategory": "Create new category",
-    "suggestedPrice": "List price *",
-    "suggestedPricePlaceholder": "123.45",
-    "optionalImage": "Image (optional)",
-    "imagePreviewAlt": "preview",
-    "uploadImageError": "Error uploading image",
-    "requiredFieldsError": "Fill in all required fields",
-    "cancel": "Cancel",
-    "add": "Add",
-    "existingModel": "A model with this name already exists in this category.",
-    "useExisting": "Use the existing one"
-  },
   "ShipmentCreateDialog": {
     "title": "New shipment",
     "description": "Fill in the data to create a new shipment.",
@@ -4699,16 +4680,6 @@
     "totalCost": "Total cost",
     "totalSale": "Sale value",
     "footerSummary": "{models, plural, one {# model} other {# models}} · {units, plural, one {# piece} other {# pieces}}",
-    "modelDialog": {
-      "addTitle": "Add model to batch",
-      "editTitle": "Edit batch model",
-      "add": "Add",
-      "save": "Save",
-      "quantity": "Quantity",
-      "unit": "pcs",
-      "unitCost": "Unit cost",
-      "salePrice": "Sale price"
-    },
     "validation": {
       "supplier": "Supplier is required",
       "arrivalDate": "Date is required",

@@ -579,25 +579,6 @@
     },
     "priceOutOfRange": "Fora da faixa atual das peças ({range}). Você pode salvar mesmo assim."
   },
-  "NewModelDialog": {
-    "title": "Novo modelo",
-    "modelName": "Nome do modelo *",
-    "category": "Categoria *",
-    "selectCategory": "Selecionar categoria",
-    "searchCategory": "Buscar categoria...",
-    "noCategoriesFound": "Nenhuma categoria encontrada.",
-    "createNewCategory": "Criar nova categoria",
-    "suggestedPrice": "Preço de tabela *",
-    "suggestedPricePlaceholder": "123,45",
-    "optionalImage": "Imagem (opcional)",
-    "imagePreviewAlt": "preview",
-    "uploadImageError": "Erro ao fazer upload da imagem",
-    "requiredFieldsError": "Preencha todos os campos obrigatórios",
-    "cancel": "Cancelar",
-    "add": "Adicionar",
-    "existingModel": "Já existe um modelo com este nome nesta categoria.",
-    "useExisting": "Usar o existente"
-  },
   "ShipmentCreateDialog": {
     "title": "Novo romaneio",
     "description": "Preencha os dados para criar um novo romaneio.",
@@ -4703,16 +4684,6 @@
     "totalCost": "Custo total",
     "totalSale": "Valor de venda",
     "footerSummary": "{models, plural, one {# modelo} other {# modelos}} · {units, plural, one {# peça} other {# peças}}",
-    "modelDialog": {
-      "addTitle": "Adicionar modelo ao lote",
-      "editTitle": "Editar modelo do lote",
-      "add": "Adicionar",
-      "save": "Salvar",
-      "quantity": "Quantidade",
-      "unit": "un",
-      "unitCost": "Custo unitário",
-      "salePrice": "Preço de venda"
-    },
     "validation": {
       "supplier": "Fornecedor obrigatório",
       "arrivalDate": "Data obrigatória",
