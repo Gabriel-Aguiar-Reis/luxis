@@ -4,6 +4,7 @@
 #
 #   bash dev/ensaio.sh
 #   ENSAIO_MANTER_IMAGENS=1 bash dev/ensaio.sh   guarda as imagens e o builder para a próxima rodada
+#   ENSAIO_CPUS_DEPLOY=0.4 bash dev/ensaio.sh    os dois deploys com a CPU da base da t4g.small (sem créditos)
 #
 # Constrói as três imagens de produção, copia o banco de dev (só leitura), faz dois deploys, confere o bloqueio
 # dos metadados, aplica carga, força um deploy com defeito (tem de voltar sozinho) e reinicia a "instância".
@@ -15,6 +16,7 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 MEMORIA=1750m
+CPUS_DEPLOY="${ENSAIO_CPUS_DEPLOY:-2}"
 V1=1111111
 V2=2222222
 RUIM=3333333
@@ -298,10 +300,20 @@ na_maquina sh -c 'echo deploy > /tmp/fase'
 medir
 
 # ------------------------------------------------------------ deploys
+# Com o processador consumido dá para estimar o deploy em outra máquina; o relógio daqui não representa a AWS.
+cpu_us() { na_maquina sed -n 's/^usage_usec //p' /sys/fs/cgroup/cpu.stat; }
+deploy_medido() { # <tag>
+  local cpu inicio=$SECONDS
+  cpu="$(cpu_us)"
+  na_maquina /opt/luxis/deploy.sh "$1"
+  echo "deploy com $CPUS_DEPLOY CPU: $((SECONDS - inicio)) s de relógio, $((($(cpu_us) - cpu) / 1000000)) s de processador"
+}
+docker update --cpus "$CPUS_DEPLOY" "$MAQUINA" >/dev/null
 log "Primeiro deploy ($V1)"
-na_maquina /opt/luxis/deploy.sh $V1
+deploy_medido $V1
 log "Segundo deploy ($V2), com o primeiro no ar"
-na_maquina /opt/luxis/deploy.sh $V2
+deploy_medido $V2
+docker update --cpus 2 "$MAQUINA" >/dev/null
 [ "$(na_maquina cat /opt/luxis/current-tag /opt/luxis/previous-tag | tr '\n' ' ')" = "$V2 $V1 " ] ||
   morrer "current-tag/previous-tag erradas"
 
