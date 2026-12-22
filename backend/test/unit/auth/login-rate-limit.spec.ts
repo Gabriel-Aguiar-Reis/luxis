@@ -1,9 +1,6 @@
 import { UnauthorizedException } from '@nestjs/common'
 import { APP_GUARD } from '@nestjs/core'
-import {
-  FastifyAdapter,
-  NestFastifyApplication
-} from '@nestjs/platform-fastify'
+import { NestFastifyApplication } from '@nestjs/platform-fastify'
 import { Test } from '@nestjs/testing'
 import { ThrottlerModule } from '@nestjs/throttler'
 import { ApprovePasswordResetRequestUseCase } from '@/modules/auth/application/use-cases/approve-password-reset-request.use-case'
@@ -18,6 +15,7 @@ import { JwtAuthGuard } from '@/shared/infra/auth/guards/jwt-auth.guard'
 import { PoliciesGuard } from '@/shared/infra/auth/guards/policies.guard'
 import { ClientIpThrottlerGuard } from '@/shared/infra/http/client-ip-throttler.guard'
 import { ClientIpService } from '@/shared/infra/http/client-ip.service'
+import { createFastifyAdapter } from '@/shared/infra/http/fastify-adapter'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
 
 // O painel é um proxy: todas as chamadas chegam ao backend pelo mesmo IP. O
@@ -66,7 +64,8 @@ describe('limite do login do painel por cliente', () => {
       .compile()
 
     app = moduleRef.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter()
+      // O mesmo adapter do bootstrap, com o salto de produção (o Caddy).
+      createFastifyAdapter({ NODE_ENV: 'production' })
     )
     await app.init()
     await app.getHttpAdapter().getInstance().ready()
@@ -104,5 +103,30 @@ describe('limite do login do painel por cliente', () => {
   it('segredo errado cai no IP da conexão: trocar o IP informado não ajuda', async () => {
     await attempts(5, '1.1.1.1', 'errado')
     expect(await login('3.3.3.3', 'errado')).toBe(429)
+  })
+
+  // Acesso direto a api.<domínio>: o Caddy acrescenta o IP de quem conectou no
+  // fim do X-Forwarded-For e não há cabeçalhos x-luxis-*.
+  const direct = async (forwardedFor: string) =>
+    (
+      await app.inject({
+        method: 'POST',
+        url: '/auth/login',
+        headers: { 'x-forwarded-for': forwardedFor },
+        payload: { email: 'sonda@example.com', password: 'qualquer' }
+      })
+    ).statusCode
+
+  it('acesso direto: cada cliente atrás do Caddy tem a própria cota', async () => {
+    for (let i = 0; i < 5; i++) expect(await direct('1.1.1.1')).toBe(401)
+    expect(await direct('1.1.1.1')).toBe(429)
+    expect(await direct('2.2.2.2')).toBe(401)
+  })
+
+  it('acesso direto: prefixo forjado no X-Forwarded-For não muda o IP', async () => {
+    for (let i = 0; i < 5; i++) {
+      expect(await direct(`10.0.0.${i}, 1.1.1.1`)).toBe(401)
+    }
+    expect(await direct('10.0.0.99, 1.1.1.1')).toBe(429)
   })
 })

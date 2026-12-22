@@ -38,8 +38,8 @@ services:
       - caddy_config:/config
     networks:
       default:
-        # O painel chama a API pelo endereço público (embutido na imagem): aqui dentro ele cai direto no
-        # Caddy, sem sair pela internet.
+        # Painel e site falam com o backend direto (BACKEND_URL). O alias faz o endereço público da API
+        # resolver para o Caddy também aqui dentro, sem sair pela internet.
         aliases: ["api.${LUXIS_DOMAIN:?}"]
     logging:
       driver: awslogs

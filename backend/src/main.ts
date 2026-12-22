@@ -6,24 +6,14 @@ import { AppConfigService } from '@/shared/config/app-config.service'
 import { Logger as PinoLogger } from 'nestjs-pino'
 import { SwaggerModule } from '@nestjs/swagger'
 import { swaggerConfig, swaggerOptions } from '@/shared/config/swagger.config'
-import {
-  FastifyAdapter,
-  NestFastifyApplication
-} from '@nestjs/platform-fastify'
+import { NestFastifyApplication } from '@nestjs/platform-fastify'
 import fastifyCookie from '@fastify/cookie'
-import { resolveTrustProxyHops } from '@/shared/infra/http/client-ip'
+import { createFastifyAdapter } from '@/shared/infra/http/fastify-adapter'
 
 async function bootstrap() {
-  // Saltos de proxy confiáveis (número, nunca `true`: quem chama o ALB direto
-  // forja o X-Forwarded-For). Ver TRUST_PROXY_HOPS em docs/OPERATIONS.md.
-  const trustProxyHops = resolveTrustProxyHops(process.env)
-  const fastifyAdapter = new FastifyAdapter({
-    // O Fastify aceita número (n-ésimo salto), mas o tipo do Nest não o declara.
-    trustProxy: (trustProxyHops > 0 ? trustProxyHops : false) as boolean
-  })
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
-    fastifyAdapter,
+    createFastifyAdapter(),
     { bufferLogs: true }
   )
 

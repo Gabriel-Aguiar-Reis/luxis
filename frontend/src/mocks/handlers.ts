@@ -2392,9 +2392,6 @@ export const handlers = [
     currentUserId = 'user-admin'
     return new HttpResponse(null, { status: 204 })
   }),
-  http.post('/api/auth/forgot-password', async ({ request }) =>
-    toHttpResponse(await route('/auth/forgot-password', request))
-  ),
   http.post('/api/auth/reset-password', async ({ request }) =>
     toHttpResponse(await route('/auth/reset-password', request))
   ),

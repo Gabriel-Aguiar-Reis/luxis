@@ -6,6 +6,9 @@ const SENSITIVE_KEYS = [
   'authorization',
   'cookie',
   'set-cookie',
+  // cabeçalhos dos proxies (site e painel): o segredo e o IP real do cliente
+  'x-luxis-proxy-secret',
+  'x-luxis-client-ip',
   'password',
   'newPassword',
   'code',
