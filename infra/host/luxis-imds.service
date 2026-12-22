@@ -5,7 +5,7 @@ Before=docker.service
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/opt/luxis/imds-block.sh
+ExecStart=/bin/bash /opt/luxis/imds-block.sh
 
 # Exigido pelo Docker: se o bloqueio falhar, nenhum contêiner sobe.
 [Install]

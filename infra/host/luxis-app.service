@@ -9,8 +9,8 @@ ConditionPathExists=/opt/luxis/current-tag
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/opt/luxis/deploy.sh --boot
-# Tenta de novo se o SSM ou a rede ainda não responderem.
+ExecStart=/bin/bash /opt/luxis/deploy.sh --boot
+# Só falha se o SSM ou o "up" falharem. Pilha de pé mas doente sai com 0: repetir não a cura.
 Restart=on-failure
 RestartSec=30
 TimeoutStartSec=900

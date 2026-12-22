@@ -341,8 +341,11 @@ estouros_carga="$(estouros)"
 # ------------------------------------------------------------ deploy com defeito e reinício
 log "Deploy com defeito ($RUIM): tem de falhar e voltar a $V2"
 fase volta
+# Junto vem um compose.yml diferente, que a volta tem de desfazer.
+na_maquina sh -c 'echo "# defeito" >> /ensaio/host/compose.yml'
 if docker exec -e LUXIS_ESPERA=45 "$MAQUINA" /opt/luxis/deploy.sh $RUIM; then morrer "o deploy com defeito passou"; fi
 [ "$(na_maquina cat /opt/luxis/current-tag)" = $V2 ] || morrer "current-tag mudou"
+if na_maquina grep -q defeito /opt/luxis/compose.yml; then morrer "o compose.yml anterior não voltou"; fi
 na_maquina curl -fsS -o /dev/null -H 'Host: app.ensaio.test' http://127.0.0.1/ || morrer "o painel não voltou"
 imagens="$(na_maquina docker image ls --format '{{.Repository}}:{{.Tag}}' | grep -c /luxis-)"
 [ "$imagens" -eq 6 ] || morrer "esperava 6 imagens luxis-* (atual e anterior), achei $imagens"

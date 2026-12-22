@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Testa infra/host/deploy.sh e render-env.sh com aws, docker e curl falsos no PATH.
 # Nada é chamado de verdade; as chamadas ficam registradas em um arquivo e são conferidas aqui.
-# shellcheck disable=SC2016,SC2329  # comandos falsos entre aspas simples; funções chamadas por conferir()
+# shellcheck disable=SC2016,SC2317,SC2329  # comandos falsos entre aspas simples; funções chamadas por conferir()
 set -uo pipefail
 
 raiz="$(cd "$(dirname "$0")/.." && pwd)"
@@ -23,9 +23,11 @@ cat > "$falsos/aws" <<'FALSO'
 echo "aws $*" >> "$CHAMADAS"
 case "$1 $2" in
   "s3 sync")
-    [ -z "${FALHA_SYNC:-}" ] || exit 1
+    mkdir -p "$4"
+    if [ -n "${FALHA_SYNC:-}" ]; then cp "$S3/compose.yml" "$S3/deploy.sh" "$4"; exit 1; fi
+    cp "$S3"/* "$4"
     # O S3 não guarda o bit de execução.
-    chmod 0644 "$LUXIS_DIR"/*.sh
+    chmod 0644 "$4"/*.sh
     ;;
   "ssm get-parameters")
     shift 2
@@ -55,17 +57,24 @@ if [ "$1" = compose ]; then
   arquivo="$(printf '%s\n' "$@" | grep -A1 -x -- --env-file | tail -1)"
   tag="$(sed -n 's/^LUXIS_BACKEND_IMAGE=.*://p' "$arquivo")"
   # Registro sem o --env-file, com a tag no fim: "docker compose up -d ... tag=<tag>"
-  linha="$(echo "$linha" | sed "s|--env-file [^ ]* ||") tag=$tag"
+  arquivos=antigos
+  if grep -q versao-nova compose.yml; then arquivos=novos; fi
+  linha="$(echo "$linha" | sed "s|--env-file [^ ]* ||") tag=$tag arquivos=$arquivos"
+  # Como no Compose, o ambiente vale mais que o --env-file.
+  linha="$linha env=$(basename "${LUXIS_RUN:-$(sed -n 's/^LUXIS_RUN=//p' "$arquivo")}")"
 fi
 echo "$linha" >> "$CHAMADAS"
 case "$linha" in
   "docker login "*) cat >/dev/null ;;
+  "docker compose config "*) [ -z "${FALHA_COMPOSE:-}" ] || exit 1 ;;
   "docker compose pull "*) [ -z "${FALHA_PULL:-}" ] || exit 1 ;;
   "docker compose run "*" caddy "*) [ -z "${FALHA_CADDYFILE:-}" ] || exit 1 ;;
   "docker compose run "*" migracao "*)
     echo "SEGREDO-NA-SAIDA-DA-MIGRACAO"
     [ -z "${FALHA_MIGRACAO:-}" ] || exit 1 ;;
-  "docker compose up "*) echo "$tag" > "$NO_AR" ;;
+  "docker compose up "*)
+    [ -z "${FALHA_UP:-}" ] || exit 1
+    echo "$tag" > "$NO_AR" ;;
   "docker image ls "*) cat "$IMAGENS" ;;
 esac
 exit 0
@@ -86,6 +95,7 @@ chmod +x "$falsos"/*
 preparar() {
   cenario="$1"
   export LUXIS_DIR="$base/$cenario/opt" LUXIS_RUN="$base/$cenario/run" LUXIS_ESPERA=1
+  export S3="$base/$cenario/s3"
   export CHAMADAS="$base/$cenario/chamadas" NO_AR="$base/$cenario/no-ar" IMAGENS="$base/$cenario/imagens"
   mkdir -p "$LUXIS_DIR"
   cp "$raiz"/host/* "$LUXIS_DIR/" 2>/dev/null
@@ -106,7 +116,27 @@ preparar() {
     secret_parameters: ({DB_PASSWORD: "/luxis/prod/db-password", SITE_PROXY_SECRET: "/luxis/prod/site-proxy-secret"}
       + ([range(10) | {key: "EXTRA_\(.)", value: "/luxis/prod/extra-\(.)"}] | from_entries))
   }' > "$LUXIS_DIR/env.json"
+  # O bucket tem tudo diferente do que está ativo, e um arquivo a mais.
+  mkdir -p "$S3" "$LUXIS_RUN"
+  cp "$LUXIS_DIR"/*.* "$S3/"
+  rm "$S3/rds-ca.pem"
+  for f in compose.yml Caddyfile deploy.sh render-env.sh; do
+    cp "$LUXIS_DIR/$f" "$S3/$f"
+    echo "# versao-nova" >> "$S3/$f"
+  done
+  echo novo > "$S3/arquivo-novo.conf"
+  jq '.environment.DB_HOST = "db-novo.exemplo.test"' "$LUXIS_DIR/env.json" > "$S3/env.json"
+  for f in backend admin site; do echo "ANTIGO=1" > "$LUXIS_RUN/$f.env"; done
+  fotografar > "$base/$cenario/antes"
 }
+
+# Conteúdo e modo de tudo o que está ativo: arquivos da máquina, tags e .env.
+fotografar() {
+  find "$LUXIS_DIR" "$LUXIS_RUN"/*.env -type f | sort | while read -r f; do
+    echo "$f $(cksum < "$f") $(stat -c %a "$f" 2>/dev/null || stat -f %Lp "$f")"
+  done | grep -v '/compose-[0-9a-f]*\.env '
+}
+intacto() { diff "$base/$cenario/antes" <(fotografar); }
 
 rodar() {
   saida="$(env PATH="$falsos:$PATH" "$@" 2>&1)"
@@ -156,6 +186,13 @@ conferir "login antes de baixar" antes "docker login" "compose pull"
 conferir "baixa antes de migrar" antes "compose pull" "migracao"
 conferir "migra com a imagem nova" chamou "compose run .*migracao.* tag=$NOVO"
 conferir "migra antes de subir" antes "migracao" "compose up"
+conferir "sobe com os arquivos novos" chamou "compose up .*arquivos=novos"
+conferir "migra com os .env novos, ainda fora dos ativos" chamou "migracao.* env=novo"
+conferir "sobe com os .env ativos" chamou "compose up .* env=run"
+conferir "arquivos novos ativos" grep -q versao-nova "$LUXIS_DIR/Caddyfile"
+conferir "env.json novo em uso" grep -q '^DB_HOST=db-novo' "$LUXIS_RUN/backend.env"
+conferir "não deixa cópias para trás" bash -c '[ -z "$(find "$LUXIS_DIR" "$LUXIS_RUN" -mindepth 1 -type d)" ]'
+conferir "pega a trava uma vez só" vezes 1 "^flock"
 conferir "sobe uma vez, com a tag nova" vezes 1 "compose up .*tag=$NOVO"
 conferir "nenhum outro up" vezes 1 "compose up"
 conferir "refaz o bit de execução" test -x "$LUXIS_DIR/imds-block.sh"
@@ -178,13 +215,20 @@ conferir "saída diferente de 0" falhou
 conferir "não baixa" nao_chamou "compose pull"
 conferir "não sobe" nao_chamou "compose up"
 conferir "diz qual parâmetro falta" disse "/luxis/prod/db-password"
-conferir "não grava segredos pela metade" sem_arquivo "$LUXIS_RUN/backend.env"
+conferir "nenhum arquivo ativo mudou" intacto
 conferir "current-tag = antigo" tag current-tag "$ANTIGO"
 
 preparar sync_falha "$ANTIGO" ""
 FALHA_SYNC=1 rodar "$LUXIS_DIR/deploy.sh" "$NOVO"
 conferir "saída diferente de 0" falhou
 conferir "não chega ao docker" nao_chamou "^docker"
+conferir "sync parcial não muda nenhum arquivo ativo" intacto
+
+preparar compose_invalido "$ANTIGO" ""
+FALHA_COMPOSE=1 rodar "$LUXIS_DIR/deploy.sh" "$NOVO"
+conferir "saída diferente de 0" falhou
+conferir "não baixa" nao_chamou "compose pull"
+conferir "nenhum arquivo ativo mudou" intacto
 
 preparar pull_falha "$ANTIGO" ""
 FALHA_PULL=1 rodar "$LUXIS_DIR/deploy.sh" "$NOVO"
@@ -195,12 +239,15 @@ conferir "não sobe" nao_chamou "compose up"
 preparar caddyfile_invalido "$ANTIGO" ""
 FALHA_CADDYFILE=1 rodar "$LUXIS_DIR/deploy.sh" "$NOVO"
 conferir "saída diferente de 0" falhou
+conferir "valida o Caddyfile novo" chamou "caddy validate .*arquivos=novos"
+conferir "nenhum arquivo ativo mudou" intacto
 conferir "não migra" nao_chamou "migracao"
 conferir "não sobe" nao_chamou "compose up"
 
 preparar migracao_falha "$ANTIGO" "$VELHO"
 FALHA_MIGRACAO=1 rodar "$LUXIS_DIR/deploy.sh" "$NOVO"
 conferir "saída diferente de 0" falhou
+conferir "nenhum arquivo ativo mudou" intacto
 conferir "não sobe" nao_chamou "compose up"
 conferir "current-tag = antigo" tag current-tag "$ANTIGO"
 conferir "previous-tag intacta" tag previous-tag "$VELHO"
@@ -215,6 +262,13 @@ conferir "o segundo com a tag antiga" bash -c 'grep "compose up" "$CHAMADAS" | s
 conferir "current-tag = antigo" tag current-tag "$ANTIGO"
 conferir "previous-tag intacta" tag previous-tag "$VELHO"
 conferir "não apaga a versão no ar" nao_chamou "image rm .*:$ANTIGO"
+conferir "a volta usa o compose.yml antigo" chamou "compose up .*tag=$ANTIGO arquivos=antigos"
+conferir "compose.yml antigo no disco" bash -c '! grep -q versao-nova "$LUXIS_DIR/compose.yml"'
+conferir "arquivo que só a versão nova tinha some" sem_arquivo "$LUXIS_DIR/arquivo-novo.conf"
+conferir ".env refeitos do env.json antigo" grep -qx "DB_HOST=db.exemplo.test" "$LUXIS_RUN/backend.env"
+conferir "arquivos da máquina iguais aos de antes" \
+  bash -c 'diff <(grep "/opt/" "$1") <(grep "/opt/" <<< "$2")' _ "$base/$cenario/antes" "$(fotografar)"
+conferir "não deixa cópias para trás" bash -c '[ -z "$(find "$LUXIS_DIR" "$LUXIS_RUN" -mindepth 1 -type d)" ]'
 
 preparar primeiro_deploy_health_falha "" ""
 TAG_DOENTE="$NOVO" rodar "$LUXIS_DIR/deploy.sh" "$NOVO"
@@ -237,6 +291,11 @@ conferir "saída 0" passou
 conferir "previous-tag continua a antiga" tag previous-tag "$ANTIGO"
 conferir "não apaga a anterior" nao_chamou "image rm .*:$ANTIGO"
 
+preparar mesma_tag_config_ruim "$NOVO" "$ANTIGO"
+TAG_DOENTE="$NOVO" rodar "$LUXIS_DIR/deploy.sh" "$NOVO"
+conferir "saída diferente de 0" falhou
+conferir "volta aos arquivos antigos" chamou "compose up .*arquivos=antigos"
+
 preparar tag_invalida "$ANTIGO" ""
 rodar "$LUXIS_DIR/deploy.sh" 'main; reboot'
 conferir "saída diferente de 0" falhou
@@ -253,6 +312,30 @@ conferir "saída 0" passou
 conferir "sobe a versão atual" chamou "compose up .*tag=$ANTIGO"
 conferir "não sincroniza, não baixa e não migra" nao_chamou "s3 sync\|compose pull\|migracao"
 conferir "current-tag = antigo" tag current-tag "$ANTIGO"
+
+preparar boot_doente "$ANTIGO" ""
+TAG_DOENTE="$ANTIGO" rodar "$LUXIS_DIR/deploy.sh" --boot
+conferir "saída 0: o systemd não repete" passou
+conferir "avisa que não respondeu" disse "não respondeu"
+
+preparar boot_up_falha "$ANTIGO" ""
+FALHA_UP=1 rodar "$LUXIS_DIR/deploy.sh" --boot
+conferir "saída diferente de 0: o systemd repete" falhou
+
+preparar boot_ssm_falha "$ANTIGO" ""
+PARAMETRO_AUSENTE=/luxis/prod/db-password rodar "$LUXIS_DIR/deploy.sh" --boot
+conferir "saída diferente de 0: o systemd repete" falhou
+
+# Queda de energia no meio da troca: arquivos novos ativos, cópia dos antigos guardada.
+preparar boot_troca_interrompida "$ANTIGO" ""
+mkdir "$LUXIS_DIR/.anterior"
+cp -p "$LUXIS_DIR"/*.* "$LUXIS_DIR/Caddyfile" "$LUXIS_DIR/.anterior/"
+echo ./arquivo-novo.conf > "$LUXIS_DIR/.anterior/.novos"
+cp "$S3/compose.yml" "$S3/arquivo-novo.conf" "$LUXIS_DIR/"
+rodar "$LUXIS_DIR/deploy.sh" --boot
+conferir "saída 0" passou
+conferir "sobe com os arquivos antigos" chamou "compose up .*tag=$ANTIGO arquivos=antigos"
+conferir "arquivo novo some" sem_arquivo "$LUXIS_DIR/arquivo-novo.conf"
 
 echo
 [ "$falhas" -eq 0 ] && echo "tudo certo" || echo "$falhas falha(s)"
