@@ -292,7 +292,7 @@
     "create": "Create customer",
     "sectionTitle": "Customer details",
     "validation": {
-      "name": "Name must have at least 2 characters",
+      "name": "Use letters only, at least 2 in each word",
       "phone": "Invalid phone. Use area code + number."
     }
   },
@@ -578,25 +578,6 @@
       "ARCHIVED": "Archived"
     },
     "priceOutOfRange": "Outside the current range of the pieces ({range}). You can still save."
-  },
-  "NewModelDialog": {
-    "title": "New model",
-    "modelName": "Model name *",
-    "category": "Category *",
-    "selectCategory": "Select category",
-    "searchCategory": "Search category...",
-    "noCategoriesFound": "No categories found.",
-    "createNewCategory": "Create new category",
-    "suggestedPrice": "List price *",
-    "suggestedPricePlaceholder": "123.45",
-    "optionalImage": "Image (optional)",
-    "imagePreviewAlt": "preview",
-    "uploadImageError": "Error uploading image",
-    "requiredFieldsError": "Fill in all required fields",
-    "cancel": "Cancel",
-    "add": "Add",
-    "existingModel": "A model with this name already exists in this category.",
-    "useExisting": "Use the existing one"
   },
   "ShipmentCreateDialog": {
     "title": "New shipment",
@@ -4699,16 +4680,6 @@
     "totalCost": "Total cost",
     "totalSale": "Sale value",
     "footerSummary": "{models, plural, one {# model} other {# models}} · {units, plural, one {# piece} other {# pieces}}",
-    "modelDialog": {
-      "addTitle": "Add model to batch",
-      "editTitle": "Edit batch model",
-      "add": "Add",
-      "save": "Save",
-      "quantity": "Quantity",
-      "unit": "pcs",
-      "unitCost": "Unit cost",
-      "salePrice": "Sale price"
-    },
     "validation": {
       "supplier": "Supplier is required",
       "arrivalDate": "Date is required",
@@ -4716,6 +4687,44 @@
       "unitCost": "Unit cost is required",
       "salePrice": "Sale price is required",
       "entries": "Add at least one model to the batch"
+    }
+  },
+  "BatchModelPanel": {
+    "newTitle": "New model",
+    "addTitle": "Add model to batch",
+    "editTitle": "Edit batch model",
+    "modelSection": "Model",
+    "batchSection": "In this batch",
+    "modelName": "Model name",
+    "category": "Category",
+    "selectCategory": "Select category",
+    "searchCategory": "Search category...",
+    "noCategoriesFound": "No categories found.",
+    "createCategory": "Create new category",
+    "newCategoryName": "New category name",
+    "newCategoryHint": "It will be created when you add the model.",
+    "chooseExistingCategory": "Choose an existing one",
+    "photo": "Photo",
+    "photoAlt": "Photo preview",
+    "uploadImageError": "Could not upload the photo.",
+    "existingModel": "A model with this name already exists in this category.",
+    "useExisting": "Use the existing one",
+    "quantity": "Quantity",
+    "unit": "pcs",
+    "unitCost": "Unit cost",
+    "salePrice": "Sale price",
+    "add": "Add",
+    "addAnother": "Add and create another",
+    "save": "Save",
+    "duplicated": "{name} is already in the batch. Edit it in the list.",
+    "saveError": "Could not add the model.",
+    "validation": {
+      "modelName": "Model name is required",
+      "category": "Category is required",
+      "newCategory": "Use letters only, at least 2 in each word",
+      "quantity": "Enter a whole number from 1 to 1000",
+      "unitCost": "Unit cost is required",
+      "salePrice": "Sale price is required"
     }
   },
   "ResellerSidebar": {
@@ -5812,5 +5821,8 @@
     "sortByFavorites": "Sort by favorites",
     "topTitle": "Most favorited",
     "topHint": "The 5 pieces most customers favorited (logged-in and anonymous devices combined)."
+  },
+  "ModelPieces": {
+    "each": "{price} each"
   }
 }

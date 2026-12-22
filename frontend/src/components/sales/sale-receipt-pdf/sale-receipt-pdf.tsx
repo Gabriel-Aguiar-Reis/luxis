@@ -7,6 +7,7 @@ import { GetOneSaleResponse } from '@/hooks/use-sales'
 import { PhoneNumberUtil } from 'google-libphonenumber'
 import styles from '@/components/sales/sale-receipt-pdf/styles'
 import { PaymentMethod } from '@/lib/api-types'
+import { chargedPrice, groupByModel, uniformPrice } from '@/lib/group-by-model'
 
 type SaleReceiptPDFLabels = {
   title: string
@@ -45,6 +46,7 @@ const EXTRA = {
     installment: 'Parcela',
     product: 'Peça',
     price: 'Valor',
+    each: 'cada',
     thanks: 'Obrigada pela preferência!',
     notFiscal: 'Comprovante de venda sem valor fiscal.'
   },
@@ -55,6 +57,7 @@ const EXTRA = {
     installment: 'Installment',
     product: 'Item',
     price: 'Price',
+    each: 'each',
     thanks: 'Thank you for your purchase!',
     notFiscal: 'Sales receipt with no tax value.'
   }
@@ -90,6 +93,9 @@ export function SaleReceiptPDF({
   )
 
   const t = locale === 'en' ? EXTRA.en : EXTRA.pt
+  const groups = groupByModel(
+    sale.products.map((p) => ({ ...p, price: chargedPrice(p) }))
+  )
   const label = {
     receiptNumber: labels.receiptNumber ?? t.receiptNumber,
     subtotal: labels.subtotal ?? t.subtotal,
@@ -164,26 +170,56 @@ export function SaleReceiptPDF({
                 </Text>
                 <Text style={[styles.th, styles.colPrice]}>{label.price}</Text>
               </View>
-              {sale.products.map((product, index) => {
-                const salePrice =
-                  typeof product.salePrice === 'string'
-                    ? parseFloat(product.salePrice)
-                    : product.salePrice
-                const isLast = index === sale.products.length - 1
+              {groups.map(({ key, items }, index) => {
+                const [first] = items
+                const many = items.length > 1
+                const each = uniformPrice(items)
+                const border = index < groups.length - 1 ? styles.rowBorder : {}
                 return (
-                  <View
-                    key={index}
-                    wrap={false}
-                    style={isLast ? styles.row : [styles.row, styles.rowBorder]}
-                  >
-                    <Text style={styles.colIndex}>{index + 1}</Text>
-                    <Text style={[styles.productName, styles.colName]}>
-                      {product.modelName}
-                    </Text>
-                    <Text style={styles.colSerial}>{product.serialNumber}</Text>
-                    <Text style={styles.colPrice}>
-                      {currencyFormatter.format(salePrice)}
-                    </Text>
+                  <View key={key} style={border}>
+                    {/* Lista longa de seriais pode quebrar de página. */}
+                    <View style={styles.row} wrap={items.length > 20}>
+                      <Text style={styles.colIndex}>{index + 1}</Text>
+                      <View style={styles.colName}>
+                        <Text style={styles.productName}>
+                          {many
+                            ? `${first.modelName} ×${items.length}`
+                            : first.modelName}
+                        </Text>
+                        {many && each !== null && (
+                          <Text style={styles.infoSubValue}>
+                            {`${currencyFormatter.format(each)} ${t.each}`}
+                          </Text>
+                        )}
+                      </View>
+                      <Text style={styles.colSerial}>
+                        {each !== null
+                          ? items.map((i) => i.serialNumber).join(', ')
+                          : ''}
+                      </Text>
+                      <Text style={styles.colPrice}>
+                        {currencyFormatter.format(
+                          items.reduce((sum, i) => sum + i.price, 0)
+                        )}
+                      </Text>
+                    </View>
+                    {each === null &&
+                      items.map((item) => (
+                        <View
+                          key={item.id}
+                          style={styles.pieceRow}
+                          wrap={false}
+                        >
+                          <Text style={styles.colIndex} />
+                          <Text style={styles.colName} />
+                          <Text style={styles.colSerial}>
+                            {item.serialNumber}
+                          </Text>
+                          <Text style={styles.piecePrice}>
+                            {currencyFormatter.format(item.price)}
+                          </Text>
+                        </View>
+                      ))}
                   </View>
                 )
               })}

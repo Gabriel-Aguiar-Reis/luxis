@@ -470,6 +470,7 @@ export function ReturnsTable({
                     onDecide={(decision) => onDecide?.(row, decision)}
                     items={row.products.map((product) => ({
                       productId: product.productId,
+                      modelName: product.productModelName.value,
                       title: product.productModelName.value,
                       subtitle: (
                         <span className="font-mono">

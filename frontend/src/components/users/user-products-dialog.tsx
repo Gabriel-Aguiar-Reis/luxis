@@ -15,6 +15,7 @@ import {
 } from '@/components/ui/table'
 import { useGetUserProducts } from '@/hooks/use-users'
 import { ProductStatus } from '@/lib/api-types'
+import { groupByModel } from '@/lib/group-by-model'
 import { useFormatters } from '@/lib/use-formatters'
 import { Loader2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -34,6 +35,20 @@ export function UserProductsDialog({
   const tStatus = useTranslations('ProductsTable.statuses')
   const f = useFormatters()
   const { data: products, isLoading, isError } = useGetUserProducts(userId)
+
+  // Uma célula de modelo por grupo (`groupSize` 0 = peça seguinte do grupo).
+  const rows = groupByModel(
+    (products ?? []).map((product) => ({
+      product,
+      modelId: product.modelId,
+      modelName: product.modelName.value
+    }))
+  ).flatMap(({ items }) =>
+    items.map(({ product }, index) => ({
+      product,
+      groupSize: index === 0 ? items.length : 0
+    }))
+  )
 
   const statusClass: Record<ProductStatus, string> = {
     IN_STOCK: 'bg-[var(--badge-4)] text-[var(--badge-text-4)]',
@@ -86,13 +101,20 @@ export function UserProductsDialog({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {products.map((product) => (
+                {rows.map(({ product, groupSize }) => (
                   <TableRow key={product.id}>
-                    <TableCell>
-                      <div className="font-medium">
-                        {product.modelName.value}
-                      </div>
-                    </TableCell>
+                    {groupSize > 0 && (
+                      <TableCell rowSpan={groupSize} className="align-top">
+                        <span className="font-medium">
+                          {product.modelName.value}
+                        </span>
+                        {groupSize > 1 && (
+                          <span className="text-muted-foreground tabular ml-2 text-xs">
+                            ×{groupSize}
+                          </span>
+                        )}
+                      </TableCell>
+                    )}
                     <TableCell>
                       <div className="text-muted-foreground font-mono text-sm">
                         {product.serialNumber.value}

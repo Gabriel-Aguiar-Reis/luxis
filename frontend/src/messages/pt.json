@@ -292,7 +292,7 @@
     "create": "Criar cliente",
     "sectionTitle": "Dados do cliente",
     "validation": {
-      "name": "Nome deve ter pelo menos 2 caracteres",
+      "name": "Use só letras, com pelo menos 2 em cada palavra",
       "phone": "Telefone inválido. Use DDD + número."
     }
   },
@@ -578,25 +578,6 @@
       "ARCHIVED": "Arquivado"
     },
     "priceOutOfRange": "Fora da faixa atual das peças ({range}). Você pode salvar mesmo assim."
-  },
-  "NewModelDialog": {
-    "title": "Novo modelo",
-    "modelName": "Nome do modelo *",
-    "category": "Categoria *",
-    "selectCategory": "Selecionar categoria",
-    "searchCategory": "Buscar categoria...",
-    "noCategoriesFound": "Nenhuma categoria encontrada.",
-    "createNewCategory": "Criar nova categoria",
-    "suggestedPrice": "Preço de tabela *",
-    "suggestedPricePlaceholder": "123,45",
-    "optionalImage": "Imagem (opcional)",
-    "imagePreviewAlt": "preview",
-    "uploadImageError": "Erro ao fazer upload da imagem",
-    "requiredFieldsError": "Preencha todos os campos obrigatórios",
-    "cancel": "Cancelar",
-    "add": "Adicionar",
-    "existingModel": "Já existe um modelo com este nome nesta categoria.",
-    "useExisting": "Usar o existente"
   },
   "ShipmentCreateDialog": {
     "title": "Novo romaneio",
@@ -4703,16 +4684,6 @@
     "totalCost": "Custo total",
     "totalSale": "Valor de venda",
     "footerSummary": "{models, plural, one {# modelo} other {# modelos}} · {units, plural, one {# peça} other {# peças}}",
-    "modelDialog": {
-      "addTitle": "Adicionar modelo ao lote",
-      "editTitle": "Editar modelo do lote",
-      "add": "Adicionar",
-      "save": "Salvar",
-      "quantity": "Quantidade",
-      "unit": "un",
-      "unitCost": "Custo unitário",
-      "salePrice": "Preço de venda"
-    },
     "validation": {
       "supplier": "Fornecedor obrigatório",
       "arrivalDate": "Data obrigatória",
@@ -4720,6 +4691,44 @@
       "unitCost": "Custo unitário obrigatório",
       "salePrice": "Preço de venda obrigatório",
       "entries": "Adicione pelo menos um modelo ao lote"
+    }
+  },
+  "BatchModelPanel": {
+    "newTitle": "Novo modelo",
+    "addTitle": "Adicionar modelo ao lote",
+    "editTitle": "Editar modelo do lote",
+    "modelSection": "Modelo",
+    "batchSection": "Neste lote",
+    "modelName": "Nome do modelo",
+    "category": "Categoria",
+    "selectCategory": "Selecionar categoria",
+    "searchCategory": "Buscar categoria...",
+    "noCategoriesFound": "Nenhuma categoria encontrada.",
+    "createCategory": "Criar nova categoria",
+    "newCategoryName": "Nome da nova categoria",
+    "newCategoryHint": "Será criada quando você adicionar o modelo.",
+    "chooseExistingCategory": "Escolher uma existente",
+    "photo": "Foto",
+    "photoAlt": "Prévia da foto",
+    "uploadImageError": "Não foi possível enviar a foto.",
+    "existingModel": "Já existe um modelo com este nome nesta categoria.",
+    "useExisting": "Usar o existente",
+    "quantity": "Quantidade",
+    "unit": "un",
+    "unitCost": "Custo unitário",
+    "salePrice": "Preço de venda",
+    "add": "Adicionar",
+    "addAnother": "Adicionar e criar outro",
+    "save": "Salvar",
+    "duplicated": "{name} já está no lote. Edite o item na lista.",
+    "saveError": "Não foi possível adicionar o modelo.",
+    "validation": {
+      "modelName": "Nome do modelo obrigatório",
+      "category": "Categoria obrigatória",
+      "newCategory": "Use só letras, com pelo menos 2 em cada palavra",
+      "quantity": "Informe um número inteiro de 1 a 1000",
+      "unitCost": "Custo unitário obrigatório",
+      "salePrice": "Preço de venda obrigatório"
     }
   },
   "ResellerSidebar": {
@@ -5817,5 +5826,8 @@
     "sortByFavorites": "Ordenar por favoritos",
     "topTitle": "Mais favoritadas",
     "topHint": "As 5 peças que mais clientes favoritaram (logadas e aparelhos anônimos somados)."
+  },
+  "ModelPieces": {
+    "each": "{price} cada"
   }
 }

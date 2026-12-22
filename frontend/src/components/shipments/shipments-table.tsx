@@ -34,8 +34,6 @@ import {
   DetailDivider,
   DetailFooter,
   DetailHeader,
-  DetailList,
-  DetailListItem,
   DetailPanel,
   DetailRow,
   DetailSection,
@@ -44,6 +42,7 @@ import {
   DetailTotal,
   IconAction
 } from '@/components/data-table/detail-panel'
+import { ModelPiecesList } from '@/components/data-table/model-pieces-list'
 import { useRegisterCommandRecords } from '@/components/layout/command-menu'
 
 export type ShipmentRow = GetOneShipmentResponse & {
@@ -447,21 +446,15 @@ export function ShipmentsTable({
                   {t('noItems')}
                 </p>
               ) : (
-                <DetailList>
-                  {row.products.map((product) => (
-                    <DetailListItem
-                      key={product.id}
-                      title={product.modelName.value}
-                      subtitle={
-                        <span className="font-mono">
-                          {product.serialNumber.value}
-                        </span>
-                      }
-                      quantity={1}
-                      value={f.currency(product.salePrice.value)}
-                    />
-                  ))}
-                </DetailList>
+                <ModelPiecesList
+                  pieces={row.products.map((product) => ({
+                    id: product.id,
+                    modelId: product.modelId,
+                    modelName: product.modelName.value,
+                    serial: product.serialNumber.value,
+                    price: Number(product.salePrice.value) || 0
+                  }))}
+                />
               )}
             </DetailSection>
           </DetailBody>

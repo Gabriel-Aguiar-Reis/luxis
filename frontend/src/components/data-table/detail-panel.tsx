@@ -13,7 +13,7 @@ import {
 import type { DataTableAction } from '@/components/data-table/data-table-context-menu'
 
 /**
- * Peças do painel de detalhes exibido à direita das listagens (gaveta no
+ * Peças do painel de detalhes, aberto por cima da página (gaveta no
  * mobile). Cabeçalho e rodapé ficam fixos; só o miolo rola.
  */
 export function DetailPanel({

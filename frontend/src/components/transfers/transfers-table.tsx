@@ -511,6 +511,7 @@ export function TransfersTable({
                   onDecide={(decision) => onDecide?.(row, decision)}
                   items={row.products.map((product) => ({
                     productId: product.productId,
+                    modelName: product.modelName,
                     title: transferProductLabel(product, t('pieceRemoved')),
                     subtitle: product.modelName
                       ? `${product.serialNumber}${product.salePrice ? ` · ${f.currency(product.salePrice)}` : ''}`

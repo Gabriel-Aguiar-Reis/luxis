@@ -94,6 +94,13 @@ const styles = StyleSheet.create({
   colName: { flex: 1 },
   colSerial: { width: 130, fontSize: 9, color: MUTED },
   colPrice: { width: 80, textAlign: 'right', fontWeight: 'bold' },
+  pieceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingBottom: 5,
+    paddingHorizontal: 10
+  },
+  piecePrice: { width: 80, textAlign: 'right', fontSize: 9, color: MUTED },
   productName: { fontSize: 10.5, fontWeight: 'bold' },
   installmentRow: {
     flexDirection: 'row',
