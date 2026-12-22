@@ -122,10 +122,7 @@ data "aws_iam_policy_document" "github_trust" {
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values = [
-        "repo:${var.github_repository}:ref:refs/heads/main",
-        "repo:${var.github_repository}:environment:production",
-      ]
+      values   = [for repo in var.github_repositories : "repo:${repo}:ref:refs/heads/main"]
     }
   }
 }
@@ -135,21 +132,11 @@ resource "aws_iam_role" "github_actions" {
   assume_role_policy = data.aws_iam_policy_document.github_trust.json
 }
 
+# Só o que o .github/workflows/deploy.yml usa. O papel não lê o estado do Terraform (que tem segredos) nem
+# os logs: ele é assumido também pelo repositório da marca.
 data "aws_iam_policy_document" "github_actions" {
-  #checkov:skip=CKV_AWS_111:ecr:GetAuthorizationToken e ações de ECS não aceitam restrição por recurso útil; PassRole e ECR push são restritos
-  #checkov:skip=CKV_AWS_356:ecr:GetAuthorizationToken exige Resource "*"; ECS ainda sem serviços para referenciar (tarefa 0.4 refina)
-  statement {
-    sid       = "EstadoListar"
-    actions   = ["s3:ListBucket"]
-    resources = [aws_s3_bucket.state.arn]
-  }
-
-  statement {
-    sid       = "EstadoLerEscrever"
-    actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
-    resources = ["${aws_s3_bucket.state.arn}/*"]
-  }
-
+  #checkov:skip=CKV_AWS_111:GetCommandInvocation não aceita restrição por recurso; SendCommand e ECR push são restritos
+  #checkov:skip=CKV_AWS_356:ecr:GetAuthorizationToken, ssm:GetCommandInvocation e ec2:DescribeInstances exigem Resource "*"
   statement {
     sid       = "EcrToken"
     actions   = ["ecr:GetAuthorizationToken"]
@@ -168,44 +155,37 @@ data "aws_iam_policy_document" "github_actions" {
       "ecr:PutImage",
       "ecr:UploadLayerPart",
     ]
-    # Backend e front-ends (perfil standard, modo ecs): os repositórios dos front-ends só existem depois
-    # desse apply, mas a permissão por nome já vale quando forem criados.
+    # Criados pelo módulo base de envs/prod.
     resources = [
       for repo in ["luxis-backend", "luxis-admin", "luxis-site"] :
       "arn:aws:ecr:${var.aws_region}:${data.aws_caller_identity.current.account_id}:repository/${repo}"
     ]
   }
 
-  # As ações de ECS não aceitam restrição por recurso de forma útil antes de existirem os serviços.
+  # Deploy: achar a instância, mandar rodar o deploy.sh e ler o resultado. SendCommand precisa de duas
+  # declarações: o documento e o alvo (só instâncias com a tag Name=luxis-app).
   statement {
-    sid = "EcsDeploy"
-    actions = [
-      "ecs:DescribeServices",
-      "ecs:DescribeTaskDefinition",
-      "ecs:DescribeTasks",
-      "ecs:RegisterTaskDefinition",
-      "ecs:RunTask",
-      "ecs:UpdateService",
-    ]
-    resources = ["*"]
+    sid       = "ComandoDocumento"
+    actions   = ["ssm:SendCommand"]
+    resources = ["arn:aws:ssm:${var.aws_region}::document/AWS-RunShellScript"]
   }
 
   statement {
-    sid       = "PassRoleTarefas"
-    actions   = ["iam:PassRole"]
-    resources = ["arn:aws:iam::${data.aws_caller_identity.current.account_id}:role/luxis-*"]
+    sid       = "ComandoInstancia"
+    actions   = ["ssm:SendCommand"]
+    resources = ["arn:aws:ec2:${var.aws_region}:${data.aws_caller_identity.current.account_id}:instance/*"]
 
     condition {
       test     = "StringEquals"
-      variable = "iam:PassedToService"
-      values   = ["ecs-tasks.amazonaws.com"]
+      variable = "ssm:resourceTag/Name"
+      values   = ["luxis-app"]
     }
   }
 
   statement {
-    sid       = "LogsLer"
-    actions   = ["logs:GetLogEvents"]
-    resources = ["arn:aws:logs:${var.aws_region}:${data.aws_caller_identity.current.account_id}:log-group:/luxis/*:*"]
+    sid       = "AcompanharComando"
+    actions   = ["ssm:GetCommandInvocation", "ec2:DescribeInstances"]
+    resources = ["*"]
   }
 }
 
