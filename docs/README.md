@@ -29,6 +29,6 @@ Este diretorio concentra a documentacao tecnica e operacional do projeto.
 - Ambiente: `backend/.env.example` e `frontend/.env.example`.
 - Contrato OpenAPI: `backend/openapi.json`.
 - Infraestrutura local: `docker-compose.yml`.
-- Deploy: `infra/` e `.github/workflows/deploy-backend.yml` (AWS); `render.yaml` (descontinuado) e `frontend/vercel.json`.
+- Deploy: `infra/` e `.github/workflows/deploy.yml` (AWS); `render.yaml` (descontinuado) e `frontend/vercel.json`.
 
 Quando esta documentacao divergir do codigo, os arquivos de configuracao e os contratos gerados devem ser considerados a fonte primaria.

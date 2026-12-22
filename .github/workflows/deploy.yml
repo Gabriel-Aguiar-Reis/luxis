@@ -12,7 +12,8 @@
 # Segredo do repositório:
 #   AWS_DEPLOY_ROLE_ARN  output github_actions_role_arn de infra/bootstrap. É segredo, e não variável,
 #                        porque contém o ID da conta e o log de um repositório público é público.
-# Chave de longa duração não existe: a AWS é acessada por token OIDC, e só a partir da main.
+# Chave de longa duração não existe: a AWS é acessada por token OIDC. O papel só confia no repositório da
+# marca, e só na main.
 #
 # O log detalhado do deploy fica na instância (/run/luxis/deploy.log) e nunca é impresso aqui.
 name: Deploy
@@ -20,7 +21,8 @@ name: Deploy
 on:
   workflow_dispatch:
 
-# Um deploy de cada vez; o segundo espera o primeiro.
+# Um deploy de cada vez. O GitHub guarda só uma execução pendente por grupo: um terceiro disparo cancela a
+# que estava esperando.
 concurrency:
   group: deploy
   cancel-in-progress: false
@@ -30,7 +32,7 @@ permissions: {}
 jobs:
   imagens:
     name: Construir e enviar as imagens
-    if: vars.DEPLOY_ENABLED == 'true'
+    if: vars.DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
     permissions:
@@ -129,7 +131,6 @@ jobs:
 
           fim=$((SECONDS + 2100))
           while :; do
-            # Logo após o envio a consulta ainda pode falhar (InvocationDoesNotExist): tenta de novo.
             if resposta=$(aws ssm get-command-invocation --command-id "$comando" \
               --instance-id "$instancia" --output json 2> "$RUNNER_TEMP/erro"); then
               status=$(jq -r .Status <<< "$resposta")
@@ -137,9 +138,15 @@ jobs:
                 Pending | InProgress | Delayed | Cancelling) ;;
                 *) break ;;
               esac
+            # Só se repete o que passa sozinho: o comando ainda não registrado, limite de chamadas,
+            # erro do serviço ou de rede. O resto (ex.: AccessDenied) falha na hora.
+            elif ! grep -qE 'InvocationDoesNotExist|Throttling|TooManyRequests|RequestLimitExceeded|InternalServerError|InternalFailure|ServiceUnavailable|Could not connect|Connection (was closed|reset)|timed? ?out' "$RUNNER_TEMP/erro"; then
+              sed -E 's/[0-9]{12}/************/g' "$RUNNER_TEMP/erro" >&2
+              echo "::error::Não deu para consultar o comando. O deploy pode ainda estar rodando na instância."
+              exit 1
             fi
             if [ "$SECONDS" -ge "$fim" ]; then
-              cat "$RUNNER_TEMP/erro" >&2
+              sed -E 's/[0-9]{12}/************/g' "$RUNNER_TEMP/erro" >&2
               echo "::error::Sem resultado em 35 min. O deploy pode ainda estar rodando na instância."
               exit 1
             fi

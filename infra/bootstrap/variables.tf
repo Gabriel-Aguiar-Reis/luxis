@@ -5,9 +5,9 @@ variable "aws_region" {
 }
 
 variable "github_repositories" {
-  description = "Repositórios GitHub (dono/nome) autorizados a assumir o papel de deploy via OIDC, só a partir da main."
+  description = "Repositórios GitHub (dono/nome) autorizados a assumir o papel de deploy via OIDC, só a partir da main. Por padrão, só o da marca, que constrói as imagens."
   type        = list(string)
-  default     = ["Gabriel-Aguiar-Reis/luxis", "Preciosas-Semijoias/luxis"]
+  default     = ["Preciosas-Semijoias/luxis"]
 
   validation {
     condition     = length(var.github_repositories) > 0

@@ -133,7 +133,7 @@ resource "aws_iam_role" "github_actions" {
 }
 
 # Só o que o .github/workflows/deploy.yml usa. O papel não lê o estado do Terraform (que tem segredos) nem
-# os logs: ele é assumido também pelo repositório da marca.
+# os logs: quem o assume é o repositório da marca.
 data "aws_iam_policy_document" "github_actions" {
   #checkov:skip=CKV_AWS_111:GetCommandInvocation não aceita restrição por recurso; SendCommand e ECR push são restritos
   #checkov:skip=CKV_AWS_356:ecr:GetAuthorizationToken, ssm:GetCommandInvocation e ec2:DescribeInstances exigem Resource "*"
