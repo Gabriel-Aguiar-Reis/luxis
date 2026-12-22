@@ -20,7 +20,7 @@ O backend usa Pino:
 
 - desenvolvimento: `pino-pretty` para leitura local;
 - producao: logs estruturados para o provedor;
-- nivel configuravel por `LOG_LEVEL`.
+- nivel configuravel por `LOG_LEVEL`; sem a variavel, producao usa `warn` (nao registra cada requisicao, o que mantem baixa a conta do CloudWatch).
 
 Use `GET /health` para disponibilidade basica: ele nao consulta o banco. A verificacao externa (`uptime.yml`, a cada 15 minutos) chama `/health`, o site, o painel e `GET /public/v1/site-settings`, que le o banco e falha quando ele esta fora. Os logs de producao ficam no CloudWatch por 30 dias, um grupo por conteiner (nomes no [runbook](#aws-runbook)).
 
@@ -391,7 +391,7 @@ As campanhas sazonais guardam as imagens no **mesmo bucket** das fotos de peça,
 Contexto e prazos: `docs/LGPD.md` (rascunho, pendente de revisao juridica H4).
 
 - **Purge de contas nao confirmadas** (`CustomerAccountPurgeService`): apaga no Cognito contas nao confirmadas ha mais de 7 dias, ate 100 por execucao, uma execucao por dia (a primeira 1 min depois de o backend subir).
-- **Conferir que rodou:** `aws logs tail /luxis/backend --since 25h --filter-pattern "Remoção de contas não confirmadas"`. A linha esperada e `Remoção de contas não confirmadas: N removidas, M falhas`; so ha contagens, nunca e-mail. Se aparecer `Remoção de contas não confirmadas falhou` (aviso), a execucao falhou (Cognito indisponivel ou permissao); a proxima tentativa e em 24 h. Sem nenhuma linha em 25 h com o backend no ar, a rotina esta desligada ou o servico reiniciou antes do primeiro disparo.
+- **Conferir que rodou:** `aws logs tail /luxis/backend --since 25h --filter-pattern "Remoção de contas não confirmadas"`. Em producao o nivel de log e `warn`, entao **so a falha aparece**: `Remoção de contas não confirmadas falhou` (Cognito indisponivel ou permissao; a proxima tentativa e em 24 h). Sem nenhuma linha, nao houve falha registrada. A contagem (`N removidas, M falhas`) sai no nivel `info`, que tambem liga uma linha por requisicao e aumenta a conta de logs. O mesmo vale para as duas rotinas abaixo.
 - **Ligar e desligar:** `CUSTOMER_PURGE_ENABLED=true|false`. Sem a variavel, a rotina fica **ligada so quando `NODE_ENV=production`**. Em producao o Terraform a injeta (`customer_purge_enabled`, padrao `true`); para desligar, mude a variavel, aplique e republique a versao. Em dev local, `CUSTOMER_PURGE_ENABLED=true` no `.env` a liga.
 - **Pedidos (14 dias e 24 meses)** (`OrderRetentionService`): uma execucao por dia (a primeira 1 min depois de o backend subir) expira os pedidos `NEW` com mais de 14 dias sem andamento e apaga os pedidos (e seus itens, em cascata) com mais de 24 meses. O log traz so contagens. Liga com **`LEAD_RETENTION_ENABLED`** (`true`/`false`; sem a variavel, so em producao). **Os nomes `LEAD_RETENTION_ENABLED` e `LEADS_PER_CUSTOMER_PER_DAY` foram mantidos de proposito** quando "lead" virou "pedido": renomear exigiria mexer no Terraform e nos ambientes ja configurados, sem ganho.
 - **Favoritos anonimos (12 meses)** (`PurgeStaleAnonymousFavoritesService`): uma execucao por dia (a primeira 2 min depois de o backend subir) apaga as linhas de `anonymous_favorites` sem atividade ha mais de 12 meses; o log traz so a contagem. Liga com **`FAVORITES_PURGE_ENABLED`** (`true`/`false`; sem a variavel, so em producao). Os favoritos da conta logada (`customer_favorites`) ficam enquanto a conta existir e saem com ela (`DELETE /me`) ou na exportacao (`favorites`).
