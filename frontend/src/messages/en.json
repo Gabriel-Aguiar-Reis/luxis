@@ -4718,6 +4718,44 @@
       "entries": "Add at least one model to the batch"
     }
   },
+  "BatchModelPanel": {
+    "newTitle": "New model",
+    "addTitle": "Add model to batch",
+    "editTitle": "Edit batch model",
+    "modelSection": "Model",
+    "batchSection": "In this batch",
+    "modelName": "Model name",
+    "category": "Category",
+    "selectCategory": "Select category",
+    "searchCategory": "Search category...",
+    "noCategoriesFound": "No categories found.",
+    "createCategory": "Create new category",
+    "newCategoryName": "New category name",
+    "newCategoryHint": "It will be created when you add the model.",
+    "chooseExistingCategory": "Choose an existing one",
+    "photo": "Photo",
+    "photoAlt": "Photo preview",
+    "uploadImageError": "Could not upload the photo.",
+    "existingModel": "A model with this name already exists in this category.",
+    "useExisting": "Use the existing one",
+    "quantity": "Quantity",
+    "unit": "pcs",
+    "unitCost": "Unit cost",
+    "salePrice": "Sale price",
+    "add": "Add",
+    "addAnother": "Add and create another",
+    "save": "Save",
+    "duplicated": "{name} is already in the batch. Edit it in the list.",
+    "saveError": "Could not add the model.",
+    "validation": {
+      "modelName": "Model name is required",
+      "category": "Category is required",
+      "newCategory": "Use at least 2 characters",
+      "quantity": "Enter a whole number from 1 to 1000",
+      "unitCost": "Unit cost is required",
+      "salePrice": "Sale price is required"
+    }
+  },
   "ResellerSidebar": {
     "groupStock": "Stock",
     "groupSales": "Sales & customers"
