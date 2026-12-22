@@ -23,7 +23,7 @@ import {
   Calendar,
   CreditCard
 } from 'lucide-react'
-import { format } from 'date-fns'
+import { format, parseISO } from 'date-fns'
 import { enUS, ptBR } from 'date-fns/locale'
 import { SaleStatus } from '@/lib/api-types'
 import { HTMLProps } from 'react'
@@ -129,7 +129,7 @@ export function SaleConfirmationCard({
     {
       icon: Calendar,
       label: t('saleDate'),
-      value: format(new Date(saleDate), 'PPP', { locale: currentDateLocale })
+      value: format(parseISO(saleDate), 'PPP', { locale: currentDateLocale })
     },
     {
       icon: CreditCard,
