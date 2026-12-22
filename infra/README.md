@@ -21,7 +21,7 @@ Região padrão: `us-east-2`. Repositório público: nada de segredo, ID de cont
 | `location` | não | índice `luxis-places` do Amazon Location (sem taxa fixa; cobra por busca) |
 | `frontends` | não | `frontend_hosting = "ecs"` (padrão: ECR + serviço Fargate + regra por host no ALB para `luxis-admin` e `luxis-site`) ou `"amplify"` |
 | `dns` | não | só com `domain_name`: zona, ACM, alias `api`, DKIM do SES (+ `app`/apex/`www` no modo ecs) |
-| `monitoring` | só os Budgets (se `enable_budgets`) | SNS `luxis-alerts` + 6 alarmes (instância e RDS) + Budgets (se `enable_budgets`) |
+| `monitoring` | só os Budgets (se `enable_budgets`) | SNS `luxis-alerts` + 7 alarmes (instância e RDS) + Budgets (se `enable_budgets`) |
 
 Teste dos perfis (sem AWS): `terraform -chdir=infra/envs/prod init -backend=false && terraform -chdir=infra/envs/prod test`
 (`envs/prod/tests/profiles.tftest.hcl`, `command = plan` com `mock_provider`).
@@ -75,8 +75,8 @@ Variáveis injetadas no backend: `MEDIA_BUCKET`, `MEDIA_REGION`, `MEDIA_PUBLIC_B
   o segredo `DB_PASSWORD` (parâmetro SSM `/luxis/prod/db-password`); o backend precisa aceitar isso (ajuste da tarefa 0.11).
 - Os nomes de variáveis de ambiente de Cognito (`COGNITO_*`) e CPF (`CPF_KMS_KEY_ID`, `CPF_HASH_KEY`, `CPF_VAULT_KEY`) são os adotados
   pela infra; o backend deve ler esses nomes (ou o Terraform é ajustado).
-- **Alarmes e SNS:** o tópico usa `alias/aws/sns`, como pedido. O CloudWatch pode não conseguir publicar em tópico cifrado só com a chave
-  gerenciada da AWS (exige chave própria com permissão ao serviço `cloudwatch.amazonaws.com`): validar o envio no primeiro apply.
+- **Alarmes e SNS:** o tópico `luxis-alerts` **não é cifrado**: o CloudWatch não publica em tópico cifrado com a chave gerenciada
+  `alias/aws/sns`, e uma chave própria custaria ~US$ 1/mês. O envio por e-mail ainda precisa ser validado no primeiro apply.
 - **Budgets:** US$ 20 e US$ 90 mensais, avisos em 50/80/100% real e 100% previsto, só por e-mail (sem `budget actions`).
 - **Custo:** sem NAT, Container Insights, Performance Insights, Multi-AZ, WAF, Shield, GuardDuty; flow logs desligados por padrão.
 

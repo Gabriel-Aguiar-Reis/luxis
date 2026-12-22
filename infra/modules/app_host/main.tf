@@ -421,9 +421,9 @@ resource "aws_instance" "app" {
     http_put_response_hop_limit = 2
   }
 
-  # "unlimited" (padrão da família t4g) cobra pelo uso de CPU acima da base; aqui a máquina só fica mais lenta.
+  # "unlimited": sem créditos a máquina não fica presa na base; o uso sustentado acima dela é cobrado à parte.
   credit_specification {
-    cpu_credits = "standard"
+    cpu_credits = "unlimited"
   }
 
   root_block_device {

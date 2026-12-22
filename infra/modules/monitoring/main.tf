@@ -15,11 +15,13 @@ locals {
 }
 
 # ------------------------------------------------------------ SNS
+# Sem cifragem: o CloudWatch não consegue publicar em tópico cifrado com alias/aws/sns, e uma CMK custaria
+# ~US$ 1/mês. As mensagens levam só nome e estado de alarme.
 resource "aws_sns_topic" "alerts" {
+  #checkov:skip=CKV_AWS_26:alias/aws/sns impede o CloudWatch de publicar; sem CMK (custo); sem dado sensivel
   count = local.alarms ? 1 : 0
 
-  name              = "${var.name_prefix}-alerts"
-  kms_master_key_id = "alias/aws/sns"
+  name = "${var.name_prefix}-alerts"
 }
 
 resource "aws_sns_topic_subscription" "email" {
@@ -54,6 +56,27 @@ resource "aws_cloudwatch_metric_alarm" "instance_status" {
   ok_actions = [aws_sns_topic.alerts[0].arn]
 }
 
+# Falha da instância (SO travado, rede do convidado): só a reinicialização resolve.
+resource "aws_cloudwatch_metric_alarm" "instance_reboot" {
+  count = local.alarms ? 1 : 0
+
+  alarm_name          = "${var.name_prefix}-instancia-reinicio"
+  alarm_description   = "Falha na verificacao de status da instancia; a AWS reinicia a maquina"
+  namespace           = "AWS/EC2"
+  metric_name         = "StatusCheckFailed_Instance"
+  statistic           = "Maximum"
+  period              = 60
+  evaluation_periods  = 3
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  dimensions          = { InstanceId = var.instance_id }
+  alarm_actions = [
+    "arn:aws:automate:${data.aws_region.current.region}:ec2:reboot",
+    aws_sns_topic.alerts[0].arn,
+  ]
+  ok_actions = [aws_sns_topic.alerts[0].arn]
+}
+
 resource "aws_cloudwatch_metric_alarm" "instance_cpu" {
   count = local.alarms ? 1 : 0
 
@@ -71,9 +94,12 @@ resource "aws_cloudwatch_metric_alarm" "instance_cpu" {
   ok_actions          = [aws_sns_topic.alerts[0].arn]
 }
 
-# Memória e disco vêm do agente do CloudWatch (infra/host/cloudwatch-agent.json), que precisa publicar
-# estas métricas só com a dimensão InstanceId. Sem dado conta como alarme: cobre instância travada,
-# agente parado e configuração do agente que não bate com as dimensões daqui.
+# Memória e disco vêm do agente do CloudWatch (infra/host/cloudwatch-agent.json), namespace CWAgent, só
+# com a dimensão InstanceId. O agente precisa, em "metrics":
+#   append_dimensions      = {"InstanceId": "${aws:InstanceId}"}
+#   aggregation_dimensions = [["InstanceId"]]   (sem isto o disco sai também com path/device/fstype)
+#   disk.resources         = ["/"]              (com "*" a agregação mistura os sistemas do Docker)
+# Sem dado conta como alarme: cobre agente parado e configuração que não bate com as dimensões daqui.
 resource "aws_cloudwatch_metric_alarm" "instance_memory" {
   count = local.alarms ? 1 : 0
 

@@ -63,3 +63,8 @@ output "open_ports" {
   description = "Portas abertas à internet."
   value       = [for r in aws_vpc_security_group_ingress_rule.public : r.from_port]
 }
+
+output "cpu_credits" {
+  description = "Modo de créditos de CPU."
+  value       = one(aws_instance.app.credit_specification).cpu_credits
+}

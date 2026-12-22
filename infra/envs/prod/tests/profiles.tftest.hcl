@@ -239,8 +239,23 @@ run "standard_instancia_unica" {
   }
 
   assert {
-    condition     = toset(module.monitoring[0].alarm_names) == toset(["luxis-instancia-status", "luxis-cpu-alta", "luxis-memoria-alta", "luxis-disco-alto", "luxis-rds-disco-baixo", "luxis-rds-conexoes-altas"])
+    condition     = toset(module.monitoring[0].alarm_names) == toset(["luxis-instancia-status", "luxis-instancia-reinicio", "luxis-cpu-alta", "luxis-memoria-alta", "luxis-disco-alto", "luxis-rds-disco-baixo", "luxis-rds-conexoes-altas"])
     error_message = "o standard tem os alarmes da instância (status, CPU, memória, disco) e os do RDS"
+  }
+
+  assert {
+    condition     = module.monitoring[0].alarm_metric_names["luxis-instancia-status"] == "StatusCheckFailed_System" && module.monitoring[0].alarm_metric_names["luxis-instancia-reinicio"] == "StatusCheckFailed_Instance"
+    error_message = "recuperar usa a verificação de sistema; reiniciar usa a da instância"
+  }
+
+  assert {
+    condition     = module.monitoring[0].alerts_topic_encrypted == false
+    error_message = "o tópico de alertas não usa alias/aws/sns: o CloudWatch não consegue publicar nele"
+  }
+
+  assert {
+    condition     = module.app_host[0].cpu_credits == "unlimited"
+    error_message = "créditos de CPU ilimitados: a máquina não pode ficar presa na base"
   }
 
   # KMS do CPF: nega Encrypt/Decrypt/GenerateDataKey sem a chave de contexto "purpose" (valor livre).
