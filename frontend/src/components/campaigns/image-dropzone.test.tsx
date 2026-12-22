@@ -115,14 +115,14 @@ describe('ImageDropzone', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 
-  it('arquivo acima de 10 MB: erro e nenhuma chamada de rede', async () => {
+  it('arquivo acima de 50 MB: erro e nenhuma chamada de rede', async () => {
     setup()
     await act(async () => {
       fireEvent.drop(screen.getByTestId('dropzone'), {
-        dataTransfer: { files: [file('image/webp', 10 * 1024 * 1024 + 1)] }
+        dataTransfer: { files: [file('image/webp', 50 * 1024 * 1024 + 1)] }
       })
     })
-    expect(await screen.findByRole('alert')).toHaveTextContent(/10 MB/)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/50 MB/)
     expect(createCampaignUrl).not.toHaveBeenCalled()
     expect(fetchMock).not.toHaveBeenCalled()
   })
@@ -137,6 +137,14 @@ describe('ImageDropzone', () => {
     })
     await waitFor(() => expect(onChange).toHaveBeenCalled())
     expect(await screen.findByRole('status')).toHaveTextContent(/2400/)
+  })
+
+  it('a prévia usa a miniatura da campanha e cai no original se faltar', () => {
+    setup({ value: { url: PUBLIC, focusX: 20, focusY: 80 } })
+    const img = screen.getByAltText('Imagem desktop') as HTMLImageElement
+    expect(img.getAttribute('src')).toBe(PUBLIC.replace('.webp', '-thumb.jpg'))
+    fireEvent.error(img)
+    expect(img.getAttribute('src')).toBe(PUBLIC)
   })
 
   it('com imagem mostra substituir, foco e remover; remover devolve null', () => {

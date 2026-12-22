@@ -41,12 +41,12 @@ export function isLowResolution(size: { width: number; height: number }) {
 }
 
 const ORIGINAL_URL =
-  /(\/product-models\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(jpg|png|webp)$/i
+  /(\/(?:product-models|campaigns)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(jpg|png|webp)$/i
 
 /**
  * Miniatura (só exibição no admin) derivada por convenção da URL do original:
- * `.../product-models/<uuid>.(jpg|png|webp)` -> `.../product-models/<uuid>-thumb.jpg`.
- * Mesmo nome que `thumbUrlFor` do backend. Qualquer outra URL (legada, sem miniatura)
+ * `.../<pasta>/<uuid>.(jpg|png|webp)` -> `.../<pasta>/<uuid>-thumb.jpg`, com a pasta
+ * `product-models` ou `campaigns`, como o `thumbUrlFor` do backend. Qualquer outra URL (legada, sem miniatura)
  * volta intacta.
  */
 export function thumbUrl<T extends string | null | undefined>(url: T): T {

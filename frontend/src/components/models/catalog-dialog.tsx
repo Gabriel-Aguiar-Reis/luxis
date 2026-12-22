@@ -204,8 +204,10 @@ export function CatalogDialog({ model, isOpen, onClose }: CatalogDialogProps) {
     setError(null)
     try {
       return await upload(files)
-    } catch {
-      setError(t('uploadError'))
+    } catch (err) {
+      setError(
+        err instanceof Error && err.message ? err.message : t('uploadError')
+      )
       return []
     }
   }

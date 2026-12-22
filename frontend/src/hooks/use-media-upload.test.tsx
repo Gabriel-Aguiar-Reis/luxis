@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadMessages } from '@/lib/i18n/load-messages'
 import {
   useMediaUpload,
+  MAX_INPUT_BYTES,
   MAX_UPLOAD_BYTES,
   type UploadTarget
 } from './use-media-upload'
@@ -141,17 +142,39 @@ describe('useMediaUpload', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('recusa tipo fora da lista e arquivo acima de 10 MB sem tocar na rede', async () => {
+  const jpegOf = (bytes: number) =>
+    new File([new Uint8Array(bytes)], 'a.jpg', { type: 'image/jpeg' })
+
+  it('aceita entrada de 15 MB e envia os três reduzidos', async () => {
     const { result } = await setup()
-    const big = new File([new Uint8Array(MAX_UPLOAD_BYTES + 1)], 'b.jpg', {
-      type: 'image/jpeg'
+    let urls: string[] = []
+    await act(async () => {
+      urls = await result.current.upload([jpegOf(15 * 1024 * 1024)])
     })
+    expect(urls).toEqual(['https://cdn.example/product-models/a.jpg'])
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('recusa tipo fora da lista e entrada acima de 50 MB sem tocar na rede', async () => {
+    const { result } = await setup()
+    const big = jpegOf(MAX_INPUT_BYTES + 1)
     const gif = new File(['x'], 'c.gif', { type: 'image/gif' })
     await act(async () => {
-      await expect(result.current.upload([big])).rejects.toThrow()
+      await expect(result.current.upload([big])).rejects.toThrow('50 MB')
       await expect(result.current.upload([gif])).rejects.toThrow()
     })
+    expect(MAX_INPUT_BYTES).toBe(50 * 1024 * 1024)
     expect(resize).not.toHaveBeenCalled()
+    expect(createUrl).not.toHaveBeenCalled()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('recusa original reduzido acima de 10 MB sem tocar na rede', async () => {
+    resize.mockResolvedValueOnce(jpegOf(MAX_UPLOAD_BYTES + 1))
+    const { result } = await setup()
+    await act(async () => {
+      await expect(result.current.upload([input()])).rejects.toThrow('10 MB')
+    })
     expect(createUrl).not.toHaveBeenCalled()
     expect(fetchMock).not.toHaveBeenCalled()
   })

@@ -18,8 +18,9 @@ vi.mock('@/hooks/use-product-model-catalog', async (original) => ({
   ...(await original<typeof import('@/hooks/use-product-model-catalog')>()),
   useSaveProductModelCatalog: () => ({ save })
 }))
+const upload = vi.fn()
 vi.mock('@/hooks/use-media-upload', () => ({
-  useMediaUpload: () => ({ upload: vi.fn(), uploading: false })
+  useMediaUpload: () => ({ upload, uploading: false })
 }))
 const readImageSize = vi.fn().mockResolvedValue({ width: 1800, height: 2400 })
 vi.mock('@/lib/photo', async (original) => ({
@@ -158,6 +159,19 @@ describe('galeria', () => {
     })
     expect(await screen.findByText(/menos de 900 × 1200/)).toBeInTheDocument()
     await waitFor(() => expect(onChange).toHaveBeenCalled())
+  })
+})
+
+describe('erro de envio no diálogo do catálogo', () => {
+  it('mostra o motivo devolvido pelo hook', async () => {
+    upload.mockRejectedValue(new Error('A imagem passa de 50 MB'))
+    await withIntl(<CatalogDialog model={model()} isOpen onClose={vi.fn()} />)
+    fireEvent.change(screen.getByTestId('gallery-file-input'), {
+      target: { files: [new File(['a'], 'a.jpg', { type: 'image/jpeg' })] }
+    })
+    expect(
+      await screen.findByText('A imagem passa de 50 MB')
+    ).toBeInTheDocument()
   })
 })
 

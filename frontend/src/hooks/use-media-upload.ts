@@ -5,6 +5,9 @@ import { createProductModelImageUploadUrl } from '@/api/product-models/product-m
 import type { ImageVariantUploadDto } from '@/api/model/imageVariantUploadDto'
 import { resizeToJpeg } from '@/lib/resize-image'
 
+/** Arquivo escolhido: a foto do celular é grande, mas sobe reduzida. */
+export const MAX_INPUT_BYTES = 50 * 1024 * 1024
+/** Original já reduzido: o mesmo teto da política do S3. */
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 /** Lado maior do original por destino; a redução nunca amplia. */
 export const ORIGINAL_MAX_SIDE = { 'product-model': 1600, campaign: 2400 }
@@ -52,8 +55,11 @@ export function useMediaUpload(target: UploadTarget = 'product-model') {
 
   async function uploadOne(file: File): Promise<string> {
     if (!ALLOWED_TYPES.includes(file.type)) throw new Error(t('badType'))
-    if (file.size > MAX_UPLOAD_BYTES) throw new Error(t('tooBig'))
+    if (file.size > MAX_INPUT_BYTES) throw new Error(t('tooBig'))
     const sizes = await resizeAll(file)
+    if (sizes.original.size > MAX_UPLOAD_BYTES) {
+      throw new Error(t('reducedTooBig'))
+    }
     const createPolicy =
       target === 'campaign'
         ? createCampaignImageUploadUrl

@@ -1111,7 +1111,8 @@
     },
     "media": {
       "uploadError": "Erro ao enviar a imagem",
-      "tooBig": "A imagem passa de 10 MB",
+      "tooBig": "A imagem passa de 50 MB",
+      "reducedTooBig": "A imagem continua acima de 10 MB mesmo reduzida",
       "badType": "Use uma imagem JPEG, PNG ou WebP"
     }
   },
@@ -1710,7 +1711,7 @@
             "No menu, abra Campanhas e toque em Nova campanha. Dê um nome e escolha a janela (início e fim): só uma campanha fica ativa por vez, e a janela não pode cruzar a de outra.",
             "Escolha a paleta de cores. As paletas são um catálogo fechado e já passam no teste de contraste, então o texto continua legível no site.",
             "Escolha o cabeçalho do Catálogo: Texto (título e frase sobre o fundo da paleta), Banner (só a imagem, uma para o celular e outra para o computador) ou Hero (imagem e texto lado a lado; você escolhe o lado).",
-            "Arraste a imagem para a área ou clique para escolher (JPEG, PNG ou WebP, até 10 MB). Use Ajustar foco para marcar o ponto que não pode ser cortado. Abaixo do tamanho recomendado o sistema só avisa.",
+            "Arraste a imagem para a área ou clique para escolher (JPEG, PNG ou WebP, até 50 MB). Use Ajustar foco para marcar o ponto que não pode ser cortado. Abaixo do tamanho recomendado o sistema só avisa.",
             "Se quiser, preencha o bloco da home (título, texto e imagens próprias). O que ficar vazio mantém o padrão da home, e as imagens do cabeçalho nunca entram aqui.",
             "Na seção Pré-visualização, alterne entre Computador e Celular e solte uma imagem sobre a do previewer para trocá-la. Salve quando estiver bom.",
             "Para ligar promoções e regras de carrinho, use o campo Campanha no formulário delas (ou a seção Ofertas ligadas da campanha). A oferta precisa caber na janela; ao escolher a campanha, as datas se ajustam a ela.",
@@ -2390,7 +2391,7 @@
         {
           "title": "Onde ficam as fotos",
           "body": [
-            "As fotos são enviadas na edição do catálogo (galeria, até 10 por peça) e ficam guardadas na nuvem (AWS), não no seu computador nem no celular. Aceita JPG, PNG e WebP de até 10 MB.",
+            "As fotos são enviadas na edição do catálogo (galeria, até 10 por peça) e ficam guardadas na nuvem (AWS), não no seu computador nem no celular. Aceita JPG, PNG e WebP de até 50 MB.",
             "Para trocar a foto principal, mude a ordem na galeria: a primeira é a que aparece nos cartões."
           ]
         },
@@ -5481,7 +5482,7 @@
       "replace": "Substituir",
       "focus": "Ajustar foco",
       "remove": "Remover",
-      "recommended": "Recomendado: {width} × {height} px (JPEG, PNG ou WebP, até 10 MB).",
+      "recommended": "Recomendado: {width} × {height} px (JPEG, PNG ou WebP, até 50 MB).",
       "lowResolution": "A imagem é menor que o recomendado ({width} × {height} px) e pode ficar borrada. Você pode usá-la assim mesmo.",
       "uploadError": "Não foi possível enviar a imagem.",
       "focusHint": "Clique no ponto que não pode ser cortado. O site recorta a imagem conforme a largura da tela.",

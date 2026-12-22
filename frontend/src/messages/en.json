@@ -1111,7 +1111,8 @@
     },
     "media": {
       "uploadError": "Error uploading the image",
-      "tooBig": "The image is over 10 MB",
+      "tooBig": "The image is over 50 MB",
+      "reducedTooBig": "The image is still over 10 MB after resizing",
       "badType": "Use a JPEG, PNG or WebP image"
     }
   },
@@ -1710,7 +1711,7 @@
             "In the menu, open Campaigns and tap New campaign. Give it a name and pick the window (start and end): only one campaign is active at a time, and the window cannot overlap another's.",
             "Pick the color palette. Palettes are a closed catalog and already pass the contrast test, so text stays readable on the site.",
             "Pick the Catalog header: Text (title and line over the palette background), Banner (image only, one for mobile and one for desktop) or Hero (image and text side by side; you choose the side).",
-            "Drag the image onto the area or click to choose (JPEG, PNG or WebP, up to 10 MB). Use Adjust focus to mark the point that must not be cropped. Below the recommended size the system only warns.",
+            "Drag the image onto the area or click to choose (JPEG, PNG or WebP, up to 50 MB). Use Adjust focus to mark the point that must not be cropped. Below the recommended size the system only warns.",
             "If you want, fill in the home block (its own title, text and images). Anything left empty keeps the default home, and the header images are never used here.",
             "In the Preview section, switch between Desktop and Mobile and drop an image onto the preview's image to replace it. Save when it looks right.",
             "To link promotions and cart rules, use the Campaign field in their forms (or the campaign's Linked offers section). The offer must fit the window; picking the campaign adjusts the dates to it.",
@@ -2390,7 +2391,7 @@
         {
           "title": "Where the photos are kept",
           "body": [
-            "Photos are uploaded in the catalog editor (gallery, up to 10 per piece) and kept in the cloud (AWS), not on your computer or phone. JPG, PNG and WebP up to 10 MB are accepted.",
+            "Photos are uploaded in the catalog editor (gallery, up to 10 per piece) and kept in the cloud (AWS), not on your computer or phone. JPG, PNG and WebP up to 50 MB are accepted.",
             "To change the main photo, change the order in the gallery: the first one is the one shown on the cards."
           ]
         },
@@ -5477,7 +5478,7 @@
       "replace": "Replace",
       "focus": "Adjust focus",
       "remove": "Remove",
-      "recommended": "Recommended: {width} × {height} px (JPEG, PNG or WebP, up to 10 MB).",
+      "recommended": "Recommended: {width} × {height} px (JPEG, PNG or WebP, up to 50 MB).",
       "lowResolution": "The image is smaller than recommended ({width} × {height} px) and may look blurry. You can still use it.",
       "uploadError": "Could not upload the image.",
       "focusHint": "Click the point that must not be cropped. The site crops the image to the screen width.",

@@ -11,12 +11,19 @@ describe('thumbUrl (convenção <uuid>.<ext> -> <uuid>-thumb.jpg)', () => {
     )
   })
 
+  it.each(['jpg', 'png', 'webp'])('cobre campanha (.%s)', (ext) => {
+    expect(thumbUrl(`${CDN}/campaigns/${UUID}.${ext}`)).toBe(
+      `${CDN}/campaigns/${UUID}-thumb.jpg`
+    )
+  })
+
   it.each([
     'https://legado.example.test/image/upload/m.jpg',
     `${CDN}/product-models/abc.jpg`,
     `${CDN}/outra/${UUID}.jpg`,
     `${CDN}/product-models/${UUID}.gif`,
     `${CDN}/product-models/${UUID}-thumb.jpg`,
+    `${CDN}/campaigns/${UUID}-medium.jpg`,
     `${CDN}/product-models/${UUID}.jpg?x=1`,
     ''
   ])('URL fora da convenção (legada) volta intacta: %p', (url) => {
