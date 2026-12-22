@@ -9,6 +9,10 @@ const h = vi.hoisted(() => ({
   createSupplier: vi.fn(),
   push: vi.fn()
 }))
+vi.mock('@/hooks/use-code-suggestion', () => ({
+  useCategoryCodeSuggestion: () => undefined,
+  useModelCodeSuggestion: () => undefined
+}))
 vi.mock('@/lib/i18n/navigation', () => ({
   useRouter: () => ({ push: h.push })
 }))

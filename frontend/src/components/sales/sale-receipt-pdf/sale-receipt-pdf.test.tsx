@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { PhoneNumberUtil } from 'google-libphonenumber'
 import type { ReactNode } from 'react'
-import { expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { SaleReceiptPDF } from './sale-receipt-pdf'
 
 vi.mock('@react-pdf/renderer', () => {
@@ -68,4 +68,28 @@ it('comprovante traz o modelo uma vez, com o preço cobrado', () => {
   expect(all).toContain('S-2, S-4')
   expect(all).toContain('R$ 60,00 cada')
   expect(screen.getByText('Sol')).toBeInTheDocument()
+})
+
+afterEach(() => vi.unstubAllEnvs())
+
+it('mostra o dia da venda, não o anterior (data sem hora no fuso do Brasil)', () => {
+  vi.stubEnv('TZ', 'America/Sao_Paulo')
+  render(
+    <SaleReceiptPDF
+      locale="pt"
+      phoneUtil={PhoneNumberUtil.getInstance()}
+      labels={{ paymentMethods: {} } as never}
+      sale={
+        {
+          id: '12345678-aaaa',
+          saleDate: '2026-12-06',
+          customerName: 'Ana',
+          paymentMethod: 'PIX',
+          totalAmount: '0',
+          products: []
+        } as never
+      }
+    />
+  )
+  expect(screen.getByText('6 de dezembro de 2026')).toBeInTheDocument()
 })

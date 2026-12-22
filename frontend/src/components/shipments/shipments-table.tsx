@@ -1,5 +1,6 @@
 'use client'
 
+import { tagOf } from '@/lib/serial'
 import { type ReactNode, useMemo } from 'react'
 import { useServerPage } from '@/hooks/use-server-page'
 import { useResellerFilter } from '@/hooks/use-users'
@@ -451,7 +452,7 @@ export function ShipmentsTable({
                     id: product.id,
                     modelId: product.modelId,
                     modelName: product.modelName.value,
-                    serial: product.serialNumber.value,
+                    serial: tagOf(product.serialNumber.value),
                     price: Number(product.salePrice.value) || 0
                   }))}
                 />

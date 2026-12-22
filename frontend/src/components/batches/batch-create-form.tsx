@@ -45,6 +45,7 @@ export function BatchCreateForm() {
         z.object({
           modelId: z.optional(z.string()),
           modelName: z.optional(z.string()),
+          modelCode: z.optional(z.string()),
           categoryId: z.optional(z.string()),
           quantity: z.number().min(1, t('validation.quantity')),
           unitCost: z.string().min(1, t('validation.unitCost')),
@@ -99,6 +100,7 @@ export function BatchCreateForm() {
       entries: data.entries.map((e) => ({
         modelId: e.modelId,
         modelName: e.modelName,
+        modelCode: e.modelCode,
         categoryId: e.categoryId,
         quantity: e.quantity,
         unitCost: e.unitCost,

@@ -1,7 +1,8 @@
 'use client'
 
+import { tagOf } from '@/lib/serial'
 import { Document, Page, Text, View } from '@react-pdf/renderer'
-import { format } from 'date-fns'
+import { format, parseISO } from 'date-fns'
 import { enUS, ptBR } from 'date-fns/locale'
 import { GetOneSaleResponse } from '@/hooks/use-sales'
 import { PhoneNumberUtil } from 'google-libphonenumber'
@@ -120,7 +121,7 @@ export function SaleReceiptPDF({
                 {label.receiptNumber} {sale.id.slice(0, 8).toUpperCase()}
               </Text>
               <Text style={styles.bandMeta}>
-                {format(new Date(sale.saleDate), 'PPP', {
+                {format(parseISO(sale.saleDate), 'PPP', {
                   locale: currentDateLocale
                 })}
               </Text>
@@ -194,7 +195,7 @@ export function SaleReceiptPDF({
                       </View>
                       <Text style={styles.colSerial}>
                         {each !== null
-                          ? items.map((i) => i.serialNumber).join(', ')
+                          ? items.map((i) => tagOf(i.serialNumber)).join(', ')
                           : ''}
                       </Text>
                       <Text style={styles.colPrice}>
@@ -213,7 +214,7 @@ export function SaleReceiptPDF({
                           <Text style={styles.colIndex} />
                           <Text style={styles.colName} />
                           <Text style={styles.colSerial}>
-                            {item.serialNumber}
+                            {tagOf(item.serialNumber)}
                           </Text>
                           <Text style={styles.piecePrice}>
                             {currencyFormatter.format(item.price)}

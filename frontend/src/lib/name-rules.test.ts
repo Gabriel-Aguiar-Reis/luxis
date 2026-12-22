@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   customerFromSearch,
   isCategoryName,
+  isModelName,
+  toModelName,
   isPersonName,
   toCategoryName,
   toPersonName
@@ -44,5 +46,18 @@ describe('nomes aceitos pelo servidor', () => {
       phone: ''
     })
     expect(customerFromSearch('')).toEqual({ name: '', phone: '' })
+  })
+})
+
+describe('nome de modelo', () => {
+  it('aceita o que o servidor aceita', () => {
+    for (const name of ['Anel Lua', 'Colar 18k', 'Brinco Meia-Lua de Ouro'])
+      expect(isModelName(name)).toBe(true)
+    for (const name of ['', 'Anel 3,5mm', 'Brinco (par)', "Pingente D'Ouro"])
+      expect(isModelName(name)).toBe(false)
+  })
+
+  it('tira os espaços sobrando', () => {
+    expect(toModelName('  Anel   Lua ')).toBe('Anel Lua')
   })
 })

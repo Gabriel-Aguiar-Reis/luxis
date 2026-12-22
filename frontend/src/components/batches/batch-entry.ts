@@ -5,6 +5,8 @@ import { modelIdentityKey } from '@/lib/model-identity'
 export type BatchEntry = {
   modelId?: string
   modelName?: string
+  /** Sigla do modelo novo; ausente = o servidor escolhe. */
+  modelCode?: string
   categoryId?: string
   quantity: number
   unitCost: string
