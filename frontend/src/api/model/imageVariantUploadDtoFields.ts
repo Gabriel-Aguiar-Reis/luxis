@@ -9,4 +9,4 @@
 /**
  * Form fields to send before the file field
  */
-export type ImageThumbUploadDtoFields = {[key: string]: string};
+export type ImageVariantUploadDtoFields = {[key: string]: string};

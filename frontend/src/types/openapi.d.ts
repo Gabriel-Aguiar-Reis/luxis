@@ -2923,7 +2923,7 @@ export interface paths {
         put?: never;
         /**
          * Pre-signed POST to upload a campaign image straight to the media bucket
-         * @description Mesma política das fotos de peça (JPEG/PNG/WebP, até 10 MB, válida por 300 s), mas na pasta `campaigns/` (`campaigns/<uuid>.<ext>` + miniatura `-thumb.webp`). Envie a URL pública devolvida em `desktopImageUrl`, `mobileImageUrl`, `homeDesktopImageUrl` ou `homeMobileImageUrl`.
+         * @description Mesma política das fotos de peça (JPEG/PNG/WebP, até 10 MB, válida por 300 s), mas na pasta `campaigns/` (`campaigns/<uuid>.<ext>` + variantes `-medium.jpg` e `-thumb.jpg`). Envie a URL pública devolvida em `desktopImageUrl`, `mobileImageUrl`, `homeDesktopImageUrl` ou `homeMobileImageUrl`.
          */
         post: operations["createCampaignImageUploadUrl"];
         delete?: never;
@@ -4083,16 +4083,16 @@ export interface components {
              */
             contentType: "image/jpeg" | "image/png" | "image/webp";
         };
-        ImageThumbUploadDto: {
-            /** @description URL to POST the thumbnail multipart form to */
+        ImageVariantUploadDto: {
+            /** @description URL to POST the variant multipart form to */
             url: string;
             /** @description Form fields to send before the file field */
             fields: {
                 [key: string]: string;
             };
-            /** @description Thumbnail object key (product-models/<uuid>-thumb.webp) */
+            /** @description Variant object key (<folder>/<uuid>-medium.jpg or <folder>/<uuid>-thumb.jpg) */
             key: string;
-            /** @description Public URL of the thumbnail (display only; derived by convention, never stored) */
+            /** @description Public URL of the variant (display only; derived by convention, never stored) */
             publicUrl: string;
         };
         ImageUploadUrlResponseDto: {
@@ -4108,8 +4108,10 @@ export interface components {
             publicUrl: string;
             /** @description Policy expiry as Unix seconds */
             expiresAt: number;
-            /** @description Second pre-signed policy (same uuid) for the small webp thumbnail (image/webp, 1 B-512 KB, 300 s) */
-            thumb: components["schemas"]["ImageThumbUploadDto"];
+            /** @description Pre-signed policy (same uuid) for the medium JPEG variant (image/jpeg, 1 B-1.5 MB, 300 s) */
+            medium: components["schemas"]["ImageVariantUploadDto"];
+            /** @description Pre-signed policy (same uuid) for the JPEG thumbnail (image/jpeg, 1 B-512 KB, 300 s) */
+            thumb: components["schemas"]["ImageVariantUploadDto"];
         };
         ImageURL: {
             /**
