@@ -278,34 +278,44 @@ resource "aws_iam_instance_profile" "app" {
   role = aws_iam_role.app.name
 }
 
-# O que a aplicação (backend) usa.
-data "aws_iam_policy_document" "backend" {
-  statement {
-    sid       = "CognitoAdminDoPool"
-    actions   = ["cognito-idp:Admin*"]
-    resources = [var.cognito_user_pool_arn]
-  }
-
-  statement {
-    sid       = "CifrarCPF"
-    actions   = ["kms:Decrypt", "kms:GenerateDataKey", "kms:DescribeKey"]
-    resources = [aws_kms_key.cpf.arn]
-  }
-
-  dynamic "statement" {
-    for_each = var.place_index_name != "" ? [1] : []
-    content {
-      sid       = "BuscarEndereco"
-      actions   = ["geo:SearchPlaceIndexForText"]
-      resources = [var.place_index_arn]
-    }
+# O que a aplicação (backend) usa. SES e S3 de mídia vêm das políticas dos módulos email e media.
+# jsonencode (e não data source) para os testes enxergarem as ações.
+# Cadastro, login e senha da cliente (SignUp, InitiateAuth etc.) não são assinados com o papel.
+locals {
+  backend_policy = {
+    Version = "2012-10-17"
+    Statement = concat(
+      [
+        {
+          Sid    = "CognitoAdminDoPool"
+          Effect = "Allow"
+          # ListUsers não casa com Admin*: busca por e-mail e purga de contas não confirmadas.
+          Action   = ["cognito-idp:Admin*", "cognito-idp:ListUsers"]
+          Resource = var.cognito_user_pool_arn
+        },
+        {
+          Sid      = "CifrarCPF"
+          Effect   = "Allow"
+          Action   = ["kms:Decrypt", "kms:GenerateDataKey", "kms:DescribeKey"]
+          Resource = aws_kms_key.cpf.arn
+        },
+      ],
+      [
+        for name in var.place_index_name != "" ? [var.place_index_name] : [] : {
+          Sid      = "BuscarEndereco"
+          Effect   = "Allow"
+          Action   = ["geo:SearchPlaceIndexForText"]
+          Resource = var.place_index_arn
+        }
+      ],
+    )
   }
 }
 
 resource "aws_iam_role_policy" "backend" {
   name   = "backend"
   role   = aws_iam_role.app.id
-  policy = data.aws_iam_policy_document.backend.json
+  policy = jsonencode(local.backend_policy)
 }
 
 # O que a máquina usa para subir e fazer deploy.

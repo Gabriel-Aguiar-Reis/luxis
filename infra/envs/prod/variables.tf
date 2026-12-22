@@ -33,9 +33,14 @@ variable "domain_name" {
 }
 
 variable "alert_email" {
-  description = "E-mail que recebe alertas de orçamento e monitoramento."
+  description = "E-mail que recebe alertas de orçamento e monitoramento. Obrigatório no standard (sem ele os alarmes não chegam a ninguém)."
   type        = string
   default     = ""
+
+  validation {
+    condition     = var.deployment_profile != "standard" || var.alert_email != ""
+    error_message = "O perfil standard exige alert_email."
+  }
 }
 
 variable "ses_test_recipients" {

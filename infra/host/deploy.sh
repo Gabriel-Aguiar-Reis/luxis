@@ -90,7 +90,8 @@ guardar() {
   listar "$NOVOS" | while read -r f; do
     if [ ! -e "$DIR/$f" ]; then echo "$f"; fi
   done > "$ANTERIOR.tmp/.novos" || return 1
-  mv "$ANTERIOR.tmp" "$ANTERIOR"
+  # No disco antes de valer: numa queda de energia, a cópia não pode aparecer com arquivos vazios.
+  sync && mv "$ANTERIOR.tmp" "$ANTERIOR"
 }
 
 restaurar() {
@@ -99,7 +100,8 @@ restaurar() {
   copiar "$ANTERIOR" "$DIR" && rm -rf "$ANTERIOR"
 }
 
-promover() { copiar "$NOVOS" "$DIR" && mv -f "$NOVOS_ENV"/*.env "$RUN/"; }
+# O sync garante os arquivos no disco antes da troca; depois dela a cópia anterior é apagada.
+promover() { copiar "$NOVOS" "$DIR" && mv -f "$NOVOS_ENV"/*.env "$RUN/" && sync; }
 
 # Um deploy interrompido (queda de energia, processo morto) no meio da troca.
 desfazer_interrompido() {

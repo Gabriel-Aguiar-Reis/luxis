@@ -7,7 +7,7 @@ Região padrão: `us-east-2`. Repositório público: nada de segredo, ID de cont
 | Perfil | O que cria | Custo |
 |---|---|---|
 | `free` (padrão) | ECR (três repositórios), mídia (S3 + CloudFront), grupos de log, parâmetros SSM Standard, Cognito (tier LITE), SES (identidades + configuration set + política `luxis-ses-send`) | Zero (dentro do free tier) |
-| `standard` | tudo do `free` + network, database, app_host, location, dns, monitoring. Exige `domain_name` | Pago (≈ US$ 34/mês, mais CPU excedente). **Só com ordem explícita do Gabriel.** |
+| `standard` | tudo do `free` + network, database, app_host, location, dns, monitoring. Exige `domain_name` e `alert_email` | Pago (≈ US$ 34/mês, mais CPU excedente). **Só com ordem explícita do Gabriel.** |
 
 ### free × standard, módulo a módulo
 

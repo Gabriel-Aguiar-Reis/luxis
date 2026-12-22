@@ -69,7 +69,7 @@ variable "cpf_vault_key_parameter_name" {
 }
 
 variable "cognito_user_pool_arn" {
-  description = "ARN do user pool (escopo do cognito-idp:Admin*)."
+  description = "ARN do user pool (escopo do cognito-idp:Admin* e do ListUsers)."
   type        = string
 }
 

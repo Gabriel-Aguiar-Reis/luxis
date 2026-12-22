@@ -88,6 +88,14 @@ FALSO
 
 printf '#!/usr/bin/env bash\necho "flock $*" >> "$CHAMADAS"\n[ -z "${OCUPADO:-}" ]\n' > "$falsos/flock"
 printf '#!/usr/bin/env bash\nexit 0\n' > "$falsos/sleep"
+# Registra se a cópia anterior já tem o nome final e se os arquivos novos já são os ativos.
+cat > "$falsos/sync" <<'FALSO'
+#!/usr/bin/env bash
+copia=sem-copia ativos=antigos
+[ ! -d "$LUXIS_DIR/.anterior" ] || copia=copia-pronta
+if grep -q versao-nova "$LUXIS_DIR/compose.yml"; then ativos=novos; fi
+echo "sync $copia $ativos" >> "$CHAMADAS"
+FALSO
 chmod +x "$falsos"/*
 
 # ------------------------------------------------------------ apoio
@@ -186,6 +194,8 @@ conferir "login antes de baixar" antes "docker login" "compose pull"
 conferir "baixa antes de migrar" antes "compose pull" "migracao"
 conferir "migra com a imagem nova" chamou "compose run .*migracao.* tag=$NOVO"
 conferir "migra antes de subir" antes "migracao" "compose up"
+conferir "grava a cópia no disco antes de dar o nome a ela" chamou "^sync sem-copia antigos"
+conferir "grava os arquivos promovidos no disco antes de trocar" antes "^sync copia-pronta novos" "compose up"
 conferir "sobe com os arquivos novos" chamou "compose up .*arquivos=novos"
 conferir "migra com os .env novos, ainda fora dos ativos" chamou "migracao.* env=novo"
 conferir "sobe com os .env ativos" chamou "compose up .* env=run"

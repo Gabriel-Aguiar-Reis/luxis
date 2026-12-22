@@ -68,3 +68,9 @@ output "cpu_credits" {
   description = "Modo de créditos de CPU."
   value       = one(aws_instance.app.credit_specification).cpu_credits
 }
+
+# Só as ações: os ARNs são desconhecidos no plan e os testes não os enxergariam.
+output "backend_policy_actions" {
+  description = "Ações IAM da política do backend no papel da instância."
+  value       = flatten([for s in local.backend_policy.Statement : s.Action])
+}

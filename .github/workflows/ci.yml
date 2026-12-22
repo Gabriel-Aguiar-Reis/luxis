@@ -106,6 +106,7 @@ jobs:
           infracost breakdown --path infra/envs/prod \
             --terraform-var deployment_profile=standard \
             --terraform-var domain_name=exemplo.test \
+            --terraform-var alert_email=alertas@exemplo.test \
             --format table | tee "$RUNNER_TEMP/infracost.txt"
           {
             echo '### Infracost (perfil standard)'

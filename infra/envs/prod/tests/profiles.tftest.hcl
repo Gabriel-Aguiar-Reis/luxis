@@ -104,9 +104,22 @@ run "standard_sem_dominio" {
 
   variables {
     deployment_profile = "standard"
+    alert_email        = "alertas@exemplo.test"
   }
 
   expect_failures = [var.domain_name]
+}
+
+# ------------------------------------------------------------ standard exige quem receba os alarmes
+run "standard_sem_alert_email" {
+  command = plan
+
+  variables {
+    deployment_profile = "standard"
+    domain_name        = "exemplo.test"
+  }
+
+  expect_failures = [var.alert_email]
 }
 
 # ------------------------------------------------------------ standard: instância única + RDS
@@ -263,6 +276,16 @@ run "standard_instancia_unica" {
     error_message = "créditos de CPU ilimitados: a máquina não pode ficar presa na base"
   }
 
+  # Permissões do backend: só o que o SDK chama com assinatura IAM (SES e S3 vêm das políticas dos módulos).
+  assert {
+    condition = toset(module.app_host[0].backend_policy_actions) == toset([
+      "cognito-idp:Admin*", "cognito-idp:ListUsers",
+      "kms:Decrypt", "kms:GenerateDataKey", "kms:DescribeKey",
+      "geo:SearchPlaceIndexForText",
+    ])
+    error_message = "o papel precisa de Admin* e ListUsers (purga de contas não confirmadas), KMS do CPF e Location"
+  }
+
   # KMS do CPF: nega Encrypt/Decrypt/GenerateDataKey sem a chave de contexto "purpose" (valor livre).
   assert {
     condition = (
@@ -291,6 +314,7 @@ run "standard_origem_extra_sem_location" {
   variables {
     deployment_profile     = "standard"
     domain_name            = "exemplo.test"
+    alert_email            = "alertas@exemplo.test"
     extra_cors_origins     = ["https://cdn.exemplo.test"]
     customer_purge_enabled = false
     lead_retention_enabled = false
@@ -363,6 +387,7 @@ run "media_standard" {
   variables {
     deployment_profile = "standard"
     domain_name        = "exemplo.test"
+    alert_email        = "alertas@exemplo.test"
   }
 
   assert {
