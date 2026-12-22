@@ -68,7 +68,8 @@ function valuesOf(target: BatchModelTarget | null): PanelValues {
       ...EMPTY,
       modelName: entry.modelName ?? '',
       categoryId: entry.categoryId ?? '',
-      photoUrl: entry.photoUrl ?? '',
+      // A imagem provisória não é uma foto escolhida.
+      photoUrl: entry.photoUrl === DEFAULT_PHOTO ? '' : (entry.photoUrl ?? ''),
       quantity: entry.quantity,
       unitCost: entry.unitCost,
       salePrice: entry.salePrice
@@ -402,11 +403,14 @@ export function BatchModelPanel({
                 disabled={uploading}
               />
               {photoUrl && (
-                <Thumb
-                  src={photoUrl}
-                  alt={t('photoAlt')}
-                  className="mt-2 size-16 rounded"
-                />
+                // O div evita que o campo estique a miniatura.
+                <div className="mt-2">
+                  <Thumb
+                    src={photoUrl}
+                    alt={t('photoAlt')}
+                    className="size-16 rounded"
+                  />
+                </div>
               )}
             </>
           )}

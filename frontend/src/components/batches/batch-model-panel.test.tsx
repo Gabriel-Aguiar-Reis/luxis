@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor
+} from '@testing-library/react'
 import { NextIntlClientProvider } from 'next-intl'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Category, ProductModel } from '@/lib/api-types'
@@ -291,5 +297,23 @@ describe('BatchModelPanel', () => {
     expect(screen.queryByLabelText(/Nome do modelo/)).toBeNull()
     expect(field(/Quantidade/)).toHaveValue(3)
     expect(field(/Preço de venda/)).toHaveValue('149.90')
+  })
+
+  it('imagem provisória não aparece como foto na edição, mas é mantida', async () => {
+    const first = setup()
+    type(/Nome do modelo/, 'Gota')
+    chooseCategory('Brincos')
+    fillBatchFields()
+    click('Adicionar')
+    await waitFor(() => expect(first.onSave).toHaveBeenCalledTimes(1))
+    const entry = first.onSave.mock.calls[0][0] as BatchEntry
+    expect(entry.photoUrl).toMatch(/^https:/)
+    cleanup()
+
+    const { onSave } = setup({ target: { mode: 'edit', index: 0, entry } })
+    expect(screen.queryByAltText('Prévia da foto')).toBeNull()
+    click('Salvar')
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+    expect(onSave.mock.calls[0][0].photoUrl).toBe(entry.photoUrl)
   })
 })
