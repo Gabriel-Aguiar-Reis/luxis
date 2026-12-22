@@ -734,6 +734,17 @@
       "APPROVED": "Aprovado, aguardando entrega",
       "DELIVERED": "Peças entregues à revendedora",
       "CANCELLED": "Romaneio cancelado"
+    },
+    "summary": "{count, plural, =0 {{name}} one {{name} e mais # modelo} other {{name} e mais # modelos}}",
+    "piecesInModels": "{pieces, plural, =0 {Nenhuma peça} one {# peça} other {# peças em {models, plural, one {# modelo} other {# modelos}}}}",
+    "searchReseller": "Buscar modelo ou tag…",
+    "downloadPdf": "Baixar PDF",
+    "generatingPdf": "Gerando PDF…",
+    "resellerStamps": {
+      "PENDING": "Aguardando aprovação do envio",
+      "APPROVED": "Aprovado, a caminho de você",
+      "DELIVERED": "As peças já estão no seu estoque",
+      "CANCELLED": "Este envio foi cancelado"
     }
   },
   "ShipmentsPage": {
@@ -5847,5 +5858,19 @@
     "short": "Use de {min} a {max} letras ou números.",
     "taken": "A sigla {code} já é de \"{name}\".",
     "use": "Usar {code}"
+  },
+  "ShipmentPdf": {
+    "title": "ROMANEIO",
+    "number": "Nº",
+    "piece": "Peça",
+    "tag": "Tag",
+    "price": "Valor",
+    "each": "cada",
+    "note": "Documento de conferência, sem valor fiscal.",
+    "generatedAt": "Documento gerado em",
+    "at": "às",
+    "filePrefix": "romaneio",
+    "success": "PDF do romaneio baixado.",
+    "error": "Não foi possível gerar o PDF do romaneio."
   }
 }

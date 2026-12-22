@@ -3,6 +3,7 @@
 import { Fragment, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { groupByModel, uniformPrice } from '@/lib/group-by-model'
+import { ModelThumb } from '@/components/models/model-thumb'
 import { useFormatters } from '@/lib/use-formatters'
 import { cn } from '@/lib/utils'
 import { DetailList, DetailListItem } from './detail-panel'
@@ -13,6 +14,8 @@ export type ModelPiece = {
   modelName: string
   serial: string
   price: number
+  /** Foto do modelo (`null` = sem foto); ausente = lista sem fotos. */
+  photoUrl?: string | null
   /** Extra da peça (ex.: status). Com ele, cada peça tem a própria linha. */
   detail?: ReactNode
   onClick?: () => void
@@ -30,10 +33,14 @@ export function ModelPiecesList({ pieces }: { pieces: ModelPiece[] }) {
     <DetailList>
       {groupByModel(pieces).map(({ key, items }) => {
         const [first] = items
+        const photo = first.photoUrl !== undefined && (
+          <ModelThumb src={first.photoUrl} className="size-10" />
+        )
         if (items.length === 1) {
           return (
             <DetailListItem
               key={key}
+              leading={photo}
               title={first.modelName}
               subtitle={
                 <>
@@ -56,6 +63,7 @@ export function ModelPiecesList({ pieces }: { pieces: ModelPiece[] }) {
         return (
           <li key={key} className="py-2.5">
             <div className="flex items-start gap-3">
+              {photo}
               <div className="min-w-0 flex-1">
                 <div className="truncate text-sm font-medium">
                   {first.modelName}

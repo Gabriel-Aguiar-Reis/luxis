@@ -210,12 +210,14 @@ export function DetailList({ children }: { children: ReactNode }) {
 }
 
 export function DetailListItem({
+  leading,
   title,
   subtitle,
   quantity,
   value,
   onClick
 }: {
+  leading?: ReactNode
   title: ReactNode
   subtitle?: ReactNode
   quantity?: ReactNode
@@ -233,6 +235,7 @@ export function DetailListItem({
           onClick && 'hover:bg-muted/50 -mx-2 rounded-md px-2'
         )}
       >
+        {leading}
         <div className="min-w-0 flex-1">
           <div className="truncate text-sm font-medium">{title}</div>
           {subtitle && (
