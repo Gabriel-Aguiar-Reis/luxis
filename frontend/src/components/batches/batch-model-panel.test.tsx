@@ -18,12 +18,18 @@ const invalidateQueries = vi.hoisted(() => vi.fn())
 vi.mock('@/hooks/use-categories', () => ({
   useCreateCategory: () => ({ mutateAsync: createCategory })
 }))
+vi.mock('@/hooks/use-code-suggestion', () => ({
+  useCategoryCodeSuggestion: () => undefined,
+  useModelCodeSuggestion: () => suggestion.model
+}))
 vi.mock('@/hooks/use-media-upload', () => ({
   useMediaUpload: () => ({ upload: vi.fn(), uploading: false })
 }))
 vi.mock('@tanstack/react-query', () => ({
   useQueryClient: () => ({ invalidateQueries })
 }))
+
+const suggestion: { model?: string } = {}
 
 const messages = await loadMessages('pt')
 
@@ -357,5 +363,25 @@ describe('BatchModelPanel', () => {
     expect(invalidateQueries).toHaveBeenCalledWith({
       queryKey: queryKeys.categories.all()
     })
+  })
+
+  it('modelo novo leva a sigla escolhida; repetida no lote é barrada', async () => {
+    suggestion.model = 'GOTB'
+    const { onSave } = setup({
+      entries: [{ ...gota, categoryId: 'c1', modelCode: 'GOTA' }]
+    })
+    type(/Nome do modelo/, 'Gotas')
+    chooseCategory('Brincos')
+    fillBatchFields()
+    expect(field(/Sigla do modelo/)).toHaveValue('GOTB')
+    type(/Sigla do modelo/, 'gota')
+    click('Adicionar')
+    expect(await screen.findByText(/GOTA já é de/)).toBeInTheDocument()
+    expect(onSave).not.toHaveBeenCalled()
+    type(/Sigla do modelo/, 'epr')
+    click('Adicionar')
+    await waitFor(() => expect(onSave).toHaveBeenCalledTimes(1))
+    expect(onSave.mock.calls[0][0].modelCode).toBe('EPR')
+    suggestion.model = undefined
   })
 })

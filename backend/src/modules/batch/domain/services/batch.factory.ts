@@ -12,7 +12,9 @@ export class BatchFactory {
     arrivalDate: Date,
     supplierId: UUID,
     entries: ResolvedProductEntry[],
-    batchIndex: number
+    batchCode: string,
+    /** Próximo número de cada tag, por `categoria-modelo`. */
+    nextNumbers: Map<string, number>
   ): { batch: Batch; products: Product[] } {
     const batch = new Batch(batchId, arrivalDate, supplierId)
     const products: Product[] = []
@@ -25,12 +27,13 @@ export class BatchFactory {
       }
 
       for (let i = 0; i < entry.quantity.getValue(); i++) {
-        const serial = SerialNumber.generate(
-          arrivalDate,
-          batchIndex,
+        const number = nextNumbers.get(entry.codes) ?? 1
+        nextNumbers.set(entry.codes, number + 1)
+        const serial = SerialNumber.compose(
+          batchCode,
           entry.categoryCode,
-          entry.modelName,
-          i + 1
+          entry.modelCode,
+          number
         )
         const product = new Product(
           crypto.randomUUID(),

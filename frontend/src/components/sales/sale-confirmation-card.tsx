@@ -1,5 +1,6 @@
 'use client'
 
+import { tagOf } from '@/lib/serial'
 import { ModelPiecesList } from '@/components/data-table/model-pieces-list'
 import { chargedPrice } from '@/lib/group-by-model'
 import { useQueryClient } from '@tanstack/react-query'
@@ -189,7 +190,7 @@ export function SaleConfirmationCard({
                   id: product.id,
                   modelId: product.modelId,
                   modelName: product.modelName || t('productFallback'),
-                  serial: product.serialNumber || t('notAvailable'),
+                  serial: tagOf(product.serialNumber) || t('notAvailable'),
                   price: chargedPrice(product)
                 }))}
               />

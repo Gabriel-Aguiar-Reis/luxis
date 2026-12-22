@@ -25,6 +25,8 @@ import { UUID } from 'crypto'
 /** Colunas permitidas na ordenação (lista branca; nunca texto livre). */
 const SORT_COLUMNS: Record<ProductSortField, string> = {
   serialNumber: 'p.serialNumber',
+  // A tag é o que vem depois do lote.
+  tag: `substr(p.serialNumber, strpos(p.serialNumber, '-') + 1)`,
   status: 'p.status',
   unitCost: 'p.unitCost',
   salePrice: 'p.salePrice',

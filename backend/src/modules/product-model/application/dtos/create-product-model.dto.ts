@@ -62,4 +62,15 @@ export class CreateProductModelDto {
   @IsUrl({ require_tld: false })
   @IsOptional()
   photoUrl?: string
+
+  @ApiProperty({
+    description:
+      'Code used in tags and serial numbers (letters and digits); suggested from the name when omitted',
+    example: 'TORCI',
+    type: String,
+    required: false
+  })
+  @IsString({ message: 'A sigla deve ser texto.' })
+  @IsOptional()
+  code?: string
 }

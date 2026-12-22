@@ -1,3 +1,4 @@
+import { tagOf } from '@/lib/serial'
 import { Badge } from '@/components/ui/badge'
 import {
   Dialog,
@@ -117,7 +118,7 @@ export function UserProductsDialog({
                     )}
                     <TableCell>
                       <div className="text-muted-foreground font-mono text-sm">
-                        {product.serialNumber.value}
+                        {tagOf(product.serialNumber.value)}
                       </div>
                     </TableCell>
                     <TableCell>

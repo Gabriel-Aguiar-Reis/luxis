@@ -1,5 +1,6 @@
 'use client'
 
+import { tagOf } from '@/lib/serial'
 import { useMemo } from 'react'
 import { useServerPage } from '@/hooks/use-server-page'
 import { useBatchesPage } from '@/hooks/use-batches'
@@ -337,7 +338,7 @@ export function BatchesTable({
                       id: item.id,
                       modelId: item.modelId,
                       modelName: item.modelName?.value || t('noModel'),
-                      serial: item.serialNumber.value,
+                      serial: tagOf(item.serialNumber.value),
                       price: Number(item.unitCost.value) || 0,
                       detail: (
                         <>
@@ -360,7 +361,7 @@ export function BatchesTable({
                         ? () =>
                             onReportProblem({
                               id: item.id,
-                              serial: item.serialNumber.value,
+                              serial: tagOf(item.serialNumber.value),
                               modelName: item.modelName?.value ?? ''
                             })
                         : undefined
@@ -374,7 +375,7 @@ export function BatchesTable({
               supplierName={row.supplierName}
               pieces={row.items.map((item) => ({
                 id: item.id,
-                serialNumber: item.serialNumber.value,
+                serialNumber: tagOf(item.serialNumber.value),
                 modelId: item.modelId,
                 exchangeBorn: item.exchangeBorn,
                 measuredWeightG: item.measuredWeightG

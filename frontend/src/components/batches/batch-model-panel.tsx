@@ -22,6 +22,16 @@ import { Input } from '@/components/ui/input'
 import { Thumb } from '@/components/ui/thumb'
 import { useCreateCategory } from '@/hooks/use-categories'
 import { useMediaUpload } from '@/hooks/use-media-upload'
+import {
+  useCategoryCodeSuggestion,
+  useModelCodeSuggestion
+} from '@/hooks/use-code-suggestion'
+import {
+  CATEGORY_CODE,
+  CodeField,
+  codeProblem,
+  MODEL_CODE
+} from '@/components/models/code-field'
 import type { Category, ProductModel } from '@/lib/api-types'
 import {
   fieldHints,
@@ -48,6 +58,9 @@ const MAX_QUANTITY = 1000
 
 type PanelValues = {
   modelName: string
+  /** `null` = automática, a sugerida pelo nome. */
+  modelCode: string | null
+  newCategoryCode: string | null
   categoryMode: 'existing' | 'new'
   categoryId: string
   newCategoryName: string
@@ -59,6 +72,8 @@ type PanelValues = {
 
 const EMPTY: PanelValues = {
   modelName: '',
+  modelCode: null,
+  newCategoryCode: null,
   categoryMode: 'existing',
   categoryId: '',
   newCategoryName: '',
@@ -74,6 +89,7 @@ function valuesOf(target: BatchModelTarget | null): PanelValues {
     return {
       ...EMPTY,
       modelName: entry.modelName ?? '',
+      modelCode: entry.modelCode ?? null,
       categoryId: entry.categoryId ?? '',
       // A imagem provisória não é uma foto escolhida.
       photoUrl: entry.photoUrl === DEFAULT_PHOTO ? '' : (entry.photoUrl ?? ''),
@@ -141,6 +157,8 @@ export function BatchModelPanel({
       z
         .object({
           modelName: z.string(),
+          modelCode: z.string().nullable(),
+          newCategoryCode: z.string().nullable(),
           categoryMode: z.enum(['existing', 'new']),
           categoryId: z.string(),
           newCategoryName: z.string(),
@@ -233,6 +251,50 @@ export function BatchModelPanel({
         )
       : undefined
 
+  const [modelCode, newCategoryCode] = form.watch([
+    'modelCode',
+    'newCategoryCode'
+  ])
+  const newCategory = categoryMode === 'new' && !resolvedCategoryId
+  const categorySuggestion = useCategoryCodeSuggestion(
+    newCategory ? newCategoryName : ''
+  )
+  const categoryCode = newCategory
+    ? newCategoryCode || categorySuggestion
+    : allCategories.find((c) => c.id === resolvedCategoryId)?.code
+  const categoryOwners = allCategories.map((c) => ({
+    id: c.id,
+    name: c.name.value,
+    code: c.code
+  }))
+  // Modelos da categoria: os cadastrados e os novos que já estão neste lote.
+  const editedIndex = shown?.mode === 'edit' ? shown.index : undefined
+  const batchCodes = entries.filter(
+    (e, index) =>
+      index !== editedIndex &&
+      !!e.modelCode &&
+      !!resolvedCategoryId &&
+      e.categoryId === resolvedCategoryId
+  )
+  const modelOwners = [
+    ...models
+      .filter(
+        (m) => !!resolvedCategoryId && m.categoryId === resolvedCategoryId
+      )
+      .map((m) => ({ id: m.id, name: m.name.value, code: m.code })),
+    ...batchCodes.map((e) => ({ name: e.modelName ?? '', code: e.modelCode }))
+  ]
+  const modelSuggestion = useModelCodeSuggestion({
+    name: isNewModel ? modelName : '',
+    ...(resolvedCategoryId ? { categoryId: resolvedCategoryId } : {}),
+    ...(newCategory && newCategoryName
+      ? { categoryName: newCategoryName.trim() }
+      : {}),
+    ...(batchCodes.length
+      ? { taken: batchCodes.map((e) => e.modelCode).join(',') }
+      : {})
+  })
+
   const focusField = (name: 'modelName' | 'newCategoryName') =>
     // Depois de o campo aparecer e de a lista devolver o foco.
     window.setTimeout(() => form.setFocus(name), 50)
@@ -254,7 +316,11 @@ export function BatchModelPanel({
     const name = toCategoryName(values.newCategoryName)
     let category = findCategory(name)
     if (!category) {
-      const response = await createCategory({ name }).catch(async (cause) => {
+      const code = values.newCategoryCode || categorySuggestion
+      const response = await createCategory({
+        name,
+        ...(code ? { code } : {})
+      }).catch(async (cause) => {
         // Pode ter gravado e só a resposta se perdido: com a lista atualizada,
         // o próximo envio encontra a categoria em vez de gravar outra.
         await queryClient.invalidateQueries({
@@ -277,6 +343,22 @@ export function BatchModelPanel({
     setError(null)
     const index = shown?.mode === 'edit' ? shown.index : undefined
     const previous = shown?.mode === 'edit' ? shown.entry : undefined
+    const chosenCode = values.modelCode || modelSuggestion
+    // Os campos de sigla já mostram o motivo; modelo cadastrado não tem campo.
+    // Com o nome igual ao de um cadastrado, o servidor usa o existente.
+    if (
+      !model &&
+      !registered &&
+      (codeProblem(chosenCode, MODEL_CODE, modelOwners) ||
+        (newCategory &&
+          codeProblem(
+            values.newCategoryCode || categorySuggestion,
+            CATEGORY_CODE,
+            categoryOwners
+          )))
+    ) {
+      return false
+    }
     const base = {
       quantity: values.quantity,
       unitCost: toCurrencyString(values.unitCost),
@@ -294,6 +376,7 @@ export function BatchModelPanel({
           ...base,
           modelId: previous?.modelId ?? uuidv4(),
           modelName: toModelName(values.modelName),
+          ...(chosenCode ? { modelCode: chosenCode } : {}),
           categoryId: resolvedCategoryId,
           photoUrl: values.photoUrl || DEFAULT_PHOTO
         }
@@ -391,6 +474,19 @@ export function BatchModelPanel({
                 <FormInput {...field} icon={Shapes} maxLength={80} />
               )}
             />
+            {newCategory && newCategoryName.trim() && (
+              <CodeField
+                value={newCategoryCode}
+                onChange={(next) => form.setValue('newCategoryCode', next)}
+                suggestion={categorySuggestion}
+                size={CATEGORY_CODE}
+                owners={categoryOwners}
+                label={t('categoryCode')}
+                example={(code) =>
+                  `${code}-${modelCode || modelSuggestion || '···'}-001`
+                }
+              />
+            )}
             <Button
               type="button"
               variant="ghost"
@@ -399,12 +495,24 @@ export function BatchModelPanel({
               onClick={() => {
                 form.setValue('categoryMode', 'existing')
                 form.setValue('newCategoryName', '')
+                form.setValue('newCategoryCode', null)
                 form.clearErrors('newCategoryName')
               }}
             >
               {t('chooseExistingCategory')}
             </Button>
           </div>
+        )}
+        {!registered && modelName.trim() && (
+          <CodeField
+            value={modelCode}
+            onChange={(next) => form.setValue('modelCode', next)}
+            suggestion={modelSuggestion}
+            size={MODEL_CODE}
+            owners={modelOwners}
+            label={t('modelCode')}
+            example={(code) => `${categoryCode || '···'}-${code}-001`}
+          />
         )}
         <FormFieldLayout label={t('photo')} optional>
           {(ids) => (

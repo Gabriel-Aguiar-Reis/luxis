@@ -21,6 +21,8 @@ import { Thumb } from '@/components/ui/thumb'
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useMediaUpload } from '@/hooks/use-media-upload'
+import { useModelCodeSuggestion } from '@/hooks/use-code-suggestion'
+import { CodeField, codeProblem, MODEL_CODE } from './code-field'
 import type { UpdateModelDto } from '@/hooks/use-product-models'
 import type {
   Category,
@@ -33,6 +35,8 @@ import { isModelName, toModelName } from '@/lib/name-rules'
 type ModelDialogProps = {
   model?: ProductModel
   categories: Category[]
+  /** Todos os modelos, para apontar sigla repetida na categoria. */
+  models?: ProductModel[]
   isOpen: boolean
   onClose: () => void
   onSave: (id: string, dto: UpdateModelDto) => void | Promise<void>
@@ -42,6 +46,7 @@ type ModelDialogProps = {
 
 type ModelFormValues = {
   name: string
+  code: string | null
   suggestedPrice: string
   description: string
   status: ProductModelStatus
@@ -57,6 +62,7 @@ const photoOf = (model?: ProductModel) =>
 
 const valuesOf = (model?: ProductModel): ModelFormValues => ({
   name: model?.name.value || '',
+  code: model?.code ?? null,
   suggestedPrice: model?.suggestedPrice.value || '',
   description: model?.description?.value || '',
   status: model?.status || 'ACTIVE',
@@ -74,6 +80,7 @@ async function compressImage(file: File): Promise<File> {
 export function ModelDialog({
   model,
   categories,
+  models = [],
   isOpen,
   onClose,
   onSave,
@@ -103,6 +110,11 @@ export function ModelDialog({
   )
 
   const photoUrl = form.watch('photoUrl')
+  const code = form.watch('code')
+  const suggestion = useModelCodeSuggestion({
+    name: form.watch('name'),
+    categoryId: model?.categoryId
+  })
 
   if (!model) {
     return null
@@ -113,6 +125,9 @@ export function ModelDialog({
     typeof category?.name === 'string'
       ? category.name
       : (category?.name?.value ?? '')
+  const codeOwners = models
+    .filter((m) => m.id !== model.id && m.categoryId === model.categoryId)
+    .map((m) => ({ id: m.id, name: m.name.value, code: m.code }))
   const preview = fileUrl || photoUrl || photoOf(model)
   const validName = (value: string) =>
     isModelName(toModelName(value)) || t('nameInvalid')
@@ -132,6 +147,8 @@ export function ModelDialog({
   }
 
   async function submit(values: ModelFormValues) {
+    // O campo já mostra o motivo.
+    if (codeProblem(values.code ?? undefined, MODEL_CODE, codeOwners)) return
     if (photoFile && values.photoUrl) {
       setPhotoError(t('selectSingleImageSource'))
       return
@@ -148,12 +165,20 @@ export function ModelDialog({
     setPhotoError(null)
     const dto: UpdateModelDto = {
       name: toModelName(values.name),
+      ...(values.code && values.code !== model!.code
+        ? { code: values.code }
+        : {}),
       categoryId: model!.categoryId,
       suggestedPrice: toCurrencyString(values.suggestedPrice),
       description: values.description,
       ...(url ? { photoUrl: url } : {})
     }
-    await onSave(model!.id, dto)
+    try {
+      await onSave(model!.id, dto)
+    } catch {
+      // O aviso já saiu pelo hook; o formulário fica aberto para corrigir.
+      return
+    }
     onClose()
   }
 
@@ -196,6 +221,17 @@ export function ModelDialog({
                 render={({ field }) => (
                   <FormInput {...field} icon={Tag} maxLength={80} />
                 )}
+              />
+              <CodeField
+                value={code}
+                onChange={(next) =>
+                  form.setValue('code', next, { shouldDirty: true })
+                }
+                suggestion={suggestion}
+                size={MODEL_CODE}
+                owners={codeOwners}
+                example={(next) => `${category?.code ?? '···'}-${next}-001`}
+                existing
               />
               <FormField
                 control={form.control}

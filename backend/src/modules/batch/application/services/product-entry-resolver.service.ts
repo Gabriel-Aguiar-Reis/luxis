@@ -56,21 +56,31 @@ export class ProductEntryResolver {
           new ImageURL(
             entry.photoUrl ??
               'https://dummyimage.com/500x500/cccccc/000000.png&text=Luxis'
-          )
+          ),
+          undefined,
+          null,
+          false,
+          0,
+          [],
+          entry.modelCode
         )
       )
     }
 
-    const category = await this.categoryRepo.findById(model.categoryId)
+    let category = await this.categoryRepo.findById(model.categoryId)
     if (!category)
       throw new NotFoundException(`Category not found for model ${model.id}`)
+
+    // Registro sem sigla (criado fora do sistema): gravar gera uma.
+    if (!category.code) category = await this.categoryRepo.update(category)
+    if (!model.code) model = await this.productModelRepo.update(model)
 
     this.logger.log(`Resolved product entry: ${JSON.stringify(entry)}`)
 
     return new ResolvedProductEntry(
       model.id,
-      model.name,
-      category.name.getValue().slice(0, 2).toUpperCase(),
+      model.code!,
+      category.code!,
       new Unit(entry.quantity),
       new Currency(entry.unitCost),
       new Currency(entry.salePrice)

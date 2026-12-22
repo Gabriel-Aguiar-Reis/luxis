@@ -9,13 +9,17 @@ import { CategoriesDialog } from './categories-dialog'
 const h = vi.hoisted(() => ({
   create: vi.fn(),
   update: vi.fn(),
-  toastError: vi.fn()
+  toastError: vi.fn(),
+  suggestion: { value: undefined as string | undefined }
 }))
 vi.mock('@/hooks/use-categories', () => ({
   useCreateCategory: () => ({ mutateAsync: h.create, isPending: false })
 }))
 vi.mock('@/api/categories/categories', () => ({
   useUpdateCategory: () => ({ mutateAsync: h.update, isPending: false })
+}))
+vi.mock('@/hooks/use-code-suggestion', () => ({
+  useCategoryCodeSuggestion: () => h.suggestion.value
 }))
 vi.mock('sonner', () => ({
   toast: { error: h.toastError, success: vi.fn() }
@@ -29,7 +33,12 @@ const setup = () =>
           isOpen
           onClose={vi.fn()}
           categories={[
-            { id: 'c1', name: { value: 'Colares' }, status: 'ACTIVE' } as never
+            {
+              id: 'c1',
+              name: { value: 'Colares' },
+              status: 'ACTIVE',
+              code: 'COLA'
+            } as never
           ]}
           models={[]}
           canCreate
@@ -50,6 +59,7 @@ describe('CategoriesDialog', () => {
     h.create.mockReset().mockResolvedValue({})
     h.update.mockReset().mockResolvedValue({})
     h.toastError.mockReset()
+    h.suggestion.value = undefined
   })
 
   it('ajusta as maiúsculas sozinha ao criar', async () => {
@@ -94,6 +104,41 @@ describe('CategoriesDialog', () => {
         pt.CategoriesDialog.createError,
         { description: 'Motivo do servidor.' }
       )
+    )
+  })
+
+  it('cria com a sigla escolhida e recusa a que já tem dona', async () => {
+    h.suggestion.value = 'COLB'
+    setup()
+    fireEvent.change(screen.getByLabelText('Nome da nova categoria'), {
+      target: { value: 'Colas' }
+    })
+    const code = screen.getByLabelText('Sigla')
+    expect(code).toHaveValue('COLB')
+    fireEvent.change(code, { target: { value: 'cola' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Criar' }))
+    expect(screen.getByText(/COLA já é de "Colares"/)).toBeInTheDocument()
+    expect(h.create).not.toHaveBeenCalled()
+    fireEvent.change(code, { target: { value: 'kola' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Criar' }))
+    await waitFor(() =>
+      expect(h.create).toHaveBeenCalledWith({ name: 'Colas', code: 'KOLA' })
+    )
+  })
+
+  it('troca só a sigla de uma categoria existente', async () => {
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: 'Renomear' }))
+    expect(screen.getByText(/próximos lotes/)).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('Sigla'), {
+      target: { value: 'CLR' }
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+    await waitFor(() =>
+      expect(h.update).toHaveBeenCalledWith({
+        id: 'c1',
+        data: { name: 'Colares', code: 'CLR' }
+      })
     )
   })
 })

@@ -15,6 +15,13 @@ import {
 } from '@/lib/favorites-indicator'
 import { useUpdateCategory } from '@/api/categories/categories'
 import { useCreateCategory } from '@/hooks/use-categories'
+import { useCategoryCodeSuggestion } from '@/hooks/use-code-suggestion'
+import {
+  CATEGORY_CODE,
+  CodeField,
+  type CodeOwner,
+  codeProblem
+} from '@/components/models/code-field'
 import { ApiError } from '@/lib/api-client'
 import { isCategoryName, toCategoryName } from '@/lib/name-rules'
 import { queryKeys } from '@/lib/query-keys'
@@ -54,6 +61,11 @@ export function CategoriesDialog({
   const [newName, setNewName] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [editingName, setEditingName] = useState('')
+  // `null` = automática, a sugerida pelo nome.
+  const [newCode, setNewCode] = useState<string | null>(null)
+  const [editingCode, setEditingCode] = useState<string | null>(null)
+  const newSuggestion = useCategoryCodeSuggestion(newName)
+  const editingSuggestion = useCategoryCodeSuggestion(editingName)
   const [invalidField, setInvalidField] = useState<'new' | 'edit' | null>(null)
 
   const { mutateAsync: createCategory, isPending: isCreating } =
@@ -89,6 +101,11 @@ export function CategoriesDialog({
     return valid ? name : null
   }
 
+  const ownersExcept = (id?: string): CodeOwner[] =>
+    categories
+      .filter((c) => c.id !== id)
+      .map((c) => ({ id: c.id, name: c.name.value, code: c.code }))
+
   const showError = (title: string, error: unknown) =>
     toast.error(title, {
       description: error instanceof ApiError ? error.message : undefined
@@ -97,20 +114,27 @@ export function CategoriesDialog({
   const handleCreate = async (event: React.FormEvent) => {
     event.preventDefault()
     const name = checkedName(newName, 'new')
-    if (!name) return
+    const code = newCode || newSuggestion
+    if (!name || codeProblem(code, CATEGORY_CODE, ownersExcept())) return
     try {
-      await createCategory({ name })
+      await createCategory({ name, ...(code ? { code } : {}) })
       setNewName('')
+      setNewCode(null)
     } catch (error) {
       showError(t('createError'), error)
     }
   }
 
-  const handleRename = async (id: string) => {
+  const handleRename = async (category: Category) => {
+    const { id } = category
     const name = checkedName(editingName, 'edit')
-    if (!name) return
+    const code = editingCode || undefined
+    if (!name || codeProblem(code, CATEGORY_CODE, ownersExcept(id))) return
     try {
-      await updateCategory({ id, data: { name } })
+      await updateCategory({
+        id,
+        data: { name, ...(code && code !== category.code ? { code } : {}) }
+      })
       await queryClient.invalidateQueries({
         queryKey: queryKeys.categories.all()
       })
@@ -158,6 +182,17 @@ export function CategoriesDialog({
               </Button>
             </div>
             {nameRule('new')}
+            {newName.trim() && (
+              <CodeField
+                value={newCode}
+                onChange={setNewCode}
+                suggestion={newSuggestion}
+                size={CATEGORY_CODE}
+                owners={ownersExcept()}
+                example={(code) => `${code}-TORCI-001`}
+                disabled={isCreating}
+              />
+            )}
           </form>
         )}
 
@@ -193,7 +228,7 @@ export function CategoriesDialog({
                       className="flex flex-1 flex-col gap-1"
                       onSubmit={(event) => {
                         event.preventDefault()
-                        handleRename(category.id)
+                        handleRename(category)
                       }}
                     >
                       <div className="flex items-center gap-1">
@@ -229,6 +264,16 @@ export function CategoriesDialog({
                         </Button>
                       </div>
                       {nameRule('edit')}
+                      <CodeField
+                        value={editingCode}
+                        onChange={setEditingCode}
+                        suggestion={editingSuggestion}
+                        size={CATEGORY_CODE}
+                        owners={ownersExcept(category.id)}
+                        example={(code) => `${code}-TORCI-001`}
+                        existing
+                        disabled={isUpdating}
+                      />
                     </form>
                   ) : (
                     <>
@@ -237,6 +282,12 @@ export function CategoriesDialog({
                           {category.name.value}
                         </div>
                         <div className="text-muted-foreground text-xs">
+                          {category.code && (
+                            <>
+                              <span className="font-mono">{category.code}</span>
+                              {' · '}
+                            </>
+                          )}
                           {t('modelCount', { count: modelCount })}
                           {showFavorites && top && (
                             <>
@@ -271,6 +322,7 @@ export function CategoriesDialog({
                             setEditingId(category.id)
                             setInvalidField(null)
                             setEditingName(category.name.value)
+                            setEditingCode(category.code ?? null)
                           }}
                         >
                           <Pencil />

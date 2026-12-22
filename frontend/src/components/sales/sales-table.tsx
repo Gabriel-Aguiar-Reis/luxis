@@ -1,5 +1,6 @@
 'use client'
 
+import { tagOf } from '@/lib/serial'
 import { chargedPrice } from '@/lib/group-by-model'
 import { useCallback, useMemo, useState } from 'react'
 import {
@@ -698,7 +699,7 @@ export function SalesTable({
                       id: product.id,
                       modelId: product.modelId,
                       modelName: product.modelName,
-                      serial: product.serialNumber,
+                      serial: tagOf(product.serialNumber),
                       price: chargedPrice(product)
                     }))}
                   />
