@@ -29,30 +29,6 @@ variable "budget_limits_usd" {
 }
 
 # Dimensões dos alarmes (vazias quando enable_alarms = false).
-variable "alb_arn_suffix" {
-  description = "Sufixo do ARN do ALB."
-  type        = string
-  default     = ""
-}
-
-variable "target_group_arn_suffix" {
-  description = "Sufixo do ARN do target group do backend."
-  type        = string
-  default     = ""
-}
-
-variable "ecs_cluster_name" {
-  description = "Nome do cluster ECS."
-  type        = string
-  default     = ""
-}
-
-variable "ecs_service_name" {
-  description = "Nome do serviço ECS do backend."
-  type        = string
-  default     = ""
-}
-
 variable "db_instance_identifier" {
   description = "Identificador da instância RDS."
   type        = string

@@ -2,7 +2,8 @@
 # o pool guarda apenas o e-mail.
 
 locals {
-  use_ses = var.ses_from_identity_arn != ""
+  # Decide pelo remetente, que é conhecido no plano (o ARN da identidade só existe depois do apply).
+  use_ses = var.ses_from_email != ""
 }
 
 resource "aws_cognito_user_pool" "customers" {
@@ -57,7 +58,7 @@ resource "aws_cognito_user_pool" "customers" {
   email_configuration {
     email_sending_account = local.use_ses ? "DEVELOPER" : "COGNITO_DEFAULT"
     source_arn            = local.use_ses ? var.ses_from_identity_arn : null
-    from_email_address    = local.use_ses && var.ses_from_email != "" ? var.ses_from_email : null
+    from_email_address    = local.use_ses ? var.ses_from_email : null
   }
 
   verification_message_template {
