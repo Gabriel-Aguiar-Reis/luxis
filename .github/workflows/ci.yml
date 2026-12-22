@@ -77,7 +77,8 @@ jobs:
           tflint --recursive
       - name: checkov
         run: |
-          pip install checkov
+          # Versao fixa (a mesma do infra/README.md): regra nova nao derruba o CI sozinha.
+          pip install checkov==3.4.15
           checkov -d infra --quiet --compact
 
   infracost:
