@@ -15,7 +15,7 @@ Textos públicos derivados deste documento: `site/src/content/legal/privacy.ts`,
 |---|---|---|
 | Controlador | `[A PREENCHER: razão social]`, CNPJ `[A PREENCHER: CNPJ]`, endereço `[A PREENCHER: endereço]` | A marca. Papel a confirmar pelo jurídico (H4). |
 | Encarregado (DPO) | `[A PREENCHER: nome do encarregado]` | Canal: `[A PREENCHER: e-mail do canal do titular]`. |
-| Operadores | AWS (Cognito, SES, KMS, Amazon Location, RDS, ECS, CloudWatch, SSM), ViaCEP | Seção 5. |
+| Operadores | AWS (Cognito, SES, KMS, Amazon Location, EC2, RDS, CloudWatch, SSM), ViaCEP | Seção 5. |
 | Revendedora | Recebe nome e telefone da cliente (pedido ou carteira) | **Pergunta aberta para o H4:** a revendedora é controladora própria do que recebe/lança (cliente cadastrada à mão) ou operadora da marca? |
 
 ## 2. Mapa de dados
@@ -74,7 +74,7 @@ Todas as rotas são sobre a conta do token (`sub`), sem id na URL (sem IDOR), co
 | Backups do RDS | 7 dias | `backup_retention_period = 7` (perfil `standard`) | Em vigor no `standard` |
 | Conta confirmada | Enquanto existir | Só sai por `DELETE /me` | Sem expiração por inatividade (lacuna 9) |
 
-Limite das rotinas: rodam **dentro do processo do backend**, uma vez por dia por tarefa ECS. Com mais de uma tarefa, cada uma executa o purge (idempotente, sem dano). Se o processo reiniciar com frequência, a janela de 1 minuto e o timer de 24 h recomeçam. Como conferir e desligar: `docs/OPERATIONS.md`, seção "Retenção de dados da cliente".
+Limite das rotinas: rodam **dentro do processo do backend**, uma vez por dia por processo. Com mais de um processo, cada um executa o purge (idempotente, sem dano). Se o processo reiniciar com frequência, a janela de 1 minuto e o timer de 24 h recomeçam. Como conferir e desligar: `docs/OPERATIONS.md`, seção "Retenção de dados da cliente".
 
 ## 5. Operadores e transferência internacional
 
@@ -85,7 +85,7 @@ Limite das rotinas: rodam **dentro do processo do backend**, uma vez por dia por
 | AWS KMS | Chave de dados do CPF (`alias/luxis-cpf`, `EncryptionContext {purpose: luxis-cpf, customer_id: <id da cliente>}`); o CPF em claro não vai ao KMS | `us-east-2` | Perfil `standard`; no `free` o cofre usa AES-GCM com chave em SSM |
 | Amazon Location | Texto de endereço montado a partir do CEP (bairro, cidade, UF); **sem nome, e-mail ou telefone** | `us-east-2` | Sem índice configurado, cai no centroide da UF |
 | ViaCEP (`viacep.com.br`) | Só o CEP, na URL | Terceiro fora da AWS; país não verificado | **Não é operador contratado**: serviço público sem contrato. H4 avalia se basta ou se convém trocar por base própria |
-| AWS RDS, ECS, CloudWatch, SSM, Secrets Manager | Todos os dados do mapa | `us-east-2` | Hospedagem |
+| AWS EC2, RDS, CloudWatch, SSM | Todos os dados do mapa | `us-east-2` | Hospedagem |
 
 **Transferência internacional.** Os dados ficam em `us-east-2`, fora do Brasil. Base a definir pelo jurídico (art. 33): `[A PREENCHER: base legal da transferência internacional]`. Contrato e termos de proteção de dados da AWS: o H4 confere se cobrem este caso. As imagens do catálogo ficam em S3 + CloudFront (mesma conta AWS) e não contêm dado de cliente.
 
@@ -111,12 +111,12 @@ Esqueleto para a administração e o jurídico completarem. Nada aqui foi testad
 7. **Listas de usuárias (mitigado).** `GET /users`, `/users/page`, `/users/pending` e `GET /users/:id`: a REVENDEDORA lista só a si mesma; a ASSISTENTE vê as demais **sem `residence` e sem e-mail, mas com o telefone** (decisão de 2026-12-05: o suporte precisa ligar para a revendedora; ela só lê usuárias e não aprova cadastros, então não precisa do e-mail). A busca da página dela pode usar nome e telefone, mas ignora o e-mail, e a ordenação por e-mail cai na ordem por nome, para não servirem de oráculo; o próprio registro dela segue completo; o ADMIN vê tudo.
 8. **CPF obrigatório para ativar o perfil** (`ACTIVE` exige CEP, CPF e aceite). O H4 deve avaliar se a finalidade justifica coleta obrigatória (minimização, art. 6º III).
 9. **Sem expiração por inatividade** de conta confirmada, e a rotina de pedidos (14 dias e 24 meses) está integrada.
-10. **Limites de taxa por processo.** Cada tarefa ECS tem o próprio contador; vários processos multiplicam o limite efetivo.
+10. **Limites de taxa por processo.** Cada processo do backend tem o próprio contador, que zera ao reiniciar. Hoje há um só; vários multiplicariam o limite efetivo.
 11. **Exportação sem lista de destinatários.** A cliente não vê para quais revendedoras o nome e o telefone foram.
 12. **Vínculo com cliente antiga** (mesmo CPF, e-mail verificado): a cliente passa a ter nome e telefone dela e a linha mantém o id e as carteiras. Quem lançou o cadastro antigo não é avisado. O H4 avalie a base e a transparência.
 13. **Interface dos direitos (2.9) ainda não existe**; até lá só há API.
 14. **CPF sem prova de titularidade (limitação conhecida).** `PATCH /me` mantém o 409 quando o CPF já está vinculado a outra conta (regra de negócio), o que permite, em tese, confirmar por tentativa e erro se um CPF existe na base. Mitigação atual: o 409 tem mensagem genérica idêntica para todo conflito, e as falhas (409) têm limite próprio de **5 por hora por conta e 20 por dia por IP real** (além do limite geral de tentativas de CPF), com 429 genérico. Não há prova de que quem informa o CPF é o titular. Plano: revisão manual dos vínculos suspeitos pelo suporte e, se a base jurídica exigir, verificação de titularidade (ex.: confirmação por canal já cadastrado).
-15. **Cofre de CPF e id da cliente (resolvido).** A cifra agora fica amarrada ao id da cliente: no KMS, `EncryptionContext = {purpose: "luxis-cpf", customer_id: "<uuid da cliente>"}` (formato `v2k:`); no adaptador local, o mesmo contexto vira AAD do AES-GCM (formato `v2:`). Copiar a cifra para outra linha deixa de decifrar. **Nome da chave de contexto para a política KMS: `customer_id`** (constante `CPF_CONTEXT_CUSTOMER_KEY`), junto de `purpose`. **Compatibilidade:** cifras antigas (`v1:` e `v1k:`, sem `customer_id`) ainda são lidas por um fallback explícito (KMS: contexto só com `purpose`) e são re-cifradas ao serem lidas na exportação; para migrar tudo de uma vez, rodar `npm run cpf:reencrypt` (no ECS: `npm run prod:cpf:reencrypt` numa tarefa avulsa) e conferir que devolve 0 na segunda execução. **Ordem para o Terraform:** só passar a exigir `customer_id` (`kms:EncryptionContextKeys`) na política **depois** de rodar a re-cifra em produção; enquanto houver `v1k:`, a política só pode exigir `purpose`. Ao criar a cliente nova (`PATCH /me`), o id nasce antes da cifra (`CustomerCpfService.protect(cpf, customerId)`), inclusive no vínculo com a cliente antiga (usa o id da linha existente).
+15. **Cofre de CPF e id da cliente (resolvido).** A cifra agora fica amarrada ao id da cliente: no KMS, `EncryptionContext = {purpose: "luxis-cpf", customer_id: "<uuid da cliente>"}` (formato `v2k:`); no adaptador local, o mesmo contexto vira AAD do AES-GCM (formato `v2:`). Copiar a cifra para outra linha deixa de decifrar. **Nome da chave de contexto para a política KMS: `customer_id`** (constante `CPF_CONTEXT_CUSTOMER_KEY`), junto de `purpose`. **Compatibilidade:** cifras antigas (`v1:` e `v1k:`, sem `customer_id`) ainda são lidas por um fallback explícito (KMS: contexto só com `purpose`) e são re-cifradas ao serem lidas na exportação; para migrar tudo de uma vez, rodar `npm run cpf:reencrypt` (em produção: `docker compose exec backend npm run prod:cpf:reencrypt`, na instância) e conferir que devolve 0 na segunda execução. **Ordem para o Terraform:** só passar a exigir `customer_id` (`kms:EncryptionContextKeys`) na política **depois** de rodar a re-cifra em produção; enquanto houver `v1k:`, a política só pode exigir `purpose`. Ao criar a cliente nova (`PATCH /me`), o id nasce antes da cifra (`CustomerCpfService.protect(cpf, customerId)`), inclusive no vínculo com a cliente antiga (usa o id da linha existente).
 
 ## 8. Checklist de pendências
 

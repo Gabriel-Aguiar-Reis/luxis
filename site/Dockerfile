@@ -1,15 +1,15 @@
 # syntax=docker/dockerfile:1
 #
-# Imagem de produção do site institucional (Next.js standalone), usada no modo `ecs` do perfil
-# standard do Terraform (infra/modules/frontends). O contexto de build é a RAIZ do monorepo:
+# Imagem de produção do site institucional (Next.js standalone), usada na instância do
+# perfil standard (infra/host/compose.yml). O contexto de build é a RAIZ do monorepo:
 #   docker build -f site/Dockerfile -t luxis-site:local \
 #     --build-arg NEXT_PUBLIC_SITE_URL=https://<dominio> .
 #
 # Com BuildKit, `site/Dockerfile.dockerignore` é lido no lugar do `.dockerignore` da raiz.
 #
 # Variáveis NEXT_PUBLIC_* são EMBUTIDAS no bundle durante o build: precisam entrar como --build-arg
-# (a variável de ambiente da tarefa ECS não as altera no navegador). BACKEND_URL, TRUST_PROXY_HOPS e
-# SITE_PROXY_SECRET são lidas em tempo de execução e vêm da task definition (Terraform).
+# (a variável de ambiente do contêiner não as altera no navegador). BACKEND_URL, TRUST_PROXY_HOPS e
+# SITE_PROXY_SECRET são lidas em tempo de execução e vêm do site.env (infra/host/render-env.sh).
 
 # ---------- build ----------
 FROM node:26-bookworm-slim AS build

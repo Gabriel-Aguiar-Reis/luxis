@@ -1,13 +1,13 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import { isIP } from 'node:net'
 
-/** IP real do cliente do site, enviado pelo servidor do site (proxy). */
+/** IP real de quem usa o site ou o painel, enviado pelo servidor deles (proxy). */
 export const CLIENT_IP_HEADER = 'x-luxis-client-ip'
-/** Segredo compartilhado entre o servidor do site e o backend. */
+/** Segredo compartilhado entre os servidores do site e do painel e o backend. */
 export const PROXY_SECRET_HEADER = 'x-luxis-proxy-secret'
 
 /**
- * Saltos de proxy confiáveis (ALB etc.) para o `trustProxy` do Fastify.
+ * Saltos de proxy confiáveis (Caddy) para o `trustProxy` do Fastify.
  * Padrão: 1 em produção, 0 nos demais ambientes. Valor inválido cai no padrão.
  */
 export function resolveTrustProxyHops(

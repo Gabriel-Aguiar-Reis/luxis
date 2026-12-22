@@ -9,7 +9,7 @@
 # `.dockerignore` da raiz quando se usa `-f backend/Dockerfile`. Por isso o
 # arquivo de ignore tem esse nome e fica ao lado deste Dockerfile.
 #
-# A mesma imagem serve a API e a tarefa avulsa de migração (ECS RunTask):
+# A mesma imagem serve a API e a tarefa avulsa de migração (serviço migracao do Compose):
 #   API (padrão):  node dist/src/main
 #   Migração:      npm run prod:migration:run     (ver backend/package.json)
 

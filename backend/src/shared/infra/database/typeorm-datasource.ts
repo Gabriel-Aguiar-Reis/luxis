@@ -123,7 +123,7 @@ switch (appConfigService.getNodeEnv()) {
   case 'production':
     AppDataSource = new DataSource({
       type: 'postgres',
-      // DATABASE_URL ou DB_* + SSL (a tarefa avulsa de migração do ECS usa DB_*)
+      // DATABASE_URL ou DB_* + SSL (em produção a migração usa DB_*)
       ...buildPostgresConnection(process.env),
       migrationsRun: true,
       ...commonConfig
