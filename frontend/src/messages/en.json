@@ -734,6 +734,17 @@
       "APPROVED": "Approved, awaiting delivery",
       "DELIVERED": "Items delivered to the reseller",
       "CANCELLED": "Shipment cancelled"
+    },
+    "summary": "{count, plural, =0 {{name}} one {{name} and # more model} other {{name} and # more models}}",
+    "piecesInModels": "{pieces, plural, =0 {No items} one {# item} other {# items in {models, plural, one {# model} other {# models}}}}",
+    "searchReseller": "Search model or tag…",
+    "downloadPdf": "Download PDF",
+    "generatingPdf": "Generating PDF…",
+    "resellerStamps": {
+      "PENDING": "Waiting for approval",
+      "APPROVED": "Approved, on its way to you",
+      "DELIVERED": "The items are already in your stock",
+      "CANCELLED": "This shipment was cancelled"
     }
   },
   "ShipmentsPage": {
@@ -5842,5 +5853,19 @@
     "short": "Use {min} to {max} letters or digits.",
     "taken": "Code {code} already belongs to \"{name}\".",
     "use": "Use {code}"
+  },
+  "ShipmentPdf": {
+    "title": "SHIPMENT",
+    "number": "No.",
+    "piece": "Item",
+    "tag": "Tag",
+    "price": "Price",
+    "each": "each",
+    "note": "For checking purposes only, no tax value.",
+    "generatedAt": "Document generated on",
+    "at": "at",
+    "filePrefix": "shipment",
+    "success": "Shipment PDF downloaded.",
+    "error": "Could not generate the shipment PDF."
   }
 }
