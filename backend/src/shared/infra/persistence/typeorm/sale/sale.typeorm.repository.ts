@@ -4,7 +4,8 @@ import {
   DataSource,
   EntityManager,
   Repository,
-  SelectQueryBuilder
+  SelectQueryBuilder,
+  In
 } from 'typeorm'
 import { Sale } from '@/modules/sale/domain/entities/sale.entity'
 import {
@@ -298,17 +299,49 @@ export class SaleTypeOrmRepository implements SaleRepository {
       SaleTypeOrmEntity,
       SaleMapper.toTypeOrm(sale)
     )
-    await manager.delete(SaleProductTypeOrmEntity, { saleId: sale.id })
-    await manager.save(
-      SaleProductTypeOrmEntity,
-      sale.productIds.map((productId, index) => ({
-        saleId: sale.id,
-        productId,
-        position: index,
-        appliedPrice: sale.appliedPrices.get(productId) ?? null
-      }))
-    )
+    await this.syncLines(manager, sale)
     return entity
+  }
+
+  /** Grava só as linhas que mudaram (o histórico registra cada uma). */
+  private async syncLines(manager: EntityManager, sale: Sale): Promise<void> {
+    const current = await manager.find(SaleProductTypeOrmEntity, {
+      where: { saleId: sale.id }
+    })
+    const before = new Map(current.map((line) => [line.productId, line]))
+    const wanted = new Set(sale.productIds)
+    const removed = current
+      .map((line) => line.productId)
+      .filter((id) => !wanted.has(id))
+    if (removed.length > 0) {
+      await manager.delete(SaleProductTypeOrmEntity, {
+        saleId: sale.id,
+        productId: In(removed)
+      })
+    }
+    const price = (value: string | null) =>
+      value === null ? null : Number(value)
+    for (const [position, productId] of sale.productIds.entries()) {
+      const appliedPrice = sale.appliedPrices.get(productId) ?? null
+      const line = before.get(productId)
+      if (!line) {
+        await manager.insert(SaleProductTypeOrmEntity, {
+          saleId: sale.id,
+          productId,
+          position,
+          appliedPrice
+        })
+      } else if (
+        line.position !== position ||
+        price(line.appliedPrice) !== price(appliedPrice)
+      ) {
+        await manager.update(
+          SaleProductTypeOrmEntity,
+          { saleId: sale.id, productId },
+          { position, appliedPrice }
+        )
+      }
+    }
   }
 
   private async findLinesBySaleId(
