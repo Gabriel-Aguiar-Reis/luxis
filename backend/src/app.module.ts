@@ -41,6 +41,8 @@ import { ThrottlerModule } from '@nestjs/throttler'
 import { ClientIpModule } from '@/shared/infra/http/client-ip.module'
 import { ClientIpThrottlerGuard } from '@/shared/infra/http/client-ip-throttler.guard'
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core'
+import { DataSource, DataSourceOptions } from 'typeorm'
+import { applyAuditContext } from '@/shared/infra/audit/audit-connection'
 import { AuditActorInterceptor } from '@/shared/infra/audit/audit-actor.interceptor'
 import { auditContext } from '@/shared/infra/audit/audit-context'
 import { HideCostInterceptor } from '@/shared/infra/interceptors/hide-cost.interceptor'
@@ -117,7 +119,12 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [AppConfigService],
-      useFactory: databaseConfig
+      useFactory: databaseConfig,
+      // Cada conexão leva ao banco quem está agindo (histórico de ações).
+      dataSourceFactory: async (options) =>
+        applyAuditContext(
+          new DataSource(options as DataSourceOptions)
+        ).initialize()
     }),
     PassportModule,
     forwardRef(() => BatchModule),
