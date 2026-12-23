@@ -42,3 +42,8 @@ output "engine_lifecycle_support" {
   description = "Adesão ao suporte estendido (pago) do RDS. Deve ser a desligada."
   value       = aws_db_instance.main.engine_lifecycle_support
 }
+
+output "app_password_parameter_name" {
+  description = "Nome do parâmetro SSM com a senha do usuário da aplicação."
+  value       = aws_ssm_parameter.db_app_password.name
+}

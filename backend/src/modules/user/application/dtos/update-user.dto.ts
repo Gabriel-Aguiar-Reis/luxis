@@ -14,6 +14,17 @@ import { IsBrazilianPhone } from '@/shared/common/validators/is-brazilian-phone.
 
 export class UpdateUserDto {
   @ApiProperty({
+    description:
+      'Senha atual, obrigatória para trocar o próprio e-mail ou telefone',
+    type: String,
+    required: false
+  })
+  @MaxLength(128, { message: 'Senha deve ter no máximo 128 caracteres.' })
+  @IsString()
+  @IsOptional()
+  currentPassword?: string
+
+  @ApiProperty({
     description: 'The new name for the user',
     minLength: 2,
     maxLength: 50,

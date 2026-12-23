@@ -105,3 +105,17 @@ resource "aws_db_instance" "main" {
     prevent_destroy = true
   }
 }
+
+# Senha do usuário da aplicação (sem posse das tabelas). Quem cria o usuário é a migração.
+resource "random_password" "db_app" {
+  length  = 48
+  special = false
+}
+
+resource "aws_ssm_parameter" "db_app_password" {
+  #checkov:skip=CKV_AWS_337:usa a chave gerenciada alias/aws/ssm (gratuita), sem CMK propria
+  name  = "/${var.name_prefix}/prod/db-app-password"
+  type  = "SecureString"
+  tier  = "Standard"
+  value = random_password.db_app.result
+}

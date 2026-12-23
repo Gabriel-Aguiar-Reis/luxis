@@ -12,7 +12,7 @@
 # do painel): precisam entrar como --build-arg; a variável de ambiente do contêiner não as altera.
 
 # ---------- build ----------
-FROM node:26-bookworm-slim AS build
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
@@ -39,7 +39,7 @@ RUN grep -q "reactStrictMode: true," frontend/next.config.ts \
 RUN npm run build -w frontend
 
 # ---------- runtime ----------
-FROM node:26-bookworm-slim AS runtime
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS runtime
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \

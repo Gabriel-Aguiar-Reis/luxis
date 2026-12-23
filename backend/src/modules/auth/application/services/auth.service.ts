@@ -1,3 +1,5 @@
+import { Optional } from '@nestjs/common'
+import { AccessAuditService } from '@/shared/infra/audit/access-audit.service'
 import {
   Inject,
   Injectable,
@@ -30,8 +32,36 @@ export class AuthService {
     @Inject('EmailService')
     private readonly emailService: EmailService,
     @Inject('PasswordResetRequestRepository')
-    private readonly passwordResetRequestRepository: PasswordResetRequestRepository
+    private readonly passwordResetRequestRepository: PasswordResetRequestRepository,
+    @Optional() private readonly audit?: AccessAuditService
   ) {}
+
+  /** A conta visada numa tentativa que não entrou. */
+  private loginFailed(user?: User) {
+    void this.audit?.record(
+      user
+        ? {
+            action: 'auth.login_failed',
+            actorType: 'ANONYMOUS',
+            actorId: user.id,
+            actorName: `${user.name.getValue()} ${user.surname.getValue()}`
+          }
+        : { action: 'auth.login_failed' }
+    )
+  }
+
+  private signedIn(
+    user: User,
+    action: 'auth.login' | 'auth.logout' | 'auth.password_changed'
+  ) {
+    void this.audit?.record({
+      action,
+      actorType: 'USER',
+      actorId: user.id,
+      actorName: `${user.name.getValue()} ${user.surname.getValue()}`,
+      actorRole: user.role
+    })
+  }
 
   /** Devolve o token da sessão atual: todos os anteriores deixam de valer. */
   async changePassword(
@@ -51,6 +81,11 @@ export class AuthService {
     // 400, e não 401: a sessão continua válida, só o campo está errado.
     if (!(await user.passwordHash.matches(new Password(currentPassword)))) {
       this.logger.warn(`Wrong current password: ${user.id}`, 'AuthService')
+      void this.audit?.record({
+        action: 'auth.wrong_password',
+        actorType: 'USER',
+        actorId: user.id
+      })
       throw new BadRequestException('Senha atual incorreta.')
     }
 
@@ -58,12 +93,32 @@ export class AuthService {
     await this.userRepository.update(user)
     user.tokenVersion = await this.userRepository.bumpTokenVersion(user.id)
     await this.passwordResetRequestRepository.closeOpenByUserId(user.id)
+    this.signedIn(user, 'auth.password_changed')
 
     this.logger.log(
       `Password changed successfully for user: ${user.id}`,
       'AuthService'
     )
     return { accessToken: this.signAccessToken(user) }
+  }
+
+  /** Encerra no servidor: um token copiado não sobrevive ao logout. */
+  async logout(token?: string | null): Promise<void> {
+    if (!token) return
+    let payload: { sub?: UUID; ver?: number }
+    try {
+      payload = this.jwtService.verify(token)
+    } catch {
+      return
+    }
+    const user = payload.sub
+      ? await this.userRepository.findById(payload.sub)
+      : null
+    // Token já revogado não derruba a sessão aberta depois.
+    if (user && isCurrentTokenVersion(payload, user)) {
+      await this.userRepository.bumpTokenVersion(user.id)
+      this.signedIn(user, 'auth.logout')
+    }
   }
 
   async login(dto: LoginDto): Promise<{ accessToken: string }> {
@@ -76,16 +131,19 @@ export class AuthService {
       // Mesmo custo de uma senha errada: o tempo não revela quem tem conta.
       await PasswordHash.generate(password)
       this.logger.warn('Invalid credentials - unknown e-mail', 'AuthService')
+      this.loginFailed()
       throw new UnauthorizedException('E-mail ou senha incorretos.')
     }
 
     if (!(await user.passwordHash.matches(password))) {
       this.logger.warn(`Invalid credentials - user: ${user.id}`, 'AuthService')
+      this.loginFailed(user)
       throw new UnauthorizedException('E-mail ou senha incorretos.')
     }
 
     if (user.status !== UserStatus.ACTIVE) {
       this.logger.warn(`User is inactive: ${user.id}`, 'AuthService')
+      this.loginFailed(user)
       throw new UnauthorizedException(
         'Seu acesso está desativado. Fale com a administração.'
       )
@@ -96,6 +154,7 @@ export class AuthService {
       await this.userRepository.update(user)
     }
 
+    this.signedIn(user, 'auth.login')
     return { accessToken: this.signAccessToken(user) }
   }
 

@@ -31,7 +31,9 @@ locals {
       DB_HOST = var.db_host
       DB_PORT = tostring(var.db_port)
       DB_NAME = var.db_name
-      DB_USER = var.db_username
+      # A aplicação usa um usuário sem posse das tabelas; o administrador fica para a migração, que o cria.
+      DB_USER        = "luxis_app"
+      DB_MASTER_USER = var.db_username
 
       EMAIL_PROVIDER           = "ses"
       EMAIL_FROM               = var.email_from
@@ -67,6 +69,7 @@ locals {
   # Variável de ambiente => nome do parâmetro SSM (SecureString). A instância lê os valores no deploy.
   secret_parameters = {
     DB_PASSWORD                   = var.db_password_parameter_name
+    DB_APP_PASSWORD               = var.db_app_password_parameter_name
     JWT_SECRET                    = aws_ssm_parameter.jwt_secret.name
     CPF_HASH_KEY                  = var.cpf_hash_key_parameter_name
     CPF_VAULT_KEY                 = var.cpf_vault_key_parameter_name
@@ -289,8 +292,8 @@ locals {
         {
           Sid    = "CognitoAdminDoPool"
           Effect = "Allow"
-          # ListUsers não casa com Admin*: busca por e-mail e purga de contas não confirmadas.
-          Action   = ["cognito-idp:Admin*", "cognito-idp:ListUsers"]
+          # Só o que o backend chama: busca, exclusão e purga de contas não confirmadas.
+          Action   = ["cognito-idp:AdminGetUser", "cognito-idp:AdminDeleteUser", "cognito-idp:ListUsers"]
           Resource = var.cognito_user_pool_arn
         },
         {
@@ -360,6 +363,22 @@ resource "aws_iam_role_policy" "deploy" {
 resource "aws_iam_role_policy_attachment" "ses" {
   role       = aws_iam_role.app.name
   policy_arn = var.ses_send_policy_arn
+}
+
+# A AmazonSSMManagedInstanceCore libera GetParameter em "*"; a negação devolve a
+# restrição aos parâmetros da aplicação.
+resource "aws_iam_role_policy" "ssm_parameters_boundary" {
+  name = "ssm-so-os-parametros-da-aplicacao"
+  role = aws_iam_role.app.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid         = "NegarParametrosDeFora"
+      Effect      = "Deny"
+      Action      = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath", "ssm:GetParameterHistory"]
+      NotResource = "arn:aws:ssm:${local.region}:${local.account_id}:parameter/${var.name_prefix}/prod/*"
+    }]
+  })
 }
 
 resource "aws_iam_role_policy_attachment" "managed" {

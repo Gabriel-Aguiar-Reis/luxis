@@ -96,6 +96,8 @@ module "app_host" {
   db_username                = module.database[0].master_username
   db_password_parameter_name = module.database[0].password_parameter_name
 
+  db_app_password_parameter_name = module.database[0].app_password_parameter_name
+
   cpf_hash_key_parameter_name                  = module.base.cpf_hash_key_parameter_name
   cpf_vault_key_parameter_name                 = module.base.cpf_vault_key_parameter_name
   cognito_user_pool_arn                        = module.auth.user_pool_arn

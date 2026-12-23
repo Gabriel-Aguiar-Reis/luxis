@@ -1,3 +1,5 @@
+import { Optional } from '@nestjs/common'
+import { AccessAuditService } from '@/shared/infra/audit/access-audit.service'
 import {
   ExceptionFilter,
   Catch,
@@ -16,7 +18,8 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 
   constructor(
     private readonly appConfigService: AppConfigService,
-    private readonly httpAdapterHost: HttpAdapterHost
+    private readonly httpAdapterHost: HttpAdapterHost,
+    @Optional() private readonly audit?: AccessAuditService
   ) {}
 
   catch(exception: unknown, host: ArgumentsHost) {
@@ -103,6 +106,33 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       this.logger.warn(logMessage)
     }
 
+    this.recordRefusal(status, request)
+
     httpAdapter.reply(response, responseBody, status)
+  }
+
+  /** 403 e 429 entram no histórico, com quem foi barrado quando se sabe. */
+  private recordRefusal(
+    status: number,
+    request: {
+      user?: { id: string; name?: string; role?: string }
+      customer?: { sub: string }
+    }
+  ) {
+    if (status !== 403 && status !== 429) return
+    const { user, customer } = request ?? {}
+    void this.audit?.record({
+      action: status === 403 ? 'access.denied' : 'access.rate_limited',
+      ...(user
+        ? {
+            actorType: 'USER',
+            actorId: user.id,
+            actorName: user.name,
+            actorRole: user.role
+          }
+        : customer
+          ? { actorType: 'CUSTOMER', actorId: customer.sub }
+          : {})
+    })
   }
 }

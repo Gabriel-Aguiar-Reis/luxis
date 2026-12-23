@@ -108,7 +108,10 @@ services:
     profiles: [tarefas]
     restart: "no"
     command: npm run prod:migration:run
-    env_file: *env_backend
+    # Administrador do banco: só esta tarefa recebe.
+    env_file:
+      - path: ${LUXIS_RUN:-/run/luxis}/migracao.env
+        format: raw
     volumes: *ca_do_banco
     logging:
       driver: awslogs

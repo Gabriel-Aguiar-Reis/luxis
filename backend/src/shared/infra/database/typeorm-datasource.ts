@@ -43,6 +43,7 @@ import { CustomerPortfolioCustomerTypeOrmEntity } from '@/shared/infra/persisten
 import { CustomerFavoriteTypeOrmEntity } from '@/shared/infra/persistence/typeorm/favorite/customer-favorite.typeorm.entity'
 import { AnonymousFavoriteTypeOrmEntity } from '@/shared/infra/persistence/typeorm/favorite/anonymous-favorite.typeorm.entity'
 import { buildPostgresConnection } from '@/shared/config/postgres-connection'
+import { applyAuditContext } from '@/shared/infra/audit/audit-connection'
 import { migrations } from '@/shared/infra/database/migrations'
 dotenv.config({ path: '.env.development' })
 
@@ -133,5 +134,8 @@ switch (appConfigService.getNodeEnv()) {
   default:
     throw new BadRequestException(`Unknown NODE_ENV: ${process.env.NODE_ENV}`)
 }
+
+// Scripts e seeds também passam pelo histórico (como SYSTEM).
+applyAuditContext(AppDataSource)
 
 export { AppDataSource }
