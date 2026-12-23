@@ -255,7 +255,8 @@ export class PromotionTargetDto {
 
   @ApiProperty({
     type: Number,
-    description: 'Unidades reservadas: pedidos CONTACTED e NEW com menos de 48 h'
+    description:
+      'Unidades reservadas: pedidos CONTACTED e NEW com menos de 48 h'
   })
   reserved: number
 
