@@ -59,6 +59,7 @@ import { CartRuleAdminModule } from '@/modules/cart-rule/cart-rule-admin.module'
 import { OrderModule } from '@/modules/order/order.module'
 import { QualityModule } from '@/modules/quality/quality.module'
 import { SpecsModule } from '@/modules/specs/specs.module'
+import { ResellerCatalogModule } from '@/modules/reseller-catalog/reseller-catalog.module'
 import { QualityCaslRule } from '@/shared/infra/auth/casl/rules/quality.rules'
 import { OrderCaslRule } from '@/shared/infra/auth/casl/rules/order.rules'
 import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.filter'
@@ -133,7 +134,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     CartRuleAdminModule,
     CampaignModule,
     forwardRef(() => QualityModule),
-    forwardRef(() => SpecsModule)
+    forwardRef(() => SpecsModule),
+    ResellerCatalogModule
   ],
   controllers: [AppController],
   providers: [
