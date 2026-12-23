@@ -38,7 +38,7 @@ derrubado por falta de memória. Os tempos do ensaio não representam a AWS.
 - Migração de dados: não há dado a migrar (o banco de produção nasce vazio, só com as migrações).
 - Alta disponibilidade, deploy sem queda, autoscaling, WAF.
 - Caixa de entrada de e-mail no domínio (o SES só envia).
-- Paginação de `/batches` (devolve 8,2 MB com os dados de dev; vale tratar em outra entrega).
+- `GET /batches` (8,2 MB com os dados de dev) não tinha uso no painel, que já pagina por `/batches/page`; a rota foi removida depois.
 - Loja com pagamento e aplicativo (Fase 3).
 
 **Seria um fracasso, mesmo funcionando:** passar de US$ 45/mês; um reinício da instância exigir ação

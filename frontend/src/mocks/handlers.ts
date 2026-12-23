@@ -2045,7 +2045,6 @@ async function route(pathname: string, request: Request): Promise<MockResult> {
   }
 
   if (pathname === '/batches') {
-    if (method === 'GET') return result(database.batches.map(batchDto))
     const newBatch: Batch = {
       id: id('batch'),
       supplierId: body.supplierId,

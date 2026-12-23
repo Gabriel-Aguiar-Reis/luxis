@@ -6,7 +6,7 @@ const MIDIA = 'http://ensaio-apoio:4010'
 const SIMULTANEAS = 30
 const RODADAS = 30
 const MAX_PAGINAS = 80
-const LISTAGENS = ['/products/page', '/sales/page', '/batches', '/customers']
+const LISTAGENS = ['/products/page', '/sales/page', '/batches/page', '/customers']
 
 const contagem = {}
 const tempos = {}

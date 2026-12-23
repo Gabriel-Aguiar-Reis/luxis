@@ -3,7 +3,6 @@ import { GetBatchDto } from '@/modules/batch/application/dtos/get-batch.dto'
 import { GetBatchProductDto } from '@/modules/batch/application/dtos/get-batch-product.dto'
 import { Currency } from '@/shared/common/value-object/currency.vo'
 import { Batch } from '@/modules/batch/domain/entities/batch.entity'
-import { BatchRepository } from '@/modules/batch/domain/repositories/batch.repository'
 import { ModelName } from '@/modules/product-model/domain/value-objects/model-name.vo'
 import { ProductModelRepository } from '@/modules/product-model/domain/repositories/product-model.repository'
 import { Product } from '@/modules/product/domain/entities/product.entity'
@@ -13,10 +12,8 @@ import { Injectable, Inject } from '@nestjs/common'
 import { UUID } from 'crypto'
 
 @Injectable()
-export class GetAllBatchUseCase {
+export class BatchEnricher {
   constructor(
-    @Inject('BatchRepository')
-    private readonly batchRepository: BatchRepository,
     @Inject('ProductRepository')
     private readonly productRepository: ProductRepository,
     @Inject('SupplierRepository')
@@ -25,10 +22,6 @@ export class GetAllBatchUseCase {
     private readonly productModelRepository: ProductModelRepository,
     private readonly measuredWeights: ProductMeasuredWeightReader
   ) {}
-
-  async execute(): Promise<GetBatchDto[]> {
-    return this.enrich(await this.batchRepository.findAll())
-  }
 
   /** Monta os DTOs (fornecedor, peças e modelos) de uma lista de lotes com poucas consultas. */
   async enrich(batches: Batch[]): Promise<GetBatchDto[]> {
