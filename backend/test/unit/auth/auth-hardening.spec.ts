@@ -252,7 +252,7 @@ describe('superfície HTTP', () => {
     'postalCode',
     'phone'
   ])('%s gigante é recusado no cadastro e na edição', async (field) => {
-    for (const Dto of [CreateUserDto, UpdateUserDto]) {
+    for (const Dto of [CreateUserDto, UpdateUserDto] as (new () => object)[]) {
       const errors = await validate(
         plainToInstance(Dto, { [field]: huge }) as object
       )
