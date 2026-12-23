@@ -6,14 +6,15 @@ const base = `https://d111.cloudfront.net/product-models/${id}`
 const campaign = `http://localhost:4010/media/files/campaigns/${id}`
 
 describe('imageLoader', () => {
+  // Produto é 3:4: a largura da variante é 3/4 do lado maior (360 e 720).
   it.each([
     [256, `${base}-thumb.jpg`],
-    [480, `${base}-thumb.jpg`],
-    [481, `${base}-medium.jpg`],
-    [960, `${base}-medium.jpg`],
-    [961, `${base}.png`],
+    [360, `${base}-thumb.jpg`],
+    [361, `${base}-medium.jpg`],
+    [720, `${base}-medium.jpg`],
+    [721, `${base}.png`],
     [2400, `${base}.png`]
-  ])('largura %i', (width, esperado) => {
+  ])('produto na largura %i', (width, esperado) => {
     expect(imageLoader({ src: `${base}.png`, width })).toBe(esperado)
   })
 
@@ -26,11 +27,13 @@ describe('imageLoader', () => {
     }
   )
 
+  // Banner é paisagem: o lado maior é a própria largura.
   it.each([
     [480, `${campaign}-thumb.jpg`],
+    [481, `${campaign}-medium.jpg`],
     [960, `${campaign}-medium.jpg`],
-    [1600, `${campaign}.jpg`]
-  ])('vale para campaigns/ na largura %i', (width, esperado) => {
+    [961, `${campaign}.jpg`]
+  ])('campanha na largura %i', (width, esperado) => {
     expect(imageLoader({ src: `${campaign}.jpg`, width })).toBe(esperado)
   })
 

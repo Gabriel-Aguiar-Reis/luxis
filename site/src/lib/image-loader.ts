@@ -7,9 +7,10 @@
 const ORIGINAL_RE =
   /(\/(?:product-models|campaigns)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(?:jpg|png|webp)$/i
 
-// Lado maior de cada variante (o mesmo que o painel gera).
-const THUMB_WIDTH = 480
-const MEDIUM_WIDTH = 960
+// Largura que cada variante de fato tem. O painel limita o lado maior (480 e 960):
+// na campanha (paisagem) ele é a largura; no produto (3:4) a largura é 3/4 dele.
+const CAMPAIGN_WIDTHS = { thumb: 480, medium: 960 }
+const PRODUCT_WIDTHS = { thumb: 360, medium: 720 }
 
 export default function imageLoader({
   src,
@@ -19,7 +20,8 @@ export default function imageLoader({
   width: number
   quality?: number
 }): string {
-  if (width > MEDIUM_WIDTH) return src
-  const variant = width <= THUMB_WIDTH ? 'thumb' : 'medium'
+  const widths = src.includes('/campaigns/') ? CAMPAIGN_WIDTHS : PRODUCT_WIDTHS
+  if (width > widths.medium) return src
+  const variant = width <= widths.thumb ? 'thumb' : 'medium'
   return src.replace(ORIGINAL_RE, `$1-${variant}.jpg`)
 }
