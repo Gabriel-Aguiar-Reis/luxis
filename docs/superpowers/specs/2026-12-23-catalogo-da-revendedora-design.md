@@ -55,6 +55,7 @@ Só a própria revendedora gerencia. Ativar exige telefone que vire número de W
 - Dentro do link, logo, menu "Catálogo", botão da campanha e demais links de peça ficam em `/r/<código>`. As páginas institucionais continuam acessíveis.
 - **O escopo vale durante a visita** (até fechar a aba), inclusive nas páginas institucionais, na home, em "conta" e na 404: logo, menu e botões de catálogo levam a `/r/<código>`, o carrinho é o do link, e o WhatsApp da administração (rodapé, contato e demais) fica escondido. O telefone da revendedora continua aparecendo só no pedido. Os destaques do catálogo geral na home não aparecem. Abrir o site em outra aba é o site normal. (opção escolhida; a alternativa era só uma vitrine filtrada)
 - Somem dentro do link: favoritar, "estoque na sua região" e o botão de WhatsApp da peça (hoje vai para a administração).
+- Dentro do link o Instagram da administração também fica escondido, como o WhatsApp.
 - Carrinho separado do geral e de outros links (chave própria por código); o cupom segue o mesmo isolamento.
 - `noindex`, fora do sitemap.
 - Link inexistente ou desativado: "Este catálogo não está mais disponível. Fale com quem te enviou." Estoque vazio: estado vazio da listagem. Peça que saiu do estoque: "Esta peça não está mais disponível", com volta para a lista dela.
