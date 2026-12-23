@@ -199,17 +199,20 @@ describe('/r/[code]', () => {
     ).toBe('/catalogo/carrinho')
   })
 
-  it.each([404, 414])('link inválido (%i) mostra o aviso', async (status) => {
-    api.getPublicResellerCatalog.mockResolvedValue({ status })
-    await render()
-    expect(
-      screen.getByText(
-        'Este catálogo não está mais disponível. Fale com quem te enviou.'
-      )
-    ).toBeTruthy()
-    expect(screen.queryByRole('link')).toBeNull()
-    expect(api.listPublicResellerCatalogItems).not.toHaveBeenCalled()
-  })
+  it.each([400, 404, 414])(
+    'link inválido (%i) mostra o aviso',
+    async (status) => {
+      api.getPublicResellerCatalog.mockResolvedValue({ status })
+      await render()
+      expect(
+        screen.getByText(
+          'Este catálogo não está mais disponível. Fale com quem te enviou.'
+        )
+      ).toBeTruthy()
+      expect(screen.queryByRole('link')).toBeNull()
+      expect(api.listPublicResellerCatalogItems).not.toHaveBeenCalled()
+    }
+  )
 
   it('código malformado nem chega ao backend', async () => {
     const { getResellerCatalog } = await import('./_lib/reseller-catalog-data')
@@ -241,6 +244,10 @@ describe('/r/[code]', () => {
     [
       '500',
       () => api.getPublicResellerCatalog.mockResolvedValue({ status: 500 })
+    ],
+    [
+      '429',
+      () => api.getPublicResellerCatalog.mockResolvedValue({ status: 429 })
     ],
     [
       'rede',

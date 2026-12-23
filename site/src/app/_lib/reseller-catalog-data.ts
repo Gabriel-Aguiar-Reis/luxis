@@ -14,6 +14,7 @@ import { serverFetchOptions } from './server-fetch'
 // Código e slug vêm da URL (entrada pública): o que não tem o formato certo
 // nem chega ao backend.
 const MAX_SLUG_LENGTH = 200
+const NOT_FOUND_STATUS = [400, 404, 414]
 
 export type ResellerCatalogResult =
   | { state: 'found'; name: string }
@@ -40,7 +41,8 @@ export async function getResellerCatalog(
         name: (res.data as { resellerName: string }).resellerName
       }
     }
-    return { state: status >= 400 && status < 500 ? 'not-found' : 'error' }
+    // Só o que diz que o link não existe; 429 e outros são passageiros.
+    return { state: NOT_FOUND_STATUS.includes(status) ? 'not-found' : 'error' }
   } catch (error) {
     // `no-store` durante a geração estática lança um erro do próprio Next.
     unstable_rethrow(error)
