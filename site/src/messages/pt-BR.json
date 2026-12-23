@@ -143,7 +143,11 @@
     "previousPage": "Página anterior",
     "nextPage": "Próxima página",
     "pageOf": "Página {page} de {total}",
-    "loadingLabel": "Carregando o catálogo"
+    "loadingLabel": "Carregando o catálogo",
+    "ownerTitle": "Peças disponíveis com {name}",
+    "unavailable": "Este catálogo não está mais disponível. Fale com quem te enviou.",
+    "itemUnavailable": "Esta peça não está mais disponível",
+    "viewCatalog": "Ver catálogo"
   },
   "Product": {
     "metaTitleFallback": "Peça",

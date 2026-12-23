@@ -6,8 +6,9 @@ import { retryAfterSeconds } from '@/lib/page-rate-limit'
 
 const intl = createMiddleware(routing)
 
-// Cada busca (?q=) ou endereço de peça novo vira uma chamada ao backend.
-const CATALOG_PAGE = /^(\/pt-BR)?\/catalogo(\/|$)/
+// Cada busca (?q=) ou endereço de peça novo vira uma chamada ao backend; no
+// link da revendedora (/r/), toda visita consulta o link.
+const CATALOG_PAGE = /^(\/pt-BR)?\/(catalogo|r)(\/|$)/
 
 export default function proxy(request: NextRequest) {
   if (CATALOG_PAGE.test(request.nextUrl.pathname)) {
@@ -30,11 +31,13 @@ export default function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Fora: API (proxy), internos do Next e qualquer arquivo com extensão. As duas
-  // últimas entradas incluem a peça cujo endereço tem ponto.
+  // Fora: API (proxy), internos do Next e qualquer arquivo com extensão. As demais
+  // entradas incluem a peça cujo endereço tem ponto.
   matcher: [
     '/((?!api|_next|_vercel|.*\\..*).*)',
     '/catalogo/:path*',
-    '/pt-BR/catalogo/:path*'
+    '/pt-BR/catalogo/:path*',
+    '/r/:path*',
+    '/pt-BR/r/:path*'
   ]
 }

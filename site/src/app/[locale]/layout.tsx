@@ -11,6 +11,7 @@ import { FavoritesLimitNotice } from '@/components/favorites/FavoritesLimitNotic
 import { FavoritesProvider } from '@/components/favorites/FavoritesProvider'
 import { Footer } from '@/components/layout/Footer'
 import { Header } from '@/components/layout/Header'
+import { CatalogScopeProvider } from '@/components/scope/CatalogScopeProvider'
 import { brand } from '@/config/brand'
 import { routing } from '@/i18n/routing'
 import { CampaignTheme } from '@/components/campaign/CampaignTheme'
@@ -81,23 +82,25 @@ export default async function LocaleLayout({
           </a>
           <SessionProvider>
             <FavoritesProvider>
-              <CartProvider>
-                <CartDrawersProvider>
-                  <Header />
-                  <main
-                    id="conteudo"
-                    tabIndex={-1}
-                    className="flex-1 outline-none"
-                  >
-                    {children}
-                  </main>
-                  <Footer
-                    whatsappUrl={settings.whatsappUrl}
-                    instagramUrl={settings.instagramUrl}
-                  />
-                  <FavoritesLimitNotice />
-                </CartDrawersProvider>
-              </CartProvider>
+              <CatalogScopeProvider>
+                <CartProvider>
+                  <CartDrawersProvider>
+                    <Header />
+                    <main
+                      id="conteudo"
+                      tabIndex={-1}
+                      className="flex-1 outline-none"
+                    >
+                      {children}
+                    </main>
+                    <Footer
+                      whatsappUrl={settings.whatsappUrl}
+                      instagramUrl={settings.instagramUrl}
+                    />
+                    <FavoritesLimitNotice />
+                  </CartDrawersProvider>
+                </CartProvider>
+              </CatalogScopeProvider>
             </FavoritesProvider>
           </SessionProvider>
         </NextIntlClientProvider>

@@ -1,0 +1,29 @@
+// Escopo da visita: quem entrou por /r/<código> continua vendo o catálogo da
+// revendedora até fechar a aba. Lógica pura (sem React).
+export const CATALOG_SCOPE_KEY = 'luxis-catalog-scope:v1' // sessionStorage
+
+const CODE = '[abcdefghjkmnpqrstuvwxyz23456789]{12}'
+const CODE_RE = new RegExp(`^${CODE}$`)
+const PATH_RE = new RegExp(`^(?:/pt-BR)?/r/(${CODE})(?:/|$)`)
+
+export const isCatalogCode = (value: string | null): value is string =>
+  value !== null && CODE_RE.test(value)
+
+export const codeFromPath = (pathname: string): string | null =>
+  PATH_RE.exec(pathname)?.[1] ?? null
+
+// Endereço equivalente dentro do link; o que não é catálogo nem carrinho fica.
+export function scopedHref(code: string | null, href: string): string {
+  if (!code) return href
+  const cut = href.search(/[?#]/)
+  const path = cut < 0 ? href : href.slice(0, cut)
+  const rest = cut < 0 ? '' : href.slice(cut)
+  const base = `/r/${code}`
+
+  if (path === '/' || path === '/catalogo') return base + rest
+  if (path === '/carrinho') return `${base}/carrinho${rest}`
+  const slug = /^\/catalogo\/([^/]+)$/.exec(path)?.[1]
+  // Uma peça com slug `carrinho` cairia na rota do carrinho do link.
+  if (slug && slug !== 'carrinho') return `${base}/${slug}${rest}`
+  return href
+}
