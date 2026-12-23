@@ -62,6 +62,16 @@ export function CatalogScopeProvider({ children }: { children: ReactNode }) {
 
   const code = fromPath ?? stored
   const ready = fromPath !== null || mounted
+  // Esconde o que é só do site geral (globals.css). Antes de saber o escopo,
+  // não desfaz o que o script do <head> marcou.
+  useEffect(() => {
+    if (!ready) return
+    document.documentElement.toggleAttribute(
+      'data-catalog-scope',
+      code !== null
+    )
+  }, [code, ready])
+
   const href = useCallback((to: string) => scopedHref(code, to), [code])
   const value = useMemo(() => ({ code, ready, href }), [code, ready, href])
 

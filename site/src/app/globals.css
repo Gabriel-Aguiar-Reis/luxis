@@ -70,3 +70,9 @@
     }
   }
 }
+
+/* No link da revendedora somem os contatos da administração, os destaques,
+   os favoritos e o estoque por região. */
+[data-catalog-scope] [data-general-only] {
+  display: none !important;
+}

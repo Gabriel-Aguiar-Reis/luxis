@@ -102,11 +102,19 @@ export function ProductView({
               <AddToCartButton product={item} />
               {/* Alternativa secundária: conversa direta com a administração. */}
               {whatsappUrl ? (
-                <Button href={whatsappUrl} variant="secondary">
+                <Button
+                  href={whatsappUrl}
+                  variant="secondary"
+                  data-general-only
+                >
                   {t('talkDirect')}
                 </Button>
               ) : (
-                <Button href={instagramUrl} variant="secondary">
+                <Button
+                  href={instagramUrl}
+                  variant="secondary"
+                  data-general-only
+                >
                   {t('buyInstagram')}
                 </Button>
               )}

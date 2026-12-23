@@ -13,6 +13,7 @@ import { Footer } from '@/components/layout/Footer'
 import { Header } from '@/components/layout/Header'
 import { CatalogScopeProvider } from '@/components/scope/CatalogScopeProvider'
 import { brand } from '@/config/brand'
+import { CATALOG_SCOPE_SCRIPT } from '@/lib/catalog-scope'
 import { routing } from '@/i18n/routing'
 import { CampaignTheme } from '@/components/campaign/CampaignTheme'
 import { getActiveCampaignSafe } from '../_lib/campaign-data'
@@ -68,8 +69,14 @@ export default async function LocaleLayout({
   ])
 
   return (
-    <html lang={locale} className={`${heading.variable} ${body.variable}`}>
+    // O script abaixo pode pôr data-catalog-scope antes da hidratação.
+    <html
+      lang={locale}
+      className={`${heading.variable} ${body.variable}`}
+      suppressHydrationWarning
+    >
       <head>
+        <script dangerouslySetInnerHTML={{ __html: CATALOG_SCOPE_SCRIPT }} />
         <CampaignTheme theme={campaign?.theme} />
       </head>
       <body className="flex min-h-screen flex-col bg-background text-text antialiased">

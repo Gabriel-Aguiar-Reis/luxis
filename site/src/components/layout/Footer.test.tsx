@@ -30,3 +30,18 @@ describe('Footer', () => {
     expect(screen.getByText(/© 2031/)).toBeTruthy()
   })
 })
+
+describe('Footer no link da revendedora', () => {
+  it('o WhatsApp da administração é só do site geral; o Instagram fica', () => {
+    const { container } = renderIntl(
+      <Footer year={2026} whatsappUrl="https://wa.me/5500000000000" />
+    )
+    const marked = container.querySelector('[data-general-only]')
+    expect(marked?.textContent).toBe('WhatsApp')
+    expect(
+      screen
+        .getByRole('link', { name: 'Instagram' })
+        .closest('[data-general-only]')
+    ).toBeNull()
+  })
+})

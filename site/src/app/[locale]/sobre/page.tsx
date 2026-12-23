@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Button } from '@/components/ui/Button'
+import { ScopedButton } from '@/components/scope/ScopedButton'
 import { Card, CardBody } from '@/components/ui/Card'
 import { Container, Section } from '@/components/ui/Container'
 import { placeholderImages, placeholders } from '@/content/placeholders'
@@ -69,9 +70,9 @@ export default async function AboutPage({ params }: Props) {
 
       <Section>
         <Container className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-          <Button href="/catalogo" size="lg">
+          <ScopedButton href="/catalogo" size="lg">
             {t('ctaCatalog')}
-          </Button>
+          </ScopedButton>
           <Button href="/contato" variant="secondary" size="lg">
             {t('ctaContact')}
           </Button>

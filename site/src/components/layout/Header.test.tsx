@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { CartProvider } from '../cart/CartProvider'
 import { renderIntl } from '../test-utils'
 import { Header } from './Header'
+import { CatalogScopeProvider } from '../scope/CatalogScopeProvider'
 
 const nav = vi.hoisted(() => ({ pathname: '/' }))
 vi.mock('next/navigation', () => ({ usePathname: () => nav.pathname }))
@@ -111,5 +112,41 @@ describe('Header', () => {
         .length
     ).toBeGreaterThan(0)
     window.localStorage.clear()
+  })
+})
+
+describe('Header no link da revendedora', () => {
+  const CODE = 'abcdefgh2345'
+
+  it('logo, Início e Catálogo levam a /r/<code>; favoritos fica marcado para sumir', () => {
+    nav.pathname = `/r/${CODE}`
+    renderIntl(
+      <CatalogScopeProvider>
+        <Header />
+      </CatalogScopeProvider>
+    )
+    const hrefs = (name: string) =>
+      screen
+        .getAllByRole('link', { name, hidden: true })
+        .map((link) => link.getAttribute('href'))
+    expect(
+      screen
+        .getByRole('link', { name: 'Ir para o início' })
+        .getAttribute('href')
+    ).toBe(`/r/${CODE}`)
+    expect(new Set(hrefs('Catálogo'))).toEqual(new Set([`/r/${CODE}`]))
+    expect(new Set(hrefs('Início'))).toEqual(new Set([`/r/${CODE}`]))
+    expect(new Set(hrefs('Sobre'))).toEqual(new Set(['/sobre']))
+    const current = screen
+      .getAllByRole('link', { hidden: true })
+      .filter((link) => link.getAttribute('aria-current') === 'page')
+    expect(new Set(current.map((link) => link.textContent))).toEqual(
+      new Set(['Catálogo'])
+    )
+    for (const button of screen.getAllByRole('button', { name: 'Favoritos' })) {
+      expect(button.hasAttribute('data-general-only')).toBe(true)
+    }
+    nav.pathname = '/'
+    window.sessionStorage.clear()
   })
 })

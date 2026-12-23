@@ -7,6 +7,8 @@ import type { PublicCatalogItemDto } from '@/api/model'
 import { API_BASE } from '@/lib/account-api'
 import { isCouponDead, isCouponInactive } from '@/lib/cart'
 import { useSession } from '../account/SessionProvider'
+import { useCatalogScope } from '../scope/CatalogScopeProvider'
+import { ScopedButton } from '../scope/ScopedButton'
 import { isPromotionLive, priceLines } from '@/lib/promotion'
 import { sumQuoteLines, useCartQuote } from '@/lib/use-cart-quote'
 import { formatPrice } from '../../app/_lib/price'
@@ -25,9 +27,11 @@ import { QuantityStepper } from './QuantityStepper'
 // `null` = não resolveu (404, erro ou rede): a linha vira "Peça indisponível".
 type Resolved = PublicCatalogItemDto | null
 
-async function fetchItem(slug: string): Promise<Resolved> {
+// No link, a peça vem do catálogo da revendedora.
+async function fetchItem(slug: string, code: string | null): Promise<Resolved> {
+  const base = code ? `reseller-catalogs/${code}/items` : 'catalog'
   try {
-    const res = await fetch(`${API_BASE}/catalog/${encodeURIComponent(slug)}`, {
+    const res = await fetch(`${API_BASE}/${base}/${encodeURIComponent(slug)}`, {
       credentials: 'same-origin'
     })
     if (!res.ok) return null
@@ -37,6 +41,8 @@ async function fetchItem(slug: string): Promise<Resolved> {
     return null
   }
 }
+
+const NOTHING_RESOLVED: Record<string, Resolved> = {}
 
 // Nome, foto e preço vêm do catálogo público a cada visita; o carrinho guarda
 // só slug e quantidade. O preço é informativo: o valor final é confirmado no
@@ -49,7 +55,13 @@ export function CartView({
   const t = useTranslations('Cart')
   const tp = useTranslations('Promotion')
   const { items, ready, setQty, remove, coupon, setCoupon } = useCart()
-  const [catalog, setCatalog] = useState<Record<string, Resolved>>({})
+  const { code, href } = useCatalogScope()
+  // Peças resolvidas valem só para o escopo em que foram buscadas.
+  const [cache, setCache] = useState<{
+    code: string | null
+    items: Record<string, Resolved>
+  }>({ code, items: {} })
+  const catalog = cache.code === code ? cache.items : NOTHING_RESOLVED
   // Pedido feito ou aviso de peças removidas: o checkout continua montado
   // mesmo com o carrinho vazio.
   const [outcome, setOutcome] = useState<'placed' | 'notice' | null>(null)
@@ -94,14 +106,21 @@ export function CartView({
     if (missing.length === 0) return
     let alive = true
     for (const slug of missing) {
-      fetchItem(slug).then((found) => {
-        if (alive) setCatalog((prev) => ({ ...prev, [slug]: found }))
+      fetchItem(slug, code).then((found) => {
+        if (!alive) return
+        setCache((prev) => ({
+          code,
+          items: {
+            ...(prev.code === code ? prev.items : {}),
+            [slug]: found
+          }
+        }))
       })
     }
     return () => {
       alive = false
     }
-  }, [slugKey])
+  }, [slugKey, code])
 
   if (!ready) {
     return (
@@ -119,9 +138,9 @@ export function CartView({
         <div className="flex flex-col items-start gap-4">
           <h2 className="text-2xl font-semibold">{t('emptyTitle')}</h2>
           <p className="max-w-prose">{t('emptyText')}</p>
-          <Button href="/catalogo" size="lg">
+          <ScopedButton href="/catalogo" size="lg">
             {t('toCatalog')}
-          </Button>
+          </ScopedButton>
         </div>
       </Wrapper>
     )
@@ -149,9 +168,9 @@ export function CartView({
       {items.length === 0 && outcome === 'notice' && (
         <div className="mb-6 flex flex-col items-start gap-4">
           <h2 className="text-2xl font-semibold">{t('emptyTitle')}</h2>
-          <Button href="/catalogo" size="lg">
+          <ScopedButton href="/catalogo" size="lg">
             {t('toCatalog')}
-          </Button>
+          </ScopedButton>
         </div>
       )}
       <ul className="flex flex-col gap-4">
@@ -178,7 +197,7 @@ export function CartView({
                 ) : found ? (
                   <>
                     <Link
-                      href={`/catalogo/${encodeURIComponent(found.slug)}`}
+                      href={href(`/catalogo/${encodeURIComponent(found.slug)}`)}
                       className="font-semibold leading-snug hover:underline"
                     >
                       {found.name}

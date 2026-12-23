@@ -46,7 +46,7 @@ export function Footer({ whatsappUrl, instagramUrl, year }: FooterProps) {
               </a>
             </li>
             {whatsappUrl && (
-              <li>
+              <li data-general-only>
                 <a
                   href={whatsappUrl}
                   target="_blank"

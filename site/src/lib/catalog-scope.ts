@@ -27,3 +27,7 @@ export function scopedHref(code: string | null, href: string): string {
   if (slug && slug !== 'carrinho') return `${base}/${slug}${rest}`
   return href
 }
+
+// Roda no <head>, antes da pintura: o que é só do site geral não chega a
+// aparecer no link. O CatalogScopeProvider mantém o atributo depois disso.
+export const CATALOG_SCOPE_SCRIPT = `try{var m=/${PATH_RE.source}/.exec(location.pathname);var c=m?m[1]:sessionStorage.getItem('${CATALOG_SCOPE_KEY}');if(c&&/${CODE_RE.source}/.test(c))document.documentElement.setAttribute('data-catalog-scope','')}catch(e){}`

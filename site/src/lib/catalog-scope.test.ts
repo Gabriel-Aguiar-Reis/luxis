@@ -1,5 +1,11 @@
-import { describe, expect, it } from 'vitest'
-import { CATALOG_SCOPE_KEY, codeFromPath, scopedHref } from './catalog-scope'
+// @vitest-environment jsdom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import {
+  CATALOG_SCOPE_KEY,
+  CATALOG_SCOPE_SCRIPT,
+  codeFromPath,
+  scopedHref
+} from './catalog-scope'
 
 const CODE = 'abcdefgh2345'
 
@@ -49,5 +55,49 @@ describe('scopedHref', () => {
 
   it('a chave da sessão é versionada', () => {
     expect(CATALOG_SCOPE_KEY).toBe('luxis-catalog-scope:v1')
+  })
+})
+
+describe('CATALOG_SCOPE_SCRIPT (antes da pintura)', () => {
+  const marked = () =>
+    document.documentElement.hasAttribute('data-catalog-scope')
+  const run = (path: string) => {
+    window.history.replaceState(null, '', path)
+    new Function(CATALOG_SCOPE_SCRIPT)()
+  }
+  beforeEach(() => {
+    window.sessionStorage.clear()
+    document.documentElement.removeAttribute('data-catalog-scope')
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    window.history.replaceState(null, '', '/')
+  })
+
+  it('marca o <html> dentro de /r/ e quando a sessão tem um código', () => {
+    run(`/r/${CODE}`)
+    expect(marked()).toBe(true)
+    document.documentElement.removeAttribute('data-catalog-scope')
+    window.sessionStorage.setItem(CATALOG_SCOPE_KEY, CODE)
+    run('/sobre')
+    expect(marked()).toBe(true)
+  })
+
+  it('não marca fora do link, nem com valor estranho na sessão', () => {
+    run('/sobre')
+    expect(marked()).toBe(false)
+    window.sessionStorage.setItem(CATALOG_SCOPE_KEY, '../admin')
+    run('/sobre')
+    expect(marked()).toBe(false)
+  })
+
+  it('sessionStorage bloqueado: marca só em /r/, sem erro', () => {
+    vi.spyOn(window, 'sessionStorage', 'get').mockImplementation(() => {
+      throw new Error('SecurityError')
+    })
+    expect(() => run('/sobre')).not.toThrow()
+    expect(marked()).toBe(false)
+    run(`/r/${CODE}/carrinho`)
+    expect(marked()).toBe(true)
   })
 })

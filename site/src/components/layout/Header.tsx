@@ -10,6 +10,7 @@ import { cn } from '../ui/cn'
 import { Container } from '../ui/Container'
 import { CartLink } from '../cart/CartLink'
 import { FavoritesLink } from '../favorites/FavoritesLink'
+import { useCatalogScope } from '../scope/CatalogScopeProvider'
 import { AccountNavLink } from './AccountNavLink'
 import { navItems } from './navItems'
 
@@ -31,8 +32,20 @@ export function Header() {
   const buttonRef = useRef<HTMLButtonElement>(null)
   const drawerRef = useRef<HTMLDivElement>(null)
 
-  const isActive = (href: string) =>
-    href === '/' ? pathname === '/' : pathname.startsWith(href)
+  const { code, href: scoped } = useCatalogScope()
+
+  const isActive = (href: string) => {
+    if (href === '/') return pathname === '/'
+    // No link, o catálogo é a raiz `/r/<código>`, que também contém o carrinho.
+    if (code && href === '/catalogo') {
+      const base = scoped(href)
+      return (
+        pathname === base ||
+        (pathname.startsWith(`${base}/`) && pathname !== scoped('/carrinho'))
+      )
+    }
+    return pathname.startsWith(scoped(href))
+  }
 
   const close = (restoreFocus = true) => {
     setOpen(false)
@@ -86,7 +99,7 @@ export function Header() {
     <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
       <Container className="flex h-16 items-center justify-between gap-4">
         <Link
-          href="/"
+          href={scoped('/')}
           aria-label={t('Header.homeLabel')}
           className="inline-flex min-h-11 items-center gap-3 rounded-md"
         >
@@ -107,7 +120,7 @@ export function Header() {
             {navItems.map((item) => (
               <li key={item.key}>
                 <Link
-                  href={item.href}
+                  href={scoped(item.href)}
                   aria-current={isActive(item.href) ? 'page' : undefined}
                   className={linkClasses(isActive(item.href))}
                 >
@@ -186,7 +199,7 @@ export function Header() {
               {navItems.map((item) => (
                 <li key={item.key}>
                   <Link
-                    href={item.href}
+                    href={scoped(item.href)}
                     aria-current={isActive(item.href) ? 'page' : undefined}
                     className={cn(
                       linkClasses(isActive(item.href)),

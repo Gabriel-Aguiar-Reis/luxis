@@ -86,3 +86,18 @@ describe('CatalogScopeProvider', () => {
     expect(link()).toBe('/catalogo/anel')
   })
 })
+
+describe('data-catalog-scope no <html>', () => {
+  const marked = () =>
+    document.documentElement.hasAttribute('data-catalog-scope')
+
+  it('acompanha o escopo', () => {
+    pathname = '/sobre'
+    const { unmount } = render(ui())
+    expect(marked()).toBe(false)
+    unmount()
+    pathname = `/r/${CODE}`
+    render(ui())
+    expect(marked()).toBe(true)
+  })
+})

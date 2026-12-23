@@ -33,7 +33,7 @@ export default async function ContactPage({ params }: Props) {
       <PageHeader title={t('title')} lead={placeholders.contact.lead} />
       <Section>
         <Container className="grid gap-4 md:grid-cols-2">
-          <Card>
+          <Card data-general-only>
             <CardBody className="items-start gap-3">
               <h2 className="text-2xl font-semibold">{t('whatsappTitle')}</h2>
               <p>{t('whatsappText')}</p>

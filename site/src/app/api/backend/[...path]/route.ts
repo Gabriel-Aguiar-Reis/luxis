@@ -29,7 +29,9 @@ const NO_STORE_PREFIXES = [
   'public/v1/auth',
   'public/v1/me',
   'public/v1/orders',
-  'public/v1/cart'
+  'public/v1/cart',
+  // Link da revendedora: desativar ou trocar vale na hora.
+  'public/v1/reseller-catalogs'
 ]
 
 // Só a cotação do carrinho repassa o Cache-Control do backend (`private,
