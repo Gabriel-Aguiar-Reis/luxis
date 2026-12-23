@@ -57,7 +57,12 @@ export class PromotionTypeOrmRepository implements PromotionRepository {
               ${reservedUnitsSql(
                 '$3',
                 `AND NOT ($4::uuid IS NOT NULL AND o.customer_id = $4::uuid
-                          AND o.created_at >= $5)`
+                          AND o.created_at >= $5
+                          AND CASE WHEN $6::uuid IS NULL
+                                   THEN o.assigned_by <> 'CATALOG_LINK'
+                                   ELSE o.assigned_by = 'CATALOG_LINK'
+                                        AND o.reseller_id IS NOT DISTINCT FROM $6::uuid
+                              END)`
               )} AS reserved
          FROM promotion_targets t
          JOIN promotions p ON p.id = t.promotion_id
@@ -74,7 +79,8 @@ export class PromotionTypeOrmRepository implements PromotionRepository {
         categoryIds,
         now,
         exclude?.customerId ?? null,
-        exclude?.since ?? null
+        exclude?.since ?? null,
+        exclude?.catalogResellerId ?? null
       ]
     )) as Raw[]
     return rows.map((r) => ({

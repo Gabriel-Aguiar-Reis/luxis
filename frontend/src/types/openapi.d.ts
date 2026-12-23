@@ -2550,7 +2550,7 @@ export interface paths {
         put?: never;
         /**
          * Request contact about a catalog item (creates the order and routes it)
-         * @description Carrinho com 1 a 20 itens e cupom opcional; o preço e o desconto são sempre os do servidor (as mesmas regras da cotação do carrinho). Idempotente por cliente + carrinho em 10 minutos; carrinho alterado expira o pedido anterior ainda sem WhatsApp aberto. Exige perfil completo (409 PROFILE_INCOMPLETE).
+         * @description Carrinho com 1 a 20 itens e cupom opcional; o preço e o desconto são sempre os do servidor (as mesmas regras da cotação do carrinho). Idempotente por cliente + carrinho em 10 minutos; carrinho alterado expira o pedido anterior ainda sem WhatsApp aberto. Exige perfil completo (409 PROFILE_INCOMPLETE). Com `catalogCode`, o pedido vai para a dona do link e a idempotência vale só dentro dele.
          */
         post: operations["createPublicOrder"];
         delete?: never;
@@ -6903,6 +6903,8 @@ export interface components {
              * @example XPTO
              */
             coupon?: string;
+            /** @description Código do link `/r/<código>` por onde a cliente veio: o pedido vai para a dona do link, sem roteamento. Link que não vale mais dá 409 CATALOG_UNAVAILABLE. */
+            catalogCode?: string;
         };
         PublicOrderDto: {
             /**
@@ -15014,7 +15016,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description PROFILE_INCOMPLETE, ITEMS_UNAVAILABLE (unavailableSlugs) ou COUPON_NOT_APPLIED (hint com kind, code e message em pt-BR) */
+            /** @description PROFILE_INCOMPLETE, CATALOG_UNAVAILABLE, ITEMS_UNAVAILABLE (unavailableSlugs) ou COUPON_NOT_APPLIED (hint com kind, code e message em pt-BR) */
             409: {
                 headers: {
                     [name: string]: unknown;

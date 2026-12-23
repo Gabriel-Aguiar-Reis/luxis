@@ -5,6 +5,7 @@ import { CreateOrderUseCase } from '@/modules/order/application/use-cases/create
 import { PricingService } from '@/modules/pricing/application/services/pricing.service'
 import { PromotionTypeOrmRepository } from '@/modules/promotion/infra/promotion.typeorm.repository'
 import { CustomerStatus } from '@/modules/customer/domain/enums/customer-status.enum'
+import { ResellerCatalogTypeOrmRepository } from '@/modules/reseller-catalog/infra/reseller-catalog.typeorm.repository'
 import { OrderTypeOrmRepository } from '@/shared/infra/persistence/typeorm/order/order.typeorm.repository'
 import { CustomerPrincipal } from '@/shared/infra/auth/customer/customer-principal'
 import { createMigratedTempDb, pgEnabled } from '../helpers/migrated-temp-db'
@@ -27,6 +28,8 @@ d('checkout com promoção limitada: idempotência (Postgres real)', () => {
   const PROMO = '80.00'
   const slug = 'modelo-promo'
   let targetId: UUID
+  const resellerId = randomUUID() as UUID
+  const CODE = 'abcdefghjkmn'
 
   const customers = new Map<string, { id: string; sub: string }>()
   const novaCliente = async () => {
@@ -94,6 +97,24 @@ d('checkout com promoção limitada: idempotência (Postgres real)', () => {
        VALUES ($1, $2, $3, $4, 1)`,
       [targetId, promoId, modelId, PROMO]
     )
+    await ds.query(
+      `INSERT INTO users (id, name, surname, phone, email, password_hash, role, residence, status, catalog_code)
+       VALUES ($1, 'Ana', 'X', '11933334444', $2, 'x', 'RESELLER', 'Rua', 'ACTIVE', $3)`,
+      [resellerId, `${resellerId}@teste.local`, CODE]
+    )
+    const productId = randomUUID()
+    await ds.query(
+      `INSERT INTO products (id, serial_number, model_id, batch_id, unit_cost, sale_price, status)
+       VALUES ($1, 'SN-LINK', $2, $3, 5, 10, 'ASSIGNED')`,
+      [productId, modelId, randomUUID()]
+    )
+    await ds.query(`INSERT INTO inventories (reseller_id) VALUES ($1)`, [
+      resellerId
+    ])
+    await ds.query(
+      `INSERT INTO inventory_products (reseller_id, product_id) VALUES ($1, $2)`,
+      [resellerId, productId]
+    )
     const orders = new OrderTypeOrmRepository(ds)
     const catalog = {
       findVisibleByModelIds: async () => [
@@ -122,7 +143,8 @@ d('checkout com promoção limitada: idempotência (Postgres real)', () => {
         })
       } as never,
       orders,
-      pricing
+      pricing,
+      new ResellerCatalogTypeOrmRepository(ds)
     )
   })
   afterAll(async () => drop?.())
@@ -192,6 +214,35 @@ d('checkout com promoção limitada: idempotência (Postgres real)', () => {
     const second = await useCase.execute(b.principal, [{ slug, quantity: 2 }])
     expect(await items(second.code)).toEqual([
       expect.objectContaining({ quantity: 2, unit_price: BASE })
+    ])
+  })
+
+  it('promoção com limite: a reserva do pedido aberto no geral conta na cotação do link', async () => {
+    await resetTarget(3)
+    const c = await novaCliente()
+    const cart = [{ slug, quantity: 3 }]
+    await useCase.execute(c.principal, cart)
+    const viaLink = await useCase.execute(c.principal, cart, null, CODE)
+    expect(await items(viaLink.code)).toEqual([
+      expect.objectContaining({ quantity: 3, unit_price: BASE })
+    ])
+    expect(await orderCount(c.id)).toBe(2)
+    expect(await orderCount(c.id, 'EXPIRED')).toBe(0)
+  })
+
+  it('e a do link conta na cotação do geral; o reenvio no link não compete consigo mesmo', async () => {
+    await resetTarget(3)
+    const c = await novaCliente()
+    const cart = [{ slug, quantity: 3 }]
+    const first = await useCase.execute(c.principal, cart, null, CODE)
+    const again = await useCase.execute(c.principal, cart, null, CODE)
+    expect(again.code).toBe(first.code)
+    expect(await items(first.code)).toEqual([
+      expect.objectContaining({ quantity: 3, unit_price: PROMO })
+    ])
+    const general = await useCase.execute(c.principal, cart)
+    expect(await items(general.code)).toEqual([
+      expect.objectContaining({ quantity: 3, unit_price: BASE })
     ])
   })
 })

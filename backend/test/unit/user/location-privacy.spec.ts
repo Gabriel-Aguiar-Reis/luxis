@@ -207,7 +207,8 @@ describe('privacidade da localização da revendedora', () => {
               applied: [],
               hints: []
             })
-          } as never
+          } as never,
+          {} as never
         ),
         {} as never
       )

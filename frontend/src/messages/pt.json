@@ -5816,7 +5816,8 @@
     "assignedBy": {
       "NEAREST": "Mais próxima",
       "ROUND_ROBIN": "Rodízio",
-      "FALLBACK_ADMIN": "Administração por falta de revendedora"
+      "FALLBACK_ADMIN": "Administração por falta de revendedora",
+      "CATALOG_LINK": "Link da revendedora"
     },
     "distance": "Distância",
     "status": "Status",

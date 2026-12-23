@@ -2901,7 +2901,7 @@ export const getCreatePublicOrderUrl = () => {
 }
 
 /**
- * Carrinho com 1 a 20 itens e cupom opcional; o preço e o desconto são sempre os do servidor (as mesmas regras da cotação do carrinho). Idempotente por cliente + carrinho em 10 minutos; carrinho alterado expira o pedido anterior ainda sem WhatsApp aberto. Exige perfil completo (409 PROFILE_INCOMPLETE).
+ * Carrinho com 1 a 20 itens e cupom opcional; o preço e o desconto são sempre os do servidor (as mesmas regras da cotação do carrinho). Idempotente por cliente + carrinho em 10 minutos; carrinho alterado expira o pedido anterior ainda sem WhatsApp aberto. Exige perfil completo (409 PROFILE_INCOMPLETE). Com `catalogCode`, o pedido vai para a dona do link e a idempotência vale só dentro dele.
  * @summary Request contact about a catalog item (creates the order and routes it)
  */
 export const createPublicOrder = async (createOrderDto: CreateOrderDto, options?: Parameters<typeof customInstance>[1]): Promise<createPublicOrderResponse> => {
@@ -2954,7 +2954,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type CreatePublicOrderMutationVariables = {data: CreateOrderDto}
 
     /**
- * Carrinho com 1 a 20 itens e cupom opcional; o preço e o desconto são sempre os do servidor (as mesmas regras da cotação do carrinho). Idempotente por cliente + carrinho em 10 minutos; carrinho alterado expira o pedido anterior ainda sem WhatsApp aberto. Exige perfil completo (409 PROFILE_INCOMPLETE).
+ * Carrinho com 1 a 20 itens e cupom opcional; o preço e o desconto são sempre os do servidor (as mesmas regras da cotação do carrinho). Idempotente por cliente + carrinho em 10 minutos; carrinho alterado expira o pedido anterior ainda sem WhatsApp aberto. Exige perfil completo (409 PROFILE_INCOMPLETE). Com `catalogCode`, o pedido vai para a dona do link e a idempotência vale só dentro dele.
  * @summary Request contact about a catalog item (creates the order and routes it)
  */
 export const useCreatePublicOrder = <TError = ErrorType<void>,

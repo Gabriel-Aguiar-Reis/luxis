@@ -5811,7 +5811,8 @@
     "assignedBy": {
       "NEAREST": "Nearest",
       "ROUND_ROBIN": "Round robin",
-      "FALLBACK_ADMIN": "Administration (no reseller available)"
+      "FALLBACK_ADMIN": "Administration (no reseller available)",
+      "CATALOG_LINK": "Reseller link"
     },
     "distance": "Distance",
     "status": "Status",
