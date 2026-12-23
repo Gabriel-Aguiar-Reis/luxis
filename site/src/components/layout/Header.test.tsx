@@ -43,6 +43,16 @@ describe('Header', () => {
     expect(document.body.style.overflow).toBe('hidden')
   })
 
+  // O backdrop-blur do header vira o bloco de referência de filhos `fixed`:
+  // dentro dele a gaveta ficava com a altura do cabeçalho.
+  it('a gaveta fica fora do <header>', () => {
+    const { container } = renderIntl(<Header />)
+    const id = container
+      .querySelector('button[aria-expanded]')
+      ?.getAttribute('aria-controls') as string
+    expect(document.getElementById(id)?.closest('header')).toBeNull()
+  })
+
   it('Esc fecha, devolve o foco ao botao e libera a rolagem', () => {
     renderIntl(<Header />)
     fireEvent.click(openButton())
