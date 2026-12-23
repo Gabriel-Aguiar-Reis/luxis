@@ -3416,6 +3416,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/audit-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Action history (admin) */
+        get: operations["getAuditLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/": {
         parameters: {
             query?: never;
@@ -8000,6 +8017,42 @@ export interface components {
              * @example Ana
              */
             resellerName: string;
+        };
+        AuditChangeDto: {
+            entity: string;
+            entityId: string;
+            /** @enum {string} */
+            op: "INSERT" | "UPDATE" | "DELETE";
+            before?: {
+                [key: string]: unknown;
+            };
+            after?: {
+                [key: string]: unknown;
+            };
+        };
+        AuditEntryDto: {
+            id: string;
+            /** Format: date-time */
+            occurredAt: string;
+            /** @enum {string} */
+            kind: "CHANGE" | "ACCESS";
+            /** @description Evento de acesso, rota ou job */
+            action: string;
+            route?: Record<string, never>;
+            /** @enum {string} */
+            actorType: "USER" | "CUSTOMER" | "SYSTEM" | "ANONYMOUS";
+            actorId?: Record<string, never>;
+            actorName?: Record<string, never>;
+            actorRole?: Record<string, never>;
+            ip?: Record<string, never>;
+            /** @description Repetições agregadas */
+            count?: Record<string, never>;
+            changes: components["schemas"]["AuditChangeDto"][];
+            changeCount: number;
+        };
+        AuditLogPageDto: {
+            items: components["schemas"]["AuditEntryDto"][];
+            total: number;
         };
         PromotionTargetDto: {
             /** Format: uuid */
@@ -17144,6 +17197,48 @@ export interface operations {
             };
             /** @description Unknown or disabled link */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAuditLog: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+                from?: string;
+                to?: string;
+                actorId?: string;
+                /** @description Tabela tocada, ex.: products */
+                entity?: string;
+                kind?: "CHANGE" | "ACCESS";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditLogPageDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Access denied */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

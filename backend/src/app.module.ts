@@ -53,6 +53,8 @@ import { InventoryCaslRule } from '@/shared/infra/auth/casl/rules/inventory.rule
 import { PasswordResetRequestCaslRule } from '@/shared/infra/auth/casl/rules/password-reset-request.rules'
 import { SiteSettingsModule } from '@/modules/site-settings/site-settings.module'
 import { CartRuleCaslRule } from '@/shared/infra/auth/casl/rules/cart-rule.rules'
+import { AuditModule } from '@/modules/audit/audit.module'
+import { AuditCaslRule } from '@/shared/infra/auth/casl/rules/audit.rules'
 import { CampaignCaslRule } from '@/shared/infra/auth/casl/rules/campaign.rules'
 import { PromotionCaslRule } from '@/shared/infra/auth/casl/rules/promotion.rules'
 import { SiteSettingsCaslRule } from '@/shared/infra/auth/casl/rules/site-settings.rules'
@@ -155,7 +157,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     CampaignModule,
     forwardRef(() => QualityModule),
     forwardRef(() => SpecsModule),
-    ResellerCatalogModule
+    ResellerCatalogModule,
+    AuditModule
   ],
   controllers: [AppController],
   providers: [
@@ -182,6 +185,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     CartRuleCaslRule,
     CampaignCaslRule,
     QualityCaslRule,
+    AuditCaslRule,
     {
       provide: 'CASL_RULE_BUILDERS',
       useFactory: (
@@ -205,7 +209,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         promotionRule: PromotionCaslRule,
         cartRuleRule: CartRuleCaslRule,
         campaignRule: CampaignCaslRule,
-        qualityRule: QualityCaslRule
+        qualityRule: QualityCaslRule,
+        auditRule: AuditCaslRule
       ): CaslRuleBuilder[] => [
         saleRule,
         userRule,
@@ -227,7 +232,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         promotionRule,
         cartRuleRule,
         campaignRule,
-        qualityRule
+        qualityRule,
+        auditRule
       ],
       inject: [
         SaleCaslRule,
@@ -250,7 +256,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         PromotionCaslRule,
         CartRuleCaslRule,
         CampaignCaslRule,
-        QualityCaslRule
+        QualityCaslRule,
+        AuditCaslRule
       ]
     },
     {

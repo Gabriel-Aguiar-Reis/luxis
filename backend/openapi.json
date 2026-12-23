@@ -12207,6 +12207,107 @@
         ]
       }
     },
+    "/audit-log": {
+      "get": {
+        "operationId": "getAuditLog",
+        "parameters": [
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "default": 25,
+              "type": "number"
+            }
+          },
+          {
+            "name": "from",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "date-time",
+              "type": "string"
+            }
+          },
+          {
+            "name": "actorId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "entity",
+            "required": false,
+            "in": "query",
+            "description": "Tabela tocada, ex.: products",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "CHANGE",
+                "ACCESS"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditLogPageDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Access denied"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Action history (admin)",
+        "tags": [
+          "Audit"
+        ]
+      }
+    },
     "/": {
       "get": {
         "operationId": "App_root",
@@ -22425,6 +22526,125 @@
         },
         "required": [
           "resellerName"
+        ]
+      },
+      "AuditChangeDto": {
+        "type": "object",
+        "properties": {
+          "entity": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "op": {
+            "type": "string",
+            "enum": [
+              "INSERT",
+              "UPDATE",
+              "DELETE"
+            ]
+          },
+          "before": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "after": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "entity",
+          "entityId",
+          "op"
+        ]
+      },
+      "AuditEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "CHANGE",
+              "ACCESS"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "description": "Evento de acesso, rota ou job"
+          },
+          "route": {
+            "type": "object"
+          },
+          "actorType": {
+            "type": "string",
+            "enum": [
+              "USER",
+              "CUSTOMER",
+              "SYSTEM",
+              "ANONYMOUS"
+            ]
+          },
+          "actorId": {
+            "type": "object"
+          },
+          "actorName": {
+            "type": "object"
+          },
+          "actorRole": {
+            "type": "object"
+          },
+          "ip": {
+            "type": "object"
+          },
+          "count": {
+            "type": "object",
+            "description": "Repetições agregadas"
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditChangeDto"
+            }
+          },
+          "changeCount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "occurredAt",
+          "kind",
+          "action",
+          "actorType",
+          "changes",
+          "changeCount"
+        ]
+      },
+      "AuditLogPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEntryDto"
+            }
+          },
+          "total": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "items",
+          "total"
         ]
       },
       "PromotionTargetDto": {

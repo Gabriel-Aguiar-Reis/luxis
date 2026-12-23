@@ -71,11 +71,21 @@ Todas as rotas são sobre a conta do token (`sub`), sem id na URL (sem IDOR), co
 | Contas não confirmadas | **7 dias** (`PURGE_AFTER_DAYS = 7`) | `CustomerAccountPurgeService` (`backend/src/modules/customer-auth/application/services/customer-account-purge.service.ts`): `setInterval` iniciado no `onModuleInit`, primeira execução 1 min após subir e depois **a cada 24 h**; lista as contas não confirmadas há mais de 7 dias no Cognito e as apaga, **até 100 por execução** (`PURGE_BATCH_LIMIT`; o excedente fica para o dia seguinte). Liga com `CUSTOMER_PURGE_ENABLED` (`true`/`false`); sem a variável, **só em produção**. O log traz só contagens: `Remoção de contas não confirmadas: N removidas, M falhas` | **Integrada (2.4)** |
 | Pedidos (e itens) | **14 dias** para expirar `NEW` sem andamento; **24 meses** para apagar (ADR-4b) | `OrderRetentionService` (`backend/src/modules/order/application/services/order-retention.service.ts`): uma execução por dia, a primeira 1 min depois de subir; log só com contagens. Liga com `LEAD_RETENTION_ENABLED` (nome mantido da época dos leads; sem a variável, só em produção) | **Integrada**; confirmar o prazo com o H4 |
 | Favoritos anônimos | **12 meses** sem atividade | `PurgeStaleAnonymousFavoritesService` (`backend/src/modules/favorite/application/services/purge-stale-anonymous-favorites.service.ts`): uma vez por dia, a primeira 2 min depois de subir; log só com a contagem. Liga com `FAVORITES_PURGE_ENABLED` (sem a variável, só em produção) | Implementada |
+| Histórico de ações (`audit_log`) | **12 meses** | `AuditRetentionService` (`backend/src/modules/audit/application/services/audit-retention.service.ts`): uma vez por dia, a primeira 1 min depois de subir. Só a função `luxis_purge_audit_log()` apaga, e só o que venceu | Implementado |
 | Registros técnicos | 30 dias | `retention_in_days` dos grupos do CloudWatch (Terraform) | Em vigor (infra) |
 | Backups do RDS | 7 dias | `backup_retention_period = 7` (perfil `standard`) | Em vigor no `standard` |
 | Conta confirmada | Enquanto existir | Só sai por `DELETE /me` | Sem expiração por inatividade (lacuna 9) |
 
 Limite das rotinas: rodam **dentro do processo do backend**, uma vez por dia por processo. Com mais de um processo, cada um executa o purge (idempotente, sem dano). Se o processo reiniciar com frequência, a janela de 1 minuto e o timer de 24 h recomeçam. Como conferir e desligar: `docs/OPERATIONS.md`, seção "Retenção de dados da cliente".
+
+### Histórico de ações
+
+Para saber quem fez o quê (segurança e prestação de contas; base proposta: legítimo interesse, art. 7º IX, a confirmar pelo H4). Gatilhos do banco gravam cada mudança (antes e depois) e a aplicação grava entradas, saídas, trocas de senha e acessos recusados, com data, autor, IP e rota.
+
+- **Nunca gravados:** senha, hash, tokens, código do catálogo, `cpf_hash`, `cpf_cipher`, `cpf_mask` e `cognito_sub`.
+- **Cliente:** nome, telefone, e-mail, CEP e coordenadas aparecem como `***`. Quando a própria cliente age, só o identificador é guardado; o nome é buscado no cadastro na hora da consulta, e some junto com a exclusão ou anonimização.
+- **Equipe (administração, assistente, revendedoras):** nome, papel e IP de quem agiu ficam os 12 meses.
+- **Quem vê:** só a administração, em Configurações. Ninguém edita nem apaga pela aplicação.
 
 ## 5. Operadores e transferência internacional
 
