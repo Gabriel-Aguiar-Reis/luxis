@@ -13,8 +13,8 @@ export type GetAuditLogParams = {
   limit?: number;
   from?: string;
   to?: string;
-  actorId?: string;
-  /** Tabela tocada, ex.: products */
-  entity?: string;
+  actorId?: string[];
+  /** Tabelas tocadas, ex.: products */
+  entity?: string[];
   kind?: GetAuditLogKind;
 };

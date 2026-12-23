@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { Type } from 'class-transformer'
+import { Transform, Type } from 'class-transformer'
 import {
   IsIn,
   IsInt,
@@ -13,6 +13,13 @@ import {
 
 export const AUDIT_KINDS = ['CHANGE', 'ACCESS'] as const
 export type AuditKind = (typeof AUDIT_KINDS)[number]
+
+/** Aceita `a,b` ou `a&a=b` e entrega sempre uma lista. */
+const toList = ({ value }: { value: unknown }) => {
+  if (value === undefined || value === null || value === '') return undefined
+  const raw = Array.isArray(value) ? value : [value]
+  return raw.flatMap((item) => String(item).split(',')).filter(Boolean)
+}
 
 export class AuditLogQueryDto {
   @ApiPropertyOptional({ default: 1 })
@@ -40,15 +47,23 @@ export class AuditLogQueryDto {
   @IsISO8601({}, { message: 'Data final inválida.' })
   to?: string
 
-  @ApiPropertyOptional({ format: 'uuid' })
+  @ApiPropertyOptional({ type: [String], format: 'uuid' })
   @IsOptional()
-  @IsUUID(undefined, { message: 'Pessoa inválida.' })
-  actorId?: string
+  @Transform(toList)
+  @IsUUID(undefined, { each: true, message: 'Pessoa inválida.' })
+  actorId?: string[]
 
-  @ApiPropertyOptional({ description: 'Tabela tocada, ex.: products' })
+  @ApiPropertyOptional({
+    type: [String],
+    description: 'Tabelas tocadas, ex.: products'
+  })
   @IsOptional()
-  @Matches(/^[a-z_]{1,63}$/, { message: 'Tipo de registro inválido.' })
-  entity?: string
+  @Transform(toList)
+  @Matches(/^[a-z_]{1,63}$/, {
+    each: true,
+    message: 'Tipo de registro inválido.'
+  })
+  entity?: string[]
 
   @ApiPropertyOptional({ enum: AUDIT_KINDS })
   @IsOptional()

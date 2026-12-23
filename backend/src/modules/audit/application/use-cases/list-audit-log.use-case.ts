@@ -44,8 +44,8 @@ export class ListAuditLogUseCase {
     }
     filter('occurred_at >= ?', query.from)
     filter('occurred_at <= ?', query.to)
-    filter('actor_id = ?', query.actorId)
-    filter('entity = ?', query.entity)
+    filter('actor_id = ANY(?)', query.actorId)
+    filter('entity = ANY(?)', query.entity)
     filter('kind = ?', query.kind)
     const clause = where.length ? `WHERE ${where.join(' AND ')}` : ''
 

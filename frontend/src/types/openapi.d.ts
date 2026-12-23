@@ -17211,9 +17211,9 @@ export interface operations {
                 limit?: number;
                 from?: string;
                 to?: string;
-                actorId?: string;
-                /** @description Tabela tocada, ex.: products */
-                entity?: string;
+                actorId?: string[];
+                /** @description Tabelas tocadas, ex.: products */
+                entity?: string[];
                 kind?: "CHANGE" | "ACCESS";
             };
             header?: never;

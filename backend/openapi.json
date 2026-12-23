@@ -12253,17 +12253,23 @@
             "required": false,
             "in": "query",
             "schema": {
-              "format": "uuid",
-              "type": "string"
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
             }
           },
           {
             "name": "entity",
             "required": false,
             "in": "query",
-            "description": "Tabela tocada, ex.: products",
+            "description": "Tabelas tocadas, ex.: products",
             "schema": {
-              "type": "string"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           },
           {

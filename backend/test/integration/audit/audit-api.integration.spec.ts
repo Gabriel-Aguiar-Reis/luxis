@@ -123,7 +123,7 @@ d('histórico: consulta (Postgres real)', () => {
        VALUES ('ACCESS','customer.login','CUSTOMER',$1)`,
       [sub]
     )
-    const [item] = (await search({ actorId: sub })).items
+    const [item] = (await search({ actorId: [sub] })).items
     expect(item.actorName).toBe('Carla')
   })
 
@@ -131,9 +131,13 @@ d('histórico: consulta (Postgres real)', () => {
     const other = randomUUID()
     await as('POST /outra', () => categories(1), other)
 
-    expect((await search({ actorId: other })).total).toBe(1)
-    expect((await search({ entity: 'customers' })).items.length).toBe(1)
+    expect((await search({ actorId: [other] })).total).toBe(1)
+    expect((await search({ entity: ['customers'] })).items.length).toBe(1)
     expect((await search({ kind: 'ACCESS' })).total).toBe(2)
+    expect((await search({ actorId: [admin, other] })).total).toBeGreaterThan(2)
+    expect(
+      (await search({ entity: ['customers', 'categories'] })).total
+    ).toBeGreaterThan(1)
     const future = new Date(Date.now() + 3_600_000).toISOString()
     expect((await search({ from: future })).total).toBe(0)
     expect((await search({ to: future })).total).toBeGreaterThan(0)
