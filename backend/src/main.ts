@@ -8,6 +8,8 @@ import { SwaggerModule } from '@nestjs/swagger'
 import { swaggerConfig, swaggerOptions } from '@/shared/config/swagger.config'
 import { NestFastifyApplication } from '@nestjs/platform-fastify'
 import fastifyCookie from '@fastify/cookie'
+import { registerAuditHook } from '@/shared/infra/audit/audit-request.hook'
+import { ClientIpService } from '@/shared/infra/http/client-ip.service'
 import { createFastifyAdapter } from '@/shared/infra/http/fastify-adapter'
 
 async function bootstrap() {
@@ -18,6 +20,10 @@ async function bootstrap() {
   )
 
   await app.register(fastifyCookie)
+  registerAuditHook(
+    app.getHttpAdapter().getInstance(),
+    app.get(ClientIpService)
+  )
 
   const config = app.get(AppConfigService)
   const corsOrigins = config.getCorsOrigins()

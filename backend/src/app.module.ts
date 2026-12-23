@@ -41,6 +41,8 @@ import { ThrottlerModule } from '@nestjs/throttler'
 import { ClientIpModule } from '@/shared/infra/http/client-ip.module'
 import { ClientIpThrottlerGuard } from '@/shared/infra/http/client-ip-throttler.guard'
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core'
+import { AuditActorInterceptor } from '@/shared/infra/audit/audit-actor.interceptor'
+import { auditContext } from '@/shared/infra/audit/audit-context'
 import { HideCostInterceptor } from '@/shared/infra/interceptors/hide-cost.interceptor'
 import { AdminKpiModule } from '@/modules/kpi/admin/admin-kpi.module'
 import { ResellerKpiModule } from '@/modules/kpi/reseller/reseller-kpi.module'
@@ -98,6 +100,13 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
                 }
               },
           level: config.getLogLevel(),
+          // IP real e id da requisição (os mesmos do histórico)
+          customProps: () => {
+            const audit = auditContext.current()
+            return audit
+              ? { clientIp: audit.ip, requestId: audit.requestId }
+              : {}
+          },
           // Nunca logar CPF, e-mail, telefone, credenciais, cookies, tokens
           // ou o código do link de catálogo
           ...LOG_REDACTION
@@ -242,6 +251,10 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     {
       provide: APP_INTERCEPTOR,
       useClass: HideCostInterceptor
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: AuditActorInterceptor
     }
   ],
   exports: [CaslAbilityFactory, 'CASL_RULE_BUILDERS']
