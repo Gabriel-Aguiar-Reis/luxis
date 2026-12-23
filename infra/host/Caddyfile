@@ -6,17 +6,34 @@
 	}
 }
 
-{$LUXIS_ESQUEMA}api.{$LUXIS_DOMAIN} {
+# Vale para os três hosts. O teto do corpo vem antes dos serviços: o Next lê o corpo inteiro na memória (as
+# fotos vão direto ao S3, não passam por aqui). HSTS sem includeSubDomains nem preload; o navegador o
+# ignora no ensaio local em http.
+(comum) {
 	encode zstd gzip
+	request_body {
+		max_size 1MiB
+	}
+	header Strict-Transport-Security "max-age=31536000"
+}
+
+{$LUXIS_ESQUEMA}api.{$LUXIS_DOMAIN} {
+	import comum
 	reverse_proxy backend:3000
 }
 
 {$LUXIS_ESQUEMA}app.{$LUXIS_DOMAIN} {
-	encode zstd gzip
+	import comum
+	# O site já manda os dele (site/next.config.ts).
+	header {
+		X-Frame-Options DENY
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+	}
 	reverse_proxy admin:3000
 }
 
 {$LUXIS_ESQUEMA}{$LUXIS_DOMAIN}, {$LUXIS_ESQUEMA}www.{$LUXIS_DOMAIN} {
-	encode zstd gzip
+	import comum
 	reverse_proxy site:3000
 }

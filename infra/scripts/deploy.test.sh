@@ -351,6 +351,39 @@ conferir "saída 0" passou
 conferir "sobe com os arquivos antigos" chamou "compose up .*tag=$ANTIGO arquivos=antigos"
 conferir "arquivo novo some" sem_arquivo "$LUXIS_DIR/arquivo-novo.conf"
 
+# ------------------------------------------------------------ documento do SSM (o que o GitHub consegue mandar rodar)
+documento="$raiz/bootstrap/ssm-deploy.json"
+padrao="$(jq -r .parameters.sha.allowedPattern "$documento" 2>/dev/null)"
+comando="$(jq -r '.mainSteps[].inputs.runCommand[]' "$documento" 2>/dev/null)"
+aceita() { [ -n "$padrao" ] && [[ "$1" =~ $padrao ]]; }
+recusa() { [ -n "$padrao" ] && [[ ! "$1" =~ $padrao ]]; }
+
+preparar documento_ssm "$ANTIGO" ""
+conferir "aceita um SHA completo" aceita "$NOVO"
+for ruim in "" main --boot "abc1234" "$NOVO; reboot" "\$(reboot)" "$NOVO"$'\n'reboot; do
+  conferir "recusa '$ruim'" recusa "$ruim"
+done
+conferir "o parâmetro vira variável de ambiente (agente novo)" \
+  test "$(jq -r .parameters.sha.interpolationType "$documento" 2>/dev/null)" = ENV_VAR
+# Agente novo troca {{ sha }} por $SSM_sha; agente antigo, pelo valor (já validado). Os dois têm de funcionar.
+for troca in '$SSM_sha' "$NOVO"; do
+  preparar documento_ssm "$ANTIGO" ""
+  script="${comando//'{{ sha }}'/$troca}"
+  rodar SSM_sha="$NOVO" sh -c "${script//\/opt\/luxis/$LUXIS_DIR}"
+  conferir "com $troca: saída 0" passou
+  conferir "com $troca: põe o SHA no ar" tag current-tag "$NOVO"
+done
+preparar documento_ssm_deploy_falha "$ANTIGO" ""
+script="${comando//'{{ sha }}'/$NOVO}"
+FALHA_MIGRACAO=1 rodar sh -c "${script//\/opt\/luxis/$LUXIS_DIR}"
+conferir "falha do deploy chega ao Systems Manager" falhou
+
+cenario=workflow
+fluxo="$raiz/../.github/workflows/deploy.yml"
+conferir "usa o documento próprio" grep -q -- '--document-name luxis-deploy' "$fluxo"
+conferir "não usa o documento de shell livre" bash -c '! grep -q AWS-RunShellScript "$1"' _ "$fluxo"
+conferir "os dois jobs no environment production" test "$(grep -c '^    environment: production$' "$fluxo")" -eq 2
+
 echo
 [ "$falhas" -eq 0 ] && echo "tudo certo" || echo "$falhas falha(s)"
 exit $((falhas > 0 ? 1 : 0))

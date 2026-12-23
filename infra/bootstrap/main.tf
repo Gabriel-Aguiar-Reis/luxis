@@ -119,10 +119,23 @@ data "aws_iam_policy_document" "github_trust" {
       values   = ["sts.amazonaws.com"]
     }
 
+    # Só um job do Environment "production". O GitHub não deve diferenciar maiúsculas nesses nomes (não confirmado), mas
+    # o IAM diferencia, e o repositório da marca já tem um "Production" (criado pela Vercel): as duas grafias.
     condition {
       test     = "StringEquals"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = [for repo in var.github_repositories : "repo:${repo}:ref:refs/heads/main"]
+      values = flatten([
+        for repo in var.github_repositories :
+        [for env in ["production", "Production"] : "repo:${repo}:environment:${env}"]
+      ])
+    }
+
+    # Com environment o sub não traz o ramo. Esta condição mantém "só a main" mesmo que o environment
+    # fique sem regra de ramo no GitHub.
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:ref"
+      values   = ["refs/heads/main"]
     }
   }
 }
@@ -132,8 +145,20 @@ resource "aws_iam_role" "github_actions" {
   assume_role_policy = data.aws_iam_policy_document.github_trust.json
 }
 
-# Só o que o .github/workflows/deploy.yml usa. O papel não lê o estado do Terraform (que tem segredos) nem
-# os logs: quem o assume é o repositório da marca.
+# ---------------------------------------------------------------- documento de deploy (SSM)
+# A única coisa que o GitHub consegue mandar a instância rodar: /opt/luxis/deploy.sh <sha>, com o SHA validado
+# pelo allowedPattern. O AWS-RunShellScript (shell livre como root) fica fora do papel.
+resource "aws_ssm_document" "deploy" {
+  name            = "luxis-deploy"
+  document_type   = "Command"
+  document_format = "JSON"
+  content         = file("${path.module}/ssm-deploy.json")
+}
+
+# Só o que o .github/workflows/deploy.yml usa. O que sobra a quem assume o papel: enviar imagens novas ao ECR e
+# publicá-las pelo deploy.sh, ou seja, ainda escolhe o código que roda nos contêineres (e o backend lê os
+# segredos da aplicação). Não ganha shell como root na instância. GetCommandInvocation lê a saída de qualquer
+# comando da conta cujo ID se conheça.
 data "aws_iam_policy_document" "github_actions" {
   #checkov:skip=CKV_AWS_111:GetCommandInvocation não aceita restrição por recurso; SendCommand e ECR push são restritos
   #checkov:skip=CKV_AWS_356:ecr:GetAuthorizationToken, ssm:GetCommandInvocation e ec2:DescribeInstances exigem Resource "*"
@@ -167,7 +192,7 @@ data "aws_iam_policy_document" "github_actions" {
   statement {
     sid       = "ComandoDocumento"
     actions   = ["ssm:SendCommand"]
-    resources = ["arn:aws:ssm:${var.aws_region}::document/AWS-RunShellScript"]
+    resources = ["arn:aws:ssm:${var.aws_region}:${data.aws_caller_identity.current.account_id}:document/${aws_ssm_document.deploy.name}"]
   }
 
   statement {
