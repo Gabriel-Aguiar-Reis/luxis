@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto'
 import type { UUID } from 'crypto'
 import { DataSource } from 'typeorm'
+import { CatalogTypeOrmQueryRepository } from '@/modules/catalog/infrastructure/catalog.typeorm-query.repository'
 import { generateCatalogCode } from '@/modules/reseller-catalog/domain/catalog-code'
 import { ResellerCatalogTypeOrmRepository } from '@/modules/reseller-catalog/infra/reseller-catalog.typeorm.repository'
 import { UserTypeOrmEntity } from '@/shared/infra/persistence/typeorm/user/user.typeorm.entity'
@@ -155,6 +156,64 @@ d('ResellerCatalogTypeOrmRepository (Postgres real)', () => {
       ])
     ).toEqual(new Set([dela]))
     expect(await repo.findHeldModelIds(dona, [])).toEqual(new Set())
+  })
+
+  it('catálogo com escopo: lista, ?campaign=, slug e categorias só com o estoque dela', async () => {
+    const catalog = new CatalogTypeOrmQueryRepository(ds)
+    const dona = await usuaria()
+    const outra = await usuaria()
+    const [dela, daOutra] = [await modelo(), await modelo()]
+    await peca(dela, 'ASSIGNED', dona)
+    await peca(daOutra, 'ASSIGNED', outra)
+    await ds.query(
+      `UPDATE product_models SET published_at = '2020-01-01' WHERE id = ANY($1::uuid[])`,
+      [[dela, daOutra]]
+    )
+    for (const id of [dela, daOutra])
+      await ds.query(
+        `INSERT INTO product_model_images (id, product_model_id, url, position)
+         VALUES ($1, $2, 'https://img.example/x.jpg', 0)`,
+        [randomUUID(), id]
+      )
+    const campaignId = randomUUID()
+    const promotionId = randomUUID()
+    await ds.query(
+      `INSERT INTO campaigns (id, name, slug, starts_at, ends_at, palette, header_mode, title, created_by)
+       VALUES ($1, 'Natal', 'natal', '2020-01-01', '2099-01-01', 'vinho', 'TEXT', 'T', $2)`,
+      [campaignId, dona]
+    )
+    await ds.query(
+      `INSERT INTO promotions (id, name, kind, starts_at, ends_at, created_by, campaign_id)
+       VALUES ($1, 'P', 'PERCENT_OFF', '2020-01-01', '2099-01-01', $2, $3)`,
+      [promotionId, dona, campaignId]
+    )
+    await ds.query(
+      `INSERT INTO promotion_targets (id, promotion_id, value) VALUES ($1, $2, 10)`,
+      [randomUUID(), promotionId]
+    )
+
+    const ids = async (campaignSlug?: string, resellerId?: UUID) => {
+      const { items, total } = await catalog.list({
+        campaignSlug,
+        resellerId,
+        page: 1,
+        limit: 48
+      })
+      expect(total).toBe(items.length)
+      return items.map((i) => i.modelId).sort()
+    }
+    expect(await ids(undefined, dona)).toEqual([dela])
+    expect(await ids('natal', dona)).toEqual([dela])
+    expect(await ids('natal')).toEqual(expect.arrayContaining([dela, daOutra]))
+    expect(await catalog.findBySlug(`peca-${dela}`, dona)).not.toBeNull()
+    expect(await catalog.findBySlug(`peca-${daOutra}`, dona)).toBeNull()
+    expect(await catalog.listCategories(dona)).toEqual([
+      { id: categoryId, name: 'Anéis' }
+    ])
+    expect(await catalog.listCategories(await usuaria())).toEqual([])
+    // As FKs de autoria impediriam o `DELETE FROM users` de outro teste.
+    for (const table of ['promotion_targets', 'promotions', 'campaigns'])
+      await ds.query(`DELETE FROM ${table}`)
   })
 
   it('a restrição de orders aceita CATALOG_LINK', async () => {

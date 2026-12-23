@@ -1,9 +1,11 @@
 import { forwardRef, Module } from '@nestjs/common'
 import { TypeOrmModule } from '@nestjs/typeorm'
 import { AppModule } from '@/app.module'
+import { CatalogModule } from '@/modules/catalog/catalog.module'
 import { ManageCatalogLinkUseCase } from '@/modules/reseller-catalog/application/use-cases/manage-catalog-link.use-case'
 import { RESELLER_CATALOG_REPOSITORY } from '@/modules/reseller-catalog/domain/reseller-catalog.repository'
 import { ResellerCatalogTypeOrmRepository } from '@/modules/reseller-catalog/infra/reseller-catalog.typeorm.repository'
+import { PublicResellerCatalogController } from '@/modules/reseller-catalog/presentation/public-reseller-catalog.controller'
 import { ResellerCatalogLinkController } from '@/modules/reseller-catalog/presentation/reseller-catalog-link.controller'
 import { AppConfigService } from '@/shared/config/app-config.service'
 import { CaslAbilityFactory } from '@/shared/infra/auth/casl/casl-ability.factory'
@@ -15,9 +17,10 @@ import { UserTypeOrmRepository } from '@/shared/infra/persistence/typeorm/user/u
 @Module({
   imports: [
     TypeOrmModule.forFeature([UserTypeOrmEntity]),
+    CatalogModule,
     forwardRef(() => AppModule)
   ],
-  controllers: [ResellerCatalogLinkController],
+  controllers: [ResellerCatalogLinkController, PublicResellerCatalogController],
   providers: [
     CustomLogger,
     AppConfigService,

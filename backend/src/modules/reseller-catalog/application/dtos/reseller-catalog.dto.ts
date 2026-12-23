@@ -9,3 +9,12 @@ export class CatalogLinkResponseDto {
   })
   code: string | null
 }
+
+export class PublicResellerCatalogDto {
+  @ApiProperty({
+    type: String,
+    example: 'Ana',
+    description: 'Primeiro nome da revendedora'
+  })
+  resellerName: string
+}

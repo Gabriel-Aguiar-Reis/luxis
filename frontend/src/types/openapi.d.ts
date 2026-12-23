@@ -3329,6 +3329,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/users/me/catalog-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get my catalog link code (RESELLER only) */
+        get: operations["getMyCatalogLink"];
+        put?: never;
+        /** Generate a new catalog link code; the previous one stops working */
+        post: operations["rotateMyCatalogLink"];
+        /** Disable my catalog link */
+        delete: operations["disableMyCatalogLink"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/v1/reseller-catalogs/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a reseller catalog link */
+        get: operations["getPublicResellerCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/v1/reseller-catalogs/{code}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the reseller's available items (paginated) */
+        get: operations["listPublicResellerCatalogItems"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/v1/reseller-catalogs/{code}/items/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one of the reseller's available items by slug */
+        get: operations["getPublicResellerCatalogItem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/public/v1/reseller-catalogs/{code}/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List categories of the reseller's available items */
+        get: operations["listPublicResellerCatalogCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/": {
         parameters: {
             query?: never;
@@ -6913,7 +7000,7 @@ export interface components {
              * @description Como o pedido chegou ao destinatário (dado interno, só admin)
              * @enum {string}
              */
-            assignedBy: "NEAREST" | "ROUND_ROBIN" | "FALLBACK_ADMIN";
+            assignedBy: "NEAREST" | "ROUND_ROBIN" | "FALLBACK_ADMIN" | "CATALOG_LINK";
             /**
              * @description Distância aproximada em km até a revendedora (dado interno, só admin); null sem revendedora
              * @example 12.4
@@ -7895,6 +7982,20 @@ export interface components {
             itemsOutOfSpec: number;
             /** @description Ocorrências OUT_OF_SPEC não canceladas */
             outOfSpecOccurrences: number;
+        };
+        CatalogLinkResponseDto: {
+            /**
+             * @description Código do link `/r/<código>`; null quando desativado.
+             * @example abcdefgh2345
+             */
+            code: string | null;
+        };
+        PublicResellerCatalogDto: {
+            /**
+             * @description Primeiro nome da revendedora
+             * @example Ana
+             */
+            resellerName: string;
         };
         PromotionTargetDto: {
             /** Format: uuid */
@@ -16810,6 +16911,234 @@ export interface operations {
                 };
             };
             /** @description Model not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getMyCatalogLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogLinkResponseDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only resellers */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    rotateMyCatalogLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogLinkResponseDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only resellers */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description PHONE_REQUIRED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    disableMyCatalogLink: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogLinkResponseDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only resellers */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPublicResellerCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicResellerCatalogDto"];
+                };
+            };
+            /** @description Unknown or disabled link */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listPublicResellerCatalogItems: {
+        parameters: {
+            query?: {
+                /** @description Id da categoria (as categorias não têm slug) */
+                category?: string;
+                /** @description Slug de uma campanha ativa: só peças com promoção vigente ligada a ela (alvo por peça, categoria ou catálogo todo). Slug desconhecido ou campanha fora da janela = lista vazia */
+                campaign?: string;
+                /** @description Busca por nome ou descrição (máx. 80 caracteres) */
+                q?: string;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCatalogPageDto"];
+                };
+            };
+            /** @description Unknown or disabled link */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getPublicResellerCatalogItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCatalogItemDto"];
+                };
+            };
+            /** @description Unknown link or item unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listPublicResellerCatalogCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCatalogCategoryDto"][];
+                };
+            };
+            /** @description Unknown or disabled link */
             404: {
                 headers: {
                     [name: string]: unknown;
