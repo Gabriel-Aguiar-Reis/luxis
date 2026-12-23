@@ -41,7 +41,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.5.13",
     "chrome-launcher": "^1.2.3",
-    "concurrently": "^10.0.5",
+    "concurrently": "^10.1.0",
     "jest-util": "^30.5.1",
     "lighthouse": "^13.7.0",
     "puppeteer-core": "^24.43.1",
