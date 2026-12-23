@@ -62,6 +62,17 @@ describe('ShareCatalogButton', () => {
   beforeEach(() => vi.clearAllMocks())
   afterEach(() => vi.unstubAllGlobals())
 
+  it('no celular fica só o ícone, com o nome acessível', () => {
+    backend(null)
+    setup()
+    const button = screen.getByRole('button', { name: 'Compartilhar catálogo' })
+    expect(button).toHaveAttribute('aria-label', 'Compartilhar catálogo')
+    expect(screen.getByText('Compartilhar catálogo')).toHaveClass(
+      'hidden',
+      'sm:inline'
+    )
+  })
+
   it('sem link mostra o aviso e ativa', async () => {
     const { writes } = backend(null)
     setup()

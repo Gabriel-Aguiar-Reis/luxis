@@ -12,5 +12,7 @@ type ScopedButtonProps = Omit<
 // Botão-link que respeita o escopo da visita (utilizável em componente de servidor).
 export function ScopedButton({ href, ...props }: ScopedButtonProps) {
   const scope = useCatalogScope()
+  // Num link quebrado não há catálogo para onde ir.
+  if (scope.invalidLink && /^\/(catalogo|carrinho)/.test(href)) return null
   return <Button {...props} href={scope.href(href)} />
 }

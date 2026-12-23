@@ -76,3 +76,8 @@
 [data-catalog-scope] [data-general-only] {
   display: none !important;
 }
+
+/* E o contrário: texto que só faz sentido dentro do link. */
+html:not([data-catalog-scope]) [data-link-only] {
+  display: none !important;
+}

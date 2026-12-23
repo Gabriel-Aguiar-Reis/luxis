@@ -328,6 +328,48 @@ describe('carrinho do link', () => {
     window.sessionStorage.clear()
   })
 
+  const catalogUrl = `/api/backend/public/v1/reseller-catalogs/${CODE}`
+  const GONE =
+    'Este catálogo não está mais disponível. Fale com quem te enviou.'
+  const linkFetch = (status: number) => async (url: string) => {
+    if (String(url) === catalogUrl) return reply(status, {})
+    if (String(url).endsWith('/cart/quote')) return reply(500)
+    return reply(200, item('anel-lua', 'Anel Lua', '50.00'))
+  }
+  const seedLink = () =>
+    window.localStorage.setItem(
+      linkCart,
+      JSON.stringify([{ slug: 'anel-lua', quantity: 1 }])
+    )
+  const catalogChecks = () =>
+    fetchMock.mock.calls.filter(([url]) => url === catalogUrl)
+
+  it('link desativado: avisa, sem total nem pedido, e guarda o carrinho', async () => {
+    seedLink()
+    fetchMock.mockImplementation(linkFetch(404))
+    renderIntl(tree())
+    expect(await screen.findByText(GONE)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Fechar o pedido' })).toBeNull()
+    expect(document.body.textContent).not.toMatch(/R\$|Estimativa|Anel Lua/)
+    expect(window.localStorage.getItem(linkCart)).toContain('anel-lua')
+    expect(catalogChecks()).toHaveLength(1)
+  })
+
+  it.each([200, 429, 500])(
+    'consulta do link com %i: o carrinho segue normal',
+    async (status) => {
+      seedLink()
+      fetchMock.mockImplementation(linkFetch(status))
+      renderIntl(tree())
+      expect(await screen.findByText('Anel Lua')).toBeTruthy()
+      expect(
+        screen.getByRole('button', { name: 'Fechar o pedido' })
+      ).toBeTruthy()
+      expect(screen.queryByText(GONE)).toBeNull()
+      expect(catalogChecks()).toHaveLength(1)
+    }
+  )
+
   it('não vê o carrinho nem o cupom gerais, e não grava neles', async () => {
     window.localStorage.setItem('luxis-cart-coupon:v1', 'GERAL')
     window.localStorage.setItem(
@@ -378,9 +420,12 @@ describe('carrinho do link', () => {
     await screen.findByText('Colar Estrela')
 
     nav.pathname = `/r/${CODE}/carrinho`
-    fetchMock.mockImplementation(async (url: string) =>
-      String(url).includes('/reseller-catalogs/') ? reply(404) : reply(500)
-    )
+    fetchMock.mockImplementation(async (url: string) => {
+      if (String(url).includes('/items/')) return reply(404)
+      return String(url).includes('/reseller-catalogs/')
+        ? reply(200, { resellerName: 'Ana' })
+        : reply(500)
+    })
     rerender(tree())
     // o que foi resolvido no catálogo geral não vale no link
     expect(await screen.findByText('Peça indisponível')).toBeTruthy()

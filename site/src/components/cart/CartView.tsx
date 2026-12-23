@@ -42,6 +42,18 @@ async function fetchItem(slug: string, code: string | null): Promise<Resolved> {
   }
 }
 
+// Só o 404 diz que o link deixou de valer; 429, 5xx e rede são passageiros.
+async function isLinkGone(code: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${API_BASE}/reseller-catalogs/${code}`, {
+      credentials: 'same-origin'
+    })
+    return res.status === 404
+  } catch {
+    return false
+  }
+}
+
 const NOTHING_RESOLVED: Record<string, Resolved> = {}
 
 // Nome, foto e preço vêm do catálogo público a cada visita; o carrinho guarda
@@ -56,6 +68,18 @@ export function CartView({
   const tp = useTranslations('Promotion')
   const { items, ready, setQty, remove, coupon, setCoupon } = useCart()
   const { code, href } = useCatalogScope()
+  const tc = useTranslations('Catalog')
+  const [goneCode, setGoneCode] = useState<string | null>(null)
+  useEffect(() => {
+    if (!code) return
+    let alive = true
+    isLinkGone(code).then((gone) => {
+      if (alive && gone) setGoneCode(code)
+    })
+    return () => {
+      alive = false
+    }
+  }, [code])
   // Peças resolvidas valem só para o escopo em que foram buscadas.
   const [cache, setCache] = useState<{
     code: string | null
@@ -127,6 +151,17 @@ export function CartView({
       <Wrapper variant={variant}>
         <p role="status" className="min-h-40 text-muted">
           {t('loading')}
+        </p>
+      </Wrapper>
+    )
+  }
+
+  // O carrinho fica guardado: a revendedora pode reativar o link.
+  if (code && goneCode === code && !outcome) {
+    return (
+      <Wrapper variant={variant}>
+        <p role="status" className="max-w-prose text-lg font-semibold">
+          {tc('unavailable')}
         </p>
       </Wrapper>
     )

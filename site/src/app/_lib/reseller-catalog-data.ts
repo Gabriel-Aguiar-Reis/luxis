@@ -21,19 +21,22 @@ export type ResellerCatalogResult =
   | { state: 'not-found' }
   | { state: 'error' }
 
-// O link em si, sem cache: desativar ou trocar vale na hora.
+// Nada do link fica em cache: desativar, trocar e a saída de uma peça do
+// estoque valem na hora. Com `revalidate`, o Next serviria a resposta vencida
+// enquanto revalida, sem limite de idade.
+function linkFetchOptions(): RequestInit {
+  const { next: _next, ...options } = serverFetchOptions() as RequestInit & {
+    next?: unknown
+  }
+  return { ...options, cache: 'no-store' }
+}
+
 export async function getResellerCatalog(
   code: string
 ): Promise<ResellerCatalogResult> {
   if (!isCatalogCode(code)) return { state: 'not-found' }
   try {
-    const { next: _next, ...options } = serverFetchOptions() as RequestInit & {
-      next?: unknown
-    }
-    const res = await getPublicResellerCatalog(code, {
-      ...options,
-      cache: 'no-store'
-    })
+    const res = await getPublicResellerCatalog(code, linkFetchOptions())
     const status: number = res.status
     if (status === 200 && 'resellerName' in (res.data ?? {})) {
       return {
@@ -65,13 +68,14 @@ export async function getResellerCatalogPage(
         page: params.page,
         limit: CATALOG_PAGE_SIZE
       },
-      serverFetchOptions()
+      linkFetchOptions()
     )
     if (res.status !== 200 || !Array.isArray(res.data?.items)) {
       return { ok: false }
     }
     return { ok: true, data: res.data }
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error)
     return { ok: false }
   }
 }
@@ -83,11 +87,12 @@ export async function getResellerCategories(
   try {
     const res = await listPublicResellerCatalogCategories(
       code,
-      serverFetchOptions()
+      linkFetchOptions()
     )
     if (res.status !== 200 || !Array.isArray(res.data)) return []
     return res.data
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error)
     return []
   }
 }
@@ -103,14 +108,15 @@ export async function getResellerCatalogItem(
     const res = await getPublicResellerCatalogItem(
       code,
       encodeURIComponent(slug),
-      serverFetchOptions()
+      linkFetchOptions()
     )
     if (res.status === 200 && res.data?.slug) {
       return { state: 'found', item: res.data }
     }
     if (res.status === 404) return { state: 'not-found' }
     return { state: 'error' }
-  } catch {
+  } catch (error) {
+    unstable_rethrow(error)
     return { state: 'error' }
   }
 }

@@ -87,6 +87,28 @@ describe('CatalogScopeProvider', () => {
   })
 })
 
+describe('link malformado', () => {
+  it.each(['/r/abc', `/r/${CODE.slice(0, 8)}/anel`])(
+    '%s ignora o código guardado, marca o <html> e não fica pronto',
+    (path) => {
+      window.sessionStorage.setItem(CATALOG_SCOPE_KEY, CODE)
+      pathname = path
+      render(
+        <CatalogScopeProvider>
+          <Probe />
+          <ScopedButton href="/catalogo/anel">Ver</ScopedButton>
+        </CatalogScopeProvider>
+      )
+      expect(probe()).toBe('null false /catalogo')
+      expect(screen.queryByRole('link', { name: 'Ver' })).toBeNull()
+      expect(document.documentElement.hasAttribute('data-catalog-scope')).toBe(
+        true
+      )
+      expect(window.sessionStorage.getItem(CATALOG_SCOPE_KEY)).toBe(CODE)
+    }
+  )
+})
+
 describe('data-catalog-scope no <html>', () => {
   const marked = () =>
     document.documentElement.hasAttribute('data-catalog-scope')

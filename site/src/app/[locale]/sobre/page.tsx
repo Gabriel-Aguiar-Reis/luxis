@@ -7,6 +7,7 @@ import { Card, CardBody } from '@/components/ui/Card'
 import { Container, Section } from '@/components/ui/Container'
 import { placeholderImages, placeholders } from '@/content/placeholders'
 import { PageHeader } from '../../_components/PageHeader'
+import { WhatsappText } from '../../_components/WhatsappText'
 
 type Props = { params: Promise<{ locale: string }> }
 
@@ -59,7 +60,13 @@ export default async function AboutPage({ params }: Props) {
                 <Card className="h-full">
                   <CardBody>
                     <h3 className="text-xl font-semibold">{value.title}</h3>
-                    <p>{value.text}</p>
+                    <p>
+                      {typeof value.text === 'string' ? (
+                        value.text
+                      ) : (
+                        <WhatsappText {...value.text} />
+                      )}
+                    </p>
                   </CardBody>
                 </Card>
               </li>

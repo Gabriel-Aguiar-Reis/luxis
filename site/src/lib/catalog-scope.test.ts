@@ -4,6 +4,7 @@ import {
   CATALOG_SCOPE_KEY,
   CATALOG_SCOPE_SCRIPT,
   codeFromPath,
+  isLinkPath,
   scopedHref
 } from './catalog-scope'
 
@@ -29,6 +30,17 @@ describe('codeFromPath', () => {
     `/sobre/r/${CODE}`
   ])('%s não tem código', (path) => {
     expect(codeFromPath(path)).toBeNull()
+  })
+})
+
+describe('isLinkPath', () => {
+  it('reconhece qualquer caminho sob /r/', () => {
+    for (const path of ['/r/abc', '/pt-BR/r/x/y', `/r/${CODE}`, '/r/']) {
+      expect(isLinkPath(path)).toBe(true)
+    }
+    for (const path of ['/', '/r', '/sobre/r/abc', '/regras']) {
+      expect(isLinkPath(path)).toBe(false)
+    }
   })
 })
 
@@ -82,6 +94,14 @@ describe('CATALOG_SCOPE_SCRIPT (antes da pintura)', () => {
     run('/sobre')
     expect(marked()).toBe(true)
   })
+
+  it.each(['/r/abc', '/r/abcdefgh234/anel', '/pt-BR/r/abc'])(
+    'link malformado (%s) marca o <html>',
+    (path) => {
+      run(path)
+      expect(marked()).toBe(true)
+    }
+  )
 
   it('não marca fora do link, nem com valor estranho na sessão', () => {
     run('/sobre')

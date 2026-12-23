@@ -259,6 +259,27 @@ describe('/r/[code]', () => {
     expect(options.headers).toEqual({ 'x-luxis-proxy-secret': 's3gredo' })
   })
 
+  it('nenhuma busca do link fica em cache (sem next.revalidate)', async () => {
+    vi.stubEnv('SITE_PROXY_SECRET', 's3gredo')
+    const data = await import('./_lib/reseller-catalog-data')
+    await data.getResellerCatalog(CODE)
+    await data.getResellerCatalogPage(CODE, { page: 1 } as never)
+    await data.getResellerCategories(CODE)
+    await data.getResellerCatalogItem(CODE, 'colar-estrela')
+    for (const call of [
+      api.getPublicResellerCatalog,
+      api.listPublicResellerCatalogItems,
+      api.listPublicResellerCatalogCategories,
+      api.getPublicResellerCatalogItem
+    ]) {
+      const options = call.mock.calls[0].at(-1)
+      expect(options.cache).toBe('no-store')
+      expect(options).not.toHaveProperty('next')
+      expect(options.signal).toBeInstanceOf(AbortSignal)
+      expect(options.headers).toEqual({ 'x-luxis-proxy-secret': 's3gredo' })
+    }
+  })
+
   it.each([
     [
       '500',

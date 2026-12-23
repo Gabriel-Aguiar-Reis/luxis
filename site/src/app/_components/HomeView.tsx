@@ -14,6 +14,7 @@ import {
 import { placeholderImages, placeholders } from '@/content/placeholders'
 import { ProductCard } from '@/components/catalog/ProductCard'
 import { ScopedButton } from '@/components/scope/ScopedButton'
+import { WhatsappText } from './WhatsappText'
 
 type HomeViewProps = {
   // Destaques do catalogo; vazio quando nao ha ou o backend esta fora do ar.
@@ -60,7 +61,9 @@ export function HomeView({
   const t = useTranslations('Home')
   const copy = placeholders.home
   const heroTitle = campaignHome?.title?.trim() || copy.heroTitle
-  const heroText = campaignHome?.text?.trim() || copy.heroText
+  const heroText = campaignHome?.text?.trim() || (
+    <WhatsappText {...copy.heroText} />
+  )
   // Imagem propria da home (nunca a do cabecalho); celular e desktop podem diferir.
   const homeDesktop = safeCampaignImageUrl(campaignHome?.desktopImage)
   const homeMobile = safeCampaignImageUrl(campaignHome?.mobileImage)

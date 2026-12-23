@@ -30,6 +30,9 @@ d('checkout com promoção limitada: idempotência (Postgres real)', () => {
   let targetId: UUID
   const resellerId = randomUUID() as UUID
   const CODE = 'abcdefghjkmn'
+  // outra revendedora, com a mesma peça no estoque
+  const resellerB = randomUUID() as UUID
+  const CODE_B = 'nmkjhgfedcba'
 
   const customers = new Map<string, { id: string; sub: string }>()
   const novaCliente = async () => {
@@ -97,24 +100,29 @@ d('checkout com promoção limitada: idempotência (Postgres real)', () => {
        VALUES ($1, $2, $3, $4, 1)`,
       [targetId, promoId, modelId, PROMO]
     )
-    await ds.query(
-      `INSERT INTO users (id, name, surname, phone, email, password_hash, role, residence, status, catalog_code)
-       VALUES ($1, 'Ana', 'X', '11933334444', $2, 'x', 'RESELLER', 'Rua', 'ACTIVE', $3)`,
-      [resellerId, `${resellerId}@teste.local`, CODE]
-    )
-    const productId = randomUUID()
-    await ds.query(
-      `INSERT INTO products (id, serial_number, model_id, batch_id, unit_cost, sale_price, status)
-       VALUES ($1, 'SN-LINK', $2, $3, 5, 10, 'ASSIGNED')`,
-      [productId, modelId, randomUUID()]
-    )
-    await ds.query(`INSERT INTO inventories (reseller_id) VALUES ($1)`, [
-      resellerId
-    ])
-    await ds.query(
-      `INSERT INTO inventory_products (reseller_id, product_id) VALUES ($1, $2)`,
-      [resellerId, productId]
-    )
+    for (const [owner, ownerCode] of [
+      [resellerId, CODE],
+      [resellerB, CODE_B]
+    ]) {
+      await ds.query(
+        `INSERT INTO users (id, name, surname, phone, email, password_hash, role, residence, status, catalog_code)
+         VALUES ($1, 'Ana', 'X', '11933334444', $2, 'x', 'RESELLER', 'Rua', 'ACTIVE', $3)`,
+        [owner, `${owner}@teste.local`, ownerCode]
+      )
+      const productId = randomUUID()
+      await ds.query(
+        `INSERT INTO products (id, serial_number, model_id, batch_id, unit_cost, sale_price, status)
+         VALUES ($1, $2, $3, $4, 5, 10, 'ASSIGNED')`,
+        [productId, `SN-${productId}`, modelId, randomUUID()]
+      )
+      await ds.query(`INSERT INTO inventories (reseller_id) VALUES ($1)`, [
+        owner
+      ])
+      await ds.query(
+        `INSERT INTO inventory_products (reseller_id, product_id) VALUES ($1, $2)`,
+        [owner, productId]
+      )
+    }
     const orders = new OrderTypeOrmRepository(ds)
     const catalog = {
       findVisibleByModelIds: async () => [
@@ -244,5 +252,23 @@ d('checkout com promoção limitada: idempotência (Postgres real)', () => {
     expect(await items(general.code)).toEqual([
       expect.objectContaining({ quantity: 3, unit_price: BASE })
     ])
+  })
+
+  it('a reserva do link de uma revendedora conta no link da outra', async () => {
+    await resetTarget(3)
+    const c = await novaCliente()
+    const cart = [{ slug, quantity: 3 }]
+    const first = await useCase.execute(c.principal, cart, null, CODE)
+    const second = await useCase.execute(c.principal, cart, null, CODE_B)
+    expect(second.code).not.toBe(first.code)
+    expect(await items(second.code)).toEqual([
+      expect.objectContaining({ quantity: 3, unit_price: BASE })
+    ])
+    // compras paralelas: nenhum pedido expira o outro
+    expect(await orderCount(c.id, 'EXPIRED')).toBe(0)
+
+    // e o reenvio em B não compete consigo, só com o pedido de A
+    const again = await useCase.execute(c.principal, cart, null, CODE_B)
+    expect(again.code).toBe(second.code)
   })
 })

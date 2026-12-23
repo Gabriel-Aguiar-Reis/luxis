@@ -15,8 +15,8 @@ import {
 } from '../../../_lib/reseller-catalog-data'
 import { getSiteSettings } from '../../../_lib/site-data'
 
-// Sempre renderizada no pedido (o link é consultado sem cache); as buscas de
-// peças seguem com o cache de 60 s.
+// Sempre renderizada no pedido: o link, as peças e as categorias são buscados
+// sem cache.
 export const revalidate = 0
 
 type Props = {

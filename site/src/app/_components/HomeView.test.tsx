@@ -71,6 +71,28 @@ describe('HomeView', () => {
     ).not.toBeNull()
   })
 
+  it('a frase do WhatsApp do texto de abertura é só do site geral', () => {
+    const { container } = renderIntl(
+      <CartProvider>
+        <CartDrawersProvider>
+          <HomeView
+            items={[]}
+            whatsappUrl={null}
+            instagramUrl="https://instagram.com/x"
+            signupUrl="/revendedoras"
+          />
+        </CartDrawersProvider>
+      </CartProvider>
+    )
+    // numa cópia: o React não desmonta nós removidos à mão
+    const inLink = container.cloneNode(true) as HTMLElement
+    for (const node of inLink.querySelectorAll('[data-general-only]')) {
+      node.remove()
+    }
+    expect(inLink.textContent).toContain('Escolha com calma.')
+    expect(inLink.textContent).not.toMatch(/whatsapp/i)
+  })
+
   describe('bloco da campanha', () => {
     const ID = '3f2b8c1e-4a5d-4e6f-8a9b-0c1d2e3f4a5b'
     const render = (home: object | undefined) =>

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { act, fireEvent, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { act, cleanup, fireEvent, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CartProvider } from '../cart/CartProvider'
 import { renderIntl } from '../test-utils'
 import { Header } from './Header'
@@ -8,6 +8,8 @@ import { CatalogScopeProvider } from '../scope/CatalogScopeProvider'
 
 const nav = vi.hoisted(() => ({ pathname: '/' }))
 vi.mock('next/navigation', () => ({ usePathname: () => nav.pathname }))
+
+afterEach(cleanup)
 
 const openButton = () => screen.getByRole('button', { name: 'Abrir menu' })
 
@@ -46,10 +48,8 @@ describe('Header', () => {
   // O backdrop-blur do header vira o bloco de referência de filhos `fixed`:
   // dentro dele a gaveta ficava com a altura do cabeçalho.
   it('a gaveta fica fora do <header>', () => {
-    const { container } = renderIntl(<Header />)
-    const id = container
-      .querySelector('button[aria-expanded]')
-      ?.getAttribute('aria-controls') as string
+    renderIntl(<Header />)
+    const id = openButton().getAttribute('aria-controls') as string
     expect(document.getElementById(id)?.closest('header')).toBeNull()
   })
 
@@ -127,6 +127,24 @@ describe('Header', () => {
 
 describe('Header no link da revendedora', () => {
   const CODE = 'abcdefgh2345'
+
+  it('link malformado: sem carrinho nem Catálogo no menu', () => {
+    window.sessionStorage.setItem('luxis-catalog-scope:v1', CODE)
+    nav.pathname = '/r/abc'
+    renderIntl(
+      <CatalogScopeProvider>
+        <Header />
+      </CatalogScopeProvider>
+    )
+    expect(
+      screen.queryAllByRole('button', { name: /Carrinho/, hidden: true })
+    ).toHaveLength(0)
+    expect(
+      screen.queryAllByRole('link', { name: 'Catálogo', hidden: true })
+    ).toHaveLength(0)
+    nav.pathname = '/'
+    window.sessionStorage.clear()
+  })
 
   it('logo, Início e Catálogo levam a /r/<code>; favoritos fica marcado para sumir', () => {
     nav.pathname = `/r/${CODE}`

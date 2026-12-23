@@ -32,7 +32,10 @@ export function Header() {
   const buttonRef = useRef<HTMLButtonElement>(null)
   const drawerRef = useRef<HTMLDivElement>(null)
 
-  const { code, href: scoped } = useCatalogScope()
+  const { code, invalidLink, href: scoped } = useCatalogScope()
+  const items = invalidLink
+    ? navItems.filter((item) => item.href !== '/catalogo')
+    : navItems
 
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/'
@@ -118,7 +121,7 @@ export function Header() {
 
           <nav aria-label={t('Nav.label')} className="hidden md:block">
             <ul className="flex items-center gap-1">
-              {navItems.map((item) => (
+              {items.map((item) => (
                 <li key={item.key}>
                   <Link
                     href={scoped(item.href)}
@@ -137,18 +140,22 @@ export function Header() {
                   className={cn(linkClasses(isActive('/favoritos')), 'gap-0')}
                 />
               </li>
-              <li>
-                <CartLink
-                  className={cn(linkClasses(isActive('/carrinho')), 'gap-0')}
-                />
-              </li>
+              {!invalidLink && (
+                <li>
+                  <CartLink
+                    className={cn(linkClasses(isActive('/carrinho')), 'gap-0')}
+                  />
+                </li>
+              )}
             </ul>
           </nav>
 
           {/* Celular: o carrinho fica fora da gaveta para a contagem estar sempre visível. */}
           <div className="ml-auto flex items-center gap-1 md:hidden">
             <FavoritesLink className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-text hover:bg-secondary/60" />
-            <CartLink className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-text hover:bg-secondary/60" />
+            {!invalidLink && (
+              <CartLink className="inline-flex min-h-11 min-w-11 items-center justify-center rounded-md px-2 text-text hover:bg-secondary/60" />
+            )}
             <button
               ref={buttonRef}
               type="button"
@@ -200,7 +207,7 @@ export function Header() {
         >
           <nav aria-label={t('Nav.label')}>
             <ul className="flex flex-col gap-1">
-              {navItems.map((item) => (
+              {items.map((item) => (
                 <li key={item.key}>
                   <Link
                     href={scoped(item.href)}

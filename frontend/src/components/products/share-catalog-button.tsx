@@ -49,9 +49,15 @@ export function ShareCatalogButton() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline">
+        {/* No celular o cabeçalho não comporta o rótulo: fica só o ícone. */}
+        <Button
+          variant="outline"
+          size="sm"
+          className="min-h-11 min-w-11 md:min-h-8 md:min-w-0"
+          aria-label={t('button')}
+        >
           <Share2 />
-          {t('button')}
+          <span className="hidden sm:inline">{t('button')}</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
