@@ -28,7 +28,12 @@ export class GetProductsPageUseCase {
     if (user.role === Role.RESELLER) {
       // A revendedora só enxerga (e pagina) as peças do próprio estoque.
       const inventory = await this.inventoryService.getInventory(user.id, user)
-      return this.productRepo.findPage(query, inventory?.products ?? [])
+      // Ordenar por custo revelaria a ordem dos valores que ela não pode ver.
+      const sort = query.sort?.startsWith('unitCost') ? undefined : query.sort
+      return this.productRepo.findPage(
+        { ...query, sort },
+        inventory?.products ?? []
+      )
     }
 
     throw new ForbiddenException(

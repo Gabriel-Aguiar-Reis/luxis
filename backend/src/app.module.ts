@@ -40,7 +40,8 @@ import { FavoriteModule } from '@/modules/favorite/favorite.module'
 import { ThrottlerModule } from '@nestjs/throttler'
 import { ClientIpModule } from '@/shared/infra/http/client-ip.module'
 import { ClientIpThrottlerGuard } from '@/shared/infra/http/client-ip-throttler.guard'
-import { APP_GUARD } from '@nestjs/core'
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core'
+import { HideCostInterceptor } from '@/shared/infra/interceptors/hide-cost.interceptor'
 import { AdminKpiModule } from '@/modules/kpi/admin/admin-kpi.module'
 import { ResellerKpiModule } from '@/modules/kpi/reseller/reseller-kpi.module'
 import { InventoryCaslRule } from '@/shared/infra/auth/casl/rules/inventory.rules'
@@ -237,6 +238,10 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     {
       provide: APP_GUARD,
       useClass: ClientIpThrottlerGuard
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: HideCostInterceptor
     }
   ],
   exports: [CaslAbilityFactory, 'CASL_RULE_BUILDERS']
