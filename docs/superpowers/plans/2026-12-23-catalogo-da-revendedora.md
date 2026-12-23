@@ -12,7 +12,7 @@
 
 ## Antes de começar
 
-O site e o backend têm um endurecimento de segurança não commitado em `/Volumes/nm790/Documentos/git-luxis` (inclui `site/src/proxy.ts`, `site/src/app/_lib/server-fetch.ts`, `site/src/lib/page-rate-limit.ts`, `client-ip-throttler.guard.ts`). **Não começar sem ele commitado.** Depois do commit: `git -C /Volumes/nm790/Documentos/git-luxis-catalogo rebase main`. Não mexer nos arquivos não commitados da outra pasta.
+O endurecimento de segurança já está na `main` (PR #29, `82fc6bcc`) e a branch foi rebaseada sobre ele. Testes HTTP autenticados seguem o que a `main` faz agora (versão do token: `backend/test/unit/helpers/token-accounts.ts`).
 
 ## Global Constraints
 
@@ -39,7 +39,7 @@ O site e o backend têm um endurecimento de segurança não commitado em `/Volum
 ### Task 1: Código do link (banco, repositório, rotas da revendedora)
 
 **Files:**
-- Create: `backend/src/shared/infra/database/migrations/1789083100000-AddResellerCatalogLink.ts` (registrar em `migrations/index.ts`)
+- Create: `backend/src/shared/infra/database/migrations/1789083200000-AddResellerCatalogLink.ts` (registrar em `migrations/index.ts`)
 - Create em `backend/src/modules/reseller-catalog/`: `domain/catalog-code.ts`, `domain/reseller-catalog.repository.ts`, `infra/reseller-catalog.typeorm.repository.ts`, `application/use-cases/manage-catalog-link.use-case.ts`, `application/dtos/reseller-catalog.dto.ts`, `presentation/reseller-catalog-link.controller.ts`, `reseller-catalog.module.ts`
 - Create: `backend/src/shared/infra/auth/policies/user/manage-catalog-link.policy.ts` (igual a `update-orders-opt-in.policy.ts`)
 - Modify: `user.typeorm.entity.ts` (coluna com `select: false`; **não** entra na entidade de domínio nem no mapper), `order-assigned-by.enum.ts`, `app.module.ts`, `migrations/index.ts`, entidade/`@Check` de `orders` se existir
@@ -134,7 +134,7 @@ Regras:
 - Código sem dona → `409 CATALOG_UNAVAILABLE` (exceção nova, no padrão de `ItemsUnavailableException`); nada é criado nem roteado.
 - Modelo que a dona não tem (`findHeldModelIds`) entra em `unavailableSlugs`, na ordem pedida.
 - Com `catalogOwner`: `reseller_id` = dona, `assigned_by` = `CATALOG_LINK`, `distance_km` nulo, sem candidatas e sem mexer em `last_order_at`. `orders_opt_in` e coordenadas são irrelevantes.
-- Canal = (link de uma dona) ou (geral). A expiração de `NEW` anteriores e a exclusão de reservas na cotação valem só dentro do mesmo canal: geral é `assigned_by <> 'CATALOG_LINK'`.
+- Canal = (link de uma dona) ou (geral). A expiração de `NEW` anteriores e a exclusão de reservas na cotação valem só dentro do mesmo canal: geral é `assigned_by <> 'CATALOG_LINK'`. A reserva de promoção vem de `promotion/infra/reserved-units.sql.ts` (NEW só segura por 48 h): o filtro de canal entra no `andWhere` que `findCandidates` passa, sem mudar a regra para os demais.
 
 - [ ] **Step 1: testes que falham**
 ```ts
@@ -172,10 +172,12 @@ useCatalogScope(): { code: string | null; ready: boolean; href: (to: string) => 
 catalogHref(params: Partial<CatalogParams>, base = '/catalogo'): string
 getResellerCatalog(code): Promise<{ state: 'found'; name: string } | { state: 'not-found' } | { state: 'error' }>   // cache: 'no-store'
 getResellerCatalogPage(code, params), getResellerCategories(code), getResellerCatalogItem(code, slug)   // revalidate 60, como catalog-data.ts
+// toda busca do servidor parte de serverFetchOptions() (app/_lib/server-fetch.ts): leva o segredo que dá o teto maior.
+// No getResellerCatalog, manter headers e signal, trocando `next` por cache: 'no-store'.
 ```
 `scopedHref` com código: `/` e `/catalogo` → `/r/<code>`; `/catalogo?q` → `/r/<code>?q`; `/catalogo/<slug>` → `/r/<code>/<slug>` (se `<slug>` for `carrinho`, mantém `/catalogo/carrinho`); `/carrinho` → `/r/<code>/carrinho`; o resto não muda. Dentro de `/r/`, o código vem do caminho (também no servidor) e é gravado na sessão; fora, vem da sessão depois de montar. `<CatalogScopeProvider>` entra no `layout.tsx` envolvendo o `CartProvider`.
 
-Páginas: `generateMetadata` com `robots: { index: false, follow: false }`, sem canonical e sem JSON-LD (`ProductView` ganha `jsonLd?: boolean`). `CatalogView` ganha `base?: string` e `ownerName?: string`: título "Peças disponíveis com {name}"; com campanha ativa, o cabeçalho é o da campanha e a frase aparece como linha acima dos filtros. `CatalogUnavailable` cobre link inválido e peça fora do estoque (esta com botão "Ver catálogo" para `/r/<code>`). `proxy.ts`: o limite por IP passa a valer também para `/r/`, e o `matcher` ganha `/r/:path*` e `/pt-BR/r/:path*`.
+Páginas: `generateMetadata` com `robots: { index: false, follow: false }`, sem canonical e sem JSON-LD (`ProductView` ganha `jsonLd?: boolean`). `CatalogView` ganha `base?: string` e `ownerName?: string`: título "Peças disponíveis com {name}"; com campanha ativa, o cabeçalho é o da campanha e a frase aparece como linha acima dos filtros. `CatalogUnavailable` cobre link inválido e peça fora do estoque (esta com botão "Ver catálogo" para `/r/<code>`). `proxy.ts`: o limite por IP (`CATALOG_PAGE`, hoje só `/catalogo`) passa a valer também para `/r/`, e o `matcher` ganha `/r/:path*` e `/pt-BR/r/:path*`.
 
 - [ ] **Step 1: testes que falham**
 ```ts
@@ -207,6 +209,7 @@ it('proxy devolve 429 em /r/<code> depois do teto')
 
 Regras:
 - `CartProvider` usa as chaves do escopo, relê ao mudar de escopo e fica `ready: false` até o escopo estar pronto (nunca grava no carrinho errado).
+- Em `site/src/app/api/backend/[...path]/route.ts`, `public/v1/reseller-catalogs` entra em `NO_STORE_PREFIXES` (teste no spec do proxy, ou crie um).
 - `CartView` busca a peça em `reseller-catalogs/<code>/items/<slug>` quando há escopo; o cache interno é zerado ao mudar de escopo.
 - `CheckoutButton` envia `catalogCode`, usa o carrinho escopado no `next=` e trata `409 CATALOG_UNAVAILABLE` com a mensagem de link indisponível, sem limpar o carrinho.
 - Ocultar no escopo, sem piscar: `CatalogScopeProvider` mantém `data-catalog-scope` no `<html>` e um script inline no `<head>` o define antes da pintura (lendo caminho e sessão, em `try`); `globals.css`: `[data-catalog-scope] [data-general-only] { display: none !important }`. Marcar com `data-general-only`: WhatsApp da administração (rodapé, home, contato, seja-revendedora, página da peça, inclusive o botão alternativo do Instagram na peça), destaques da home, favoritar, link de favoritos e `RegionStock`.
