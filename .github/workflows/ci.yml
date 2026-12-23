@@ -63,6 +63,8 @@ jobs:
         run: shellcheck -S info infra/host/*.sh infra/scripts/*.sh
       - name: Scripts da instancia (aws, docker e curl falsos)
         run: bash infra/scripts/deploy.test.sh
+      - name: Caddyfile (limite de corpo e cabeçalhos)
+        run: bash infra/scripts/caddyfile.test.sh
       - name: Formatacao
         run: terraform fmt -check -recursive infra
       - name: Init (sem backend) e validate em envs/prod
@@ -71,6 +73,11 @@ jobs:
           terraform -chdir=infra/envs/prod validate
       - name: Testes do Terraform (providers simulados)
         run: terraform -chdir=infra/envs/prod test
+      - name: Papel do GitHub e documento de deploy (bootstrap, providers simulados)
+        run: |
+          terraform -chdir=infra/bootstrap init -backend=false -input=false
+          terraform -chdir=infra/bootstrap validate
+          terraform -chdir=infra/bootstrap test
       - name: tflint
         working-directory: infra
         env:

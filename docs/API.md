@@ -20,7 +20,7 @@ Endpoints centrais:
 - `POST /auth/login`: autentica credenciais e cria a sessao.
 - `POST /auth/verify`: verifica a sessao atual; Bearer token tambem e aceito para clientes compativeis.
 - `POST /auth/logout`: encerra a sessao e limpa o cookie.
-- `POST /auth/change-password`: troca a senha do usuario autenticado.
+- `POST /auth/change-password`: troca a propria senha (exige `currentPassword`), encerra as outras sessoes e devolve um novo cookie.
 
 Para clientes que nao usam cookies:
 

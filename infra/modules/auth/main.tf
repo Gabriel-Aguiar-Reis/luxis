@@ -16,6 +16,12 @@ resource "aws_cognito_user_pool" "customers" {
   user_pool_tier           = "LITE"
   deletion_protection      = "ACTIVE"
 
+  # Troca de e-mail (possível com o access token da própria cliente) só vale depois do código no endereço
+  # novo; até lá o atributo antigo, verificado, continua valendo.
+  user_attribute_update_settings {
+    attributes_require_verification_before_update = ["email"]
+  }
+
   username_configuration {
     case_sensitive = false
   }

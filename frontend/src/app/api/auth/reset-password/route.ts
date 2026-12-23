@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { backendUrl, clientIpHeaders } from '@/lib/backend-server'
+import { MAX_AUTH_BODY_BYTES, readWriteBody } from '@/lib/write-guard'
 
 export async function POST(request: NextRequest) {
+  const { body, rejected } = await readWriteBody(request, MAX_AUTH_BODY_BYTES)
+  if (rejected) return rejected
+
   try {
-    const { token, password } = await request.json()
+    const { token, password } = JSON.parse(body)
 
     if (!token || !password) {
       return NextResponse.json(

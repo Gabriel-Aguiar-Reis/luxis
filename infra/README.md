@@ -66,7 +66,8 @@ Validado por `terraform test`; não confirmado na AWS.
   Quando não houver mais dado legado, acrescente `"customer_id"` à lista. `ReEncrypt` não é coberto (nenhum papel o recebe). O papel da instância
   não tem `kms:Encrypt` (o backend só usa `GenerateDataKey` e `Decrypt`). **Nunca verificado contra o KMS real.**
 - **Imagens:** `backend/`, `frontend/` e `site/Dockerfile`, ARM64, construídas no repositório da marca por `.github/workflows/deploy.yml` (manual, nasce
-  desativado: `DEPLOY_ENABLED`). `NEXT_PUBLIC_*` entram por `--build-arg`. O papel do GitHub (`infra/bootstrap`) só confia na `main` de `Preciosas-Semijoias/luxis`.
+  desativado: `DEPLOY_ENABLED`). `NEXT_PUBLIC_*` entram por `--build-arg`. O papel do GitHub (`infra/bootstrap`) só confia num job do Environment `production` de `Preciosas-Semijoias/luxis`, na `main`.
+- **O que o GitHub manda a instância rodar:** só o documento SSM `luxis-deploy` (`bootstrap/ssm-deploy.json`): um parâmetro, `sha`, preso a `^[0-9a-f]{40}$`, que vira `/opt/luxis/deploy.sh <sha>`. O papel não usa o `AWS-RunShellScript`. **Limite:** quem assume o papel ainda envia imagens novas ao ECR e as publica, e o código dos contêineres (o backend) lê os segredos da aplicação. Por isso a aprovação no environment e a proteção da `main` importam. O Session Manager e o `AWS-RunShellScript` continuam disponíveis para você, com as suas credenciais.
 - **Migração:** serviço avulso `migracao` do Compose, rodado pelo `deploy.sh` antes de trocar os contêineres, nunca no boot do backend.
 - **Banco no backend:** `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` e `DB_PASSWORD` (SSM `/luxis/prod/db-password`), com a CA do RDS conferida (`DB_SSL_CA_PATH`).
 - Os nomes de variáveis de ambiente de Cognito (`COGNITO_*`) e CPF (`CPF_KMS_KEY_ID`, `CPF_HASH_KEY`, `CPF_VAULT_KEY`) são os adotados
@@ -81,10 +82,10 @@ Validado por `terraform test`; não confirmado na AWS.
 
 - `bootstrap/`: aplicado uma vez, com estado **local** (não versionado). Cria o bucket de estado
   (versionado, SSE-KMS com chave gerenciada pela AWS, sem acesso público, TLS obrigatório) e o
-  provedor OIDC do GitHub com o papel `luxis-github-actions` (sem chave de longa duração).
+  provedor OIDC do GitHub com o papel `luxis-github-actions` (sem chave de longa duração) e o documento SSM `luxis-deploy`. Testes: `bootstrap/tests/`.
 - `envs/prod/`: composição dos módulos. Estado remoto no S3 com trava nativa (`use_lockfile`, sem DynamoDB).
 - `modules/`: `base`, `auth`, `email`, `media` (free) e `network`, `database`, `app_host`, `location`, `dns`, `monitoring` (standard; escritos e validados, nunca aplicados).
-- `host/`: arquivos da instância (Compose, Caddy, `deploy.sh`, unidades do systemd). Teste: `scripts/deploy.test.sh`; ensaio completo: `bash dev/ensaio.sh`.
+- `host/`: arquivos da instância (Compose, Caddy, `deploy.sh`, unidades do systemd). Testes: `scripts/deploy.test.sh` e `scripts/caddyfile.test.sh` (Caddyfile com o Caddy de verdade, em Docker); ensaio completo: `bash dev/ensaio.sh`.
 - `scripts/free-guard.sh`: guarda do free tier (ver abaixo).
 
 ## Como rodar
@@ -139,12 +140,13 @@ Teste: `infra/scripts/free-guard.test.sh`.
 terraform fmt -check -recursive infra
 terraform -chdir=infra/envs/prod init -backend=false && terraform -chdir=infra/envs/prod validate
 terraform -chdir=infra/bootstrap init -backend=false && terraform -chdir=infra/bootstrap validate
+terraform -chdir=infra/bootstrap test
 terraform -chdir=infra/envs/prod test
 (cd infra && tflint --init && tflint --recursive)
 checkov -d infra --quiet --compact
 ```
 
-**Versão do checkov fixada: `3.4.15`**, a mesma do CI (`.github/workflows/ci.yml`): 236 checks passam, 0 falham, 69 pulados com justificativa `#checkov:skip`.
+**Versão do checkov fixada: `3.4.15`**, a mesma do CI (`.github/workflows/ci.yml`): 243 checks passam, 0 falham, 69 pulados com justificativa `#checkov:skip`.
 Instale com `pipx install checkov==3.4.15`. O do `brew` pode ser de outra versão e apontar menos problemas que o CI.
 Ao subir a versão, rode o comando acima, corrija o que aparecer e mude aqui e no `ci.yml`.
 

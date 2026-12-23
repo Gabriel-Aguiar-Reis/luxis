@@ -29,7 +29,8 @@ export interface PromotionRepository {
   /**
    * Alvos de promoções vigentes em `now` (`starts_at <= now < ends_at`, não
    * encerradas) que valem para algum dos modelos/categorias, com `reserved`
-   * (unidades de pedidos NEW/CONTACTED menos retiradas) já somado por alvo.
+   * (regra em `infra/reserved-units.sql.ts`: CONTACTED, e NEW nas primeiras
+   * 48 horas; menos retiradas) já somado por alvo.
    */
   findCandidates(
     modelIds: UUID[],

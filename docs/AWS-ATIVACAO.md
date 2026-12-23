@@ -15,7 +15,7 @@ Leva a conta do perfil `free` ao sistema no ar: uma instância EC2 `t4g.small` (
 ## Regras
 
 1. **A infraestrutura só se aplica a partir do repositório `luxis`.** No da marca (`Preciosas-Semijoias/luxis`) o rebrand troca os nomes dentro de `infra/`. As **imagens**, ao contrário, só são construídas no da marca.
-2. **A ordem importa:** orçamentos antes do upgrade; upgrade antes do `standard`; `main` da marca protegida antes do `bootstrap`; domínio verificado no SES antes do `apply` completo.
+2. **A ordem importa:** orçamentos antes do upgrade; upgrade antes do `standard`; `main` da marca protegida e Environment `production` configurado antes do `bootstrap`; domínio verificado no SES antes do `apply` completo.
 3. **Todo `apply` usa um plano salvo e lido por inteiro.** Salve com o final `.tfplan`: é o que o `.gitignore` cobre, e o plano pode conter segredos.
 4. **Segredo nunca vai para arquivo.** `terraform.tfvars` é ignorado pelo git e só leva valores não sensíveis.
 5. **Nada de `terraform destroy`.** Para voltar ao `free`, ver o passo 12.
@@ -189,7 +189,7 @@ Se o passo 3 for recusado por causa do plano gratuito, faça este passo antes e 
 
 ## 5. Acesso do GitHub à AWS
 
-### 5.1 Proteger a `main` do repositório da marca (ANTES do 5.2) `[SEM CUSTO]`
+### 5.1 Proteger a `main` do repositório da marca (ANTES do 5.3) `[SEM CUSTO]`
 
 O papel de deploy confia na `main` de `Preciosas-Semijoias/luxis`. **Quem consegue escrever nela roda comandos como root na instância** e alcança todos os segredos. Antes de dar esse poder:
 
@@ -204,7 +204,31 @@ gh api repos/Preciosas-Semijoias/luxis/rules/branches/main --jq '.[].type'   # d
 
 A prova de que a sincronização continua passando é o passo 7.1. "Push para o main rejeitado" no log dela é a proteção barrando.
 
-### 5.2 Reaplicar o `bootstrap` `[SEM CUSTO]`
+### 5.2 Configurar o Environment `production` no repositório da marca (ANTES do 5.3) `[SEM CUSTO]`
+
+O papel da AWS passa a confiar só num job do Environment `production` (e na `main`). Um environment sem configuração **não protege nada**: não pede aprovação nem limita o ramo, e o GitHub o cria sozinho quando um workflow o cita.
+
+O repositório da marca já tem um environment **`Production`**, criado pela integração da Vercel. Pelo que se sabe, o GitHub não diferencia maiúsculas nesses nomes (não confirmado na documentação oficial; o papel aceita as duas grafias), então o workflow usa esse mesmo: configure o que existe. Se a Vercel ainda publicar por ele, confira um deploy dela depois.
+
+Entre como **administrador** (a conta `Preciosas-Semijoias`; quem tem só `write` não configura) em *Settings → Environments → Production*:
+
+1. **Required reviewers:** marque quem aprova (até 6; basta um aprovar). Com **Prevent self-review**, quem dispara não aprova o próprio deploy: só ligue se houver outra pessoa (ou conta) para aprovar.
+2. **Deployment branches and tags:** *Selected branches and tags*, só `main`.
+3. Desmarque **Allow administrators to bypass configured protection rules**.
+4. Salve.
+
+Disponibilidade (documentação do GitHub lida em 2026-12-23): o repositório da marca é **público** e de conta pessoal, então revisores, regra de ramo e o bloqueio do bypass estão disponíveis. Se ele virar **privado**, revisores obrigatórios **não** existem em Free, Pro nem Team, a regra de ramo exige Pro ou Team, e em Free nem há environment: reveja este passo antes. Fontes: [Deployments and environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) e [Managing environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
+
+**Verificar:**
+
+```sh
+gh api repos/Preciosas-Semijoias/luxis/environments/production \
+  --jq '{name, regras: [.protection_rules[].type], ramos: .deployment_branch_policy}'
+```
+
+**Esperado:** `required_reviewers` e `branch_policy` em `regras`, e `custom_branch_policies: true` em `ramos`.
+
+### 5.3 Reaplicar o `bootstrap` `[SEM CUSTO]`
 
 O papel aplicado em 2026-12-05 ainda é o da topologia antiga.
 
@@ -215,7 +239,9 @@ terraform plan -out=bootstrap.tfplan
 terraform show bootstrap.tfplan | less
 ```
 
-**Esperado:** só alteração, em `aws_iam_role.github_actions` (passa a confiar em `Preciosas-Semijoias/luxis`, só na `main`) e `aws_iam_policy.github_actions`. Se o plano quiser **criar** tudo, falta o `terraform.tfstate` local: pare.
+**Esperado:** **uma criação**, `aws_ssm_document.deploy` (o documento `luxis-deploy`), e duas alterações: `aws_iam_role.github_actions` (passa a confiar só no Environment `production` de `Preciosas-Semijoias/luxis`, na `main`) e `aws_iam_policy.github_actions` (troca o `AWS-RunShellScript` pelo `luxis-deploy`). Se o plano quiser **criar** o resto (bucket, OIDC, papel), falta o `terraform.tfstate` local: pare.
+
+Depois do `apply`, o `deploy.yml` antigo deixa de funcionar: o novo tem de estar no repositório da marca (7.3).
 
 ```sh
 terraform apply bootstrap.tfplan
@@ -415,7 +441,9 @@ gh run list --workflow deploy.yml -R Preciosas-Semijoias/luxis --limit 1    # pe
 gh run watch <id> -R Preciosas-Semijoias/luxis
 ```
 
-Constrói as três imagens, envia ao ECR e roda `/opt/luxis/deploy.sh <sha>` na instância, que migra o banco vazio e sobe a pilha. O deploy é **sempre manual**. **Verificar:** job verde e:
+Com revisores no environment, a execução para em *Waiting* até alguém aprovar (botão **Review deployments** na página da execução). São dois jobs no environment (imagens e instância): conte com uma aprovação para cada um.
+
+Constrói as três imagens, envia ao ECR e roda `/opt/luxis/deploy.sh <sha>` na instância (pelo documento `luxis-deploy`), que migra o banco vazio e sobe a pilha. O deploy é **sempre manual**. **Verificar:** job verde e:
 
 ```sh
 curl -fsS "https://api.$D/health"
@@ -569,7 +597,7 @@ aws rds wait db-snapshot-available --db-snapshot-identifier "$S"
 | 2 | Orçamentos | três na lista | sem custo | `enable_budgets = false` |
 | 3 | Domínio, zona, SES | `dig` certo; `SUCCESS True`; saída do modo de teste pedida | **domínio irreversível**; zona ≈ US$ 0,50/mês | deixar de renovar |
 | 4 | Upgrade | plano pago | **sem teto automático; irreversível** | não há volta |
-| 5 | `main` protegida e `bootstrap` | regras listadas; só 2 alterações | sem custo | reverter e reaplicar |
+| 5 | `main` protegida, Environment `production` e `bootstrap` | regras listadas; 1 criação e 2 alterações | sem custo | reverter e reaplicar |
 | 6 | `standard` | RDS `available`; instância pronta; alarme de teste recebido | **≈ US$ 34/mês, mais CPU excedente do banco** | passo 12 |
 | 7 | Repositório da marca | sincronizado; PR com os workflows no ar | sem custo | reverter a PR |
 | 8 | Primeiro deploy | job verde; `/health` responde | incluído | [Voltar de versão](OPERATIONS.md#voltar-de-versão) |

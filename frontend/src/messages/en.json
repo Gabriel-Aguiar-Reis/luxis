@@ -183,6 +183,29 @@
     },
     "contacts": "Site contacts"
   },
+  "Security": {
+    "title": "Change password",
+    "intro": "Change your password regularly to keep your account secure.",
+    "open": "Change password",
+    "current": "Current password",
+    "currentPlaceholder": "Enter your current password",
+    "currentRequired": "Enter your current password.",
+    "new": "New password",
+    "newPlaceholder": "Enter your new password",
+    "confirm": "Confirm new password",
+    "confirmPlaceholder": "Confirm your new password",
+    "weak": "The password must have at least 10 characters, including uppercase and lowercase letters, numbers and special characters.",
+    "mismatch": "The passwords do not match.",
+    "show": "Show password",
+    "hide": "Hide password",
+    "otherSessions": "Sessions open on other devices will be signed out.",
+    "cancel": "Cancel",
+    "save": "Save new password",
+    "saving": "Saving...",
+    "success": "Password changed successfully!",
+    "userNotFound": "User not found.",
+    "unknownError": "Unknown error"
+  },
   "Returns": {
     "title": "Returns"
   },

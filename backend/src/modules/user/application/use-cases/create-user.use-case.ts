@@ -18,7 +18,7 @@ export class CreateUserUseCase {
     @Inject('UserRepository') private readonly userRepo: UserRepository
   ) {}
   async execute(input: CreateUserDto): Promise<User> {
-    let passwordHash = PasswordHash.generate(new Password(input.password))
+    let passwordHash = await PasswordHash.generate(new Password(input.password))
     const address = new Address(
       input.street,
       input.number,

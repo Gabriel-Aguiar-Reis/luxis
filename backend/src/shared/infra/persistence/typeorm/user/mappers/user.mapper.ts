@@ -76,7 +76,8 @@ export class UserMapper {
       entity.ordersOptIn ?? false,
       entity.lat ?? null,
       entity.lng ?? null,
-      entity.lastOrderAt ?? null
+      entity.lastOrderAt ?? null,
+      entity.tokenVersion ?? 0
     )
   }
 

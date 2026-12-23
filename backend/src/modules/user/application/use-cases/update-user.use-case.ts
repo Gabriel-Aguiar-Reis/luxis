@@ -1,5 +1,6 @@
 import { User } from '@/modules/user/domain/entities/user.entity'
 import { Role } from '@/modules/user/domain/enums/user-role.enum'
+import { PasswordResetRequestRepository } from '@/modules/auth/domain/repositories/password-reset-request.repository'
 import { UserRepository } from '@/modules/user/domain/repositories/user.repository'
 import { Address } from '@/modules/user/domain/value-objects/address.vo'
 import { Name } from '@/modules/user/domain/value-objects/name.vo'
@@ -13,6 +14,7 @@ import { UserLocationService } from '@/modules/user/application/services/user-lo
 import { Email } from '@/shared/common/value-object/email.vo'
 import { UserPayload } from '@/shared/infra/auth/interfaces/user-payload.interface'
 import {
+  BadRequestException,
   Injectable,
   Inject,
   NotFoundException,
@@ -25,7 +27,9 @@ export class UpdateUserUseCase {
   constructor(
     @Inject('UserRepository')
     private readonly userRepo: UserRepository,
-    private readonly locationService: UserLocationService
+    private readonly locationService: UserLocationService,
+    @Inject('PasswordResetRequestRepository')
+    private readonly passwordResetRequestRepository: PasswordResetRequestRepository
   ) {}
 
   async execute(
@@ -41,6 +45,13 @@ export class UpdateUserUseCase {
     if (user.role === Role.RESELLER && user.id !== userData.id) {
       throw new UnauthorizedException(
         'You do not have permission to perform this action'
+      )
+    }
+
+    // A própria senha só muda por /auth/change-password, que confere a atual.
+    if (input.password && user.id === userData.id) {
+      throw new BadRequestException(
+        'Para trocar a própria senha, use Configurações > Segurança e informe a senha atual.'
       )
     }
 
@@ -83,7 +94,7 @@ export class UpdateUserUseCase {
       input.phone ? new PhoneNumber(input.phone) : userData.phone,
       input.email ? new Email(input.email) : userData.email,
       input.password
-        ? PasswordHash.generate(new Password(input.password))
+        ? await PasswordHash.generate(new Password(input.password))
         : userData.passwordHash,
       userData.role,
       residence ?? userData.residence,
@@ -93,6 +104,11 @@ export class UpdateUserUseCase {
       lng,
       userData.lastOrderAt ?? null
     )
-    return await this.userRepo.update(userData)
+    const updated = await this.userRepo.update(userData)
+    if (input.password) {
+      await this.userRepo.bumpTokenVersion(id)
+      await this.passwordResetRequestRepository.closeOpenByUserId(id)
+    }
+    return updated
   }
 }

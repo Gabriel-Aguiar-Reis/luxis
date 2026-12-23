@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { applyDevLatency } from '@/lib/dev-latency'
-import { AUTH_TOKEN_COOKIE } from '@/lib/auth-cookie'
+import { backendSessionToken, setSessionCookie } from '@/lib/session-cookie'
 import { backendUrl, clientIpHeaders } from '@/lib/backend-server'
+import { MAX_AUTH_BODY_BYTES, readWriteBody } from '@/lib/write-guard'
 
 export const maxDuration = 60
 
@@ -10,7 +11,8 @@ export const maxDuration = 60
 // panel (app.<domain>), so a Set-Cookie from the backend would not reach it:
 // the token is extracted and re-set explicitly here.
 export async function POST(request: NextRequest) {
-  const body = await request.text()
+  const { body, rejected } = await readWriteBody(request, MAX_AUTH_BODY_BYTES)
+  if (rejected) return rejected
 
   let backendResponse: Response
   try {
@@ -44,29 +46,17 @@ export async function POST(request: NextRequest) {
     })
   }
 
-  const setCookieHeaders = backendResponse.headers.getSetCookie()
-  const authCookieHeader = setCookieHeaders.find((raw) =>
-    raw.startsWith(`${AUTH_TOKEN_COOKIE}=`)
-  )
+  const token = backendSessionToken(backendResponse)
 
-  if (!authCookieHeader) {
+  if (!token) {
     return NextResponse.json(
       { message: 'Sessão não pôde ser criada' },
       { status: 502 }
     )
   }
 
-  const token = authCookieHeader
-    .split(';')[0]
-    .slice(AUTH_TOKEN_COOKIE.length + 1)
-
   const response = new NextResponse(null, { status: 204 })
-  response.cookies.set(AUTH_TOKEN_COOKIE, token, {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    path: '/'
-  })
+  setSessionCookie(response, token)
 
   return response
 }

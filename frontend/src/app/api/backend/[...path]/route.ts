@@ -2,7 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { applyDevLatency } from '@/lib/dev-latency'
 import { cookies } from 'next/headers'
 import { AUTH_TOKEN_COOKIE } from '@/lib/auth-cookie'
+import { backendSessionToken, setSessionCookie } from '@/lib/session-cookie'
 import { backendUrl, clientIpHeaders } from '@/lib/backend-server'
+import { MAX_BODY_BYTES, readWriteBody } from '@/lib/write-guard'
 
 // Vercel Hobby permite no máximo 60 s; o backend (Render free) pode dormir.
 export const maxDuration = 60
@@ -21,9 +23,12 @@ async function proxy(request: NextRequest, { params }: RouteParams) {
   const cookieStore = await cookies()
   const token = cookieStore.get(AUTH_TOKEN_COOKIE)?.value
 
-  const body = ['GET', 'HEAD'].includes(request.method)
-    ? undefined
-    : await request.text()
+  let body: string | undefined
+  if (!['GET', 'HEAD'].includes(request.method)) {
+    const write = await readWriteBody(request, MAX_BODY_BYTES)
+    if (write.rejected) return write.rejected
+    body = write.body
+  }
   const headers: Record<string, string> = clientIpHeaders(request)
   const contentType = request.headers.get('content-type')
 
@@ -61,7 +66,13 @@ async function proxy(request: NextRequest, { params }: RouteParams) {
   }
 
   if (backendResponse.status === 204 || backendResponse.status === 304) {
-    return new NextResponse(null, { status: backendResponse.status })
+    const response = new NextResponse(null, { status: backendResponse.status })
+    // Trocar a senha encerra as sessões: o token novo vem nesta resposta.
+    if (targetPath === '/auth/change-password') {
+      const renewed = backendSessionToken(backendResponse)
+      if (renewed) setSessionCookie(response, renewed)
+    }
+    return response
   }
 
   const responseBody = await backendResponse.arrayBuffer()

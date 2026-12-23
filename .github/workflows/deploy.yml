@@ -1,5 +1,6 @@
 # Deploy de produção na instância única: constrói as três imagens ARM64, envia ao ECR com a tag do
-# commit e manda a instância rodar /opt/luxis/deploy.sh <sha> pelo Systems Manager.
+# commit e manda a instância rodar /opt/luxis/deploy.sh <sha> pelo Systems Manager, com o documento
+# luxis-deploy (infra/bootstrap), que só aceita o SHA.
 #
 # Só por disparo manual: cada deploy roda migração em produção. Nasce desativado.
 # Roda no repositório da marca; como workflows não são sincronizados (nem passam pelo rebrand), este
@@ -13,7 +14,9 @@
 #   AWS_DEPLOY_ROLE_ARN  output github_actions_role_arn de infra/bootstrap. É segredo, e não variável,
 #                        porque contém o ID da conta e o log de um repositório público é público.
 # Chave de longa duração não existe: a AWS é acessada por token OIDC. O papel só confia no repositório da
-# marca, e só na main.
+# marca, num job do Environment "production" e na main: os dois jobs precisam do "environment:" abaixo. O
+# environment é configurado à mão no GitHub (revisores e ramo; ver docs/AWS-ATIVACAO.md). Sem configuração,
+# ele não pede aprovação nenhuma.
 #
 # O log detalhado do deploy fica na instância (/run/luxis/deploy.log) e nunca é impresso aqui.
 name: Deploy
@@ -34,6 +37,7 @@ jobs:
     name: Construir e enviar as imagens
     if: vars.DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04-arm
+    environment: production
     timeout-minutes: 45
     permissions:
       contents: read
@@ -100,6 +104,7 @@ jobs:
     name: Pôr no ar
     needs: imagens
     runs-on: ubuntu-latest
+    environment: production
     timeout-minutes: 45
     permissions:
       id-token: write # OIDC
@@ -124,8 +129,8 @@ jobs:
           fi
 
           comando=$(aws ssm send-command --instance-ids "$instancia" \
-            --document-name AWS-RunShellScript --comment "deploy $GITHUB_SHA" --timeout-seconds 120 \
-            --parameters "{\"commands\":[\"/opt/luxis/deploy.sh $GITHUB_SHA\"],\"executionTimeout\":[\"1800\"]}" \
+            --document-name luxis-deploy --comment "deploy $GITHUB_SHA" --timeout-seconds 120 \
+            --parameters "sha=$GITHUB_SHA" \
             --query Command.CommandId --output text)
           echo "Comando $comando enviado; esperando terminar."
 

@@ -36,6 +36,25 @@ export interface RequestLike {
 }
 
 /**
+ * Busca feita pelo servidor do próprio site (renderização): o segredo confere e
+ * não há IP de visitante. Os proxies do site e do painel só enviam o segredo
+ * acompanhado do IP, então quem vem de fora não se passa por ela.
+ */
+export function isServerRender(
+  request: RequestLike & { method?: string },
+  proxySecret?: string
+): boolean {
+  const sent = first(request.headers?.[PROXY_SECRET_HEADER])
+  return (
+    !!proxySecret &&
+    !!sent &&
+    request.method === 'GET' &&
+    request.headers?.[CLIENT_IP_HEADER] === undefined &&
+    safeEqual(sent, proxySecret)
+  )
+}
+
+/**
  * Único ponto que decide o IP do cliente para os limites de taxa. Usa
  * `x-luxis-client-ip` só quando `x-luxis-proxy-secret` confere com o segredo
  * configurado (comparação em tempo constante) e o valor é um IP válido; em

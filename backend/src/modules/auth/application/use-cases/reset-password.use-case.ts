@@ -12,6 +12,9 @@ import { CustomLogger } from '@/shared/infra/logging/logger.service'
 import { PasswordHash } from '@/modules/user/domain/value-objects/password-hash.vo'
 import { Password } from '@/modules/user/domain/value-objects/password.vo'
 
+/** Prazo do link, contado da aprovação. */
+const LINK_TTL_MS = 24 * 60 * 60 * 1000
+
 @Injectable()
 export class ResetPasswordUseCase {
   constructor(
@@ -35,23 +38,32 @@ export class ResetPasswordUseCase {
       )
     }
 
+    if (
+      !request.approvedAt ||
+      Date.now() - request.approvedAt.getTime() > LINK_TTL_MS
+    ) {
+      throw new BadRequestException('Link inválido ou vencido. Peça um novo.')
+    }
+
     const user = await this.userRepository.findById(request.userId as UUID)
 
     if (!user) {
       throw new NotFoundException('User not found')
     }
 
-    const passwordHash = PasswordHash.generate(new Password(newPassword))
+    const passwordHash = await PasswordHash.generate(new Password(newPassword))
     user.passwordHash = passwordHash
 
     await this.userRepository.update(user)
+    await this.userRepository.bumpTokenVersion(user.id)
 
     request.status = PasswordResetRequestStatus.COMPLETED
     request.completedAt = new Date()
     await this.passwordResetRequestRepository.update(request)
+    await this.passwordResetRequestRepository.closeOpenByUserId(user.id)
 
     this.logger.log(
-      `Password reset completed for user ${user.email.getValue()}`,
+      `Password reset completed for user ${user.id}`,
       'ResetPasswordUseCase'
     )
   }

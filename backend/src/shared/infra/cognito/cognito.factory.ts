@@ -76,7 +76,8 @@ export function createCognitoPort(settings: CognitoSettings): CognitoPort {
       clientId,
       clientSecret: settings.clientSecret,
       userPoolId,
-      verifier
+      verifier,
+      assumeVerifiedWhenAbsent: true
     })
   }
 

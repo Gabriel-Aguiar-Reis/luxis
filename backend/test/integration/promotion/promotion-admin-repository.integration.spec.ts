@@ -152,6 +152,18 @@ d('PromotionAdminTypeOrmRepository (Postgres real)', () => {
     ).toBe(5)
   })
 
+  it('reservado do painel segue a mesma regra: NEW com mais de 48 horas não conta', async () => {
+    const id = await create('Antiga', at(-1), at(24))
+    const t = (await repo.findById(id))?.targets[0].id as string
+    await item(t, 'NEW', 3)
+    await item(t, 'CONTACTED', 4)
+    await ds.query(`UPDATE orders SET created_at = now() - interval '49 hours'`)
+    await item(t, 'NEW', 2)
+    expect((await repo.findById(id))?.targets[0].reserved).toBe(6)
+    const page = await repo.findPage({ page: 1, limit: 10 }, new Date())
+    expect(page.items[0].targets[0].reserved).toBe(6)
+  })
+
   it('findById de id inexistente devolve null', async () => {
     expect(await repo.findById(randomUUID() as UUID)).toBeNull()
   })
