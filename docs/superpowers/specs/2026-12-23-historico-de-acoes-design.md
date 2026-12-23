@@ -79,6 +79,6 @@ Nomes exatos das ações e rótulos, índices, formato da agregação e a ordem 
 
 Os gatilhos só existem no Postgres: os testes desta parte rodam em Postgres real, não no SQLite padrão.
 
-## Em aberto (decisão do usuário)
+## Usuário de banco da aplicação (incluído, decisão do usuário)
 
-A aplicação conecta no RDS com o usuário master, então uma aplicação invadida poderia desligar o gatilho e apagar o histórico. Fechar isso pede um usuário de banco sem privilégio para a aplicação e outro para migração e limpeza, com mudança em Terraform, deploy e segredos. Sem custo mensal.
+A aplicação deixa de conectar com o usuário master do RDS. Ela usa um usuário sem privilégio de dono (lê e grava dados; na `audit_log` só insere e lê). Migrações e a limpeza de retenção usam o master. Muda Terraform, deploy e segredos, sem custo mensal.
