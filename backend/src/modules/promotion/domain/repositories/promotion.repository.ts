@@ -12,11 +12,14 @@ export interface TargetUsage {
 
 /**
  * Pedidos abertos desta cliente criados desde `since` não contam em `reserved`:
- * o reenvio do mesmo carrinho os reaproveita (ou os expira) no checkout.
+ * o reenvio do mesmo carrinho os reaproveita (ou os expira) no checkout. Vale
+ * só dentro do canal da cotação: o link de `catalogResellerId` ou, sem ele, o
+ * catálogo geral. Pedido aberto no outro canal continua reservando.
  */
 export interface ReservationExclusion {
   customerId: UUID
   since: Date
+  catalogResellerId?: UUID | null
 }
 
 export interface PromotionRepository {

@@ -8,6 +8,7 @@ import {
 } from '@nestjs/common'
 import { HttpAdapterHost } from '@nestjs/core'
 import { AppConfigService } from '@/shared/config/app-config.service'
+import { redactCatalogCode } from '@/shared/infra/logging/redact.config'
 
 @Catch()
 export class GlobalExceptionFilter implements ExceptionFilter {
@@ -87,11 +88,16 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       exception instanceof Error && !(exception instanceof HttpException)
         ? exception.message
         : message
-    const logMessage = `Error: ${logged} - Path: ${path} - Status: ${status}`
+    // A mensagem e a stack também podem citar a URL (ex.: "Cannot GET ...").
+    const logMessage = redactCatalogCode(
+      `Error: ${logged} - Path: ${path} - Status: ${status}`
+    )
     if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
       this.logger.error(
         logMessage,
-        exception instanceof Error ? exception.stack : undefined
+        exception instanceof Error && exception.stack
+          ? redactCatalogCode(exception.stack)
+          : undefined
       )
     } else {
       this.logger.warn(logMessage)

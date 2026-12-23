@@ -9458,7 +9458,7 @@
     },
     "/public/v1/orders": {
       "post": {
-        "description": "Carrinho com 1 a 20 itens e cupom opcional; o preço e o desconto são sempre os do servidor (as mesmas regras da cotação do carrinho). Idempotente por cliente + carrinho em 10 minutos; carrinho alterado expira o pedido anterior ainda sem WhatsApp aberto. Exige perfil completo (409 PROFILE_INCOMPLETE).",
+        "description": "Carrinho com 1 a 20 itens e cupom opcional; o preço e o desconto são sempre os do servidor (as mesmas regras da cotação do carrinho). Idempotente por cliente + carrinho em 10 minutos; carrinho alterado expira o pedido anterior ainda sem WhatsApp aberto. Exige perfil completo (409 PROFILE_INCOMPLETE). Com `catalogCode`, o pedido vai para a dona do link e a idempotência vale só dentro dele.",
         "operationId": "createPublicOrder",
         "parameters": [],
         "requestBody": {
@@ -9495,7 +9495,7 @@
             "description": "Item not published or unavailable"
           },
           "409": {
-            "description": "PROFILE_INCOMPLETE, ITEMS_UNAVAILABLE (unavailableSlugs) ou COUPON_NOT_APPLIED (hint com kind, code e message em pt-BR)"
+            "description": "PROFILE_INCOMPLETE, CATALOG_UNAVAILABLE, ITEMS_UNAVAILABLE (unavailableSlugs) ou COUPON_NOT_APPLIED (hint com kind, code e message em pt-BR)"
           },
           "429": {
             "description": "Too many requests (daily limit)"
@@ -11908,6 +11908,302 @@
         "summary": "Compare the suppliers of a model (agreed spec vs what arrived)",
         "tags": [
           "Specs"
+        ]
+      }
+    },
+    "/users/me/catalog-link": {
+      "get": {
+        "operationId": "getMyCatalogLink",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogLinkResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Only resellers"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get my catalog link code (RESELLER only)",
+        "tags": [
+          "Users"
+        ]
+      },
+      "post": {
+        "operationId": "rotateMyCatalogLink",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogLinkResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Only resellers"
+          },
+          "409": {
+            "description": "PHONE_REQUIRED"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Generate a new catalog link code; the previous one stops working",
+        "tags": [
+          "Users"
+        ]
+      },
+      "delete": {
+        "operationId": "disableMyCatalogLink",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CatalogLinkResponseDto"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Only resellers"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Disable my catalog link",
+        "tags": [
+          "Users"
+        ]
+      }
+    },
+    "/public/v1/reseller-catalogs/{code}": {
+      "get": {
+        "operationId": "getPublicResellerCatalog",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicResellerCatalogDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or disabled link"
+          }
+        },
+        "summary": "Get a reseller catalog link",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/v1/reseller-catalogs/{code}/items": {
+      "get": {
+        "operationId": "listPublicResellerCatalogItems",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "description": "Id da categoria (as categorias não têm slug)",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "campaign",
+            "required": false,
+            "in": "query",
+            "description": "Slug de uma campanha ativa: só peças com promoção vigente ligada a ela (alvo por peça, categoria ou catálogo todo). Slug desconhecido ou campanha fora da janela = lista vazia",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Busca por nome ou descrição (máx. 80 caracteres)",
+            "schema": {
+              "maxLength": 80,
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "default": 1,
+              "type": "number"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "minimum": 1,
+              "maximum": 48,
+              "default": 12,
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCatalogPageDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or disabled link"
+          }
+        },
+        "summary": "List the reseller's available items (paginated)",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/v1/reseller-catalogs/{code}/items/{slug}": {
+      "get": {
+        "operationId": "getPublicResellerCatalogItem",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCatalogItemDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown link or item unavailable"
+          }
+        },
+        "summary": "Get one of the reseller's available items by slug",
+        "tags": [
+          "public"
+        ]
+      }
+    },
+    "/public/v1/reseller-catalogs/{code}/categories": {
+      "get": {
+        "operationId": "listPublicResellerCatalogCategories",
+        "parameters": [
+          {
+            "name": "code",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicCatalogCategoryDto"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown or disabled link"
+          }
+        },
+        "summary": "List categories of the reseller's available items",
+        "tags": [
+          "public"
         ]
       }
     },
@@ -18755,6 +19051,11 @@
             "maxLength": 40,
             "example": "XPTO",
             "description": "Cupom (sem diferenciar maiúsculas). Cupom que não vale para o carrinho dá 409 COUPON_NOT_APPLIED com a dica; sem cupom, as regras automáticas continuam valendo."
+          },
+          "catalogCode": {
+            "type": "string",
+            "pattern": "^[abcdefghjkmnpqrstuvwxyz23456789]{12}$",
+            "description": "Código do link `/r/<código>` por onde a cliente veio: o pedido vai para a dona do link, sem roteamento. Link que não vale mais dá 409 CATALOG_UNAVAILABLE."
           }
         },
         "required": [
@@ -18973,7 +19274,8 @@
             "enum": [
               "NEAREST",
               "ROUND_ROBIN",
-              "FALLBACK_ADMIN"
+              "FALLBACK_ADMIN",
+              "CATALOG_LINK"
             ],
             "description": "Como o pedido chegou ao destinatário (dado interno, só admin)"
           },
@@ -22092,6 +22394,33 @@
           "itemsConferred",
           "itemsOutOfSpec",
           "outOfSpecOccurrences"
+        ]
+      },
+      "CatalogLinkResponseDto": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "nullable": true,
+            "example": "abcdefgh2345",
+            "description": "Código do link `/r/<código>`; null quando desativado."
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
+      "PublicResellerCatalogDto": {
+        "type": "object",
+        "properties": {
+          "resellerName": {
+            "type": "string",
+            "example": "Ana",
+            "description": "Primeiro nome da revendedora"
+          }
+        },
+        "required": [
+          "resellerName"
         ]
       },
       "PromotionTargetDto": {

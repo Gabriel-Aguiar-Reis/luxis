@@ -5816,7 +5816,8 @@
     "assignedBy": {
       "NEAREST": "Mais próxima",
       "ROUND_ROBIN": "Rodízio",
-      "FALLBACK_ADMIN": "Administração por falta de revendedora"
+      "FALLBACK_ADMIN": "Administração por falta de revendedora",
+      "CATALOG_LINK": "Link da revendedora"
     },
     "distance": "Distância",
     "status": "Status",
@@ -5896,5 +5897,26 @@
     "filePrefix": "romaneio",
     "success": "PDF do romaneio baixado.",
     "error": "Não foi possível gerar o PDF do romaneio."
+  },
+  "CatalogShare": {
+    "button": "Compartilhar catálogo",
+    "description": "Um link do site com as peças que estão com você.",
+    "enableNotice": "Quem tiver o link verá seu primeiro nome e as peças que estão com você.",
+    "enable": "Ativar link",
+    "linkLabel": "Endereço do catálogo",
+    "copy": "Copiar",
+    "copied": "Link copiado.",
+    "copyError": "Não foi possível copiar o link.",
+    "rotate": "Gerar novo link",
+    "rotateTitle": "Gerar um novo link?",
+    "rotateWarning": "O link atual deixa de funcionar para quem já o recebeu.",
+    "rotateConfirm": "Gerar novo",
+    "disable": "Desativar",
+    "disableTitle": "Desativar o link?",
+    "disableWarning": "Quem tiver o link deixa de ver o seu catálogo.",
+    "disableConfirm": "Desativar link",
+    "cancel": "Cancelar",
+    "phoneRequired": "Cadastre um telefone com WhatsApp para ativar o link.",
+    "saveError": "Não foi possível salvar. Tente de novo."
   }
 }

@@ -51,6 +51,11 @@ import { SiteSettingsTypeOrmRepository } from '@/shared/infra/persistence/typeor
       useClass: CatalogTypeOrmQueryRepository
     }
   ],
-  exports: [CATALOG_QUERY_REPOSITORY]
+  exports: [
+    CATALOG_QUERY_REPOSITORY,
+    ListCatalogUseCase,
+    GetCatalogItemUseCase,
+    ListPublicCategoriesUseCase
+  ]
 })
 export class CatalogModule {}

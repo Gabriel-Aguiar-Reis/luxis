@@ -5811,7 +5811,8 @@
     "assignedBy": {
       "NEAREST": "Nearest",
       "ROUND_ROBIN": "Round robin",
-      "FALLBACK_ADMIN": "Administration (no reseller available)"
+      "FALLBACK_ADMIN": "Administration (no reseller available)",
+      "CATALOG_LINK": "Reseller link"
     },
     "distance": "Distance",
     "status": "Status",
@@ -5891,5 +5892,26 @@
     "filePrefix": "shipment",
     "success": "Shipment PDF downloaded.",
     "error": "Could not generate the shipment PDF."
+  },
+  "CatalogShare": {
+    "button": "Share catalog",
+    "description": "A site link with the pieces you currently have.",
+    "enableNotice": "Anyone with the link will see your first name and the pieces you currently have.",
+    "enable": "Enable link",
+    "linkLabel": "Catalog address",
+    "copy": "Copy",
+    "copied": "Link copied.",
+    "copyError": "Could not copy the link.",
+    "rotate": "Generate new link",
+    "rotateTitle": "Generate a new link?",
+    "rotateWarning": "The current link stops working for anyone who already has it.",
+    "rotateConfirm": "Generate new",
+    "disable": "Disable",
+    "disableTitle": "Disable the link?",
+    "disableWarning": "Anyone with the link will no longer see your catalog.",
+    "disableConfirm": "Disable link",
+    "cancel": "Cancel",
+    "phoneRequired": "Add a phone number with WhatsApp to enable the link.",
+    "saveError": "Could not save. Try again."
   }
 }

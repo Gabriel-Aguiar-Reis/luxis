@@ -24,7 +24,14 @@ afterEach(() => {
 })
 
 describe('limite por visitante nas buscas do catálogo', () => {
-  it.each(['/catalogo?q=x', '/catalogo/anel.ouro', '/pt-BR/catalogo/anel'])(
+  it.each([
+    '/catalogo?q=x',
+    '/catalogo/anel.ouro',
+    '/pt-BR/catalogo/anel',
+    '/r/abcdefgh2345',
+    '/r/abcdefgh2345/anel.ouro',
+    '/pt-BR/r/abcdefgh2345?q=x'
+  ])(
     '%s: 429 depois de 300 em um minuto, e libera no minuto seguinte',
     async (path) => {
       const proxy = await load()
@@ -55,7 +62,12 @@ describe('limite por visitante nas buscas do catálogo', () => {
   it('o matcher alcança a peça cujo endereço tem ponto', async () => {
     const { config } = await import('./proxy')
     expect(config.matcher).toEqual(
-      expect.arrayContaining(['/catalogo/:path*', '/pt-BR/catalogo/:path*'])
+      expect.arrayContaining([
+        '/catalogo/:path*',
+        '/pt-BR/catalogo/:path*',
+        '/r/:path*',
+        '/pt-BR/r/:path*'
+      ])
     )
   })
 })
