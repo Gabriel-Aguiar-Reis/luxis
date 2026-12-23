@@ -1,3 +1,5 @@
+import { Optional } from '@nestjs/common'
+import { AccessAuditService } from '@/shared/infra/audit/access-audit.service'
 import {
   BadRequestException,
   HttpException,
@@ -40,7 +42,8 @@ export interface SessionTokens {
 export class CustomerAuthService {
   constructor(
     @Inject(COGNITO_PORT) private readonly cognito: CognitoPort,
-    private readonly config: AppConfigService
+    private readonly config: AppConfigService,
+    @Optional() private readonly audit?: AccessAuditService
   ) {}
 
   /** 202 sempre que o e-mail for aceitável (existindo ou não a conta). */
@@ -105,8 +108,15 @@ export class CustomerAuthService {
 
   async login(email: string, password: string): Promise<SessionTokens> {
     try {
-      return await this.openSession(email, password)
+      const session = await this.openSession(email, password)
+      void this.audit?.record({
+        action: 'customer.login',
+        actorType: 'CUSTOMER',
+        actorId: parseRefresh(session.refreshToken)?.sub
+      })
+      return session
     } catch (error) {
+      void this.audit?.record({ action: 'customer.login_failed' })
       const code = this.codeOf(error)
       if (code === 'TooManyRequests' || code === 'Unknown') {
         throw this.generic(code)
@@ -140,6 +150,11 @@ export class CustomerAuthService {
     const parsed = parseRefresh(composite)
     if (!parsed) return
     await this.swallow(() => this.cognito.revokeToken(parsed.token))
+    void this.audit?.record({
+      action: 'customer.logout',
+      actorType: 'CUSTOMER',
+      actorId: parsed.sub
+    })
   }
 
   async resetPassword(
@@ -155,6 +170,7 @@ export class CustomerAuthService {
       }
       throw this.codeFailure(error)
     }
+    void this.audit?.record({ action: 'customer.password_reset' })
   }
 
   // --- internos ---

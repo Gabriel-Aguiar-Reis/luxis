@@ -1,3 +1,5 @@
+import { Optional } from '@nestjs/common'
+import { AccessAuditService } from '@/shared/infra/audit/access-audit.service'
 import { Inject, Injectable, NotFoundException } from '@nestjs/common'
 import { randomUUID } from 'crypto'
 import { PasswordResetRequest } from '@/modules/auth/domain/entities/password-reset-request.entity'
@@ -31,7 +33,8 @@ export class RequestPasswordResetUseCase {
     private readonly passwordResetRequestRepository: PasswordResetRequestRepository,
     @Inject('UserRepository')
     private readonly userRepository: UserRepository,
-    private readonly logger: CustomLogger
+    private readonly logger: CustomLogger,
+    @Optional() private readonly audit?: AccessAuditService
   ) {}
 
   async execute(email: string): Promise<PasswordResetRequest> {
@@ -48,6 +51,13 @@ export class RequestPasswordResetUseCase {
     )
     const open = pending.find((r) => r.userId === user.id)
     if (open) return open
+
+    void this.audit?.record({
+      action: 'auth.reset_requested',
+      actorType: 'ANONYMOUS',
+      actorId: user.id,
+      actorName: `${user.name.getValue()} ${user.surname.getValue()}`
+    })
 
     const token = randomUUID()
 

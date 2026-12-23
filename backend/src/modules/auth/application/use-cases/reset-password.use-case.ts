@@ -1,3 +1,5 @@
+import { Optional } from '@nestjs/common'
+import { AccessAuditService } from '@/shared/infra/audit/access-audit.service'
 import {
   BadRequestException,
   Inject,
@@ -22,7 +24,8 @@ export class ResetPasswordUseCase {
     private readonly passwordResetRequestRepository: PasswordResetRequestRepository,
     @Inject('UserRepository')
     private readonly userRepository: UserRepository,
-    private readonly logger: CustomLogger
+    private readonly logger: CustomLogger,
+    @Optional() private readonly audit?: AccessAuditService
   ) {}
 
   async execute(token: string, newPassword: string): Promise<void> {
@@ -61,6 +64,13 @@ export class ResetPasswordUseCase {
     request.completedAt = new Date()
     await this.passwordResetRequestRepository.update(request)
     await this.passwordResetRequestRepository.closeOpenByUserId(user.id)
+    void this.audit?.record({
+      action: 'auth.password_reset',
+      actorType: 'USER',
+      actorId: user.id,
+      actorName: `${user.name.getValue()} ${user.surname.getValue()}`,
+      actorRole: user.role
+    })
 
     this.logger.log(
       `Password reset completed for user ${user.id}`,

@@ -43,6 +43,7 @@ import { ClientIpThrottlerGuard } from '@/shared/infra/http/client-ip-throttler.
 import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core'
 import { DataSource, DataSourceOptions } from 'typeorm'
 import { applyAuditContext } from '@/shared/infra/audit/audit-connection'
+import { AccessAuditModule } from '@/shared/infra/audit/access-audit.module'
 import { AuditActorInterceptor } from '@/shared/infra/audit/audit-actor.interceptor'
 import { auditContext } from '@/shared/infra/audit/audit-context'
 import { HideCostInterceptor } from '@/shared/infra/interceptors/hide-cost.interceptor'
@@ -116,6 +117,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
       })
     }),
     LoggingModule,
+    AccessAuditModule,
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [AppConfigService],
