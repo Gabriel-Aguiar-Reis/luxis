@@ -473,6 +473,7 @@ unset SUPERUSER_PASSWORD
 ```
 
 - `-e SUPERUSER_PASSWORD` vai **sem valor** de propósito: o Compose o pega do shell, e a senha não entra no histórico nem na lista de processos. Não escreva `-e SUPERUSER_PASSWORD=...`.
+- A tarefa `migracao` conecta como administrador do banco (o backend, como `luxis_app`, criado por ela no deploy).
 - O serviço é **`migracao`**, não `backend`: `docker compose run backend` falha com `Address already in use`, porque pede o IP fixo do backend que está no ar.
 - Funciona só em `/opt/luxis` e depois do deploy, que grava ali o `.env` (sem segredos) com as variáveis que o Compose exige.
 - Senha: ao menos 10 caracteres, com maiúscula, minúscula, número e caractere especial. As cinco variáveis são obrigatórias.

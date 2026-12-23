@@ -71,7 +71,7 @@ Fonte dos nomes: `infra/` (Terraform) e `infra/host/` (arquivos da máquina). **
 | ECR | `luxis-backend`, `luxis-admin`, `luxis-site` (10 últimas imagens de cada, tag = SHA do commit) |
 | Logs | `/luxis/backend`, `/luxis/admin`, `/luxis/site`, `/luxis/caddy`, `/luxis/migrations`, `/aws/rds/instance/luxis-db/postgresql` |
 | RDS | instância `luxis-db`, subnet group `luxis-db`, parameter group `luxis-postgres16`, snapshot final `luxis-db-final` |
-| SSM (segredos) | `/luxis/prod/`: `db-password`, `jwt-secret`, `site-proxy-secret`, `cpf-hash-key`, `cpf-vault-key`, `cognito/backend-client-secret` |
+| SSM (segredos) | `/luxis/prod/`: `db-password`, `db-app-password`, `jwt-secret`, `site-proxy-secret`, `cpf-hash-key`, `cpf-vault-key`, `cognito/backend-client-secret` |
 | KMS | `alias/luxis-cpf` |
 | SNS | `luxis-alerts` |
 
@@ -108,6 +108,8 @@ O `docker compose` só funciona nessa pasta e depois do primeiro deploy, que gra
 - **Risco aceito (JWT interno).** O JWT do painel dura 1 dia e carrega `role` e `status` sem nova consulta: uma revendedora desativada ou rebaixada continua valida ate o token expirar. Aceito por ora; encurtar a duracao ou reconsultar o status esta fora desta etapa.
 
 ### Conexao com o banco (SSL)
+
+**Dois usuarios de banco.** A aplicacao conecta como `luxis_app`, que le e grava o negocio mas nao e dono de nada: nao desliga gatilho, nao muda o esquema e, no historico de acoes (`audit_log`), so le e acrescenta. O administrador do RDS fica so na tarefa `migracao` (`/run/luxis/migracao.env`), que roda as migracoes e, em seguida, cria ou atualiza o `luxis_app` (`ensure-app-role`). Para trocar a senha dele: troque `/luxis/prod/db-app-password` (pelo Terraform) e faca um deploy. **Limite:** o backend em execucao usa o papel da instancia, que le os parametros de `/luxis/prod/*`, inclusive a senha do administrador. O usuario restrito barra quem so alcanca o banco (injecao de SQL), nao quem executa codigo dentro do conteiner.
 
 Em producao o backend usa `DATABASE_URL` se existir (nao e o caso na AWS); senao monta a conexao por `DB_HOST`, `DB_PORT` (padrao 5432), `DB_NAME`, `DB_USER` e `DB_PASSWORD`. Se faltar alguma, o backend nao sobe e o erro lista quais (`backend/src/shared/config/postgres-connection.ts`). O SSL e sempre ligado (o RDS exige: `rds.force_ssl=1`). Validacao do certificado:
 

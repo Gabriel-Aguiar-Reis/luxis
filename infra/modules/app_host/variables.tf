@@ -57,6 +57,11 @@ variable "db_password_parameter_name" {
   type        = string
 }
 
+variable "db_app_password_parameter_name" {
+  description = "Nome do parâmetro SSM (SecureString) com a senha do usuário de banco da aplicação."
+  type        = string
+}
+
 # ------------------------------------------------------------ segredos e integrações (módulos base, auth, email)
 variable "cpf_hash_key_parameter_name" {
   description = "Nome do parâmetro SSM com a chave de hash cego do CPF."

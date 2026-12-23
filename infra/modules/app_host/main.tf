@@ -31,7 +31,9 @@ locals {
       DB_HOST = var.db_host
       DB_PORT = tostring(var.db_port)
       DB_NAME = var.db_name
-      DB_USER = var.db_username
+      # A aplicação usa um usuário sem posse das tabelas; o administrador fica para a migração, que o cria.
+      DB_USER        = "luxis_app"
+      DB_MASTER_USER = var.db_username
 
       EMAIL_PROVIDER           = "ses"
       EMAIL_FROM               = var.email_from
@@ -67,6 +69,7 @@ locals {
   # Variável de ambiente => nome do parâmetro SSM (SecureString). A instância lê os valores no deploy.
   secret_parameters = {
     DB_PASSWORD                   = var.db_password_parameter_name
+    DB_APP_PASSWORD               = var.db_app_password_parameter_name
     JWT_SECRET                    = aws_ssm_parameter.jwt_secret.name
     CPF_HASH_KEY                  = var.cpf_hash_key_parameter_name
     CPF_VAULT_KEY                 = var.cpf_vault_key_parameter_name

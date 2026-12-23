@@ -185,7 +185,13 @@ run "standard_instancia_unica" {
   }
 
   assert {
+    condition     = module.app_host[0].environment_variables["DB_USER"] == "luxis_app" && module.app_host[0].environment_variables["DB_MASTER_USER"] == module.database[0].master_username
+    error_message = "a aplicação usa o usuário sem posse das tabelas; o administrador fica para a migração"
+  }
+
+  assert {
     condition = module.app_host[0].secret_parameter_names == tomap({
+      DB_APP_PASSWORD               = "/luxis/prod/db-app-password"
       DB_PASSWORD                   = "/luxis/prod/db-password"
       JWT_SECRET                    = "/luxis/prod/jwt-secret"
       CPF_HASH_KEY                  = "/luxis/prod/cpf-hash-key"
