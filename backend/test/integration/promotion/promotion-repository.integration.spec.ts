@@ -207,6 +207,24 @@ d('PromotionTypeOrmRepository (Postgres real)', () => {
     expect(byTarget.get(t2)).toBe(7)
   })
 
+  it('pedido NEW só reserva nas primeiras 48 horas; CONTACTED segue contando', async () => {
+    const p = await promo('2026-12-01T00:00:00Z', '2026-12-31T00:00:00Z')
+    const t = await target(p, 20)
+    const aged = async (status: string, quantity: number, hours: number) => {
+      await item(t, status, quantity)
+      await ds.query(
+        `UPDATE orders SET created_at = $1::timestamptz
+          WHERE id = (SELECT order_id FROM order_items WHERE quantity = $2)`,
+        [new Date(NOW.getTime() - hours * 3_600_000), quantity]
+      )
+    }
+    await aged('NEW', 1, 47)
+    await aged('NEW', 2, 48) // venceu exatamente agora
+    await aged('NEW', 4, 24 * 10)
+    await aged('CONTACTED', 8, 24 * 10)
+    expect((await find())[0].reserved).toBe(9)
+  })
+
   it('alvo sem pedidos tem reserved 0', async () => {
     const p = await promo('2026-12-01T00:00:00Z', '2026-12-31T00:00:00Z')
     await target(p, 5)
