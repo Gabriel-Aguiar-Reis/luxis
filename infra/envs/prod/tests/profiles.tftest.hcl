@@ -316,11 +316,11 @@ run "standard_instancia_unica" {
   # Permissões do backend: só o que o SDK chama com assinatura IAM (SES e S3 vêm das políticas dos módulos).
   assert {
     condition = toset(module.app_host[0].backend_policy_actions) == toset([
-      "cognito-idp:Admin*", "cognito-idp:ListUsers",
+      "cognito-idp:AdminGetUser", "cognito-idp:AdminDeleteUser", "cognito-idp:ListUsers",
       "kms:Decrypt", "kms:GenerateDataKey", "kms:DescribeKey",
       "geo:SearchPlaceIndexForText",
     ])
-    error_message = "o papel precisa de Admin* e ListUsers (purga de contas não confirmadas), KMS do CPF e Location"
+    error_message = "o papel precisa de AdminGetUser, AdminDeleteUser e ListUsers (purga de contas não confirmadas), KMS do CPF e Location"
   }
 
   # KMS do CPF: nega Encrypt/Decrypt/GenerateDataKey sem a chave de contexto "purpose" (valor livre).

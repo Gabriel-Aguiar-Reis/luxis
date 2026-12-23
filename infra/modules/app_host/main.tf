@@ -289,8 +289,8 @@ locals {
         {
           Sid    = "CognitoAdminDoPool"
           Effect = "Allow"
-          # ListUsers não casa com Admin*: busca por e-mail e purga de contas não confirmadas.
-          Action   = ["cognito-idp:Admin*", "cognito-idp:ListUsers"]
+          # Só o que o backend chama: busca, exclusão e purga de contas não confirmadas.
+          Action   = ["cognito-idp:AdminGetUser", "cognito-idp:AdminDeleteUser", "cognito-idp:ListUsers"]
           Resource = var.cognito_user_pool_arn
         },
         {
@@ -360,6 +360,22 @@ resource "aws_iam_role_policy" "deploy" {
 resource "aws_iam_role_policy_attachment" "ses" {
   role       = aws_iam_role.app.name
   policy_arn = var.ses_send_policy_arn
+}
+
+# A AmazonSSMManagedInstanceCore libera GetParameter em "*"; a negação devolve a
+# restrição aos parâmetros da aplicação.
+resource "aws_iam_role_policy" "ssm_parameters_boundary" {
+  name = "ssm-so-os-parametros-da-aplicacao"
+  role = aws_iam_role.app.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid         = "NegarParametrosDeFora"
+      Effect      = "Deny"
+      Action      = ["ssm:GetParameter", "ssm:GetParameters", "ssm:GetParametersByPath", "ssm:GetParameterHistory"]
+      NotResource = "arn:aws:ssm:${local.region}:${local.account_id}:parameter/${var.name_prefix}/prod/*"
+    }]
+  })
 }
 
 resource "aws_iam_role_policy_attachment" "managed" {
