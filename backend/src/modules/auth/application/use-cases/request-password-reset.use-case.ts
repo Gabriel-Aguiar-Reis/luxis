@@ -63,7 +63,7 @@ export class RequestPasswordResetUseCase {
     const saved = await this.passwordResetRequestRepository.create(request)
 
     this.logger.log(
-      `Password reset request created for user ${user.email.getValue()}`,
+      `Password reset request created for user ${user.id}`,
       'RequestPasswordResetUseCase'
     )
 

@@ -1439,55 +1439,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/reset-password-page": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Reset password page (Development only) */
-        get: operations["reset-password-page"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/reset-password-page/styles.css": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Auth_getStyles"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/reset-password-page/script.js": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["Auth_getScript"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/auth/verify": {
         parameters: {
             query?: never;
@@ -5870,6 +5821,8 @@ export interface components {
             newPassword: string;
         };
         ChangePasswordDto: {
+            /** @description Current password */
+            currentPassword: string;
             /**
              * @description New password (must contain at least 10 characters, one uppercase, one lowercase, one number and one special character)
              * @example NewPassword123!
@@ -7958,7 +7911,7 @@ export interface components {
             value: string;
             unitLimit: number | null;
             consumed: number;
-            /** @description Unidades em pedidos abertos (NEW/CONTACTED) */
+            /** @description Unidades reservadas: pedidos CONTACTED e NEW com menos de 48 h */
             reserved: number;
             /** @description limite - consumidas - reservadas (mínimo 0); null = sem limite */
             remaining: number | null;
@@ -12341,14 +12294,21 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Password changed successfully */
+            /** @description Password changed. Other sessions end; this one receives a new auth cookie. */
             204: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description Unauthorized - Invalid current password */
+            /** @description Wrong current password */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -12357,60 +12317,6 @@ export interface operations {
             };
             /** @description User not found */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    "reset-password-page": {
-        parameters: {
-            query: {
-                /** @description Reset password token */
-                token: string;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    Auth_getStyles: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    Auth_getScript: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
                 headers: {
                     [name: string]: unknown;
                 };

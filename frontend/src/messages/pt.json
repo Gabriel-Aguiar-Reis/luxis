@@ -183,6 +183,29 @@
     },
     "contacts": "Contatos do site"
   },
+  "Security": {
+    "title": "Alteração de Senha",
+    "intro": "Altere sua senha regularmente para manter sua conta segura.",
+    "open": "Alterar Senha",
+    "current": "Senha atual",
+    "currentPlaceholder": "Digite sua senha atual",
+    "currentRequired": "Informe a senha atual.",
+    "new": "Nova senha",
+    "newPlaceholder": "Digite sua nova senha",
+    "confirm": "Confirmar nova senha",
+    "confirmPlaceholder": "Confirme sua nova senha",
+    "weak": "A senha deve ter pelo menos 10 caracteres, incluindo letras maiúsculas, minúsculas, números e caracteres especiais.",
+    "mismatch": "As senhas não coincidem.",
+    "show": "Mostrar senha",
+    "hide": "Ocultar senha",
+    "otherSessions": "As sessões abertas em outros aparelhos serão encerradas.",
+    "cancel": "Cancelar",
+    "save": "Salvar nova senha",
+    "saving": "Salvando...",
+    "success": "Senha alterada com sucesso!",
+    "userNotFound": "Usuário não encontrado.",
+    "unknownError": "Erro desconhecido"
+  },
   "Returns": {
     "title": "Devoluções"
   },

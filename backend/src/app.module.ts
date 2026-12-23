@@ -13,7 +13,6 @@ import { OwnershipTransferCaslRule } from '@/shared/infra/auth/casl/rules/owners
 import { ProductCaslRule } from '@/shared/infra/auth/casl/rules/product.rules'
 import { ProductModelCaslRule } from '@/shared/infra/auth/casl/rules/product-model.rules'
 import { ShipmentCaslRule } from '@/shared/infra/auth/casl/rules/shipment.rules'
-import { JwtStrategy } from '@/shared/infra/auth/jwt/jwt.strategy'
 import { Module, forwardRef } from '@nestjs/common'
 import { PassportModule } from '@nestjs/passport'
 import { TypeOrmModule } from '@nestjs/typeorm'
@@ -139,7 +138,6 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
   controllers: [AppController],
   providers: [
     GlobalExceptionFilter,
-    JwtStrategy,
     CaslAbilityFactory,
     SaleCaslRule,
     UserCaslRule,

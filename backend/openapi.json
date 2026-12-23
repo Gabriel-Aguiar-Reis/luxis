@@ -5375,10 +5375,13 @@
         },
         "responses": {
           "204": {
-            "description": "Password changed successfully"
+            "description": "Password changed. Other sessions end; this one receives a new auth cookie."
+          },
+          "400": {
+            "description": "Wrong current password"
           },
           "401": {
-            "description": "Unauthorized - Invalid current password"
+            "description": "Unauthorized"
           },
           "404": {
             "description": "User not found"
@@ -5390,59 +5393,6 @@
           }
         ],
         "summary": "Change password",
-        "tags": [
-          "Auth"
-        ]
-      }
-    },
-    "/auth/reset-password-page": {
-      "get": {
-        "operationId": "reset-password-page",
-        "parameters": [
-          {
-            "name": "token",
-            "required": true,
-            "in": "query",
-            "description": "Reset password token",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "summary": "Reset password page (Development only)",
-        "tags": [
-          "Auth"
-        ]
-      }
-    },
-    "/auth/reset-password-page/styles.css": {
-      "get": {
-        "operationId": "Auth_getStyles",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
-        "tags": [
-          "Auth"
-        ]
-      }
-    },
-    "/auth/reset-password-page/script.js": {
-      "get": {
-        "operationId": "Auth_getScript",
-        "parameters": [],
-        "responses": {
-          "200": {
-            "description": ""
-          }
-        },
         "tags": [
           "Auth"
         ]
@@ -17067,6 +17017,11 @@
       "ChangePasswordDto": {
         "type": "object",
         "properties": {
+          "currentPassword": {
+            "type": "string",
+            "description": "Current password",
+            "maxLength": 128
+          },
           "newPassword": {
             "type": "string",
             "description": "New password (must contain at least 10 characters, one uppercase, one lowercase, one number and one special character)",
@@ -17075,6 +17030,7 @@
           }
         },
         "required": [
+          "currentPassword",
           "newPassword"
         ]
       },
@@ -22181,7 +22137,7 @@
           },
           "reserved": {
             "type": "number",
-            "description": "Unidades em pedidos abertos (NEW/CONTACTED)"
+            "description": "Unidades reservadas: pedidos CONTACTED e NEW com menos de 48 h"
           },
           "remaining": {
             "type": "number",

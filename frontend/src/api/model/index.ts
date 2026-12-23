@@ -348,7 +348,6 @@ export * from './resellerOrderDtoStatus';
 export * from './resellerOrderPageDto';
 export * from './resellerProductKpiGetStaleProductsCountParams';
 export * from './resetPasswordDto';
-export * from './resetPasswordPageParams';
 export * from './residence';
 export * from './resolveDispatchItemDto';
 export * from './resolveReturnContestationDto';

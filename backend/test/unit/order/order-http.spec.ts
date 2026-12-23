@@ -17,7 +17,7 @@ import {
 } from '@nestjs/platform-fastify'
 import { Test } from '@nestjs/testing'
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
-import { randomUUID } from 'crypto'
+import { randomUUID, UUID } from 'crypto'
 import { PRICING_SERVICE } from '@/modules/pricing/domain/pricing.types'
 import { CustomerAuthModule } from '@/modules/customer-auth/customer-auth.module'
 import { CreateOrderUseCase } from '@/modules/order/application/use-cases/create-order.use-case'
@@ -50,6 +50,7 @@ import {
   makeOrder,
   SETTINGS
 } from './order-fixtures'
+import { tokenAccounts } from '../helpers/token-accounts'
 
 /** Rotas de pedido com os guards, o ValidationPipe e o filtro de erro REAIS. */
 describe('orders: HTTP (guards, validação e formato dos erros)', () => {
@@ -132,9 +133,10 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
   const portfolio = { addCustomerOnOrderHandled: jest.fn() }
   const createSale = { execute: jest.fn().mockResolvedValue({ id: 'sale-1' }) }
 
+  const accounts = tokenAccounts()
   const internal = (role: Role, id: string = randomUUID()) =>
     jwt.sign({
-      sub: id,
+      sub: accounts.add(role, id as UUID),
       email: `${role}@example.com`,
       role,
       status: 'ACTIVE',
@@ -156,6 +158,7 @@ describe('orders: HTTP (guards, validação e formato dos erros)', () => {
       controllers: [PublicOrderController, OrderController],
       providers: [
         JwtStrategy,
+        { provide: 'UserRepository', useValue: accounts },
         CreateOrderUseCase,
         MarkOrderWaOpenedUseCase,
         GetMyOrdersUseCase,

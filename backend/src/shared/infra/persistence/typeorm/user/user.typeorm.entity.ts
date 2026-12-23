@@ -65,4 +65,8 @@ export class UserTypeOrmEntity {
 
   @Column('timestamp', { name: 'last_order_at', nullable: true })
   lastOrderAt: Date | null
+
+  /** Só `bumpTokenVersion` grava: o mapper nunca a envia. */
+  @Column('int', { name: 'token_version', default: 0 })
+  tokenVersion: number
 }

@@ -125,7 +125,9 @@ gh workflow run deploy.yml -R Preciosas-Semijoias/luxis --ref main
 gh run list --workflow deploy.yml -R Preciosas-Semijoias/luxis --limit 1
 ```
 
-O workflow constrói as três imagens ARM64, envia ao ECR com a tag do commit e manda a instância rodar `/opt/luxis/deploy.sh <sha>`. O script:
+Os jobs rodam no Environment `production`: com revisores configurados, a execução espera a aprovação (**Review deployments**) em cada um dos dois jobs ([configuração](AWS-ATIVACAO.md#52-configurar-o-environment-production-no-repositório-da-marca-antes-do-53-sem-custo)).
+
+O workflow constrói as três imagens ARM64, envia ao ECR com a tag do commit e manda a instância rodar `/opt/luxis/deploy.sh <sha>` pelo documento `luxis-deploy` do Systems Manager, a única coisa que o papel do GitHub consegue mandar rodar (não há shell livre). O script:
 
 1. baixa os arquivos da máquina para uma área separada, lê os segredos, baixa as imagens, confere `compose.yml` e `Caddyfile` e **roda a migração com a versão anterior no ar**. Falha até aqui: nada muda;
 2. troca os contêineres e espera backend, painel, site e Caddy responderem (até 180 s). Falha aqui: **volta sozinho** à versão e aos arquivos anteriores, e o job fica vermelho.
@@ -354,10 +356,10 @@ Banco fora do ar não aparece em `/health` nem no site (200 com o catálogo vazi
 
 - **Nao ha rotina nem variavel de ambiente**: o estado (agendada, ativa, encerrada, esgotada) e calculado na leitura a partir das datas (`timestamptz`), de `ended_at` e do consumo. Nada vira "encerrada" por job.
 - **Consumo:** `promotion_targets.units_consumed` so sobe na confirmacao do pedido: um `UPDATE` atomico feito depois que o pedido passa para confirmado e antes de criar a venda (**nao** na mesma transacao da venda). Falha na venda reverte o pedido e devolve as unidades; se o processo cair entre consumir e devolver, as unidades ficam consumidas sem venda e nao ha reconciliacao automatica (ajuste manual de `units_consumed`). Se a promocao acabou so por data entre o pedido e a confirmacao, ela e estendida para aquele pedido; se o limite esgotou, o item volta ao preco base e a administracao pode manter o preco do pedido (a unidade sai acima do limite e **nao e contada**).
-- **Reservas** sao os itens de pedidos `NEW` ou `CONTACTED` com a promocao. **Nao expiram sozinhas**: um pedido esquecido segura unidades ate ser confirmado, perdido ou expirado (14 dias sem andamento, rotina de pedidos). Se o `restam` parecer preso, confira os pedidos abertos daquela promocao.
+- **Reservas** sao os itens de pedidos `CONTACTED` e de pedidos `NEW` criados ha menos de 48 h com a promocao. Depois disso o pedido `NEW` continua aberto, mas deixa de segurar unidades. Um pedido `CONTACTED` segura ate ser confirmado, perdido ou expirado (14 dias sem andamento, rotina de pedidos). Se o `restam` parecer preso, confira os pedidos abertos daquela promocao.
 - **Cache da vitrine:** o `remaining` publico pode atrasar cerca de 6 minutos (cache de 60 s no servidor mais ate 5 min de CDN). Nao e defeito; o limite real e conferido na confirmacao.
 - **Encerrar** e definitivo (nao ha reabrir); para repetir, duplicar cria um rascunho sem datas.
-- **Diagnostico:** `SELECT p.name, t.unit_limit, t.units_consumed FROM promotions p JOIN promotion_targets t ON t.promotion_id = p.id;` e, para as reservas, `order_items` com `promotion_id` em pedidos `NEW`/`CONTACTED`. Consumo contado acima do limite nao deveria existir (a constraint `units_consumed <= unit_limit` barra).
+- **Diagnostico:** `SELECT p.name, t.unit_limit, t.units_consumed FROM promotions p JOIN promotion_targets t ON t.promotion_id = p.id;` e, para as reservas, `order_items` com `promotion_id` em pedidos `CONTACTED` e em `NEW` das ultimas 48 h. Consumo contado acima do limite nao deveria existir (a constraint `units_consumed <= unit_limit` barra).
 
 ## Regras de carrinho e cupons
 
