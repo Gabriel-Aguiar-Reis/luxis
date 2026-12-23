@@ -10,6 +10,7 @@ export type AccessAction =
   | 'auth.login_failed'
   | 'auth.logout'
   | 'auth.password_changed'
+  | 'auth.wrong_password'
   | 'auth.password_reset'
   | 'auth.reset_requested'
   | 'auth.reset_approved'
@@ -33,6 +34,7 @@ export interface AccessEvent {
 const REPEATABLE = new Set<AccessAction>([
   'auth.login_failed',
   'customer.login_failed',
+  'auth.wrong_password',
   'access.denied',
   'access.rate_limited'
 ])
@@ -66,7 +68,7 @@ export class AccessAuditService implements OnModuleDestroy {
       params: [
         event.action,
         event.actorType ?? context?.actorType ?? 'ANONYMOUS',
-        actorId && UUID.test(actorId) ? actorId : (actorId ?? null),
+        actorId && UUID.test(actorId) ? actorId : null,
         event.actorName ?? context?.actorName ?? null,
         event.actorRole ?? context?.actorRole ?? null,
         context?.ip ?? null,

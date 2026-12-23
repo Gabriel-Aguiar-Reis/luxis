@@ -1,3 +1,4 @@
+import { CustomerAuthService } from '@/modules/customer-auth/application/services/customer-auth.service'
 import {
   ArgumentsHost,
   ForbiddenException,
@@ -13,6 +14,7 @@ import { auditContext } from '@/shared/infra/audit/audit-context'
 import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.filter'
 import { makeDomainUser } from '../user/user-fixtures'
 
+const ANA = '22222222-2222-4222-8222-222222222222'
 const build = (query = jest.fn().mockResolvedValue([])) => {
   const service = new AccessAuditService({
     options: { type: 'postgres' },
@@ -44,7 +46,7 @@ describe('eventos de acesso', () => {
       service.record({
         action: 'auth.login',
         actorType: 'USER',
-        actorId: 'u1',
+        actorId: ANA,
         actorName: 'Ana',
         actorRole: 'ADMIN'
       })
@@ -53,7 +55,7 @@ describe('eventos de acesso', () => {
       {
         action: 'auth.login',
         actorType: 'USER',
-        actorId: 'u1',
+        actorId: ANA,
         actorName: 'Ana',
         actorRole: 'ADMIN',
         ip: '1.1.1.1',
@@ -148,6 +150,50 @@ describe('eventos de acesso', () => {
       const { record } = await login(false, SENHA)
       expect(record).toHaveBeenCalledWith({ action: 'auth.login_failed' })
     })
+  })
+
+  describe('saída da cliente', () => {
+    const logout = async (refresh: jest.Mock) => {
+      const record = jest.fn()
+      const revokeToken = jest.fn()
+      const service = new CustomerAuthService(
+        {
+          refresh,
+          revokeToken,
+          verifyAccessToken: async () => ({ sub: SUB })
+        } as never,
+        {} as never,
+        { record } as never
+      )
+      await service.logout(`${SUB}.token`)
+      return { record, revokeToken }
+    }
+    const SUB = '11111111-1111-4111-8111-111111111111'
+
+    it('só grava quem provou ser a dona da sessão', async () => {
+      const { record } = await logout(
+        jest.fn().mockResolvedValue({ accessToken: 'a' })
+      )
+      expect(record).toHaveBeenCalledWith({
+        action: 'customer.logout',
+        actorType: 'CUSTOMER',
+        actorId: SUB
+      })
+    })
+
+    it('token inventado não grava nada, e a saída segue', async () => {
+      const { record, revokeToken } = await logout(
+        jest.fn().mockRejectedValue(new Error('invalid'))
+      )
+      expect(record).not.toHaveBeenCalled()
+      expect(revokeToken).toHaveBeenCalledWith('token')
+    })
+  })
+
+  it('id que não é uuid não vai para a coluna', async () => {
+    const { service, rows } = build()
+    await service.record({ action: 'auth.login', actorId: 'qualquer' })
+    expect(rows()[0].actorId).toBeNull()
   })
 
   it('403 e 429 passam pelo filtro, com quem foi barrado', () => {

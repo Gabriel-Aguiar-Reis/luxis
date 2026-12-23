@@ -110,6 +110,18 @@ d('histórico: gatilhos (Postgres real)', () => {
     expect(changed.after).toEqual({ phone: '***' })
   })
 
+  it('o endereço e a localização da equipe são mascarados', async () => {
+    const id = await user()
+    await ds.query(
+      `UPDATE users SET residence = 'Rua Nova', lat = -23.5, lng = -46.6 WHERE id = $1`,
+      [id]
+    )
+    const all = await rows('users')
+    const mine = all.filter((r: { entity_id: string }) => r.entity_id === id)
+    expect(mine[0].after).toMatchObject({ residence: '***', name: 'Ana' })
+    expect(mine[1].after).toEqual({ residence: '***', lat: '***', lng: '***' })
+  })
+
   it('tabela com chave composta identifica a linha', async () => {
     const owner = await user()
     const [{ id: portfolio }] = await ds.query(

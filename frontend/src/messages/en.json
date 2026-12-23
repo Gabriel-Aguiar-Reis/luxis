@@ -5954,7 +5954,8 @@
       "customer_logout": "Customer signed out",
       "customer_password_reset": "Customer reset password",
       "access_denied": "Access denied",
-      "access_rate_limited": "Too many attempts"
+      "access_rate_limited": "Too many attempts",
+      "auth_wrong_password": "Wrong current password"
     },
     "entities": {
       "products": "Piece",

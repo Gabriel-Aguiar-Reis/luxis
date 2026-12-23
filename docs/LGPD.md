@@ -84,7 +84,7 @@ Para saber quem fez o quê (segurança e prestação de contas; base proposta: l
 
 - **Nunca gravados:** senha, hash, tokens, código do catálogo, `cpf_hash`, `cpf_cipher`, `cpf_mask` e `cognito_sub`.
 - **Cliente:** nome, telefone, e-mail, CEP e coordenadas aparecem como `***`. Quando a própria cliente age, só o identificador é guardado; o nome é buscado no cadastro na hora da consulta, e some junto com a exclusão ou anonimização.
-- **Equipe (administração, assistente, revendedoras):** nome, papel e IP de quem agiu ficam os 12 meses.
+- **Equipe (administração, assistente, revendedoras):** nome, sobrenome, e-mail, telefone, papel, situação e o IP de quem agiu ficam os 12 meses, mesmo depois de a conta ser excluída. Endereço e coordenadas aparecem como `***`.
 - **Quem vê:** só a administração, em Configurações. Ninguém edita nem apaga pela aplicação.
 
 ## 5. Operadores e transferência internacional

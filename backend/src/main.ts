@@ -59,6 +59,9 @@ async function bootstrap() {
     SwaggerModule.setup('api/docs', app, document)
   }
 
+  // No SIGTERM do deploy, o histórico grava o que ainda está agregado.
+  app.enableShutdownHooks()
+
   await app.listen(port, '0.0.0.0')
   Logger.log(`App running on http://localhost:${port}`, 'Bootstrap')
   if (!config.isProduction()) {

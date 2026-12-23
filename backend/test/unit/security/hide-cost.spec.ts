@@ -47,19 +47,22 @@ describe('custo escondido da revendedora', () => {
     expect(await run(Role.RESELLER, undefined)).toBeUndefined()
   })
 
-  it('revendedora não ordena por custo, que revelaria a ordem dos valores', async () => {
-    const findPage = jest.fn().mockResolvedValue({})
-    const useCase = new GetProductsPageUseCase(
-      { findPage } as never,
-      { getInventory: jest.fn().mockResolvedValue({ products: [] }) } as never
-    )
-    await useCase.execute(
-      { sort: 'unitCost:asc' } as never,
-      {
-        id: 'u',
-        role: Role.RESELLER
-      } as never
-    )
-    expect(findPage.mock.calls[0][0].sort).toBeUndefined()
-  })
+  it.each(['unitCost:asc', 'UNITCOST:asc', 'unitcost:desc', ' unitCost'])(
+    'revendedora não ordena por custo (%s), que revelaria a ordem dos valores',
+    async (sort) => {
+      const findPage = jest.fn().mockResolvedValue({})
+      const useCase = new GetProductsPageUseCase(
+        { findPage } as never,
+        { getInventory: jest.fn().mockResolvedValue({ products: [] }) } as never
+      )
+      await useCase.execute(
+        { sort } as never,
+        {
+          id: 'u',
+          role: Role.RESELLER
+        } as never
+      )
+      expect(findPage.mock.calls[0][0].sort).toBeUndefined()
+    }
+  )
 })

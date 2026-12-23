@@ -1,3 +1,5 @@
+import { AccessAuditService } from '@/shared/infra/audit/access-audit.service'
+import { Optional } from '@nestjs/common'
 import { User } from '@/modules/user/domain/entities/user.entity'
 import { Role } from '@/modules/user/domain/enums/user-role.enum'
 import { PasswordResetRequestRepository } from '@/modules/auth/domain/repositories/password-reset-request.repository'
@@ -29,7 +31,8 @@ export class UpdateUserUseCase {
     private readonly userRepo: UserRepository,
     private readonly locationService: UserLocationService,
     @Inject('PasswordResetRequestRepository')
-    private readonly passwordResetRequestRepository: PasswordResetRequestRepository
+    private readonly passwordResetRequestRepository: PasswordResetRequestRepository,
+    @Optional() private readonly audit?: AccessAuditService
   ) {}
 
   async execute(
@@ -70,6 +73,11 @@ export class UpdateUserUseCase {
       }
       const current = new Password(input.currentPassword)
       if (!(await userData.passwordHash.matches(current))) {
+        void this.audit?.record({
+          action: 'auth.wrong_password',
+          actorType: 'USER',
+          actorId: userData.id
+        })
         throw new BadRequestException('Senha atual incorreta.')
       }
     }

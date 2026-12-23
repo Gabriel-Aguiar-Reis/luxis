@@ -110,6 +110,9 @@ export class AddAuditLog1789083300000 implements MigrationInterface {
       BEGIN
         IF (SELECT relname FROM pg_class WHERE oid = target) = 'customers' THEN
           masked := 'name,phone,email,cep,lat,lng';
+        ELSIF (SELECT relname FROM pg_class WHERE oid = target) = 'users' THEN
+          -- da equipe fica quem é e o contato; a casa dela, não
+          masked := 'residence,lat,lng';
         END IF;
         SELECT string_agg(a.attname, ',' ORDER BY array_position(i.indkey::int2[], a.attnum))
           INTO key_columns

@@ -277,6 +277,17 @@ export class UserController {
   }
 
   @ApiOperation({ summary: 'Update a user', operationId: 'updateUser' })
+  // Quem manda a senha atual está provando quem é: mesmo limite das rotas de
+  // senha, para uma sessão roubada não testar senhas por aqui.
+  @Throttle({
+    default: {
+      limit: (context) =>
+        context.switchToHttp().getRequest().body?.currentPassword
+          ? Number(process.env.AUTH_THROTTLE_LIMIT) || 5
+          : Number(process.env.THROTTLE_LIMIT) || 300,
+      ttl: 60_000
+    }
+  })
   @ApiParam({ name: 'id', description: 'User ID' })
   @ApiBody({ type: UpdateUserDto })
   @ApiResponse({

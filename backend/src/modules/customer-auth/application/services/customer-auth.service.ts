@@ -149,12 +149,17 @@ export class CustomerAuthService {
   async logout(composite: string | undefined): Promise<void> {
     const parsed = parseRefresh(composite)
     if (!parsed) return
+    // O `sub` vem do texto do cookie: só vale no histórico depois que o
+    // Cognito confere que o token é dele (senão qualquer um forjava a saída).
+    const owner = await this.verifiedSub(parsed)
     await this.swallow(() => this.cognito.revokeToken(parsed.token))
-    void this.audit?.record({
-      action: 'customer.logout',
-      actorType: 'CUSTOMER',
-      actorId: parsed.sub
-    })
+    if (owner) {
+      void this.audit?.record({
+        action: 'customer.logout',
+        actorType: 'CUSTOMER',
+        actorId: owner
+      })
+    }
   }
 
   async resetPassword(
@@ -174,6 +179,19 @@ export class CustomerAuthService {
   }
 
   // --- internos ---
+
+  private async verifiedSub(parsed: {
+    sub: string
+    token: string
+  }): Promise<string | null> {
+    try {
+      const tokens = await this.cognito.refresh(parsed.token, parsed.sub)
+      const { sub } = await this.cognito.verifyAccessToken(tokens.accessToken)
+      return sub
+    } catch {
+      return null
+    }
+  }
 
   private async openSession(
     email: string,

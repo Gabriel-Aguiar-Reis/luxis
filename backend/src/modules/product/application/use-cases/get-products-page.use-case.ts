@@ -29,7 +29,10 @@ export class GetProductsPageUseCase {
       // A revendedora só enxerga (e pagina) as peças do próprio estoque.
       const inventory = await this.inventoryService.getInventory(user.id, user)
       // Ordenar por custo revelaria a ordem dos valores que ela não pode ver.
-      const sort = query.sort?.startsWith('unitCost') ? undefined : query.sort
+      // O repositório lê o campo sem diferenciar maiúsculas: comparar igual.
+      const sort = /^\s*unitcost/i.test(query.sort ?? '')
+        ? undefined
+        : query.sort
       return this.productRepo.findPage(
         { ...query, sort },
         inventory?.products ?? []

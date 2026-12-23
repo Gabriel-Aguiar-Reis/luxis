@@ -5959,7 +5959,8 @@
       "customer_logout": "Cliente saiu do site",
       "customer_password_reset": "Cliente redefiniu a senha",
       "access_denied": "Acesso recusado",
-      "access_rate_limited": "Tentativas demais"
+      "access_rate_limited": "Tentativas demais",
+      "auth_wrong_password": "Errou a senha atual"
     },
     "entities": {
       "products": "Peça",

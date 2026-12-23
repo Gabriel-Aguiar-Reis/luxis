@@ -81,6 +81,11 @@ export class AuthService {
     // 400, e não 401: a sessão continua válida, só o campo está errado.
     if (!(await user.passwordHash.matches(new Password(currentPassword)))) {
       this.logger.warn(`Wrong current password: ${user.id}`, 'AuthService')
+      void this.audit?.record({
+        action: 'auth.wrong_password',
+        actorType: 'USER',
+        actorId: user.id
+      })
       throw new BadRequestException('Senha atual incorreta.')
     }
 

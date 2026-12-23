@@ -5,12 +5,14 @@ import createNextIntlPlugin from 'next-intl/plugin'
 // 'unsafe-inline' fica porque o Next injeta scripts inline sem nonce.
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
+  // 'wasm-unsafe-eval' e o quadro blob: são do gerador de PDF (recibo e romaneio).
+  "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
+  "frame-src 'self' blob:",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https: http://localhost:*",
   "media-src 'self' blob: https:",
   "font-src 'self' data:",
-  "connect-src 'self' https: http://localhost:*",
+  "connect-src 'self' data: blob: https: http://localhost:*",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

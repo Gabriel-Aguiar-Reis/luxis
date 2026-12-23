@@ -109,6 +109,8 @@ O `docker compose` só funciona nessa pasta e depois do primeiro deploy, que gra
 
 ### Conexao com o banco (SSL)
 
+**Sem volta simples para versoes anteriores a 2026-12-23.** O endereco dos usuarios passou a ser gravado em JSON; uma versao anterior nao le esse formato (quem foi salvo depois disso nao entra, e a lista de usuarios falha). Vale antes da primeira publicacao em producao; se ja houver usuarios gravados, corrija para a frente.
+
 **Dois usuarios de banco.** A aplicacao conecta como `luxis_app`, que le e grava o negocio mas nao e dono de nada: nao desliga gatilho, nao muda o esquema e, no historico de acoes (`audit_log`), so le e acrescenta. O administrador do RDS fica so na tarefa `migracao` (`/run/luxis/migracao.env`), que roda as migracoes e, em seguida, cria ou atualiza o `luxis_app` (`ensure-app-role`). Para trocar a senha dele: troque `/luxis/prod/db-app-password` (pelo Terraform) e faca um deploy. **Limite:** o backend em execucao usa o papel da instancia, que le os parametros de `/luxis/prod/*`, inclusive a senha do administrador. O usuario restrito barra quem so alcanca o banco (injecao de SQL), nao quem executa codigo dentro do conteiner.
 
 Em producao o backend usa `DATABASE_URL` se existir (nao e o caso na AWS); senao monta a conexao por `DB_HOST`, `DB_PORT` (padrao 5432), `DB_NAME`, `DB_USER` e `DB_PASSWORD`. Se faltar alguma, o backend nao sobe e o erro lista quais (`backend/src/shared/config/postgres-connection.ts`). O SSL e sempre ligado (o RDS exige: `rds.force_ssl=1`). Validacao do certificado:

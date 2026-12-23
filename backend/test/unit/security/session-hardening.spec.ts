@@ -1,3 +1,4 @@
+import { UserController } from '@/modules/user/presentation/user.controller'
 import { JwtService } from '@nestjs/jwt'
 import { AuthService } from '@/modules/auth/application/services/auth.service'
 import { RequestPasswordResetUseCase } from '@/modules/auth/application/use-cases/request-password-reset.use-case'
@@ -109,13 +110,15 @@ describe('trocar e-mail ou telefone da própria conta pede a senha', () => {
       update: jest.fn(async (u) => u),
       bumpTokenVersion: jest.fn()
     }
+    const audit = { record: jest.fn() }
     const useCase = new UpdateUserUseCase(
       repo as never,
       { resolve: jest.fn() } as never,
-      {} as never
+      {} as never,
+      audit as never
     )
     const self = { id: user.id, role: Role.RESELLER } as never
-    return { user, repo, useCase, self }
+    return { user, repo, useCase, self, audit }
   }
 
   it.each([{ email: 'outro@example.com' }, { phone: '+5511988887777' }])(
@@ -135,6 +138,34 @@ describe('trocar e-mail ou telefone da própria conta pede a senha', () => {
       expect(repo.update).not.toHaveBeenCalled()
     }
   )
+
+  it('senha errada entra no histórico', async () => {
+    const { user, useCase, self, audit } = await build()
+    await useCase
+      .execute(
+        user.id,
+        { email: 'outro@example.com', currentPassword: 'Errada123!' },
+        self
+      )
+      .catch(() => undefined)
+    expect(audit.record).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'auth.wrong_password' })
+    )
+  })
+
+  it.each([
+    [{ currentPassword: 'x' }, 5],
+    [{ name: 'Ana' }, undefined]
+  ])('PATCH /users/:id com %o tem o limite certo', async (body, expected) => {
+    const limit = Reflect.getMetadata(
+      'THROTTLER:LIMITdefault',
+      UserController.prototype.update
+    )
+    const context = {
+      switchToHttp: () => ({ getRequest: () => ({ body }) })
+    }
+    expect(await limit(context)).toBe(expected ?? 300)
+  })
 
   it('com a senha certa troca; sem mudar o contato não pede', async () => {
     const { user, repo, useCase, self } = await build()

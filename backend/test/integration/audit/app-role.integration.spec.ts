@@ -37,7 +37,9 @@ d('usuário de banco da aplicação (Postgres real)', () => {
       `INSERT INTO categories (id, name, status) VALUES ($1,'Anéis','ACTIVE')`,
       [id]
     )
-    await app.query(`UPDATE categories SET name = 'Brincos' WHERE id = $1`, [id])
+    await app.query(`UPDATE categories SET name = 'Brincos' WHERE id = $1`, [
+      id
+    ])
     await app.query(`DELETE FROM categories WHERE id = $1`, [id])
     const [{ n }] = await app.query(
       `SELECT count(*)::int AS n FROM audit_log WHERE entity = 'categories'`
