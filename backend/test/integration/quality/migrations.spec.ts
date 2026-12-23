@@ -44,6 +44,7 @@ d(
     })
 
     it('a correção marca como conferido o item antigo de ocorrência já resolvida (e só ele)', async () => {
+      await ds.undoLastMigration() // histórico de ações
       await ds.undoLastMigration() // link de catálogo
       await ds.undoLastMigration() // versão do token
       await ds.undoLastMigration() // siglas
@@ -129,6 +130,7 @@ d(
         l: await piece('LOST'),
         sold: await piece('SOLD')
       }
+      await ds.undoLastMigration() // histórico de ações
       await ds.undoLastMigration() // link de catálogo
       await ds.undoLastMigration() // versão do token
       await ds.undoLastMigration() // siglas
