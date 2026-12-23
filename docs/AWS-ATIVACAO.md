@@ -95,8 +95,8 @@ cd ../../..
 **Verificar:** `luxis-mensal-20usd`, `luxis-mensal-45usd` e `luxis-mensal-90usd`. Como ler os avisos:
 
 - **`luxis-mensal-45usd` é o que importa:** 45 é o teto do projeto, e ele só avisa quando o gasto passa disso ou vai passar (previsto). Todo aviso dele merece ação.
-- Os de 20 e de 90 avisam em 50%, 80% e 100% do gasto e 100% do previsto. Com o `standard` no ar (≈ US$ 34), o de 20 avisa **todo mês**; é esperado.
-- Os três medem o gasto **antes do crédito promocional**: avisam mesmo enquanto o crédito paga a conta. A previsão da AWS precisa de algumas semanas de histórico; até lá só valem os avisos do gasto real.
+- Os de 20 e de 90 avisam em 50%, 80% e 100% do gasto e 100% do previsto. O de 20 vale só no `free`: com o `standard` no ar (≈ US$ 34) ele avisaria todo mês, então o `apply` do `standard` o remove.
+- Todos medem o gasto **antes do crédito promocional**: avisam mesmo enquanto o crédito paga a conta. A previsão da AWS precisa de algumas semanas de histórico; até lá só valem os avisos do gasto real.
 
 **Desfazer:** `enable_budgets = false` e `apply`.
 
@@ -265,7 +265,7 @@ A `free-guard` não se aplica aqui: ela reprovaria de propósito.
 
 - **Criação:** tudo em `module.network[0]`, `module.database[0]`, `module.app_host[0]` (instância, IP, papel, chave KMS, segredos, grupos de log, bucket de configuração e seus arquivos) e `module.location[0]` (não existe com `enable_place_index = false`); em `module.dns[0]`, os 4 registros A (`api`, `app`, domínio e `www`); em `module.monitoring[0]`, o tópico SNS, a assinatura por e-mail e 9 alarmes; em `module.media`, a política `luxis-media-write` e seu anexo ao papel da instância.
 - **Alteração:** o Cognito (passa a enviar pelo SES), o CORS do bucket de mídia (passa às origens do domínio, se os orçamentos foram aplicados sem `domain_name`), o parâmetro SSM do perfil em `module.base` e a etiqueta `Profile` do que já existia.
-- **Nenhum `destroy` nem `replace`**; se houver, pare.
+- **Só um `destroy` é esperado:** `module.monitoring[0].aws_budgets_budget.monthly["20"]`, se os orçamentos foram aplicados no passo 2. Qualquer outro `destroy` ou `replace`, pare.
 
 ```sh
 terraform apply standard.tfplan

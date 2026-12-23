@@ -125,6 +125,8 @@ module "monitoring" {
   alert_email    = var.alert_email
   enable_alarms  = local.is_standard
   enable_budgets = var.enable_budgets
+  # No standard o gasto normal passa de US$ 20, e esse orçamento avisaria todo mês.
+  budget_limits_usd = local.is_standard ? [45, 90] : [20, 45, 90]
 
   instance_id            = local.is_standard ? module.app_host[0].instance_id : ""
   db_instance_identifier = local.is_standard ? module.database[0].instance_identifier : ""

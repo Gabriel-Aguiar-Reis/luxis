@@ -73,7 +73,7 @@ Validado por `terraform test`; não confirmado na AWS.
   pela infra; o backend deve ler esses nomes (ou o Terraform é ajustado).
 - **Alarmes e SNS:** o tópico `luxis-alerts` **não é cifrado**: o CloudWatch não publica em tópico cifrado com a chave gerenciada
   `alias/aws/sns`, e uma chave própria custaria ~US$ 1/mês. O envio por e-mail ainda precisa ser validado no primeiro apply.
-- **Budgets:** US$ 20, 45 e 90 mensais, só por e-mail (sem `budget actions`). O de 45 é o teto do projeto e só avisa em 100% real ou previsto; os outros, em
+- **Budgets:** US$ 45 e 90 mensais (no `free`, também 20), só por e-mail (sem `budget actions`). O de 45 é o teto do projeto e só avisa em 100% real ou previsto; os outros, em
   50/80/100% real e 100% previsto. Medem o gasto sem descontar o crédito promocional, que esconderia tudo até acabar.
 - **Custo:** sem NAT, Container Insights, Performance Insights, Multi-AZ, WAF, Shield, GuardDuty; flow logs desligados por padrão.
 

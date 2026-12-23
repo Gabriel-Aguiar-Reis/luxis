@@ -262,8 +262,8 @@ run "standard_instancia_unica" {
   }
 
   assert {
-    condition     = length(module.monitoring[0].budget_names) == 3
-    error_message = "budgets ligados no standard"
+    condition     = toset(module.monitoring[0].budget_names) == toset(["luxis-mensal-45usd", "luxis-mensal-90usd"])
+    error_message = "no standard o gasto normal passa de US$ 20: esse orçamento avisaria todo mês"
   }
 
   assert {

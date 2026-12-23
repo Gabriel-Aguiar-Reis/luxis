@@ -318,7 +318,7 @@ Todo domingo às 04:00 (Brasília) a máquina instala as correções de seguran�
 
 - `free`: zero (o `infra/scripts/free-guard.sh` barra planos com recurso pago). `standard`: **≈ US$ 34/mês** de tabela, teto do projeto US$ 45 (parcelas no [roteiro, 6.1](AWS-ATIVACAO.md#61-quanto-custa)). Só com ordem explícita do Gabriel.
 - **CPU excedente:** só o banco pode gerar. O RDS `t4g` é sempre `unlimited`: até ≈ US$ 99/mês a mais no pior caso. Quanto já foi cobrado: métrica `CPUSurplusCreditsCharged` (AWS/RDS). A instância usa créditos `standard`: fica lenta, mas não cobra a mais. Não mude para `unlimited`, nem pelo console: somaria até ≈ US$ 47/mês.
-- Orçamentos: **`luxis-mensal-45usd` é o teto** e só avisa quando o gasto passa dele ou vai passar. `luxis-mensal-20usd` e `luxis-mensal-90usd` avisam em 50%, 80% e 100% do gasto e 100% do previsto; o de 20 avisa todo mês. Todos contam o gasto antes do crédito promocional, chegam por e-mail e **não desligam nada**.
+- Orçamentos: **`luxis-mensal-45usd` é o teto** e só avisa quando o gasto passa dele ou vai passar. `luxis-mensal-20usd` e `luxis-mensal-90usd` avisam em 50%, 80% e 100% do gasto e 100% do previsto; o de 20 existe só no `free`. Todos contam o gasto antes do crédito promocional, chegam por e-mail e **não desligam nada**.
 - Gasto por serviço (`End` é exclusivo):
 
 ```bash

@@ -94,8 +94,9 @@ Hoje o site redimensiona cada foto na própria máquina (`/_next/image`): o proc
 - As variantes deixam de ser opcionais: se uma falhar, o envio falha com mensagem. O site depende delas.
 - Os objetos sobem com `Cache-Control: public, max-age=31536000, immutable` (as chaves são UUID).
 - O site usa um *loader* próprio do `next/image` (`images.loader: 'custom'`): URL de mídia do sistema
-  (`/(product-models|campaigns)/<uuid>.(jpg|png|webp)`) vira `-thumb.jpg` até 480 px de largura pedida,
-  `-medium.jpg` até 960 px e o original acima disso. Qualquer outra URL (arquivos de `public/`, imagens de
+  (`/(product-models|campaigns)/<uuid>.(jpg|png|webp)`) vira `-thumb.jpg`, `-medium.jpg` ou o original
+  conforme a largura pedida. Os cortes são a largura real da variante: 480 e 960 px nas campanhas
+  (paisagem), 360 e 720 px nos produtos (3:4). Qualquer outra URL (arquivos de `public/`, imagens de
   exemplo) passa sem mudança. O foco da foto (`object-position`) continua igual.
 - CloudFront passa de `PriceClass_100` para `PriceClass_All` (a classe atual não inclui a América do Sul).
 - Sem script de recuperação de fotos antigas: não existe foto em produção.
@@ -138,7 +139,7 @@ Hoje o site redimensiona cada foto na própria máquina (`/_next/image`): o proc
 - Os três repositórios ECR ficam no módulo `base`.
 - A política de mídia se anexa ao papel da instância.
 - Alarmes: falha de verificação de status, CPU, memória e disco da instância, disco e conexões do RDS.
-  Orçamentos como hoje.
+  Orçamentos: medem o gasto sem o crédito; há um de US$ 45 (o teto) e o de US$ 20 vale só no `free`.
 - Verificação externa de disponibilidade: workflow agendado no GitHub Actions que chama o `/health` e o
   site, e avisa por falha do job. Fica fora do Terraform porque o health check do Route 53 publica métricas
   só em `us-east-1`, onde a conta pode não permitir o alarme. O GitHub desliga agendamentos de repositório
