@@ -155,6 +155,7 @@ describe('segredo do proxy', () => {
     )
     expect(importers.map(({ file }) => file).sort()).toEqual([
       'app/api/auth/login/route.ts',
+      'app/api/auth/logout/route.ts',
       'app/api/auth/reset-password/route.ts',
       'app/api/backend/[...path]/route.ts'
     ])

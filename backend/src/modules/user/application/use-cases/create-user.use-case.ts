@@ -41,6 +41,9 @@ export class CreateUserUseCase {
       residence,
       UserStatus.PENDING
     )
+    // E-mail repetido responde igual a um cadastro novo: a rota é pública e não
+    // pode dizer quem já tem conta.
+    if (await this.userRepo.findByEmail(user.email)) return user
     return await this.userRepo.create(user)
   }
 }

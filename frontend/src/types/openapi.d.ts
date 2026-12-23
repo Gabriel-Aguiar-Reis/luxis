@@ -5303,6 +5303,8 @@ export interface components {
             country: components["schemas"]["Country"];
         };
         UpdateUserDto: {
+            /** @description Senha atual, obrigatória para trocar o próprio e-mail ou telefone */
+            currentPassword?: string;
             /**
              * @description The new name for the user
              * @example John

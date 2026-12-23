@@ -66,6 +66,24 @@ export class AuthService {
     return { accessToken: this.signAccessToken(user) }
   }
 
+  /** Encerra no servidor: um token copiado não sobrevive ao logout. */
+  async logout(token?: string | null): Promise<void> {
+    if (!token) return
+    let payload: { sub?: UUID; ver?: number }
+    try {
+      payload = this.jwtService.verify(token)
+    } catch {
+      return
+    }
+    const user = payload.sub
+      ? await this.userRepository.findById(payload.sub)
+      : null
+    // Token já revogado não derruba a sessão aberta depois.
+    if (user && isCurrentTokenVersion(payload, user)) {
+      await this.userRepository.bumpTokenVersion(user.id)
+    }
+  }
+
   async login(dto: LoginDto): Promise<{ accessToken: string }> {
     const email = new Email(dto.email)
     const user = await this.userRepository.findByEmail(email)

@@ -16111,6 +16111,10 @@
       "UpdateUserDto": {
         "type": "object",
         "properties": {
+          "currentPassword": {
+            "type": "string",
+            "description": "Senha atual, obrigatória para trocar o próprio e-mail ou telefone"
+          },
           "name": {
             "type": "string",
             "description": "The new name for the user",

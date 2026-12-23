@@ -55,6 +55,25 @@ export class UpdateUserUseCase {
       )
     }
 
+    // O e-mail recupera a senha e o telefone recebe os pedidos: trocar os
+    // próprios pede a senha, para uma sessão roubada não virar posse da conta.
+    const contactChanged =
+      (input.email &&
+        new Email(input.email).getValue() !== userData.email.getValue()) ||
+      (input.phone &&
+        new PhoneNumber(input.phone).getValue() !== userData.phone.getValue())
+    if (user.id === userData.id && contactChanged) {
+      if (!input.currentPassword) {
+        throw new BadRequestException(
+          'Informe a senha atual para trocar e-mail ou telefone.'
+        )
+      }
+      const current = new Password(input.currentPassword)
+      if (!(await userData.passwordHash.matches(current))) {
+        throw new BadRequestException('Senha atual incorreta.')
+      }
+    }
+
     const address = new Address(
       input.street ?? userData.residence.address.street,
       input.number ?? userData.residence.address.number,
