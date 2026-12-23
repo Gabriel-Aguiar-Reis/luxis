@@ -167,7 +167,8 @@ function Notice({
 }: {
   title: string
   text: string
-  instagramUrl: string
+  // Sem ele, não há botão do Instagram (link da revendedora).
+  instagramUrl?: string
   // Com endereço, oferece limpar os filtros.
   clearHref?: string
 }) {
@@ -185,7 +186,11 @@ function Notice({
             {t('clearFilters')}
           </Button>
         )}
-        <Button href={instagramUrl}>{t('instagramCta')}</Button>
+        {instagramUrl && (
+          <Button href={instagramUrl} data-general-only>
+            {t('instagramCta')}
+          </Button>
+        )}
       </div>
     </div>
   )
@@ -202,6 +207,8 @@ export function CatalogView({
 }: CatalogViewProps) {
   const t = useTranslations('Catalog')
   const ownerTitle = ownerName && t('ownerTitle', { name: ownerName })
+  // No link da revendedora não se oferece o contato da administração.
+  const inLink = base !== '/catalogo'
 
   return (
     <>
@@ -220,14 +227,14 @@ export function CatalogView({
           {!result.ok ? (
             <Notice
               title={t('errorTitle')}
-              text={t('errorText')}
-              instagramUrl={instagramUrl}
+              text={t(inLink ? 'linkErrorText' : 'errorText')}
+              instagramUrl={inLink ? undefined : instagramUrl}
             />
           ) : result.data.items.length === 0 ? (
             <Notice
               title={t('emptyTitle')}
-              text={t('emptyText')}
-              instagramUrl={instagramUrl}
+              text={t(inLink ? 'linkEmptyText' : 'emptyText')}
+              instagramUrl={inLink ? undefined : instagramUrl}
               clearHref={base}
             />
           ) : (

@@ -235,6 +235,16 @@ describe('paginas institucionais', () => {
     )
   })
 
+  it('contato marca o Instagram como só do site geral', async () => {
+    const { default: Page } = await import('./[locale]/contato/page')
+    renderIntl(await Page({ params: Promise.resolve({ locale: 'pt-BR' }) }))
+    expect(
+      screen
+        .getByRole('link', { name: 'Abrir o Instagram' })
+        .closest('[data-general-only]')
+    ).not.toBeNull()
+  })
+
   it('contato avisa quando o WhatsApp esta indisponivel', async () => {
     api.getPublicSiteSettings.mockRejectedValue(new Error('fora do ar'))
     const { default: Page } = await import('./[locale]/contato/page')

@@ -44,7 +44,7 @@ export default async function ContactPage({ params }: Props) {
               )}
             </CardBody>
           </Card>
-          <Card>
+          <Card data-general-only>
             <CardBody className="items-start gap-3">
               <h2 className="text-2xl font-semibold">{t('instagramTitle')}</h2>
               <p>{t('instagramText')}</p>

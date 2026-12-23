@@ -66,6 +66,9 @@ describe('HomeView', () => {
       .filter((link) => link.getAttribute('href')?.includes('wa.me'))
     expect(whatsapp).toHaveLength(2)
     for (const link of whatsapp) expect(general(link)).not.toBeNull()
+    expect(
+      general(screen.getByRole('link', { name: 'Seguir no Instagram' }))
+    ).not.toBeNull()
   })
 
   describe('bloco da campanha', () => {

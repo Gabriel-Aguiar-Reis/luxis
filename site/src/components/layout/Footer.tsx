@@ -30,7 +30,8 @@ export function Footer({ whatsappUrl, instagramUrl, year }: FooterProps) {
           <p className="text-muted">{t('tagline')}</p>
         </div>
 
-        <div>
+        {/* Contatos da administração: fora do link da revendedora. */}
+        <div data-general-only>
           <h2 className="font-heading text-xl font-semibold">
             {t('contactTitle')}
           </h2>
@@ -46,7 +47,7 @@ export function Footer({ whatsappUrl, instagramUrl, year }: FooterProps) {
               </a>
             </li>
             {whatsappUrl && (
-              <li data-general-only>
+              <li>
                 <a
                   href={whatsappUrl}
                   target="_blank"

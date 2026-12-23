@@ -217,7 +217,7 @@ export function HomeView({
         </Container>
       </Section>
 
-      <Section tone="soft" aria-labelledby="redes">
+      <Section tone="soft" aria-labelledby="redes" data-general-only>
         <Container className="flex flex-col items-center gap-4 text-center">
           <h2 id="redes" className="text-3xl font-semibold">
             {t('socialTitle')}

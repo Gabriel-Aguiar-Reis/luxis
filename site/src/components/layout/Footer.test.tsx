@@ -32,15 +32,16 @@ describe('Footer', () => {
 })
 
 describe('Footer no link da revendedora', () => {
-  it('o WhatsApp da administração é só do site geral; o Instagram fica', () => {
-    const { container } = renderIntl(
-      <Footer year={2026} whatsappUrl="https://wa.me/5500000000000" />
-    )
-    const marked = container.querySelector('[data-general-only]')
-    expect(marked?.textContent).toBe('WhatsApp')
+  it('o bloco de contato (WhatsApp e Instagram) é só do site geral', () => {
+    renderIntl(<Footer year={2026} whatsappUrl="https://wa.me/5500000000000" />)
+    for (const name of ['WhatsApp', 'Instagram']) {
+      expect(
+        screen.getByRole('link', { name }).closest('[data-general-only]')
+      ).not.toBeNull()
+    }
     expect(
       screen
-        .getByRole('link', { name: 'Instagram' })
+        .getByRole('link', { name: 'Termos de uso' })
         .closest('[data-general-only]')
     ).toBeNull()
   })

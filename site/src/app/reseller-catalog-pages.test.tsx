@@ -189,6 +189,25 @@ describe('/r/[code]', () => {
     assertInScope()
   })
 
+  it.each([
+    [
+      'vazio',
+      page([]),
+      'Não há peças disponíveis no momento. Fale com quem te enviou.'
+    ],
+    [
+      'erro',
+      { status: 500, data: null },
+      'Estamos com uma instabilidade. Tente novamente em alguns instantes ou fale com quem te enviou.'
+    ]
+  ])('estado %s não oferece o Instagram', async (_name, reply, text) => {
+    api.listPublicResellerCatalogItems.mockResolvedValue(reply)
+    await render()
+    expect(screen.getByText(text)).toBeTruthy()
+    expect(document.body.textContent).not.toMatch(/instagram/i)
+    expect(hrefs().join()).not.toContain('instagram')
+  })
+
   it('peça com slug `carrinho` não leva ao carrinho do link', async () => {
     api.listPublicResellerCatalogItems.mockResolvedValue(
       page([{ ...item, slug: 'carrinho', name: 'Carrinho' }])
@@ -332,5 +351,42 @@ describe('/r/[code]/[slug]', () => {
     expect(meta.robots).toEqual({ index: false, follow: false })
     expect(meta.alternates).toBeUndefined()
     expect(meta.title).toBe('Colar Estrela')
+  })
+})
+
+describe('/r/[code]/carrinho', () => {
+  const cartPage = () => import('./[locale]/r/[code]/carrinho/page')
+  const render = async (code: string) => {
+    pathname = `/r/${code}/carrinho`
+    const params = Promise.resolve({ locale: 'pt-BR', code })
+    return show(await (await cartPage()).default({ params }))
+  }
+
+  it.each([['abcdefgh234'], ['abcdefgh23451'], ['ABCDEFGH2345']])(
+    'código malformado (%s) mostra o catálogo indisponível, sem carrinho',
+    async (code) => {
+      // um link anterior na mesma aba não pode valer aqui
+      window.sessionStorage.setItem('luxis-catalog-scope:v1', CODE)
+      await render(code)
+      expect(screen.getByRole('status').textContent).toBe(
+        'Este catálogo não está mais disponível. Fale com quem te enviou.'
+      )
+      expect(screen.queryByRole('heading', { name: 'Carrinho' })).toBeNull()
+      expect(screen.queryByRole('button')).toBeNull()
+    }
+  )
+
+  it('código válido mostra o carrinho', async () => {
+    await render(CODE)
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+      messages.Cart.title
+    )
+  })
+
+  it('fica fora dos buscadores', async () => {
+    const meta = await (await cartPage()).generateMetadata({
+      params: Promise.resolve({ locale: 'pt-BR', code: CODE })
+    })
+    expect(meta.robots).toEqual({ index: false, follow: false })
   })
 })
