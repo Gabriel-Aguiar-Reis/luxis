@@ -222,6 +222,27 @@ conferir "painel confia em um salto (o Caddy)" grep -qx 'TRUST_PROXY_HOPS=1' "$L
 conferir "painel não recebe outro segredo" \
   bash -c '! grep luxis/prod "$LUXIS_RUN/admin.env" | grep -vq "^SITE_PROXY_SECRET="'
 conferir "Caddy não confia em X-Forwarded-For do cliente" bash -c '! grep -q trusted_proxies "$LUXIS_DIR/Caddyfile"'
+conferir "sem usuário de aplicação, a migração usa o mesmo do backend" \
+  diff "$LUXIS_RUN/backend.env" "$LUXIS_RUN/migracao.env"
+
+preparar usuario_da_aplicacao "$ANTIGO" "$VELHO"
+for f in "$LUXIS_DIR/env.json" "$S3/env.json"; do
+  jq '.environment += {DB_USER: "luxis_app", DB_MASTER_USER: "dono"}
+      | .secret_parameters += {DB_APP_PASSWORD: "/luxis/prod/db-app-password"}' "$f" > "$f.x" && mv "$f.x" "$f"
+done
+rodar "$LUXIS_DIR/deploy.sh" "$NOVO"
+conferir "saída 0" passou
+conferir "backend conecta com o usuário da aplicação" grep -qx "DB_USER=luxis_app" "$LUXIS_RUN/backend.env"
+conferir "a senha do backend é a da aplicação" grep -q '^DB_PASSWORD=.*db-app-password$' "$LUXIS_RUN/backend.env"
+conferir "backend não recebe a senha do administrador" \
+  bash -c '! grep -q "luxis/prod/db-password\|DB_MASTER_USER\|DB_APP_" "$LUXIS_RUN/backend.env"'
+conferir "migração conecta como administrador" grep -qx "DB_USER=dono" "$LUXIS_RUN/migracao.env"
+conferir "migração tem a senha do administrador" grep -q '^DB_PASSWORD=.*/db-password$' "$LUXIS_RUN/migracao.env"
+conferir "migração sabe qual usuário preparar" grep -qx "DB_APP_USER=luxis_app" "$LUXIS_RUN/migracao.env"
+conferir "migração tem a senha da aplicação" grep -q '^DB_APP_PASSWORD=.*db-app-password$' "$LUXIS_RUN/migracao.env"
+conferir "migracao.env com modo 0600" modo "$LUXIS_RUN/migracao.env" 600
+conferir "o compose dá o migracao.env só à tarefa de migração" \
+  test "$(grep -c 'migracao.env' "$LUXIS_DIR/compose.yml")" -eq 1
 
 preparar parametro_ausente "$ANTIGO" "$VELHO"
 PARAMETRO_AUSENTE=/luxis/prod/db-password rodar "$LUXIS_DIR/deploy.sh" "$NOVO"

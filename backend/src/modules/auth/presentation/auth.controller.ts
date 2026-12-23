@@ -1,4 +1,5 @@
 import {
+  Req,
   Body,
   Controller,
   Post,
@@ -26,7 +27,7 @@ import {
 } from '@nestjs/swagger'
 import { RequestPasswordResetDto } from '@/modules/auth/application/dtos/request-password-reset-dto'
 import { ResetPasswordDto } from '@/modules/auth/application/dtos/reset-password.dto'
-import { FastifyReply } from 'fastify'
+import { FastifyReply, FastifyRequest } from 'fastify'
 import '@fastify/cookie'
 import { CustomLogger } from '@/shared/infra/logging/logger.service'
 import { VerifyDto } from '@/modules/auth/application/dtos/verify.dto'
@@ -85,10 +86,16 @@ export class AuthController {
   @ApiResponse({ status: 204, description: 'Logout successful' })
   @HttpCode(204)
   @Post('logout')
-  async logout(@Res({ passthrough: true }) res: FastifyReply): Promise<void> {
+  async logout(
+    @Req() req: FastifyRequest,
+    @Res({ passthrough: true }) res: FastifyReply
+  ): Promise<void> {
+    await this.authService.logout(
+      this.extractAccessToken(req.headers.authorization, req.headers.cookie)
+    )
     res.clearCookie(this.config.getAuthCookieName(), {
       httpOnly: true,
-      sameSite: this.config.isProduction() ? 'none' : 'lax',
+      sameSite: 'lax',
       secure: this.config.isProduction(),
       path: '/'
     })
@@ -284,7 +291,7 @@ export class AuthController {
   private setAuthCookie(res: FastifyReply, token: string): void {
     res.setCookie(this.config.getAuthCookieName(), token, {
       httpOnly: true,
-      sameSite: this.config.isProduction() ? 'none' : 'lax',
+      sameSite: 'lax',
       secure: this.config.isProduction(),
       path: '/'
     })

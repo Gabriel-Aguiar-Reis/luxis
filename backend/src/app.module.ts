@@ -40,13 +40,21 @@ import { FavoriteModule } from '@/modules/favorite/favorite.module'
 import { ThrottlerModule } from '@nestjs/throttler'
 import { ClientIpModule } from '@/shared/infra/http/client-ip.module'
 import { ClientIpThrottlerGuard } from '@/shared/infra/http/client-ip-throttler.guard'
-import { APP_GUARD } from '@nestjs/core'
+import { APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core'
+import { DataSource, DataSourceOptions } from 'typeorm'
+import { applyAuditContext } from '@/shared/infra/audit/audit-connection'
+import { AccessAuditModule } from '@/shared/infra/audit/access-audit.module'
+import { AuditActorInterceptor } from '@/shared/infra/audit/audit-actor.interceptor'
+import { auditContext } from '@/shared/infra/audit/audit-context'
+import { HideCostInterceptor } from '@/shared/infra/interceptors/hide-cost.interceptor'
 import { AdminKpiModule } from '@/modules/kpi/admin/admin-kpi.module'
 import { ResellerKpiModule } from '@/modules/kpi/reseller/reseller-kpi.module'
 import { InventoryCaslRule } from '@/shared/infra/auth/casl/rules/inventory.rules'
 import { PasswordResetRequestCaslRule } from '@/shared/infra/auth/casl/rules/password-reset-request.rules'
 import { SiteSettingsModule } from '@/modules/site-settings/site-settings.module'
 import { CartRuleCaslRule } from '@/shared/infra/auth/casl/rules/cart-rule.rules'
+import { AuditModule } from '@/modules/audit/audit.module'
+import { AuditCaslRule } from '@/shared/infra/auth/casl/rules/audit.rules'
 import { CampaignCaslRule } from '@/shared/infra/auth/casl/rules/campaign.rules'
 import { PromotionCaslRule } from '@/shared/infra/auth/casl/rules/promotion.rules'
 import { SiteSettingsCaslRule } from '@/shared/infra/auth/casl/rules/site-settings.rules'
@@ -97,6 +105,13 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
                 }
               },
           level: config.getLogLevel(),
+          // IP real e id da requisição (os mesmos do histórico)
+          customProps: () => {
+            const audit = auditContext.current()
+            return audit
+              ? { clientIp: audit.ip, requestId: audit.requestId }
+              : {}
+          },
           // Nunca logar CPF, e-mail, telefone, credenciais, cookies, tokens
           // ou o código do link de catálogo
           ...LOG_REDACTION
@@ -104,10 +119,16 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
       })
     }),
     LoggingModule,
+    AccessAuditModule,
     TypeOrmModule.forRootAsync({
       imports: [ConfigModule],
       inject: [AppConfigService],
-      useFactory: databaseConfig
+      useFactory: databaseConfig,
+      // Cada conexão leva ao banco quem está agindo (histórico de ações).
+      dataSourceFactory: async (options) =>
+        applyAuditContext(
+          new DataSource(options as DataSourceOptions)
+        ).initialize()
     }),
     PassportModule,
     forwardRef(() => BatchModule),
@@ -136,7 +157,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     CampaignModule,
     forwardRef(() => QualityModule),
     forwardRef(() => SpecsModule),
-    ResellerCatalogModule
+    ResellerCatalogModule,
+    AuditModule
   ],
   controllers: [AppController],
   providers: [
@@ -163,6 +185,7 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
     CartRuleCaslRule,
     CampaignCaslRule,
     QualityCaslRule,
+    AuditCaslRule,
     {
       provide: 'CASL_RULE_BUILDERS',
       useFactory: (
@@ -186,7 +209,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         promotionRule: PromotionCaslRule,
         cartRuleRule: CartRuleCaslRule,
         campaignRule: CampaignCaslRule,
-        qualityRule: QualityCaslRule
+        qualityRule: QualityCaslRule,
+        auditRule: AuditCaslRule
       ): CaslRuleBuilder[] => [
         saleRule,
         userRule,
@@ -208,7 +232,8 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         promotionRule,
         cartRuleRule,
         campaignRule,
-        qualityRule
+        qualityRule,
+        auditRule
       ],
       inject: [
         SaleCaslRule,
@@ -231,12 +256,21 @@ import { GlobalExceptionFilter } from '@/shared/infra/filters/http-exceptions.fi
         PromotionCaslRule,
         CartRuleCaslRule,
         CampaignCaslRule,
-        QualityCaslRule
+        QualityCaslRule,
+        AuditCaslRule
       ]
     },
     {
       provide: APP_GUARD,
       useClass: ClientIpThrottlerGuard
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: HideCostInterceptor
+    },
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: AuditActorInterceptor
     }
   ],
   exports: [CaslAbilityFactory, 'CASL_RULE_BUILDERS']

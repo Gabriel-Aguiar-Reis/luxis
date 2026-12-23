@@ -12,7 +12,7 @@
 # SITE_PROXY_SECRET são lidas em tempo de execução e vêm do site.env (infra/host/render-env.sh).
 
 # ---------- build ----------
-FROM node:26-bookworm-slim AS build
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS build
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 
@@ -37,7 +37,7 @@ RUN grep -q "reactStrictMode: true," site/next.config.ts \
 RUN npm run build -w site
 
 # ---------- runtime ----------
-FROM node:26-bookworm-slim AS runtime
+FROM node:26-bookworm-slim@sha256:91800df00693b328158b9ed5ed77eb28d63afdba500fed37789eed57dc17e214 AS runtime
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \

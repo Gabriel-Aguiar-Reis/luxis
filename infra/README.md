@@ -69,7 +69,7 @@ Validado por `terraform test`; não confirmado na AWS.
   desativado: `DEPLOY_ENABLED`). `NEXT_PUBLIC_*` entram por `--build-arg`. O papel do GitHub (`infra/bootstrap`) só confia num job do Environment `production` de `Preciosas-Semijoias/luxis`, na `main`.
 - **O que o GitHub manda a instância rodar:** só o documento SSM `luxis-deploy` (`bootstrap/ssm-deploy.json`): um parâmetro, `sha`, preso a `^[0-9a-f]{40}$`, que vira `/opt/luxis/deploy.sh <sha>`. O papel não usa o `AWS-RunShellScript`. **Limite:** quem assume o papel ainda envia imagens novas ao ECR e as publica, e o código dos contêineres (o backend) lê os segredos da aplicação. Por isso a aprovação no environment e a proteção da `main` importam. O Session Manager e o `AWS-RunShellScript` continuam disponíveis para você, com as suas credenciais.
 - **Migração:** serviço avulso `migracao` do Compose, rodado pelo `deploy.sh` antes de trocar os contêineres, nunca no boot do backend.
-- **Banco no backend:** `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` e `DB_PASSWORD` (SSM `/luxis/prod/db-password`), com a CA do RDS conferida (`DB_SSL_CA_PATH`).
+- **Banco no backend:** `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` (`luxis_app`, sem posse das tabelas) e `DB_PASSWORD` (SSM `/luxis/prod/db-app-password`; o administrador, `/luxis/prod/db-password`, vai só para a tarefa `migracao`), com a CA do RDS conferida (`DB_SSL_CA_PATH`).
 - Os nomes de variáveis de ambiente de Cognito (`COGNITO_*`) e CPF (`CPF_KMS_KEY_ID`, `CPF_HASH_KEY`, `CPF_VAULT_KEY`) são os adotados
   pela infra; o backend deve ler esses nomes (ou o Terraform é ajustado).
 - **Alarmes e SNS:** o tópico `luxis-alerts` **não é cifrado**: o CloudWatch não publica em tópico cifrado com a chave gerenciada
