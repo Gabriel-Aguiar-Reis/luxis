@@ -7244,7 +7244,7 @@ export interface components {
         CartRuleUsageDto: {
             /** @description Usos já consumidos (confirmados) */
             consumed: number;
-            /** @description Pedidos abertos (NEW/CONTACTED) que carregam a regra */
+            /** @description Pedidos com a regra: CONTACTED e NEW com menos de 48 h */
             reserved: number;
             /** @description limite - consumidos - reservados (mínimo 0); null = sem limite */
             remaining: number | null;

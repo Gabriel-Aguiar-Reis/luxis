@@ -1,5 +1,4 @@
-/** Pedido NEW segura unidades do limite da promoção só neste prazo. */
-export const NEW_ORDER_HOLD_HOURS = 48
+import { holdingOrderSql } from '@/shared/infra/persistence/typeorm/usage-limit'
 
 /**
  * Regra única da reserva de promoção, por alvo `t`: unidades (menos retiradas)
@@ -14,8 +13,6 @@ export const reservedUnitsSql = (nowParam: string, andWhere = ''): string =>
       FROM order_items oi
       JOIN orders o ON o.id = oi.order_id
      WHERE oi.promotion_target_id = t.id
-       AND (o.status = 'CONTACTED'
-            OR (o.status = 'NEW'
-                AND o.created_at > ${nowParam}::timestamptz - interval '${NEW_ORDER_HOLD_HOURS} hours'))
+       AND ${holdingOrderSql(`${nowParam}::timestamptz`)}
        ${andWhere}
   ), 0)::int`
