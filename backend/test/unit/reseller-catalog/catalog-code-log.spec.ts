@@ -64,6 +64,18 @@ const stream = new Writable({
 })
 class LogModule {}
 
+// A linha do fim da requisição sai no `finish` da resposta, que pode vir depois
+// de o `inject` resolver.
+async function requestLogged(): Promise<string> {
+  const done = /"msg":"request (completed|errored)"/
+  const deadline = Date.now() + 5000
+  while (!done.test(lines.join(''))) {
+    if (Date.now() > deadline) throw new Error('log de requisição não saiu')
+    await new Promise((resolve) => setImmediate(resolve))
+  }
+  return lines.join('')
+}
+
 describe('código do link nos logs', () => {
   let app: NestFastifyApplication
 
@@ -99,13 +111,7 @@ describe('código do link nos logs', () => {
       url: `/public/v1/reseller-catalogs/${CODE}${suffix}`
     })
     expect(response.statusCode).toBe(status)
-    await new Promise((r) => setTimeout(r, 100))
-    process.stdout.write(
-      `DBG ${_name} ${lines.map((l) => l.slice(0, 900)).join('')}\n`
-    )
-    await new Promise((resolve) => setImmediate(resolve))
-    const out = lines.join('')
-    expect(out).toContain('request')
+    const out = await requestLogged()
     expect(out).toContain('reseller-catalogs/[Redacted]')
     expect(out).not.toContain(CODE)
   })
@@ -113,7 +119,6 @@ describe('código do link nos logs', () => {
   it('caminho com maiúsculas (o roteador aceita ou não) também é redigido', async () => {
     lines.length = 0
     await app.inject({ url: `/Public/V1/Reseller-Catalogs/${CODE}` })
-    await new Promise((resolve) => setImmediate(resolve))
-    expect(lines.join('')).not.toContain(CODE)
+    expect(await requestLogged()).not.toContain(CODE)
   })
 })

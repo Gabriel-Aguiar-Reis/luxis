@@ -5,7 +5,7 @@ export const CATALOG_SCOPE_KEY = 'luxis-catalog-scope:v1' // sessionStorage
 const CODE = '[abcdefghjkmnpqrstuvwxyz23456789]{12}'
 const CODE_RE = new RegExp(`^${CODE}$`)
 const PATH_RE = new RegExp(`^(?:/pt-BR)?/r/(${CODE})(?:/|$)`)
-const LINK_PATH_RE = /^(?:\/pt-BR)?\/r\//
+const LINK_PATH_RE = /^(?:\/pt-BR)?\/r(?:\/|$)/
 
 export const isCatalogCode = (value: string | null): value is string =>
   value !== null && CODE_RE.test(value)
@@ -13,7 +13,7 @@ export const isCatalogCode = (value: string | null): value is string =>
 export const codeFromPath = (pathname: string): string | null =>
   PATH_RE.exec(pathname)?.[1] ?? null
 
-// Sob /r/ sem código válido é um link quebrado, não o site geral.
+// `/r` ou algo sob ele sem código válido é um link quebrado, não o site geral.
 export const isLinkPath = (pathname: string): boolean =>
   LINK_PATH_RE.test(pathname)
 

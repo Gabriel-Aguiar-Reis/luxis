@@ -34,11 +34,18 @@ describe('codeFromPath', () => {
 })
 
 describe('isLinkPath', () => {
-  it('reconhece qualquer caminho sob /r/', () => {
-    for (const path of ['/r/abc', '/pt-BR/r/x/y', `/r/${CODE}`, '/r/']) {
+  it('reconhece /r e qualquer caminho sob ele', () => {
+    for (const path of [
+      '/r',
+      '/r/',
+      '/pt-BR/r',
+      '/r/abc',
+      '/pt-BR/r/x/y',
+      `/r/${CODE}`
+    ]) {
       expect(isLinkPath(path)).toBe(true)
     }
-    for (const path of ['/', '/r', '/sobre/r/abc', '/regras']) {
+    for (const path of ['/', '/sobre/r/abc', '/regras', '/rx']) {
       expect(isLinkPath(path)).toBe(false)
     }
   })
@@ -95,7 +102,7 @@ describe('CATALOG_SCOPE_SCRIPT (antes da pintura)', () => {
     expect(marked()).toBe(true)
   })
 
-  it.each(['/r/abc', '/r/abcdefgh234/anel', '/pt-BR/r/abc'])(
+  it.each(['/r', '/r/', '/r/abc', '/r/abcdefgh234/anel', '/pt-BR/r/abc'])(
     'link malformado (%s) marca o <html>',
     (path) => {
       run(path)
